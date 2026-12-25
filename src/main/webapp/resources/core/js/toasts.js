@@ -50,6 +50,7 @@
     toast.addEventListener('focusout', () => queueMicrotask(syncPlayback));
     syncPlayback();
   }
+  window.planitToast = show;
   document.querySelectorAll('[data-toast]').forEach(node => {
     show(node.textContent.trim());
     node.remove();

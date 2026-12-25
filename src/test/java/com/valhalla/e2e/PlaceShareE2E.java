@@ -52,26 +52,7 @@ public class PlaceShareE2E extends E2eBase {
     page.navigate(baseUrl + SHEET_PATH + placeId);
     page.waitForSelector("[data-share-plan]");
 
-    // Determinista: sin navigator.share el boton cae al portapapeles, y el writeText se
-    // registra en la pagina en vez de depender del permiso de clipboard del navegador (que
-    // Playwright otorga por contexto, no por origen). El try/catch cubre ambos bindings:
-    // operation en el prototipo (data property) u accessor, redefinible en la instancia.
-    page.evaluate(
-      """
-      () => {
-        try {
-          Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
-        } catch (error) {
-          Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
-        }
-        window.__copiedUrl = null;
-        navigator.clipboard.writeText = (text) => {
-          window.__copiedUrl = text;
-          return Promise.resolve();
-        };
-      }
-      """
-    );
+    stubClipboard(true);
 
     page.click("[data-share-plan]");
     page.waitForFunction("() => window.__copiedUrl !== null");
@@ -80,6 +61,54 @@ public class PlaceShareE2E extends E2eBase {
     assertThat(copied, is(equalTo(baseUrl + SHEET_PATH + placeId)));
     // El feedback visual del boton: el texto cambia a "Link copiado" tras copiar.
     assertThat(page.locator("[data-share-plan]").textContent(), is(equalTo("Link copiado")));
+    // Y el aviso para quien no lo ve: el texto de un boton que cambia no se anuncia.
+    assertThat(copyStatus().textContent(), is(equalTo("Link copiado")));
+  }
+
+  @Test
+  void shareButtonSaysWhenTheLinkCouldNotBeCopied() {
+    String placeId = placeIdNamed(FIRST_PLACE_NAME);
+    page.navigate(baseUrl + SHEET_PATH + placeId);
+    page.waitForSelector("[data-share-plan]");
+    stubClipboard(false);
+
+    page.locator("[data-share-plan]").press("Enter");
+
+    // El aviso trae el link, para copiarlo a mano.
+    Locator toast = page.locator(".planit-toast[role='status']");
+    toast.waitFor();
+    assertThat(
+      toast.textContent(),
+      is(equalTo("No se pudo copiar el link. Copialo desde acá: " + baseUrl + SHEET_PATH + placeId))
+    );
+    assertThat(page.locator("[data-share-plan]").textContent().trim(), is(equalTo("Compartir")));
+    assertThat(copyStatus().textContent(), is(equalTo("")));
+    assertThat(
+      page.evaluate("() => document.activeElement.matches('[data-share-plan]')"),
+      is(equalTo(true))
+    );
+  }
+
+  // --- planes de la ficha ---
+
+  @Test
+  void aPlanNameWithoutSpacesDoesNotWidenThePlaceSheet() {
+    String longText = "Supercalifragilisticoespialidoso".repeat(3);
+    arrange().signInAsAdmin();
+    arrange().createPlan(PlanDraft.named(longText).describedAs(longText).published());
+    String placeId = String.valueOf(
+      page.evaluate("fetch('/api/places').then(r => r.json()).then(places => places[0].id)")
+    );
+    page.setViewportSize(320, 640);
+
+    page.navigate(baseUrl + SHEET_PATH + placeId);
+    awaitStyles();
+
+    assertThat(page.locator(".place-card h3").textContent(), is(equalTo(longText)));
+    assertThat(
+      page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"),
+      is(equalTo(true))
+    );
   }
 
   // --- T-PSHARE-004 ---
@@ -110,6 +139,39 @@ public class PlaceShareE2E extends E2eBase {
   }
 
   // --- helpers ---
+
+  private Locator copyStatus() {
+    return page.locator("body > p[role='status']");
+  }
+
+  /**
+   * Determinista: sin navigator.share el boton cae al portapapeles, y el writeText se registra en
+   * la pagina en vez de depender del permiso de clipboard del navegador (que Playwright otorga por
+   * contexto, no por origen). El try/catch cubre ambos bindings: operation en el prototipo (data
+   * property) u accessor, redefinible en la instancia. Con {@code works} en false tampoco anda el
+   * camino de execCommand.
+   */
+  private void stubClipboard(boolean works) {
+    page.evaluate(
+      """
+      works => {
+        try {
+          Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true });
+        } catch (error) {
+          Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+        }
+        window.__copiedUrl = null;
+        navigator.clipboard.writeText = (text) => {
+          if (!works) return Promise.reject(new Error('sin permiso'));
+          window.__copiedUrl = text;
+          return Promise.resolve();
+        };
+        if (!works) document.execCommand = () => false;
+      }
+      """,
+      works
+    );
+  }
 
   /** Id del lugar con ese nombre en /api/places: el seed genera los ids, no se pueden fijar. */
   private String placeIdNamed(String name) {
