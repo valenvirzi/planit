@@ -59,7 +59,7 @@ public class ProfileViewE2E extends E2eBase {
     page.waitForSelector("#navbar-menu:not([hidden])");
 
     // [MARK] activo "Guardados" y [FOLLOW] activo "Siguiendo": el modal ya no tiene placeholders.
-    var disabledEntries = page.locator("#navbar-menu [role='menuitem'][aria-disabled='true']");
+    var disabledEntries = page.locator("#navbar-menu [aria-disabled='true']");
     assertEquals(0, disabledEntries.count());
 
     // [MARK] AC-17: Guardados es un link al ancla de la seccion en el perfil propio.
@@ -84,6 +84,49 @@ public class ProfileViewE2E extends E2eBase {
     // El menú sigue abierto y la URL intacta: nada navegó.
     assertTrue(page.locator("#navbar-menu:not([hidden])").count() == 1);
     assertFalse(page.url().contains("/profile"));
+  }
+
+  // --- E-07 (AC-28): el menu se usa con el teclado y devuelve el foco ---
+
+  @Test
+  void theMenuTakesTheFocusAndEscapeReturnsItToTheOpener() {
+    open("/for-you");
+    awaitStyles();
+    page.locator("#navbar-avatar").focus();
+    page.keyboard().press("Enter");
+    assertEquals("navbar-menu", focusedId());
+    // Una lista de links, no un role="menu": la primera entrada esta a un Tab.
+    assertEquals(0, page.locator("#navbar-menu [role^='menu']").count());
+    page.keyboard().press("Tab");
+    assertEquals("menu-admin-panel", focusedId());
+
+    page.keyboard().press("Escape");
+    assertFalse(page.locator("#navbar-menu").isVisible());
+    assertEquals("navbar-avatar", focusedId());
+
+    // Con el menu cerrado, Escape no mueve el foco de donde esta.
+    page.locator("#navbar-notifications").focus();
+    page.keyboard().press("Escape");
+    assertEquals("navbar-notifications", focusedId());
+  }
+
+  // --- E-08 (AC-27): el admin va del sitio al panel y vuelve ---
+
+  @Test
+  void theAdminGoesFromTheSiteToThePanelAndBack() {
+    open("/for-you");
+    page.locator("#navbar-avatar").click();
+    page.locator("#menu-admin-panel").click();
+    page.waitForURL("**/admin/home");
+
+    page.locator("#navbar-avatar").click();
+    assertEquals(0, page.locator("#menu-admin-panel").count());
+    page.locator("#menu-view-site").click();
+    page.waitForURL("**/for-you");
+  }
+
+  private String focusedId() {
+    return (String) page.evaluate("() => document.activeElement.id");
   }
 
   // --- E-02 ([FOLLOW] AC-06): "Siguiendo" es navegable y lleva al anchor del perfil ---
@@ -123,9 +166,9 @@ public class ProfileViewE2E extends E2eBase {
     newContext();
     arrange().signInAsAdmin();
     page.navigate(followedProfileUrl);
-    page.waitForSelector("#btn-follow:text-is('Seguir')");
+    page.waitForSelector("#btn-follow[data-following='false']");
     page.locator("#btn-follow").click();
-    page.waitForSelector("#btn-follow:text-is('Dejar de seguir')");
+    page.waitForSelector("#btn-follow[data-following='true']");
 
     // Vista publica del seguido: contadores reales (AC-04) y las dos listas (AC-05).
     assertTrue(page.textContent("#follow").contains("1 seguidores"));

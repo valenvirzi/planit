@@ -37,9 +37,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class CurrentUserControllerAdvice implements NavbarModel {
 
   /**
-   * [NAV] Prefijo de ruta → sección del navbar. Ningún prefijo contiene a otro; la única
-   * excepción, la vista pública de un plan dentro de {@code /plans}, se resuelve antes en
-   * {@link #navSection}.
+   * [NAV] Prefijo de ruta → sección del navbar. Ningún prefijo contiene a otro. La vista pública
+   * de un plan, dentro de {@code /plans}, no tiene sección: ver {@link #navSection}.
    */
   private static final List<Map.Entry<String, String>> NAV_SECTIONS = List.of(
     Map.entry("/for-you", "for-you"),
@@ -189,15 +188,15 @@ public class CurrentUserControllerAdvice implements NavbarModel {
    * (existe para el redirect del login) y la variante admin también marca su sección. Se compara
    * por segmento entero, como {@link #isInAdminArea}: {@code /plans/12} cae en "plans", pero
    * {@code /for-you} no, y {@code /plansx} tampoco. El detalle de un lugar ({@code /places/{id}})
-   * se abre desde el catálogo, así que cuenta como "explore". La vista pública de un plan
-   * ({@code /plans/{id}/public}) se abre desde el feed de planes públicos, así que cuenta como
-   * "for-you" y no como "Mis planes". Null fuera de las secciones del nav.
+   * se abre desde el catálogo, así que cuenta como "explore". La vista compartida de un plan
+   * ({@code /plans/{id}/public}) no marca ninguna: se llega desde un link o un chat, y puede ser un
+   * plan privado que pide acceso. Null fuera de las secciones del nav.
    */
   @ModelAttribute("navSection")
   public String navSection(HttpServletRequest request) {
     String path = requestPath(request);
     if (path.startsWith("/plans/") && path.endsWith("/public")) {
-      return "for-you";
+      return null;
     }
     for (Map.Entry<String, String> section : NAV_SECTIONS) {
       String prefix = section.getKey();

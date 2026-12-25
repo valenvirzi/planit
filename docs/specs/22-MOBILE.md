@@ -22,8 +22,9 @@ escritorio.
 
 ## Criterios de Aceptacion
 
-- **AC-01:** el navbar es usable a 320–390 px: los links fluyen con `flex-wrap` a su propia fila
-  y no fuerzan scroll horizontal.
+- **AC-01:** el navbar es usable desde 320 px en una sola fila, con y sin sesión, sin scroll
+  horizontal, y su alto es siempre el que publica `--nav-h` (48 px; 72 px desde 768). Si no entra
+  todo, se recorta el nombre de la marca y queda el logo: la barra nunca envuelve.
 - **AC-02:** ninguna vista tiene scroll **horizontal** del documento a ≥320 px; las tablas
   anchas (`/plans`, `/admin/users`, `/admin/places`) scrollean **en su propio contenedor**
   (`overflow-x-auto`) sin romper el layout.
@@ -83,10 +84,15 @@ al medir boxes.
 - **T-MOB-010 — menú en pantallas bajas:** a 320×568, 390×664 y 844×390 (acostado) el panel
   queda dentro de la pantalla y scrollea por dentro hasta "Cerrar sesión" sin mover la página de
   atrás; con Tab, la entrada enfocada entra sola en la vista (AC-09).
+- **T-MOB-011 — la barra en una fila:** de 320 a 1280 px, sin sesión, con sesión y en admin, la
+  barra mide lo que publica `--nav-h` y no hay scroll horizontal (AC-01).
 
 ## Notas / decisiones de diseño
 
-- **Hamburguesa solo autenticada.** El navbar anónimo (3 links) fluye con `flex-wrap`: un E2E
+- **Barra anónima angosta.** Debajo de 384 px se achican los huecos y debajo de 360 px la marca
+  muestra solo el logo ("PlanIt" queda como nombre accesible): "Planes públicos" e "Iniciar sesión"
+  se conservan los dos.
+- **Hamburguesa solo autenticada.** El navbar anónimo no la tiene: un E2E
   de PPV pinea que el navbar anónimo **no** tiene `#navbar-menu-btn`, y sumarle la hamburguesa
   rompía ese contrato sin ganancia real. En desktop el navbar anónimo muestra todo en una fila.
 - **Toggle de tema como hijo directo del `<nav>`, solo con sesión.** Vivió dentro del bloque de
