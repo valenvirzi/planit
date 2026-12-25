@@ -101,9 +101,8 @@
              [DIS] El alto del viewport es un minimo: si la columna izquierda no entra, el tablero
              crece con ella. Con alto fijo, en una notebook de 768px Participantes quedaba en una
              ranura de 55px, y a 1024x768 directamente en cero.
-             En < 1024 px se apila en el orden pedido: ficha -> mapa -> solicitudes ->
-             participantes -> recorrido. El DOM no se mueve (los recortes de integracion dependen
-             de su orden): las areas de la grilla son las que ubican cada card. */
+             En < 1024 px se apila en el orden del DOM: ficha -> recorrido -> mapa -> personas. Lo
+             que se ve, el foco y el lector de pantalla van iguales. */
         .plan-stage {
             display: grid;
             grid-template-columns: var(--plan-columns);
@@ -317,7 +316,7 @@
             .plan-stage {
                 grid-template-columns: minmax(0, 1fr);
                 grid-template-rows: auto;
-                grid-template-areas: 'ficha' 'map' 'side' 'recorrido';
+                grid-template-areas: 'ficha' 'recorrido' 'map' 'side';
                 min-height: 0;
             }
             #map { height: 320px; min-height: 0; }
@@ -422,10 +421,11 @@
 
     <!-- [STD-011] Variante C (AC-10): tablero de tres columnas —ficha fija a la izquierda con la
          lista de participantes debajo, mapa al centro y "Tu recorrido" a la derecha—, sin
-         pestañas: las tres cards se ven al cargar. El DOM conserva su orden (ficha, mapa,
-         recorrido, solicitudes, participantes, configuración al pie y diálogo de la ficha), que
-         es el que esperan los recortes de integración: no escribir acá los literales que esos
-         tests usan como anclas. -->
+         pestañas: las tres cards se ven al cargar. El DOM va en el orden del celular (ficha,
+         recorrido, mapa, solicitudes, participantes y los diálogos): los pines del mapa quedan
+         después de la lista de paradas también para el teclado. Los recortes de integración
+         dependen de que participantes vaya antes de la configuración: no escribir acá los
+         literales que esos tests usan como anclas. -->
     <div class="plan-stage">
         <div id="plan-summary" class="panel plan-sheet">
             <div class="plan-chips">
@@ -483,8 +483,6 @@
             </div>
         </div>
 
-        <div id="map" role="region" aria-label="Mapa del recorrido"></div>
-
         <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel panel plan-sheet" aria-labelledby="itinerary-heading">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 id="itinerary-heading" class="text-lg font-semibold">Tu recorrido</h3>
@@ -517,8 +515,7 @@
                 <p :class="{ invisible: dragSummary }">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</p>
                 <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
                     <span v-html="iconHtml('route', 14)"></span>
-                    <span>{{ dragSummary.count }} {{ dragSummary.count === 1 ? 'parada' : 'paradas' }} &middot;
-                    {{ dragSummary.timeLabel }} &middot; {{ dragSummary.kmLabel }}</span>
+                    <span>{{ dragSummary }}</span>
                 </p>
             </div>
             <div v-if="planPlaces.length === 0" class="itinerary-empty flex flex-col items-center px-4 py-8 text-center">
@@ -607,6 +604,8 @@
                  el nombre de la parada se componen en el JS; vacío no anuncia nada. -->
             <p id="reorder-live" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
         </section>
+
+        <div id="map" role="region" aria-label="Mapa del recorrido"></div>
 
         <aside class="plan-side" aria-label="Personas del plan">
             <!-- [STD] Solicitudes y Participantes quedan como cards resumen en la columna: el
@@ -1053,6 +1052,9 @@
         catalogUrl: /*[[@{/api/places}]]*/ '',
         allPlaces: /*[[${allPlaces}]]*/ [],
         itineraryPlaces: /*[[${itineraryPlaces}]]*/ [],
+        // [SCH] Los minutos de traslado fijados a mano, uno por parada y en el mismo orden: sin
+        // ellos el resumen en vivo volvía al traslado calculado.
+        travelMinutes: /*[[${plan.planPlaces.![travelMinutesToNext]}]]*/ [],
         planDate: /*[[${planDateIso}]]*/ '',
         // [REO] Los cuatro valores que el espejo del planificador necesita para previsualizar
         // el horario mientras se arrastra la manija (29-REO D-3/D-5/D-6): ventana del día,

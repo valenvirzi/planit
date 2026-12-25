@@ -28,7 +28,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | AC-07 | Se puede eliminar un lugar del itinerario con boton X |
 | AC-08 | El mapa muestra markers numerados por cada lugar del itinerario |
 | AC-09 | El mapa dibuja una linea de ruta entre los lugares en orden |
-| AC-10 | El mapa hace fitBounds para mostrar todos los markers |
+| AC-10 | El mapa del detalle encuadra **solo las paradas del plan**, con acercamiento máximo 16; sin paradas muestra la ciudad. Encuadra al cargar y cada vez que se agrega, quita o reordena una parada; si alguien lo movió, un cambio de horario o de tamaño no lo toca. Los lugares que no están en el plan se dibujan solo con "Agregar lugar al plan" abierto y nunca cambian el encuadre. Dos paradas a menos de 40 m se dibujan lado a lado; una sin ubicación no se dibuja |
 | AC-11 | Los forms usan CSRF token para proteger POST/PUT/DELETE |
 | AC-12 | El form de creación de plan pide fecha (Día 1), hora de inicio y modo de traslado (el fin de día es el default fijo 23:00, sin input); no pide hora por parada, el paso de lugares muestra el rango derivado de cada parada y permite fijar los minutos de traslado por tramo; la fila del tramo es una sola línea con el selector de modo y el input de minutos (sin rótulo propio ni hint), y el input muestra el default calculado como placeholder |
 | AC-13 | Mientras el wizard de `/explore` tiene paradas en el borrador, el mapa dibuja el itinerario como overlay: marcadores numerados (círculo oscuro, estilo propio) con popup de paso, nombre, llegada, permanencia y traslado, más una polyline punteada entre ellas en orden; se repinta con cada cambio del borrador y no hace fitBounds |
@@ -56,6 +56,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | E-01 | `PlanPickerE2E` | Agregar un lugar a un plan desde el picker y verificar el itinerario | AC-04, AC-05 |
 | E-02 | `PlanPickerE2E` | Con sesión y un plan propio: el picker se pinta para un lugar que el plan ya contiene (opción deshabilitada y marcada), y para otro lugar el agregado inline funciona y la API confirma el itinerario | AC-01, AC-02 |
 | E-03 | `PlanWizardE2E` (E04 a E09) | Escape en una nota no toca nada; X, Escape y Cancelar preguntan; seguir y descartar; cierre directo sin cambios; celular con pestañas y ficha de un lugar; salir de la página | AC-14 |
+| E-04 | `PlanDetailMapE2E` | En un teléfono: el mapa contiene las paradas y las paradas ocupan el mapa aunque el catálogo tenga un lugar en otra ciudad; mover el mapa se respeta hasta que cambian las paradas; dos paradas en el mismo punto, una sin ubicación y una sola parada | AC-08, AC-10 |
 
 ## Notas / decisiones de diseño
 

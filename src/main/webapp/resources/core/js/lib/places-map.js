@@ -69,15 +69,16 @@ export const directionsLink = (place, props = {}) =>
  *
  * `badge` is an Element (Leaflet 1.9 appends it). `size` drives both the icon box and the
  * anchor, which is always the badge's centre. `popupAnchor` is only passed when a view
- * needs the popup to clear the badge.
+ * needs the popup to clear the badge. `shift` draws the badge that many pixels to the right of
+ * its point, at any zoom, for two markers that would otherwise cover each other.
  */
 export const buildMarker = (place, options = {}) => {
-  const { badge, className = 'custom-div-icon', size = 30, popupAnchor } = options;
+  const { badge, className = 'custom-div-icon', size = 30, shift = 0, popupAnchor } = options;
   const icon = L.divIcon({
     className,
     html: badge,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconAnchor: [size / 2 - shift, size / 2],
     ...(popupAnchor ? { popupAnchor } : {})
   });
   return L.marker([place.latitude, place.longitude], { icon });

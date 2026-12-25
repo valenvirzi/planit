@@ -8,9 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
+import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.SelectOption;
 import com.valhalla.e2e.views.PlansPage;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -604,18 +606,39 @@ public class PlanPlaceDetailE2E extends E2eBase {
     long desktop = scrollHeight();
     assertTrue(desktop <= 1500, "desktop quedó en " + desktop + " px, techo 1500");
 
-    // Mobile 390: apilado ficha -> mapa -> participantes -> recorrido, bajo el techo.
+    // Celular y tablet: apilado ficha -> recorrido -> mapa -> personas, bajo el techo.
+    page.setViewportSize(820, 1180);
+    awaitLayout();
+    assertStackedInReadingOrder();
     page.setViewportSize(390, 844);
     awaitLayout();
-    double yFicha = ficha.boundingBox().y;
-    double yMapa = mapa.boundingBox().y;
-    double yParticipantes = participantes.boundingBox().y;
-    double yRecorrido = recorrido.boundingBox().y;
-    assertTrue(yFicha < yMapa, "390: la ficha va primero");
-    assertTrue(yMapa < yParticipantes, "390: participantes va antes que el recorrido");
-    assertTrue(yParticipantes < yRecorrido, "390: el recorrido va último");
+    assertStackedInReadingOrder();
     long mobile = scrollHeight();
     assertTrue(mobile <= 2800, "390 quedó en " + mobile + " px, techo 2800");
+  }
+
+  /** Ficha, recorrido, mapa y personas, en ese orden en la pantalla y también para el teclado. */
+  private void assertStackedInReadingOrder() {
+    List<String> blocks = List.of(
+      "#plan-summary",
+      "#itinerary-panel",
+      "#map",
+      "#config-solicitudes",
+      "#participants-section"
+    );
+    for (int next = 1; next < blocks.size(); next++) {
+      BoundingBox above = page.locator(blocks.get(next - 1)).boundingBox();
+      BoundingBox below = page.locator(blocks.get(next)).boundingBox();
+      assertTrue(
+        above.y + above.height <= below.y,
+        blocks.get(next) + " va debajo de " + blocks.get(next - 1)
+      );
+    }
+    Object domOrder = page.evaluate(
+      "selector => [...document.querySelectorAll(selector)].map(block => '#' + block.id)",
+      String.join(",", blocks)
+    );
+    assertEquals(blocks, domOrder, "el foco recorre los bloques en el orden en que se ven");
   }
 
   /** A plan with one stop, whose schedule comes from the plan's own date and start time. */
