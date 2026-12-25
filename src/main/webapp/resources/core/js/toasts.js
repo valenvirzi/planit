@@ -5,8 +5,13 @@
   region.setAttribute('aria-relevant', 'additions');
   document.body.appendChild(region);
 
-  function show(message) {
-    if (!message) return;
+  /* `action` suma un botón al aviso, que entonces dura más para dar tiempo a usarlo:
+     `{ label, run, onClose }`. `onClose` corre si se cierra sin usarlo y con el foco adentro: quien
+     lo pidió decide adónde vuelve. Devuelve ese botón. */
+  const DURATION = 6000;
+  const ACTION_DURATION = 12000;
+  function show(message, action = null) {
+    if (!message) return null;
     const toast = document.createElement('div');
     toast.className = 'planit-toast';
     toast.setAttribute('role', 'status');
@@ -30,26 +35,40 @@
     const progress = document.createElement('div');
     progress.className = 'planit-toast-progress';
     progress.setAttribute('aria-hidden', 'true');
-    toast.append(text, close, progress);
+    const actionButton = document.createElement('button');
+    if (action) {
+      actionButton.type = 'button';
+      actionButton.className = 'planit-toast-action';
+      actionButton.textContent = action.label;
+    }
+    toast.append(text, ...(action ? [actionButton] : []), close, progress);
     region.appendChild(toast);
     const animation = progress.animate(
       [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-      { duration: 6000, easing: 'linear', fill: 'forwards' }
+      { duration: action ? ACTION_DURATION : DURATION, easing: 'linear', fill: 'forwards' }
     );
-    const dismiss = () => { animation.cancel(); toast.remove(); };
+    const dismiss = () => {
+      const hadFocus = toast.contains(document.activeElement);
+      animation.cancel();
+      toast.remove();
+      return hadFocus;
+    };
     let hovered = false;
     const syncPlayback = () => {
       if (hovered || toast.contains(document.activeElement)) animation.pause();
       else animation.play();
     };
     animation.finished.then(() => toast.remove()).catch(() => {});
-    close.addEventListener('click', dismiss);
+    close.addEventListener('click', () => { if (dismiss()) action?.onClose?.(); });
+    actionButton.addEventListener('click', () => { dismiss(); action.run(); });
     toast.addEventListener('mouseenter', () => { hovered = true; syncPlayback(); });
     toast.addEventListener('mouseleave', () => { hovered = false; syncPlayback(); });
     toast.addEventListener('focusin', syncPlayback);
     toast.addEventListener('focusout', () => queueMicrotask(syncPlayback));
     syncPlayback();
+    return action ? actionButton : null;
   }
+  window.planitToast = show;
   document.querySelectorAll('[data-toast]').forEach(node => {
     show(node.textContent.trim());
     node.remove();

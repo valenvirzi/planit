@@ -12,10 +12,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.PlansPage;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -45,7 +42,7 @@ public class PublicPlanViewE2E extends E2eBase {
     String body = page.locator("body").innerText();
     assertThat(body, containsString(PLAN_NAME));
     assertThat(body, containsString(PLAN_DESCRIPTION));
-    assertThat(page.locator("[data-plan-when]").innerText(), is(whenLabel(planDate) + " · 10:00"));
+    assertThat(page.locator("[data-plan-when]").innerText(), is(dayInWords(planDate) + " · 10:00"));
     assertThat(page.locator("ol li").count() > 0, is(true));
 
     // El mapa del itinerario se renderiza con los tiles de OpenStreetMap y marcadores con el
@@ -343,18 +340,6 @@ public class PublicPlanViewE2E extends E2eBase {
 
   private double scrollY() {
     return ((Number) page.evaluate("() => window.scrollY")).doubleValue();
-  }
-
-  /** "Lunes 4 de enero", y con el año cuando no es el corriente. */
-  private static String whenLabel(String isoDate) {
-    LocalDate date = LocalDate.parse(isoDate);
-    String pattern = date.getYear() == LocalDate.now().getYear()
-      ? "EEEE d 'de' MMMM"
-      : "EEEE d 'de' MMMM 'de' yyyy";
-    String label = date.format(
-      DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag("es-AR"))
-    );
-    return label.substring(0, 1).toUpperCase(Locale.ROOT) + label.substring(1);
   }
 
   private void register(String confirmation) {

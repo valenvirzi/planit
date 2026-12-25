@@ -29,6 +29,14 @@ export const TRANSPORT_LABELS = {
   CAR: 'Auto'
 };
 
+/** El modo dicho en un tramo: `55 min en colectivo`. */
+export const LEG_MODE_LABELS = {
+  WALK: 'a pie',
+  BIKE: 'en bici',
+  BUS: 'en colectivo',
+  CAR: 'en auto'
+};
+
 /** Límites de la duración que se puede cargar en una parada; los exige el servidor. */
 export const MIN_VISIT_MINUTES = 5;
 export const MAX_VISIT_MINUTES = 1440;
@@ -51,6 +59,7 @@ const ROAD_FACTOR = 1.3;
 const EARTH_RADIUS_KM = 6371.0088;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+const MILLISECONDS_PER_DAY = MINUTES_PER_DAY * 60 * 1000;
 const CLOCK_PATTERN = /^(\d{1,2}):(\d{2})/;
 
 /** Minutos del día de un `HH:mm`; `null` si el valor no es una hora. */
@@ -108,6 +117,23 @@ export function travelMinutes(from, to, mode) {
   return Math.max(MIN_GAP_MINUTES, Math.min(MAX_GAP_MINUTES, minutes));
 }
 
+/**
+ * El tramo que se muestra entre dos paradas: el modo que vale, los minutos con ese modo y si son
+ * estimados o fijados a mano. Solo dentro del mismo día (`null` si no): de una jornada a la otra
+ * nadie va directo de una parada a la siguiente.
+ */
+export function legBetween(stop, next, defaultMode) {
+  if (!next || (stop.visitDate || null) !== (next.visitDate || null)) return null;
+  const mode = LEG_MODE_LABELS[stop.transportModeToNext || defaultMode]
+    ? stop.transportModeToNext || defaultMode
+    : DEFAULT_MODE;
+  return {
+    mode,
+    label: travelMinutes(stop, next, mode) + ' min ' + LEG_MODE_LABELS[mode],
+    estimated: stop.travelMinutesToNext == null
+  };
+}
+
 /** `YYYY-MM-DD` de la jornada `dayIndex` después de `planDate`; aritmética UTC, sin zona. */
 const dateOf = (planDate, dayIndex) => {
   const [year, month, day] = planDate.split('-').map(Number);
@@ -121,7 +147,7 @@ const dayIndexOf = (planDate, isoDate) => {
   const [year, month, day] = isoDate.split('-').map(Number);
   const difference =
     Date.UTC(year, month - 1, day) - Date.UTC(baseYear, baseMonth - 1, baseDay);
-  return Math.round(difference / (MINUTES_PER_DAY * MINUTES_PER_HOUR));
+  return Math.round(difference / MILLISECONDS_PER_DAY);
 };
 
 /**
@@ -180,6 +206,34 @@ export function scheduleStops({ planDate, startTime, dayEnd, mode, stops } = {})
   });
 
   return schedule;
+}
+
+/**
+ * Las paradas cuyo horario no se puede cumplir en el orden del recorrido: la que empieza antes de
+ * que termine una anterior y la que alguien fijó antes de la fecha del plan. No impide nada, solo
+ * lo cuenta. Una parada calculada que sale de otra ya avisada no repite el aviso.
+ *
+ * @returns {Array<null|{after: number|null}>} por parada, `null` si está bien; si no, el índice de
+ *   la anterior que todavía no terminó, o `after: null` si cae antes de la fecha del plan
+ */
+export function scheduleConflicts(stops, planDate) {
+  let previousEnd = -Infinity;
+  let latest = { end: -Infinity, index: null };
+  // Sin fecha del plan los días igual tienen un orden entre sí.
+  const firstDate = planDate || stops.find((stop) => stop.visitDate)?.visitDate;
+  return stops.map((stop, index) => {
+    const clock = minuteOfDay(stop.visitTime);
+    if (clock === null) return null;
+    const dayIndex = stop.visitDate ? dayIndexOf(firstDate, stop.visitDate) : 0;
+    const start = dayIndex * MINUTES_PER_DAY + clock;
+    const end = start + effectiveMinutes(stop);
+    const after = latest.index;
+    const overlaps = start < latest.end && (stop.timePinned || start < previousEnd);
+    previousEnd = end;
+    if (end > latest.end) latest = { end, index };
+    if (overlaps) return { after };
+    return planDate && stop.timePinned && dayIndex < 0 ? { after: null } : null;
+  });
 }
 
 /** `HH:mm` de unos minutos del día; da la vuelta como un reloj si se pasa de las 24:00. */
