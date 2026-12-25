@@ -15,6 +15,9 @@
       <p th:if="${param.logout}" role="status" class="notice notice--ok">
         Cerraste sesión.
       </p>
+      <p th:if="${param.reset}" role="status" class="notice notice--ok">
+        Cambiaste tu contraseña. Ingresá con la nueva.
+      </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
       <form th:action="@{/auth/validate-login}" method="POST">
@@ -45,7 +48,9 @@
 
       <div class="mt-6 space-y-2 text-sm">
         <p>
-          <a th:href="@{/auth/forgot-password}" class="link">¿Olvidaste tu contraseña?</a>
+          <a
+            th:href="${destination == null} ? @{/auth/forgot-password} : @{/auth/forgot-password(redirect=${destination})}"
+            class="link">¿Olvidaste tu contraseña?</a>
         </p>
         <p class="text-gray-600">
           ¿No tenés cuenta? <a

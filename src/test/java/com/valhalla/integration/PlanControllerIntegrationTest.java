@@ -3,7 +3,9 @@ package com.valhalla.integration;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThan;
@@ -49,6 +51,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
+import org.springframework.web.util.HtmlUtils;
 
 /**
  * End-to-end HTTP coverage of the plan contract against HSQLDB: ownership by user, the generated
@@ -2123,6 +2126,76 @@ public class PlanControllerIntegrationTest {
     assertThat(html, containsString("leaflet"));
     assertThat(html, containsString(String.valueOf(catalog.get(0).getLatitude())));
     assertThat(html, containsString(String.valueOf(catalog.get(1).getLongitude())));
+  }
+
+  @Test
+  public void T_PVP_025_getPlansIdPublic_ordenaElRecorridoAntesQueElRestoYLasAccionesAlFinal()
+    throws Exception {
+    // given: un plan publico con descripcion y una parada
+    UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.setDescription("Llevar abrigo");
+    plan.setEventDate(LocalDate.now());
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(this.placeRepository.findAll().get(0));
+    stop.setSortOrder(1);
+    plan.addPlanPlace(stop);
+    this.planRepository.save(plan);
+
+    String html = publicViewOf(planId);
+
+    // then: el orden del HTML es el de lectura y el del Tab, en celular y en escritorio
+    List<Integer> positions = List
+      .of(
+        "<h1",
+        "data-plan-when",
+        "1 parada ·",
+        "place-card--top",
+        "id=\"plan-map\"",
+        ">Llevar abrigo<",
+        "Creado por:",
+        "id=\"presupuesto\"",
+        "rating-widget-anon",
+        "data-share-plan",
+        "data-plan-actions",
+        "intent%3Djoin",
+        "intent%3Dclone"
+      )
+      .stream()
+      .map(html.substring(html.indexOf("<main"))::indexOf)
+      .toList();
+    assertThat(positions, not(hasItem(-1)));
+    assertThat(positions, is(positions.stream().sorted().toList()));
+  }
+
+  @Test
+  public void T_PVP_026_getPlansIdPublic_diceQueDiaEsYSoloAgregaElAnioCuandoNoEsElCorriente()
+    throws Exception {
+    UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.setEventDate(LocalDate.of(2020, 1, 4));
+    plan.setEventTime(LocalTime.of(11, 0));
+    this.planRepository.save(plan);
+
+    assertThat(whenLine(planId), is("Sábado 4 de enero de 2020 · 11:00"));
+
+    plan.setEventDate(LocalDate.now().withDayOfYear(1));
+    this.planRepository.save(plan);
+    assertThat(whenLine(planId), endsWith(" 1 de enero · 11:00"));
+  }
+
+  /** La linea de fecha y hora de la vista publica, sin etiquetas. */
+  private String whenLine(UUID planId) throws Exception {
+    String line = publicViewOf(planId).split("data-plan-when")[1].split("</p>")[0];
+    return HtmlUtils.htmlUnescape(line.substring(line.indexOf('>') + 1).replaceAll("<[^>]+>", ""));
+  }
+
+  private String publicViewOf(UUID planId) throws Exception {
+    return this.mockMvc.perform(get("/plans/" + planId + "/public"))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
   }
 
   // --- POST /plans/{id}/ratings [CAL] ---

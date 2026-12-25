@@ -136,7 +136,8 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 - Tests extra con respecto a este spec: U-09, I-12, I-13, I-15, I-16, I-17 y E-05.
 - Tests de [AUT] (08-AUT.md), que no viven en este spec: escenarios U-01..U-10 e I-01..I-13 en
   `presentation/auth/AuthControllerTest` e `integration/AuthControllerTest`, la recuperacion de
-  clave en `domain/user/RecoverPasswordServiceTest`, y E-01..E-08 en `e2e/UserAuthViewE2E`.
+  clave en `integration/PasswordRecoveryTest` e `infrastructure/user/RecoverPasswordServiceTest`, y
+  E-01..E-08 en `e2e/UserAuthViewE2E`.
 
 ## Referencia de Implementacion
 

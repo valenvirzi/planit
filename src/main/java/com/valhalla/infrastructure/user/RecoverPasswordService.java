@@ -1,40 +1,101 @@
 package com.valhalla.infrastructure.user;
 
-import com.valhalla.domain.user.User;
-import com.valhalla.domain.user.UserRepository;
-import com.valhalla.domain.user.UserService;
+import com.valhalla.domain.user.PasswordReset;
+import com.valhalla.domain.user.PasswordResetNotifier;
+import com.valhalla.infrastructure.security.UserSessions;
 import java.util.Optional;
+import java.util.logging.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
-/** Lives in infrastructure, not domain: the domain package must not depend on the framework. */
+/**
+ * [AUT] Recuperación de contraseña por correo.
+ *
+ * <p>Todo lo que depende de si el correo tiene cuenta corre en {@code mailExecutor}, fuera de la
+ * request: la respuesta es la misma, y tarda lo mismo, haya cuenta o no.
+ *
+ * <p>Lives in infrastructure, not domain: the domain package must not depend on the framework.
+ */
 @Service
 public class RecoverPasswordService {
 
-  private final UserRepository userRepository;
-  private final UserService userService;
+  private static final Logger LOGGER = Logger.getLogger(RecoverPasswordService.class.getName());
+
+  private final PasswordResetTokens tokens;
+  private final PasswordResetNotifier notifier;
+  private final UserSessions userSessions;
+  private final TaskExecutor mailExecutor;
 
   @Autowired
-  public RecoverPasswordService(UserRepository userRepository, UserService userService) {
-    this.userRepository = userRepository;
-    this.userService = userService;
+  public RecoverPasswordService(
+    PasswordResetTokens tokens,
+    PasswordResetNotifier notifier,
+    UserSessions userSessions,
+    TaskExecutor mailExecutor
+  ) {
+    this.tokens = tokens;
+    this.notifier = notifier;
+    this.userSessions = userSessions;
+    this.mailExecutor = mailExecutor;
+  }
+
+  /** Manda el link si {@code email} es de una cuenta activa. No dice si lo mandó. */
+  public void requestLink(String email) {
+    inBackground(() -> {
+      Optional<String> issued = tokens.issue(email);
+      if (issued.isPresent()) {
+        String token = issued.get();
+        send(() -> notifier.sendResetLink(email, token, PasswordReset.VALIDITY), email, token);
+      }
+    });
+  }
+
+  /** El correo de la cuenta a la que corresponde el link, si todavía sirve. */
+  public Optional<String> accountOf(String token) {
+    return tokens.accountOf(token);
   }
 
   /**
-   * Busca al usuario por email y rota su contraseña.
-   * Si no existe, lanza una excepción de dominio con el mensaje requerido.
-   *
-   * @param email correo del usuario a recuperar
-   * @return la nueva contraseña provisoria generada
+   * Cambia la contraseña con el link y cierra todas las sesiones de la cuenta. Devuelve
+   * {@code false}, sin cambiar nada, si el link ya no sirve.
    */
-  public String recoverPassword(String email) {
-    Optional<User> userOptional = userRepository.findByEmail(email);
-
-    if (userOptional.isEmpty()) {
-      throw new IllegalArgumentException("No hay una cuenta con ese correo.");
+  public boolean resetPassword(String token, String newRawPassword) {
+    Optional<String> account = tokens.redeem(token, newRawPassword);
+    if (account.isEmpty()) {
+      return false;
     }
+    String email = account.get();
+    userSessions.closeAllOf(email);
+    inBackground(() -> send(() -> notifier.sendPasswordChanged(email), email, token));
+    return true;
+  }
 
-    User user = userOptional.get();
-    return userService.rotatePassword(user.getId());
+  private void inBackground(Runnable task) {
+    try {
+      mailExecutor.execute(() -> {
+        try {
+          task.run();
+        } catch (RuntimeException e) {
+          LOGGER.warning(() -> "Falló un pedido de recuperación: " + e.getClass().getName());
+        }
+      });
+    } catch (TaskRejectedException e) {
+      LOGGER.warning("Hay demasiados correos en cola: se descartó uno de recuperación");
+    }
+  }
+
+  /** El error de un servidor de correo puede citar el mensaje: se anota sin destinatario ni link. */
+  private static void send(Runnable mail, String recipient, String token) {
+    try {
+      mail.run();
+    } catch (RuntimeException e) {
+      String reason = String
+        .valueOf(e.getMessage())
+        .replace(token, "<link>")
+        .replace(recipient, "<correo>");
+      LOGGER.warning(() -> "No se pudo mandar un correo de recuperación: " + reason);
+    }
   }
 }

@@ -25,8 +25,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
@@ -245,37 +243,6 @@ public class AuthControllerTest {
       .andExpect(status().isForbidden());
   }
 
-  // --- I-08 ---
-
-  @Test
-  public void shouldRotateThePasswordAndInvalidateTheOldOne() throws Exception {
-    String email = uniqueEmail();
-    register(email, PASSWORD);
-
-    String tempPassword = extractTempPassword(
-      this.mockMvc.perform(post("/auth/recover").with(csrf()).param("email", email))
-    );
-
-    logIn(email, PASSWORD)
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/auth/login?error=true"));
-
-    logIn(email, tempPassword)
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
-  }
-
-  // --- I-09 ---
-
-  @Test
-  public void shouldTellTheUserTheEmailIsUnknownOnRecovery() throws Exception {
-    this.mockMvc.perform(post("/auth/recover").with(csrf()).param("email", "nadie@unlam.edu.ar"))
-      .andExpect(status().isOk())
-      .andExpect(view().name("pages/auth/user/forgot-password"))
-      .andExpect(content().string(containsString("No hay una cuenta con ese correo.")))
-      .andExpect(content().string(not(containsString("temp-password"))));
-  }
-
   // --- I-10 ---
 
   @Test
@@ -420,14 +387,6 @@ public class AuthControllerTest {
       .andExpect(status().is3xxRedirection());
   }
 
-  private ResultActions logIn(String email, String password) throws Exception {
-    MockHttpServletRequestBuilder request = post(VALIDATE_LOGIN)
-      .with(csrf())
-      .param("username", email)
-      .param("password", password);
-    return this.mockMvc.perform(request);
-  }
-
   /**
    * Logs in through the user form and hands the session back, so a later request can prove the
    * session it produced is the one being authorized.
@@ -443,15 +402,5 @@ public class AuthControllerTest {
       )
       .andExpect(status().is3xxRedirection());
     return session;
-  }
-
-  private static String extractTempPassword(ResultActions actions) throws Exception {
-    String body = actions.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-    java.util.regex.Matcher matcher = java.util.regex.Pattern
-      .compile("id=\"temp-password\"[^>]*>([^<]+)<")
-      .matcher(body);
-    assertThat("the recovery view must show a temporary password", matcher.find(), is(true));
-    assertThat(matcher.group(1).trim().isEmpty(), is(false));
-    return matcher.group(1).trim();
   }
 }

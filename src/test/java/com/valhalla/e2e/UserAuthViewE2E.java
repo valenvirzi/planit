@@ -3,15 +3,16 @@ package com.valhalla.e2e;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.emptyOrNullString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 
+import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.ForgotPasswordPage;
 import com.valhalla.e2e.views.LoginPage;
-import com.valhalla.e2e.views.RecoveredPasswordPage;
 import com.valhalla.e2e.views.RegisterPage;
+import com.valhalla.e2e.views.ResetPasswordPage;
 import com.valhalla.e2e.views.WebPage;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.net.MalformedURLException;
@@ -21,7 +22,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the public auth flow. Scenario ids E-01..E-08 of docs/specs/08-AUT.md.
+ * Browser coverage of the public auth flow. Scenario ids E-01..E-10 of docs/specs/08-AUT.md.
  *
  * <p>E2eBase wipes the database before each test, so the single admin seed is all that exists
  * beforehand and a fixed email per test cannot collide with a previous run.
@@ -35,6 +36,12 @@ public class UserAuthViewE2E extends E2eBase {
   private static final String WRONG_PASSWORD = "no-es-la-clave";
   private static final String SHORT_PASSWORD = "123";
   private static final String UNKNOWN_EMAIL = "nadie@unlam.edu.ar";
+  private static final String NEW_PASSWORD = "la-nueva-clave";
+  private static final String RESET_PATH = "/auth/reset-password";
+  private static final String TOKEN = "token-conocido-solo-por-el-e2e";
+  private static final String EXPIRED_LINK = "Este link venció o ya se usó";
+  private static final String SENT_MESSAGE =
+    "Si hay una cuenta con ese correo, te mandamos un link";
 
   @Test
   void shouldRegisterAndLandSignedInOnTheExplorePage() throws MalformedURLException {
@@ -86,15 +93,54 @@ public class UserAuthViewE2E extends E2eBase {
   }
 
   @Test
-  void shouldRecoverPasswordAndSignIn() throws MalformedURLException {
+  void shouldChooseANewPasswordFromTheMailedLink() throws MalformedURLException {
     givenASignedOutUser();
+    arrange().signInAs(EMAIL);
+    Page otherDevice = page;
+    newContext();
 
-    String tempPassword = whenUserRecoversPassword(EMAIL);
-    assertThat("recovery must hand back a password", tempPassword, not(emptyOrNullString()));
+    ForgotPasswordPage forgotPasswordPage = new ForgotPasswordPage(page);
+    forgotPasswordPage.typeEmail(EMAIL);
+    forgotPasswordPage.clickRecover();
+    assertThat(forgotPasswordPage.getSentMessage(), containsString(SENT_MESSAGE));
 
-    givenUserSignsInWith(EMAIL, tempPassword);
+    ResetDatabase.seedPasswordReset(EMAIL, TOKEN);
+    ResetPasswordPage resetPage = new ResetPasswordPage(page, TOKEN);
+    assertThat("the address no longer carries the token", page.url(), endsWith(RESET_PATH));
+    assertThat(resetPage.getDescription(), containsString(EMAIL));
+    resetPage.choosePassword(NEW_PASSWORD, "otra-distinta");
+    assertThat(resetPage.getFieldError(), is("Las contraseñas no coinciden"));
+    resetPage.choosePassword(NEW_PASSWORD, NEW_PASSWORD);
 
+    thenShouldBeOnPath("/auth/login");
+    assertThat(
+      page.locator("p.notice--ok").textContent(),
+      containsString("Cambiaste tu contraseña")
+    );
+    assertThat(
+      "the session of the other device is closed",
+      otherDevice.navigate(WebPage.serverUrl() + "/plans").text(),
+      not(containsString("/auth/logout"))
+    );
+    givenUserSignsInWith(EMAIL, NEW_PASSWORD);
     thenShouldBeOnPath(LoginRedirects.USER_LANDING);
+  }
+
+  @Test
+  void shouldOfferAnotherLinkWhenTheOneOpenedWasAlreadyUsed() throws MalformedURLException {
+    givenASignedOutUser();
+    ResetDatabase.seedPasswordReset(EMAIL, TOKEN);
+    ResetPasswordPage otherTab = new ResetPasswordPage(context.newPage(), TOKEN);
+    new ResetPasswordPage(page, TOKEN).choosePassword(NEW_PASSWORD, NEW_PASSWORD);
+    thenShouldBeOnPath("/auth/login");
+
+    otherTab.choosePassword("la-de-la-otra-pestaña", "la-de-la-otra-pestaña");
+    assertThat(otherTab.getHeading(), is(EXPIRED_LINK));
+
+    ResetPasswordPage openedAgain = new ResetPasswordPage(page, TOKEN);
+    assertThat(openedAgain.getHeading(), is(EXPIRED_LINK));
+    openedAgain.clickAskAgain();
+    thenShouldBeOnPath("/auth/forgot-password");
   }
 
   @Test
@@ -183,15 +229,12 @@ public class UserAuthViewE2E extends E2eBase {
   }
 
   @Test
-  void shouldTellTheUserTheEmailIsUnknownOnRecovery() throws MalformedURLException {
+  void shouldAnswerTheSameWhenTheEmailHasNoAccount() throws MalformedURLException {
     ForgotPasswordPage forgotPasswordPage = new ForgotPasswordPage(page);
     forgotPasswordPage.typeEmail(UNKNOWN_EMAIL);
     forgotPasswordPage.clickRecover();
 
-    assertThat(
-      forgotPasswordPage.getErrorMessage(),
-      containsString("No hay una cuenta con ese correo.")
-    );
+    assertThat(forgotPasswordPage.getSentMessage(), containsString(SENT_MESSAGE));
     // The recover handler returns the view without redirecting, so the browser stays on the POST
     // target. That is what a user sees; asserting /auth/forgot-password here would encode a
     // redirect the app does not do.
@@ -230,14 +273,6 @@ public class UserAuthViewE2E extends E2eBase {
     loginPage.typePassword(password);
     loginPage.clickSignIn();
     return loginPage;
-  }
-
-  /** Reads the temporary password off the confirmation view, which only exists after a rotation. */
-  private String whenUserRecoversPassword(String email) {
-    ForgotPasswordPage forgotPasswordPage = new ForgotPasswordPage(page);
-    forgotPasswordPage.typeEmail(email);
-    forgotPasswordPage.clickRecover();
-    return new RecoveredPasswordPage(page).getTempPassword();
   }
 
   private void thenShouldBeOnPath(String path) throws MalformedURLException {

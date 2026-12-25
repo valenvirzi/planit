@@ -122,8 +122,10 @@ graph LR
 | GET | `/auth/login` | AuthController | pages/auth/user/login |
 | GET | `/auth/register` | AuthController | pages/auth/user/register |
 | POST | `/auth/register` | AuthController | redirect → /explore (registro + sesión iniciada) |
-| GET | `/auth/forgot-password` | AuthController | pages/auth/user/forgot-password |
-| POST | `/auth/recover` | AuthController | pages/auth/user/recovered |
+| GET | `/auth/forgot-password` | PasswordRecoveryController | pages/auth/user/forgot-password |
+| POST | `/auth/recover` | PasswordRecoveryController | pages/auth/user/recovery-sent |
+| GET | `/auth/reset-password` | PasswordRecoveryController | pages/auth/user/reset-password · reset-link-expired (410) |
+| POST | `/auth/reset-password` | PasswordRecoveryController | redirect → /auth/login?reset=true |
 | POST | `/auth/validate-login` | Spring Security | redirect → / (USER) · /admin/home (ADMIN) |
 | POST | `/auth/logout` | Spring Security | redirect → /auth/login |
 

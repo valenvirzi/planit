@@ -2,11 +2,13 @@ package com.valhalla.infrastructure.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -34,11 +36,16 @@ public class ProgrammaticSignIn {
   private static final String LOGIN_TIME_ATTRIBUTE = "loginTime";
 
   private final UserDetailsService userDetailsService;
+  private final SessionRegistry sessionRegistry;
   private final SecurityContextRepository securityContextRepository;
 
   @Autowired
-  public ProgrammaticSignIn(UserDetailsService userDetailsService) {
+  public ProgrammaticSignIn(
+    UserDetailsService userDetailsService,
+    SessionRegistry sessionRegistry
+  ) {
     this.userDetailsService = userDetailsService;
+    this.sessionRegistry = sessionRegistry;
     // Sólo HttpSession: la carga de las cadenas la hace un DelegatingSecurityContextRepository
     // que termina en este mismo repositorio, así que guardar acá alcanza para que el request
     // siguiente encuentre el contexto.
@@ -65,7 +72,11 @@ public class ProgrammaticSignIn {
       request.changeSessionId();
     }
     securityContextRepository.saveContext(context, request, response);
-    request.getSession().setAttribute(LOGIN_TIME_ATTRIBUTE, System.currentTimeMillis());
+    HttpSession session = request.getSession();
+    session.setAttribute(LOGIN_TIME_ATTRIBUTE, System.currentTimeMillis());
+    // Con el form de login la registra su filtro. Sin esto, la sesión que abre el registro no
+    // contaría entre las de la cuenta y no se podría cerrar con las demás (UserSessions).
+    sessionRegistry.registerNewSession(session.getId(), user);
     return context.getAuthentication();
   }
 }
