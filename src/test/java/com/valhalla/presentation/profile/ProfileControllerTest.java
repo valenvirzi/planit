@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.follow.FollowService;
+import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatedPlanView;
@@ -86,26 +87,25 @@ public class ProfileControllerTest {
 
   @Test
   public void U09_view_publicaExponeConteosRealesIsFollowingYLasDosListas() {
-    // given: el dueno del perfil tiene 3 seguidores y sigue a 4, y el visitante ya lo sigue
+    // given: el dueno del perfil tiene 2 seguidores y sigue a 1, y el visitante ya lo sigue
     User owner = user(OWNER_ID, OWNER_EMAIL, "Grace", "Hopper");
     User follower = user(FAN_ID, "fan@test.com", "Fan", "Uno");
+    User me = user(VIEWER_ID, VIEWER_EMAIL, "Ana", "Perez");
     User followed = user(IDOL_ID, "idol@test.com", "Idolo", "Dos");
     when(this.userServiceMock.findById(OWNER_ID)).thenReturn(owner);
-    when(this.followServiceMock.countFollowers(OWNER_ID)).thenReturn(3L);
-    when(this.followServiceMock.countFollowing(OWNER_ID)).thenReturn(4L);
-    when(this.followServiceMock.followers(OWNER_ID)).thenReturn(List.of(follower));
-    when(this.followServiceMock.following(OWNER_ID)).thenReturn(List.of(followed));
+    when(this.followServiceMock.followers(OWNER_ID)).thenReturn(List.of(follower, me));
+    when(this.followServiceMock.activeFollowing(OWNER_ID)).thenReturn(List.of(followed));
     when(this.followServiceMock.isFollowing(VIEWER_ID, OWNER_ID)).thenReturn(true);
 
     // when
     ModelAndView view = this.controller.view(OWNER_ID, this.viewer);
 
-    // then (AC-04, AC-05): sale el 0L placeholder y entran el agregado y las listas reales
+    // then (AC-04, AC-05, AC-19): las listas de cuentas activas, y cada conteo es el de su lista
     assertThat(view.getViewName(), is(VIEW_PUBLIC));
-    assertThat(view.getModel().get("followerCount"), is(equalTo(3L)));
-    assertThat(view.getModel().get("followingCount"), is(equalTo(4L)));
+    assertThat(view.getModel().get("followerCount"), is(equalTo(2)));
+    assertThat(view.getModel().get("followingCount"), is(equalTo(1)));
     assertThat(view.getModel().get("isFollowing"), is(true));
-    assertThat(view.getModel().get("followers"), is(equalTo(List.of(follower))));
+    assertThat(view.getModel().get("followers"), is(equalTo(List.of(follower, me))));
     assertThat(view.getModel().get("following"), is(equalTo(List.of(followed))));
     // AC-12: el modelo de la vista publica no publica email ni rol como datos del perfil
     assertThat(view.getModel().containsKey("email"), is(false));
@@ -123,15 +123,15 @@ public class ProfileControllerTest {
     // given: el anonimo no tiene fila en users, la relacion no aplica (AC-10)
     User owner = user(OWNER_ID, OWNER_EMAIL, "Grace", "Hopper");
     when(this.userServiceMock.findById(OWNER_ID)).thenReturn(owner);
-    when(this.followServiceMock.countFollowers(OWNER_ID)).thenReturn(3L);
-    when(this.followServiceMock.countFollowing(OWNER_ID)).thenReturn(0L);
+    when(this.followServiceMock.followers(OWNER_ID))
+      .thenReturn(List.of(user(FAN_ID, "fan@test.com", "Fan", "Uno")));
 
     // when
     ModelAndView view = this.controller.view(OWNER_ID, anonymous());
 
     // then
     assertThat(view.getViewName(), is(VIEW_PUBLIC));
-    assertThat(view.getModel().get("followerCount"), is(equalTo(3L)));
+    assertThat(view.getModel().get("followerCount"), is(equalTo(1)));
     assertThat(view.getModel().get("isFollowing"), is(false));
     verify(this.followServiceMock, never()).isFollowing(any(UUID.class), any(UUID.class));
   }
@@ -177,8 +177,6 @@ public class ProfileControllerTest {
     User follower = user(FAN_ID, "fan@test.com", "Fan", "Uno");
     User followed = user(IDOL_ID, "idol@test.com", "Idolo", "Dos");
     when(this.userServiceMock.findById(VIEWER_ID)).thenReturn(me);
-    when(this.followServiceMock.countFollowers(VIEWER_ID)).thenReturn(2L);
-    when(this.followServiceMock.countFollowing(VIEWER_ID)).thenReturn(1L);
     when(this.followServiceMock.followers(VIEWER_ID)).thenReturn(List.of(follower));
     when(this.followServiceMock.following(VIEWER_ID)).thenReturn(List.of(followed));
     // [MYRAT] AC-04/AC-05: una calificacion propia con el agregado global del plan
@@ -193,8 +191,8 @@ public class ProfileControllerTest {
     // then (AC-03, AC-05): edit.html, sin isFollowing (no hay boton) y con las dos listas
     assertThat(view.getViewName(), is(VIEW_EDIT));
     assertThat(view.getModel().containsKey("isFollowing"), is(false));
-    assertThat(view.getModel().get("followerCount"), is(equalTo(2L)));
-    assertThat(view.getModel().get("followingCount"), is(equalTo(1L)));
+    assertThat(view.getModel().get("followerCount"), is(equalTo(1)));
+    assertThat(view.getModel().get("followingCount"), is(equalTo(1)));
     assertThat(view.getModel().get("followers"), is(equalTo(List.of(follower))));
     assertThat(view.getModel().get("following"), is(equalTo(List.of(followed))));
     verify(this.followServiceMock, never()).isFollowing(any(UUID.class), any(UUID.class));
@@ -224,6 +222,30 @@ public class ProfileControllerTest {
     // then: el template cae al estado vacio con el link a /for-you
     assertThat(view.getViewName(), is(VIEW_EDIT));
     assertThat(view.getModel().get("myRatings"), is(equalTo(List.of())));
+  }
+
+  // --- [CAL] la vista publica trae la calificacion solo de los planes que muestra ---
+
+  @Test
+  public void U09e_view_publicaPideLasCalificacionesSoloDeLosPlanesDelDueno() {
+    // given: dos planes publicos, y solo el primero es del dueno del perfil
+    User owner = user(OWNER_ID, OWNER_EMAIL, "Grace", "Hopper");
+    when(this.userServiceMock.findById(OWNER_ID)).thenReturn(owner);
+    Plan shown = plan(RATED_PLAN_ID, owner);
+    Plan foreign = plan(MISSING_ID, user(FAN_ID, "fan@test.com", "Fan", "Uno"));
+    when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(shown, foreign));
+    when(this.planRatingServiceMock.getSummariesByPlanId(List.of(RATED_PLAN_ID)))
+      .thenReturn(Map.of(RATED_PLAN_ID, new RatingSummary(RATED_PLAN_ID, 4.0, 5L)));
+
+    // when
+    ModelAndView view = this.controller.view(OWNER_ID, anonymous());
+
+    // then
+    List<?> cards = (List<?>) view.getModel().get("profilePlans");
+    assertThat(cards.size(), is(1));
+    assertThat(((Map<?, ?>) cards.get(0)).get("ratingAverage"), is(equalTo(4.0)));
+    assertThat(((Map<?, ?>) cards.get(0)).get("ratingCount"), is(equalTo(5L)));
+    verify(this.planRatingServiceMock, never()).getSummariesByPlanId();
   }
 
   // --- POST /profile/{id}/follow ---
@@ -267,11 +289,31 @@ public class ProfileControllerTest {
   @Test
   public void U10e_unfollow_usaElIdDeLaSesionYRedirigeAlPerfil() {
     // when
-    ModelAndView view = this.controller.unfollow(OWNER_ID, this.viewer);
+    ModelAndView view = this.controller.unfollow(OWNER_ID, null, this.viewer);
 
     // then (AC-02, AC-13)
     assertThat(view.getViewName(), is(equalTo("redirect:/profile/" + OWNER_ID)));
     verify(this.followServiceMock, times(1)).unfollow(VIEWER_ID, OWNER_ID);
+  }
+
+  @Test
+  public void U10g_unfollow_vuelveALaListaPropiaYNuncaAfueraDelSitio() {
+    // when
+    ModelAndView fromOwnList = this.controller.unfollow(OWNER_ID, "/profile#follow", this.viewer);
+    ModelAndView external =
+      this.controller.unfollow(OWNER_ID, "https://otro.example/", this.viewer);
+
+    // then (AC-19): un destino externo se ignora
+    assertThat(fromOwnList.getViewName(), is(equalTo("redirect:/profile#follow")));
+    assertThat(external.getViewName(), is(equalTo("redirect:/profile/" + OWNER_ID)));
+  }
+
+  private static Plan plan(UUID id, User administrator) {
+    Plan plan = new Plan();
+    plan.setId(id);
+    plan.setName("Plan publico");
+    plan.setAdministrator(administrator);
+    return plan;
   }
 
   private static User user(UUID id, String email, String firstName, String lastName) {

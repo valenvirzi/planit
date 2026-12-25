@@ -1239,16 +1239,13 @@ html[data-theme="dark"] .cover-action[aria-pressed="true"] { color: var(--dark-l
   overflow: hidden;
   border: 2px solid transparent;
   border-radius: 9999px;
-  color: var(--gray);
   cursor: pointer;
   transition: border-color 0.15s ease;
 }
 
-.avatar-choice--none { border: 2px dashed var(--field-border); }
 .avatar-choice:hover { border-color: var(--primary); }
 .avatar-choice[aria-pressed="true"] { border: 2px solid var(--white); box-shadow: 0 0 0 3px var(--primary); }
 
-html[data-theme="dark"] .avatar-choice { color: var(--dark-text-faint); }
 html[data-theme="dark"] .avatar-choice:hover { border-color: var(--secondary); }
 html[data-theme="dark"] .avatar-choice[aria-pressed="true"] { border-color: var(--dark-card); box-shadow: 0 0 0 3px var(--secondary); }
 

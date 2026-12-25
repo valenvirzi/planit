@@ -1,112 +1,68 @@
-<div th:fragment="picker(currentValue)" xmlns:th="http://www.thymeleaf.org"
-  th:with="isCustom=${currentValue != null and #strings.startsWith(currentValue, 'https://')}"
-  class="space-y-3" id="avatar-picker">
+<div th:fragment="picker(currentValue, savedValue, initial)" xmlns:th="http://www.thymeleaf.org"
+  th:with="rejected=${#fields.hasErrors('avatarUrl')},
+           isCustom=${!#strings.isEmpty(currentValue) and (rejected or !#strings.startsWith(currentValue, '/images/avatars/'))}"
+  class="space-y-4">
 
   <!-- [PROF] AC-24: picker de avatar del edit del perfil (el registro no lo pide, AC-23). La
        galeria son los 3 SVG de marca bundleados en /images/avatars (PROF-012); "ninguno" borra
        el valor. Contrato de submission: el campo que viaja en el form es el input OCULTO
-       #avatarUrl (name="avatarUrl"), que carga siempre el valor persistido -sea el path interno
+       #avatarUrl (name="avatarUrl"), que carga siempre el valor vigente -sea el path interno
        de la galeria o una URL propia-. El input VISIBLE #avatarUrlText no lleva name: es solo
        para que el usuario escriba su propia URL https:// (AC-25 valida el formato server-side) y
-       nunca muestra los paths internos /images/avatars. El picker NO renderiza su propio preview:
-       el target (#avatar-preview-img / #avatar-preview-initial) lo pone la pagina -en /profile el
-       avatar junto al nombre- y el puntito de JS, vanilla y embebido, solo lo refresca junto con
-       la seleccion y el espejo visible -> oculto. No hay upload: el manejo de archivos es una
-       card propria a futuro. -->
+       nunca muestra los paths internos /images/avatars; un valor rechazado queda escrito ahi, con
+       el error al lado (AC-30). El picker NO renderiza su propio preview: el target
+       (#avatar-preview-img) lo pone la pagina -en /profile el avatar junto al nombre-. La
+       seleccion, el espejo visible -> oculto y el preview viven en /js/pages/profile-edit.js. No
+       hay upload: el manejo de archivos es una card propria a futuro.
+       Va dentro del form (th:object): lee sus errores. savedValue es el avatar guardado. -->
 
-  <div class="flex flex-wrap items-center gap-3" role="group" aria-label="Avatar">
-    <!-- aria-pressed marca la opcion activa segun el valor actual; el anillo sale de ahi (.avatar-choice). -->
-    <button type="button" data-avatar-value="" data-avatar-none="true"
-      class="avatar-choice avatar-choice--none"
-      th:attr="aria-pressed=${(currentValue == null or #strings.trim(currentValue) == '')} ? 'true' : 'false'"
-      aria-label="Sin avatar" title="Sin avatar">
-      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
-    </button>
+  <div role="group" aria-labelledby="avatar-label">
+    <span id="avatar-label" class="field-label">Avatar</span>
+    <div class="flex flex-wrap items-center gap-3">
+      <!-- aria-pressed marca la opcion activa segun el valor actual; el anillo sale de ahi (.avatar-choice). -->
+      <button type="button" data-avatar-value=""
+        class="avatar-choice bg-secondary font-serif text-xl font-bold text-black"
+        th:attr="aria-pressed=${#strings.isEmpty(#strings.trim(currentValue))} ? 'true' : 'false',
+                 aria-label=|Sin imagen, con tu inicial: ${initial}|"
+        title="Sin imagen" th:text="${initial}">U</button>
 
-    <!-- overflow-hidden + img que llena el boton: el preflight de Tailwire pone max-width:100%
-         en los img, y con la clase h-14 del img el alto no la pisaba -> ovalo (52x56 dentro del
-         boton bordeado). La geometria la manda el boton (rounded-full + clip), la imagen llena. -->
-    <button type="button" data-avatar-value="/images/avatars/avatar-1.svg"
-      class="avatar-choice"
-      th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-1.svg'} ? 'true' : 'false'">
-      <img src="/images/avatars/avatar-1.svg" alt="Avatar 1" class="h-full w-full object-cover" />
-    </button>
+      <!-- overflow-hidden + img que llena el boton: el preflight de Tailwire pone max-width:100%
+           en los img, y con la clase h-14 del img el alto no la pisaba -> ovalo (52x56 dentro del
+           boton bordeado). La geometria la manda el boton (rounded-full + clip), la imagen llena. -->
+      <button type="button" data-avatar-value="/images/avatars/avatar-1.svg"
+        class="avatar-choice"
+        th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-1.svg'} ? 'true' : 'false'">
+        <img src="/images/avatars/avatar-1.svg" alt="Avatar 1" class="h-full w-full object-cover" />
+      </button>
 
-    <button type="button" data-avatar-value="/images/avatars/avatar-2.svg"
-      class="avatar-choice"
-      th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-2.svg'} ? 'true' : 'false'">
-      <img src="/images/avatars/avatar-2.svg" alt="Avatar 2" class="h-full w-full object-cover" />
-    </button>
+      <button type="button" data-avatar-value="/images/avatars/avatar-2.svg"
+        class="avatar-choice"
+        th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-2.svg'} ? 'true' : 'false'">
+        <img src="/images/avatars/avatar-2.svg" alt="Avatar 2" class="h-full w-full object-cover" />
+      </button>
 
-    <button type="button" data-avatar-value="/images/avatars/avatar-3.svg"
-      class="avatar-choice"
-      th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-3.svg'} ? 'true' : 'false'">
-      <img src="/images/avatars/avatar-3.svg" alt="Avatar 3" class="h-full w-full object-cover" />
-    </button>
+      <button type="button" data-avatar-value="/images/avatars/avatar-3.svg"
+        class="avatar-choice"
+        th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-3.svg'} ? 'true' : 'false'">
+        <img src="/images/avatars/avatar-3.svg" alt="Avatar 3" class="h-full w-full object-cover" />
+      </button>
+    </div>
   </div>
 
   <!-- El campo que se envia: conserva name/id avatarUrl, asi el form y los tests que buscan
-       #avatarUrl siguen leyendo el valor persistido. El visible es solo la URL propia. -->
-  <input type="hidden" id="avatarUrl" name="avatarUrl"
+       #avatarUrl siguen leyendo el valor vigente. El visible es solo la URL propia. -->
+  <input type="hidden" id="avatarUrl" name="avatarUrl" th:data-saved="${savedValue}"
     th:attr="value=${currentValue != null ? currentValue : ''}" />
 
-  <input type="text" id="avatarUrlText" aria-label="URL del avatar" autocomplete="off"
-    th:attr="value=${isCustom ? currentValue : ''}"
-    placeholder="URL del avatar (https://...) - opcional"
-    class="field" />
-
-  <script>
-    (function () {
-      const picker = document.getElementById("avatar-picker");
-      if (!picker) return;
-      const hidden = document.getElementById("avatarUrl");
-      const text = document.getElementById("avatarUrlText");
-      const choices = picker.querySelectorAll(".avatar-choice");
-      const renderable = function (value) {
-        if (!value) return false;
-        return value.indexOf("https://") === 0 || value.indexOf("/images/avatars/") === 0;
-      };
-      // El preview vive en la pagina: en /profile el avatar junto al nombre. El partial solo lo
-      // refresca si existe.
-      // Se alterna con el atributo `hidden` y no con la clase `.hidden`: el circulo de iniciales
-      // lleva `inline-flex` y esa utilidad le gana a `.hidden` en la cascada del Tailwind del
-      // browser (mismo layer, declarada despues). Preflight fuerza `[hidden]` con !important.
-      const updatePreview = function (value) {
-        const image = document.getElementById("avatar-preview-img");
-        const initial = document.getElementById("avatar-preview-initial");
-        if (!image || !initial) return;
-        if (!renderable(value)) {
-          image.setAttribute("hidden", "");
-          initial.removeAttribute("hidden");
-          return;
-        }
-        image.src = value;
-        image.removeAttribute("hidden");
-        initial.setAttribute("hidden", "");
-      };
-      const clearSelection = function () {
-        for (let j = 0; j < choices.length; j++) {
-          choices[j].setAttribute("aria-pressed", "false");
-        }
-      };
-      for (let i = 0; i < choices.length; i++) {
-        choices[i].addEventListener("click", function () {
-          const value = this.getAttribute("data-avatar-value") || "";
-          // La galeria manda al campo oculto; el visible solo se llena con URLs https propias.
-          hidden.value = value;
-          text.value = value.indexOf("https://") === 0 ? value : "";
-          clearSelection();
-          this.setAttribute("aria-pressed", "true");
-          updatePreview(value);
-        });
-      }
-      // Escribir a mano es elegir una URL propia: pisa la seleccion de la galeria.
-      text.addEventListener("input", function () {
-        hidden.value = text.value;
-        clearSelection();
-        updatePreview(text.value);
-      });
-    })();
-  </script>
+  <div>
+    <label for="avatarUrlText" class="field-label">URL de una imagen propia (opcional)</label>
+    <input type="text" id="avatarUrlText" inputmode="url" autocomplete="off"
+      th:attr="value=${isCustom ? currentValue : ''},
+               aria-invalid=${rejected ? 'true' : null},
+               aria-describedby=${rejected ? 'avatarUrl-error' : null}"
+      placeholder="https://…"
+      class="field" />
+    <span id="avatarUrl-error" th:if="${rejected}" th:errors="*{avatarUrl}"
+      class="mt-1 block text-sm text-red-600"></span>
+  </div>
 </div>

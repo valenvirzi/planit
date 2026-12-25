@@ -31,7 +31,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * [FOLLOW] Seguir y dejar de seguir desde el perfil publico, contra la cadena real de seguridad y
- * HSQLDB: escenarios I-01..I-06 de docs/specs/19-FOLLOW.md.
+ * HSQLDB: escenarios I-01..I-06, I-11, I-12 e I-14..I-16 de docs/specs/19-FOLLOW.md.
  *
  * <p>El seguidor sale siempre de la sesion ({@code .with(user(email))}), nunca del path: el path
  * solo nombra al seguido. Los usuarios se crean aca mismo porque el controller los cruza por email
@@ -80,8 +80,8 @@ public class ProfileFollowIntegrationTest {
 
     // then: una sola arista, con el seguidor de la sesion
     assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(true));
-    assertThat(this.followService.countFollowers(this.followedId), is(1L));
-    assertThat(this.followService.countFollowing(this.followerId), is(1L));
+    assertThat(this.followService.followers(this.followedId).size(), is(1));
+    assertThat(this.followService.following(this.followerId).size(), is(1));
   }
 
   // --- I-02 ---
@@ -94,7 +94,7 @@ public class ProfileFollowIntegrationTest {
 
     // then: el rechazo ocurre antes del servicio
     assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
-    assertThat(this.followService.countFollowers(this.followedId), is(0L));
+    assertThat(this.followService.followers(this.followedId).size(), is(0));
   }
 
   // --- I-03 ---
@@ -106,7 +106,7 @@ public class ProfileFollowIntegrationTest {
         post("/profile/" + this.followedId + "/follow").with(user(FOLLOWER_EMAIL)).with(csrf())
       )
       .andExpect(status().is3xxRedirection());
-    assertThat(this.followService.countFollowers(this.followedId), is(1L));
+    assertThat(this.followService.followers(this.followedId).size(), is(1));
 
     // when
     this.mockMvc.perform(
@@ -117,8 +117,8 @@ public class ProfileFollowIntegrationTest {
 
     // then
     assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
-    assertThat(this.followService.countFollowers(this.followedId), is(0L));
-    assertThat(this.followService.countFollowing(this.followerId), is(0L));
+    assertThat(this.followService.followers(this.followedId).size(), is(0));
+    assertThat(this.followService.following(this.followerId).size(), is(0));
   }
 
   // --- I-04 ---
@@ -130,7 +130,7 @@ public class ProfileFollowIntegrationTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrlPattern("**/auth/login*"));
 
-    assertThat(this.followService.countFollowers(this.followedId), is(0L));
+    assertThat(this.followService.followers(this.followedId).size(), is(0));
   }
 
   // --- I-05 ---
@@ -146,7 +146,7 @@ public class ProfileFollowIntegrationTest {
 
     // then: no-op silencioso, sin arista y sin 500
     assertThat(this.followService.isFollowing(this.followerId, this.followerId), is(false));
-    assertThat(this.followService.countFollowing(this.followerId), is(0L));
+    assertThat(this.followService.following(this.followerId).size(), is(0));
   }
 
   // --- I-06 ---
@@ -173,7 +173,7 @@ public class ProfileFollowIntegrationTest {
     assertThat(followSection, containsString("data-testid=\"followers-list\""));
     assertThat(followSection, containsString("href=\"/profile/" + this.followerId + "\""));
     assertThat(followSection, containsString("Ada Lovelace"));
-    assertThat(followSection, containsString(">1</span> seguidores"));
+    assertThat(followSection, containsString(">1 seguidor · 0 seguidos<"));
     assertThat(followSection, not(containsString("Todavía no tiene seguidores")));
     // El boton del autor ya ofrece la accion inversa (AC-01)
     assertThat(html, containsString("id=\"btn-follow\""));
@@ -231,6 +231,118 @@ public class ProfileFollowIntegrationTest {
 
     // then
     assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
+  }
+
+  // --- I-14 ---
+
+  @Test
+  public void I14_losContadoresVanEnSingularConUnoSolo() throws Exception {
+    // given
+    UUID third = givenUser("follow.third@test.com", "Alan", "Turing");
+
+    // then: 0
+    assertThat(
+      followSection(this.followedId, anonymous()),
+      containsString(">0 seguidores · 0 seguidos<")
+    );
+    assertThat(
+      followSection(this.followedId, user(FOLLOWED_EMAIL)),
+      containsString(">0 seguidores · 0 seguidos<")
+    );
+
+    // then: 1
+    this.followService.follow(this.followerId, this.followedId);
+    this.followService.follow(this.followedId, this.followerId);
+    assertThat(
+      followSection(this.followedId, anonymous()),
+      containsString(">1 seguidor · 1 seguido<")
+    );
+    assertThat(
+      followSection(this.followedId, user(FOLLOWED_EMAIL)),
+      containsString(">1 seguidor · 1 seguido<")
+    );
+
+    // then: 2
+    this.followService.follow(third, this.followedId);
+    this.followService.follow(this.followedId, third);
+    assertThat(
+      followSection(this.followedId, anonymous()),
+      containsString(">2 seguidores · 2 seguidos<")
+    );
+    assertThat(
+      followSection(this.followedId, user(FOLLOWED_EMAIL)),
+      containsString(">2 seguidores · 2 seguidos<")
+    );
+  }
+
+  // --- I-15 ---
+
+  @Test
+  public void I15_laListaPropiaMarcaLaCuentaDesactivadaYPermiteDejarDeSeguirla() throws Exception {
+    // given
+    this.followService.follow(this.followerId, this.followedId);
+    deactivate(this.followedId);
+
+    // when
+    String own = followSection(this.followerId, user(FOLLOWER_EMAIL));
+
+    // then: con nombre, sin link al perfil que no abre y contada
+    assertThat(own, containsString(">0 seguidores · 1 seguido<"));
+    assertThat(own, containsString("Grace Hopper"));
+    assertThat(own, containsString("Cuenta desactivada"));
+    assertThat(own, not(containsString("href=\"/profile/" + this.followedId + "\"")));
+    assertThat(own, containsString("data-confirm-title=\"¿Dejar de seguir a Grace Hopper?\""));
+    assertThat(own, containsString("aria-label=\"Dejar de seguir a Grace Hopper\""));
+    assertThat(own, containsString("action=\"/profile/" + this.followedId + "/unfollow\""));
+    assertThat(own, containsString("name=\"returnTo\" value=\"/profile#follow\""));
+
+    // when
+    this.mockMvc.perform(
+        post("/profile/" + this.followedId + "/unfollow")
+          .with(user(FOLLOWER_EMAIL))
+          .with(csrf())
+          .param("returnTo", "/profile#follow")
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/profile#follow"));
+
+    // then: sin nadie a quien seguir, la salida lleva a buscar personas
+    String empty = followSection(this.followerId, user(FOLLOWER_EMAIL));
+    assertThat(empty, not(containsString("Grace Hopper")));
+    assertThat(empty, containsString("Todavía no seguís a nadie."));
+    assertThat(empty, containsString("Buscá personas para seguir"));
+    assertThat(empty, not(containsString("/for-you?scope=following")));
+  }
+
+  // --- I-16 ---
+
+  @Test
+  public void I16_unaCuentaDesactivadaNoApareceEnLasListasAjenasNiEntreLosSeguidores()
+    throws Exception {
+    // given: Ada y Grace se siguen, y la cuenta de Grace se desactiva
+    this.followService.follow(this.followerId, this.followedId);
+    this.followService.follow(this.followedId, this.followerId);
+    deactivate(this.followedId);
+
+    // when
+    String forVisitor = followSection(this.followerId, anonymous());
+    String own = followSection(this.followerId, user(FOLLOWER_EMAIL));
+
+    // then
+    assertThat(forVisitor, containsString(">0 seguidores · 0 seguidos<"));
+    assertThat(forVisitor, not(containsString("Grace Hopper")));
+    assertThat(own, containsString(">0 seguidores · 1 seguido<"));
+    assertThat(own, containsString("Todavía no tenés seguidores."));
+  }
+
+  private String followSection(UUID id, RequestPostProcessor visitor) throws Exception {
+    return followSectionOf(
+      this.mockMvc.perform(get("/profile/" + id).with(visitor))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString()
+    );
   }
 
   private String profileHtml(UUID id, RequestPostProcessor visitor) throws Exception {

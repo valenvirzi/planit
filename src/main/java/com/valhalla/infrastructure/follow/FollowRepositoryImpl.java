@@ -35,16 +35,6 @@ public class FollowRepositoryImpl implements FollowRepository {
   }
 
   @Override
-  public long countByFollowedId(UUID followedId) {
-    return jpaFollowRepository.countByFollowedId(followedId);
-  }
-
-  @Override
-  public long countByFollowerId(UUID followerId) {
-    return jpaFollowRepository.countByFollowerId(followerId);
-  }
-
-  @Override
   public List<User> findFollowers(UUID followedId) {
     return jpaFollowRepository.findFollowers(followedId);
   }

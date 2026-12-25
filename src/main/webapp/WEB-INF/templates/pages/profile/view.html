@@ -26,8 +26,7 @@
             <h1 class="text-2xl font-semibold text-gray-900" th:text="${profileName}">Nombre</h1>
             <!-- [FOLLOW] AC-04: los dos contadores son los reales, no el placeholder de [PROF]. -->
             <p class="text-sm text-gray-600">
-              <span th:text="${followerCount}">0</span> seguidores ·
-              <span th:text="${followingCount}">0</span> seguidos
+              <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
             </p>
           </div>
 
@@ -111,8 +110,7 @@
       <section id="follow" class="panel p-6 sm:p-8">
         <h2 class="text-lg font-semibold text-gray-900">Seguidores y seguidos</h2>
         <p class="mt-1 text-sm text-gray-600">
-          <span th:text="${followerCount}">0</span> seguidores ·
-          <span th:text="${followingCount}">0</span> seguidos
+          <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
         </p>
 
         <div class="mt-6 grid gap-6 sm:grid-cols-2">

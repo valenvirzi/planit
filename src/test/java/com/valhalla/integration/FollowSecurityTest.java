@@ -81,7 +81,6 @@ public class FollowSecurityTest {
       .andExpect(redirectedUrlPattern("**/auth/login*"));
 
     // then (AC-10, AC-13): no existe follow anonimo
-    assertThat(this.followService.countFollowers(this.authorId), is(0L));
     assertThat(this.followService.followers(this.authorId).isEmpty(), is(true));
   }
 

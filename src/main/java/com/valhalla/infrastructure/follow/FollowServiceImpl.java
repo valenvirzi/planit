@@ -78,20 +78,14 @@ public class FollowServiceImpl implements FollowService {
 
   @Override
   @Transactional(readOnly = true)
-  public long countFollowers(UUID userId) {
-    return followRepository.countByFollowedId(userId);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
-  public long countFollowing(UUID userId) {
-    return followRepository.countByFollowerId(userId);
-  }
-
-  @Override
-  @Transactional(readOnly = true)
   public List<User> followers(UUID userId) {
-    return followRepository.findFollowers(userId);
+    return active(followRepository.findFollowers(userId));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<User> activeFollowing(UUID userId) {
+    return active(followRepository.findFollowing(userId));
   }
 
   @Override
@@ -104,5 +98,9 @@ public class FollowServiceImpl implements FollowService {
   @Transactional(readOnly = true)
   public List<UUID> followedIds(UUID followerId) {
     return followRepository.findFollowedIds(followerId);
+  }
+
+  private static List<User> active(List<User> users) {
+    return users.stream().filter(user -> Boolean.TRUE.equals(user.getActive())).toList();
   }
 }

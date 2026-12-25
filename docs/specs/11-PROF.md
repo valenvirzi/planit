@@ -105,12 +105,16 @@ futuro.
 | AC-21 | La preferencia de tema persiste por usuario: autenticado sobre el usuario (`themePreference` vía `POST /profile/theme`) y se recupera al loguearse en cualquier dispositivo. **v2.7:** el toggle standalone del navbar existe solo para la sesión autenticada y es un form POST (no escribe solo localStorage, que se revertiría); el anónimo no tiene control de tema y sigue al sistema. El tema se resuelve server-side por un `<meta name="theme-preference">` leído por el script temprano de `base.html` (preferencia > localStorage > sistema) |
 | AC-22 | Todo nombre de usuario en vistas de planes es un link a `/profile/{id}`: autor en la lista pública (`public-list.html`) y la ficha pública (`public.html`); en el detalle interno (`detail.html`) el administrador deja de mostrarse por email y pasa a nombre + link, y los participantes también son clickeables. Las vistas admin no cambian |
 | AC-23 | El registro no pide avatar: la cuenta nueva entra con el avatar de iniciales y se elige en el perfil (AC-24) |
-| AC-24 | El perfil de edición permite elegir avatar: botón editar sobre el avatar actual abre el picker (3 avatars incluidos + URL propia); vacío = iniciales |
+| AC-24 | El perfil de edición permite elegir avatar con un selector rotulado "Avatar": sin imagen, que muestra la inicial de la persona, 3 avatars incluidos y "URL de una imagen propia"; vacío = iniciales |
 | AC-25 | `avatarUrl` valida: solo acepta `https://…` o paths `/images/avatars/…`; rechaza otros esquemas (`javascript:`, `data:`, etc.) al guardar el perfil |
 | AC-26 | El perfil de una cuenta desactivada responde 404 con "Este perfil no está disponible", igual que un id inexistente, y sin sus datos: no dice cuál de los dos casos es. Vale para cualquier visitante, también un admin, que la gestiona en `/admin/users` |
 | AC-27 | El menú del navbar suma, solo para un admin, "Panel de admin" en el sitio (a `/admin/home`) y "Ver el sitio" en `/admin/**` (a `/for-you`) |
 | AC-28 | El menú es una lista de links, sin roles de menú: al abrir recibe el foco, se recorre con Tab y Escape lo cierra y devuelve el foco al botón que lo abrió |
 | AC-29 | "Planes públicos" se marca como sección vigente del navbar solo en `/for-you`; la vista compartida de un plan (`/plans/{id}/public`) no marca ninguna |
+| AC-30 | Un guardado rechazado vuelve con todo lo escrito y elegido, y con todos los errores juntos. Una dirección de avatar que no sirve queda en su campo, con el error al lado (`aria-invalid`, `aria-describedby`), y el foco va al primer campo por corregir |
+| AC-31 | Un avatar que no carga muestra la inicial, también en el preview del editor; probar una dirección que no responde no impide elegir otra ni guardar |
+| AC-32 | Salir del editor con un nombre, un apellido o un avatar sin guardar pregunta antes, también si el form volvió con errores. Sin cambios, y al guardar, no pregunta |
+| AC-33 | Las cards de la vista pública muestran la calificación del plan, igual que el feed; se consulta solo la de los planes que se listan |
 
 **Fuera de alcance (explícito),** de esta spec: cambio de email (no se permite como producto),
 borrado de cuenta (será card propia), upload de avatar como archivo (card propia cuando exista
@@ -176,6 +180,13 @@ infra de upload).
 | I-29 | Tras `POST /profile` con avatar nuevo, la render siguiente del navbar lleva el `<img>` con ese src (y sin avatar vuelve la inicial) | AC-16 |
 | I-30 | El perfil de una cuenta desactivada: `ProfileFollowIntegrationTest` (19-FOLLOW, I-11) | AC-26 |
 | I-31 | El menú ofrece "Panel de admin" a un admin en el sitio, y ninguno de los dos links a un USER | AC-27 |
+| I-32 | `POST /profile` con nombre en blanco y un avatar que no sirve → los dos errores, el valor rechazado en su campo enlazado con el error, el apellido escrito y el preview sin esa dirección; un avatar de galería elegido se conserva | AC-30 |
+
+### Tests Unitarios (`presentation/profile/ProfileControllerTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-14 | La vista pública pide las calificaciones solo de los planes del dueño y las pone en sus cards | AC-33 |
 
 ### Tests de Seguridad (`integration/ProfileSecurityTest.java`)
 
@@ -202,6 +213,9 @@ infra de upload).
 | E-06 | `ProfileViewE2E` | Login → editar avatar → elegir uno default → se renderiza en navbar y perfil; elegir "URL propia" → se renderiza; vacío → vuelve el avatar de iniciales | AC-24, AC-16 |
 | E-07 | `ProfileViewE2E` | Enter en el avatar → el foco entra al menú → Tab llega a la primera entrada → Escape cierra y devuelve el foco al avatar | AC-28 |
 | E-08 | `ProfileViewE2E` | Admin: del sitio al panel y del panel al sitio desde el menú | AC-27 |
+| E-09 | `ProfileViewE2E` | Guardar "foto.jpg" como avatar → vuelve escrito, con el foco y el error en el campo, y el nombre nuevo sigue ahí | AC-30 |
+| E-10 | `ProfileViewE2E` | Una dirección que no carga deja la inicial, antes y después de guardarla; se elige otro avatar y después "Sin imagen" con el teclado | AC-24, AC-31 |
+| E-11 | `ProfileViewE2E` | "Cambiar contraseña" con un nombre a medio escribir → pregunta y no lo pierde; después de guardar no pregunta | AC-32 |
 
 > Nota E2E: los helpers del navbar cuentan `body > nav a, body > nav button`. El avatar pasa de
 > `<span>` a `<button>` (abre el modal) y el anónimo gana un `<button>` de menú como trigger,
@@ -421,7 +435,7 @@ public class ProfileController {
 | `templates/components/navbar-menu.html` | El modal: variante autenticada con header, Ver perfil, Cambiar contraseña, Guardados, Siguiendo y Cerrar sesión (roja) con ruta por rol + CSRF. La entrada "Tema" se retiró en v2.7 (el control vive en el navbar). Cierre con Esc/click afuera, `aria-expanded` |
 | `templates/layouts/base.html` | PROF-011: `<meta name="theme-preference">` con la preferencia del autenticado; el script temprano la prioriza sobre `localStorage["planit-theme"]` y el sistema, sin flash. **v2.7:** el handler delegado del toggle setea `#navbar-theme-value` con el modo siguiente antes del submit nativo del form |
 | `resources/css/brand.css` | Reglas `.theme-icon-moon` / `.theme-icon-sun`: los dos íconos viajan en el botón y el `data-theme` decide cuál se ve, sin JS. Las `.theme-label-*` del indicador del modal se retiraron en v2.7 |
-| `templates/components/avatar-picker.html` | Partial compartido del picker: el avatar actual (o iniciales), botón "editar" que abre la grilla de los 3 defaults + campo "URL propia". Lo usa `profile/edit.html` |
+| `templates/components/avatar-picker.html` | Partial del picker: "Sin imagen" con la inicial, los 3 defaults y el campo de la URL propia con su error. Lo usa `profile/edit.html`; el comportamiento está en `js/pages/profile-edit.js` |
 | `templates/pages/plans/public-list.html` | "Por {administratorName}" como link a `/profile/{administratorId}` |
 | `templates/pages/plans/public.html` | El nombre del administrador como link, igual criterio |
 | `templates/pages/plans/detail.html` | El administrador pasa de email a nombre + link (línea 254); participantes (`línea 290`) como links a sus perfiles |
