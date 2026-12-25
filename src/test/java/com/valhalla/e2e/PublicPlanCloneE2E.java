@@ -44,7 +44,7 @@ public class PublicPlanCloneE2E extends E2eBase {
       currentPlanId(),
       "the CTA has to land on the copy, not back on the source plan"
     );
-    assertThat(page.locator("main h2")).containsText(PLAN_NAME);
+    assertThat(page.locator(".plan-header h2")).containsText(PLAN_NAME);
     assertThat(page.locator(".stop-details")).hasCount(1);
   }
 

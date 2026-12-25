@@ -1,8 +1,10 @@
 package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.plan.TransportMode;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -12,8 +14,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 public class PlanRequest {
 
   @NotBlank(message = "El nombre del plan es obligatorio")
+  @Size(max = 255, message = "El nombre del plan admite hasta 255 caracteres")
   private String name;
 
+  @Size(max = 2048, message = "La descripción admite hasta 2048 caracteres")
   private String description;
 
   // [SCH] La fecha es la base del itinerario: sin ella no hay jornada donde ubicar las paradas, asi
@@ -45,7 +49,7 @@ public class PlanRequest {
     this.settings = settings;
   }
 
-  private List<PlanPlaceRequest> places = new ArrayList<>();
+  private List<@Valid PlanPlaceRequest> places = new ArrayList<>();
 
   public PlanRequest() {}
 

@@ -3,6 +3,7 @@ package com.valhalla.presentation.plan;
 import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
@@ -67,6 +68,8 @@ public class PlanAdminController {
   private static final String ATTR_DEFAULT_SETTINGS = "defaultPlanSettings";
   private static final String ATTR_TODAY = "today";
   private static final String ATTR_ERROR = "error";
+  private static final String ATTR_REJECTED_STOP = "rejectedStop";
+  private static final String ATTR_STOP_ERROR = "stopError";
   private static final String ATTR_INVITATION_ERROR = "invitationError";
   private static final String ERROR_INVALID_DATA =
     "Revisá los datos del plan: hay campos vacíos o inválidos.";
@@ -287,7 +290,8 @@ public class PlanAdminController {
     @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime visitTime,
     @RequestParam(required = false) Integer durationMinutes,
     @RequestParam(required = false) TransportMode transportModeToNext,
-    @RequestParam(required = false) Integer travelMinutesToNext
+    @RequestParam(required = false) Integer travelMinutesToNext,
+    RedirectAttributes redirectAttributes
   ) {
     Plan plan = planService.getAnyPlan(id);
     PlanPlaceUpdate changes = new PlanPlaceUpdate(
@@ -297,7 +301,14 @@ public class PlanAdminController {
       transportModeToNext,
       travelMinutesToNext
     );
-    planPlaceService.updatePlanPlace(id, placeId, changes, ownerEmail(plan));
+    try {
+      planPlaceService.updatePlanPlace(id, placeId, changes, ownerEmail(plan));
+    } catch (VisitDurationOutOfRangeException exception) {
+      // No va en "error": ese es el de "Datos del plan", y lo marcaria como sin guardar.
+      redirectAttributes.addFlashAttribute(ATTR_REJECTED_STOP, placeId);
+      redirectAttributes.addFlashAttribute(ATTR_STOP_ERROR, exception.getMessage());
+      return new ModelAndView(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX);
+    }
     return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Parada actualizada.");
   }
 

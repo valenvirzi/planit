@@ -263,6 +263,10 @@
         }
         .modal-head > :first-child { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
         .modal-head .btn-close { flex-shrink: 0; margin-right: -8px; }
+        /* Con el dedo, las acciones sobre una persona crecen a 44px; con mouse la fila queda densa. */
+        @media (pointer: coarse) {
+            .participant-actions :is(.btn-app, .field) { min-height: 2.75rem; }
+        }
         /* Secciones de la configuración: un filete, no una tarjeta adentro de otra. */
         /* scroll-margin: el encabezado del dialogo es sticky y tapaba el titulo al saltar aca. */
         .config-section { scroll-margin-top: 52px; }
@@ -366,7 +370,7 @@
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             </button>
             <form v-if="renaming" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
-                <input ref="nameInput" v-model="nameDraft" type="text" required aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
+                <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
                 <button type="submit" class="btn-app btn-app--sm btn-app--neutral" :disabled="saving">Guardar</button>
                 <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
             </form>
@@ -708,25 +712,32 @@
                          rol como badge (siguen pudiendo invitar y proponer Editor). -->
                     <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
                 </div>
-                <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="mt-2 flex flex-wrap items-center gap-2">
+                <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="participant-actions mt-2 flex flex-wrap items-center gap-2"
+                     th:with="person=${#strings.isEmpty(displayName) ? 'esta persona' : displayName}">
                     <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex items-center gap-2">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}">
+                        <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + person}">
                             <option value="guest" th:selected="${!plan.isEditor(email)}">Participante</option>
                             <option value="editor" th:selected="${plan.isEditor(email)}">Editor</option>
                         </select>
                         <button type="submit" class="btn-app btn-app--sm btn-app--neutral whitespace-nowrap">Guardar rol</button>
                     </form>
-                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST">
+                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST"
+                          th:data-confirm-title="|¿Eliminar a ${person} del plan?|"
+                          data-confirm-message="Sale del plan y pierde su rol. Puede volver a unirse."
+                          data-confirm-action="Eliminar del plan" onsubmit="return false">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Eliminar del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="Puede volver a unirse al plan">Eliminar del plan</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Eliminar del plan a ' + person}" title="Puede volver a unirse al plan">Eliminar del plan</button>
                     </form>
-                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST">
+                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST"
+                          th:data-confirm-title="|¿Banear a ${person}?|"
+                          data-confirm-message="Sale del plan y no puede verlo ni volver a unirse hasta que le quites el baneo desde “Ver miembros baneados”."
+                          data-confirm-action="Banear" onsubmit="return false">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Banear del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="No podr&aacute; volver a unirse al plan">Banear</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Banear del plan a ' + person}" title="No podr&aacute; volver a unirse al plan">Banear</button>
                     </form>
                 </div>
             </li>
@@ -770,7 +781,7 @@
          el "Editar" de la ficha la abre sin navegar y sin sumar scroll a la página. -->
     <dialog th:if="${canEditPlan}" id="plan-config-dialog" ref="configDialog" class="plan-modal"
             aria-labelledby="configuracion-heading" tabindex="-1"
-            th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')}">
+            th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')},data-plan-invalid=${#fields.hasErrors('planForm.*')}">
         <div class="modal-head">
             <h3 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h3>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar la configuración"
@@ -782,23 +793,33 @@
             <section id="config-datos" class="config-section" aria-labelledby="config-datos-heading">
                 <h4 id="config-datos-heading" class="mb-3 font-semibold">Datos básicos</h4>
 
-                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${plan}" method="POST" class="space-y-4">
+                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${planForm}" method="POST" class="space-y-4">
+                    <p th:if="${#fields.hasErrors('*')}" role="alert" class="notice notice--danger">No se guardaron los cambios. Corregí los datos marcados y volvé a guardar.</p>
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                     <div>
                         <label for="name" class="field-label">Nombre del plan</label>
-                        <input type="text" th:field="*{name}" class="field" />
+                        <!-- El pattern pide al menos un carácter que no sea espacio, como el servidor. -->
+                        <input type="text" th:field="*{name}" class="field" required maxlength="255"
+                            pattern=".*\S.*" title="El nombre no puede ser solo espacios"
+                            th:attr="aria-invalid=${#fields.hasErrors('name') ? 'true' : null},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}" />
+                        <p v-pre th:if="${#fields.hasErrors('name')}" id="name-error" class="mt-1 text-sm text-red-600" th:errors="*{name}">El nombre del plan es obligatorio</p>
                     </div>
 
                     <div>
                         <label for="description" class="field-label">Descripción</label>
-                        <textarea v-pre th:field="*{description}" class="field" rows="3"></textarea>
+                        <textarea v-pre th:field="*{description}" class="field" maxlength="2048"
+                            th:attr="aria-invalid=${#fields.hasErrors('description') ? 'true' : null},aria-describedby=${#fields.hasErrors('description') ? 'description-error' : null}"
+                            rows="3"></textarea>
+                        <p v-pre th:if="${#fields.hasErrors('description')}" id="description-error" class="mt-1 text-sm text-red-600" th:errors="*{description}">La descripción admite hasta 2048 caracteres</p>
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="eventDate" class="field-label">Fecha</label>
-                            <input type="date" th:field="*{eventDate}" class="field" required />
+                            <input type="date" th:field="*{eventDate}" class="field" required
+                                th:attr="aria-invalid=${#fields.hasErrors('eventDate') ? 'true' : null},aria-describedby=${#fields.hasErrors('eventDate') ? 'eventDate-error' : null}" />
+                            <p th:if="${#fields.hasErrors('eventDate')}" id="eventDate-error" class="mt-1 text-sm text-red-600">Elegí la fecha del plan.</p>
                         </div>
                         <div>
                             <label for="eventTime" class="field-label">Hora</label>
@@ -993,9 +1014,12 @@
                     </div>
                     <div>
                         <label class="field-label" :for="'visit-duration-' + selectedEntry.id">Duración (min)</label>
-                        <input type="number" min="5" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
-                            :value="selectedEntry.durationMinutes || ''" placeholder="Según el lugar"
-                            @change="updateEntry(selectedEntry, 'durationMinutes', $event.target.value)">
+                        <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
+                            :value="rejectedDuration ?? (selectedEntry.durationMinutes || '')" placeholder="Según el lugar"
+                            :aria-invalid="rejectedDuration === null ? null : 'true'"
+                            :aria-describedby="rejectedDuration === null ? null : 'duration-error'"
+                            @change="updateDuration">
+                        <p v-if="rejectedDuration !== null" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
                     </div>
                     <!-- [SCH] Minutos del tramo a la parada siguiente; vacío = calculado por
                          distancia y modo. El servidor lo aplica con piso de 1 al rederivar. -->
@@ -1013,6 +1037,11 @@
         </template>
     </dialog>
     </div>
+
+    <!-- Pregunta antes de eliminar o banear a alguien. Va fuera de #plan-app: no es de Vue. -->
+    <th:block th:if="${canEditPlan}">
+        <div th:replace="~{components/confirm-dialog :: dialog}"></div>
+    </th:block>
 
     <script th:if="${canShare}" th:src="@{/js/share-plan.js}" defer></script>
     <!-- Leaflet vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
@@ -1075,7 +1104,7 @@
     <script type="module" th:src="@{/js/pages/plans-detail.js}"></script>
 
     <!-- [PRINT] Hoja imprimible: hermano de #plan-app, no hijo, asi Vue no la toca y en pantalla
-         queda oculta. En impresion brand.css oculta todo lo demas y muestra esta hoja. -->
+         queda oculta. Los cambios del recorrido le llegan por lib/print-sheet.js. En impresion brand.css oculta todo lo demas y muestra esta hoja. -->
     <div th:replace="~{components/print-sheet :: sheet}"></div>
 </main>
 </body>

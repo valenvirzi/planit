@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.place.*;
 import com.valhalla.domain.plan.*;
 import com.valhalla.infrastructure.planplace.PlanPlaceServiceImpl;
@@ -107,6 +108,45 @@ class PlanPlaceServiceImplTest {
   }
 
   @Test
+  void updateRechazaUnaDuracionFueraDeLosLimitesYNoTocaLaParada() {
+    entry.setDurationMinutes(90);
+
+    for (int minutes : new int[] { -20, 0, 4, 1441, 3000 }) {
+      PlanPlaceUpdate changes = new PlanPlaceUpdate(minutes, null, null, TransportMode.CAR, null);
+      assertThrows(
+        VisitDurationOutOfRangeException.class,
+        () -> service.updatePlanPlace(PLAN_ID, ENTRY_ID, changes, "owner"),
+        minutes + " minutos"
+      );
+    }
+
+    assertEquals(90, entry.getDurationMinutes());
+    assertNull(entry.getTransportModeToNext());
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void updateAceptaLosDosExtremosDeLaDuracion() {
+    for (int minutes : new int[] { 5, 1440 }) {
+      PlanPlaceUpdate changes = new PlanPlaceUpdate(minutes, null, null, null, null);
+      service.updatePlanPlace(PLAN_ID, ENTRY_ID, changes, "owner");
+      assertEquals(minutes, entry.getDurationMinutes());
+    }
+  }
+
+  /** El PUT repite la fila entera: una duración vieja no puede impedir cambiar el horario. */
+  @Test
+  void updateDeOtroCampoConservaUnaDuracionViejaFueraDeLosLimites() {
+    entry.setDurationMinutes(3000);
+    PlanPlaceUpdate changes = new PlanPlaceUpdate(3000, null, LocalTime.of(14, 0), null, null);
+
+    service.updatePlanPlace(PLAN_ID, ENTRY_ID, changes, "owner");
+
+    assertEquals(LocalTime.of(14, 0), entry.getVisitTime());
+    assertEquals(3000, entry.getDurationMinutes());
+  }
+
+  @Test
   void updateConSoloUnaHoraTambienFijaLaParada() {
     service.updatePlanPlace(
       PLAN_ID,
@@ -172,6 +212,17 @@ class PlanPlaceServiceImplTest {
     assertEquals(90, added.getDurationMinutes());
     assertEquals(LocalDate.of(2026, 12, 1), added.getVisitDate());
     assertEquals(LocalTime.of(10, 0), added.getVisitTime());
+  }
+
+  @Test
+  void addTopeaLaDuracionTipicaDelLugar() {
+    plan.setEventDate(LocalDate.of(2026, 12, 1));
+    plan.setEventTime(LocalTime.of(9, 0));
+    place.setDefaultDurationMinutes(3000);
+
+    PlanPlace added = service.addPlaceToPlan(PLAN_ID, PLACE_ID, "owner");
+
+    assertEquals(1440, added.getDurationMinutes());
   }
 
   @Test

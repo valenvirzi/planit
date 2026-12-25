@@ -1,6 +1,7 @@
 package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.plan.TransportMode;
+import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 /**
@@ -14,6 +15,7 @@ public class PlanPlaceRequest {
 
   private UUID placeId;
 
+  @Size(max = 255, message = "La nota de una parada admite hasta 255 caracteres")
   private String description;
 
   private TransportMode transportModeToNext;

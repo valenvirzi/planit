@@ -291,6 +291,32 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
   }
 
   @Test
+  void unaDuracionFueraDeLosLimitesDevuelve400ConElMotivoYNoEscribe() throws Exception {
+    UUID id = add(first);
+    Integer before = entries.findById(id).orElseThrow().getDurationMinutes();
+
+    for (int minutes : new int[] { -20, 3000 }) {
+      mvc
+        .perform(
+          put(url + "/" + id)
+            .with(user("apl@test.com"))
+            .with(csrf())
+            .contentType("application/json")
+            .content("{\"durationMinutes\":" + minutes + "}")
+        )
+        .andExpect(status().isBadRequest())
+        .andExpect(
+          jsonValue(
+            "/error",
+            "La duración de una visita va de 5 minutos a 24 horas (1440 minutos)."
+          )
+        );
+    }
+
+    assertEquals(before, entries.findById(id).orElseThrow().getDurationMinutes());
+  }
+
+  @Test
   void unTrasladoFijoNoNumericoDevuelve400YNoEscribe() throws Exception {
     UUID id = add(first);
 

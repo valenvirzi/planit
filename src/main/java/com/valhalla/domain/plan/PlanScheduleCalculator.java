@@ -31,6 +31,12 @@ public final class PlanScheduleCalculator {
   /** Techo del traslado: mas de hora y media entre dos paradas sugiere que el orden no sirve. */
   public static final int MAX_GAP_MINUTES = 90;
 
+  /** Visita mas corta que se puede cargar en una parada. */
+  public static final int MIN_VISIT_MINUTES = 5;
+
+  /** Visita mas larga que se puede cargar en una parada: un dia entero. */
+  public static final int MAX_VISIT_MINUTES = 1440;
+
   /** Factor de rodeo: la distancia en linea recta no es la que se recorre por la ciudad. */
   public static final double ROAD_FACTOR = 1.3;
 
@@ -174,7 +180,8 @@ public final class PlanScheduleCalculator {
    * parada; la calculadora y ellos tienen que resolver el mismo nivel.
    *
    * @param durationMinutes override de la visita; {@code null} o no positivo lo descarta
-   * @param placeDurationMinutes duracion tipica del lugar; {@code null} o no positiva la descarta
+   * @param placeDurationMinutes duracion tipica del lugar; {@code null} o no positiva la descarta y
+   *     una mayor que {@link #MAX_VISIT_MINUTES} queda en ese tope
    * @param category categoria del lugar, la ultima fuente de la cascada
    * @return la primera duracion positiva de la cascada, o el default de la categoria
    */
@@ -187,7 +194,7 @@ public final class PlanScheduleCalculator {
       return durationMinutes;
     }
     if (placeDurationMinutes != null && placeDurationMinutes > 0) {
-      return placeDurationMinutes;
+      return Math.min(placeDurationMinutes, MAX_VISIT_MINUTES);
     }
     return defaultDurationMinutes(category);
   }

@@ -12,6 +12,8 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import {
+    MAX_VISIT_MINUTES,
+    MIN_VISIT_MINUTES,
     formatClock,
     formatDate,
     formatDuration,
@@ -25,6 +27,7 @@ import {
     directionsLink,
     directionsUrl
 } from '../lib/places-map.js';
+import { renderPrintSheet } from '../lib/print-sheet.js';
 
 const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 const seed = window.PLAN_DETAIL_SEED || {};
@@ -80,6 +83,8 @@ const parsePlace = (p) => {
         // el popup y la lista del itinerario (el dataset trae direccion y coordenada
         // desfasadas, asi que el link usa el texto).
         address: target.address,
+        // Sin fecha el plan no guarda la duración de cada parada: vale la típica del lugar.
+        defaultDurationMinutes: target.defaultDurationMinutes ?? null,
         latitude: target.latitude ?? target.lat,
         longitude: target.longitude ?? target.lng
     };
@@ -321,7 +326,12 @@ createApp({
            coordenadas y la categoría anidadas en `place`, la duración y el traslado propio
            arriba y el pin del horario tal como viaja en el seed. */
         const scheduleStopOf = (item) => ({
-            place: { latitude: item.latitude, longitude: item.longitude, category: item.category },
+            place: {
+                latitude: item.latitude,
+                longitude: item.longitude,
+                category: item.category,
+                defaultDurationMinutes: item.defaultDurationMinutes
+            },
             durationMinutes: item.durationMinutes,
             transportModeToNext: item.transportModeToNext,
             travelMinutesToNext: item.travelMinutesToNext,
@@ -588,6 +598,7 @@ createApp({
         const showPlace = async (item) => {
             requestError.value = '';
             requestNotice.value = '';
+            rejectedDuration.value = null;
             try {
                 const entries = await itineraryRequest();
                 const entry = entries.find(candidate => candidate.id === item.entryId);
@@ -645,6 +656,20 @@ createApp({
                 syncEstimatedCost();
             } catch (error) { requestError.value = error.message || 'No se pudo actualizar el lugar.'; }
             finally { saving.value = false; }
+        };
+
+        /* La duración que no se puede guardar queda escrita en el campo, con el aviso al lado, y no
+           llega al servidor. `null` es "no hay nada por corregir"; vaciar el campo es válido y
+           vuelve a la duración del lugar. */
+        const rejectedDuration = ref(null);
+        const updateDuration = (event) => {
+            const { value, validity } = event.target;
+            const minutes = Number(value);
+            const valid = !validity.badInput && (value === '' || (
+                Number.isInteger(minutes) && minutes >= MIN_VISIT_MINUTES && minutes <= MAX_VISIT_MINUTES
+            ));
+            rejectedDuration.value = valid ? null : value;
+            if (valid) updateEntry(selectedEntry.value, 'durationMinutes', value);
         };
 
         const addPlace = async () => {
@@ -955,6 +980,10 @@ createApp({
             // Vue saca v-cloak recién después de montar: antes nada tiene layout, así que el mapa no
             // sabe cuánto mide y el diálogo perdía el foco y el salto hasta el error.
             await nextTick();
+            if (configDialog.value?.dataset.planInvalid === 'true') {
+                openConfig();
+                configDialog.value.querySelector('[aria-invalid="true"]')?.focus();
+            }
             if (configDialog.value?.dataset.budgetInvalid === 'true') {
                 openConfig();
                 document.getElementById('config-presupuesto')?.scrollIntoView({ block: 'start' });
@@ -978,6 +1007,11 @@ createApp({
         watch([estimatedTotal, () => planPlaces.value.length], syncEstimatedCost);
         // post: el chip se monta recién cuando el plan vuelve a tener paradas.
         watch(itineraryHeadline, syncItineraryHeadline, { flush: 'post' });
+        // El papel dice lo guardado, no la vista previa del arrastre: así sale bien con el botón, con
+        // Ctrl+P o desde el menú del navegador.
+        watch(planPlaces, (places) => {
+            renderPrintSheet(places.map((item) => ({ ...item, place: item })), transportMode);
+        }, { deep: true });
         // Los pines y la línea siguen al orden visible: el guardado o, durante el arrastre, el de la
         // vista previa.
         watch(displayPlaces, () => { if (map) renderStops(); }, { deep: true });
@@ -996,7 +1030,8 @@ createApp({
             dragAnnouncement, canReorderStops,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
             noticeBox, errorBox, categoryStyle,
-            getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry, addPlace,
+            getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
+            rejectedDuration, updateDuration, addPlace,
             removePlace, onHandleDown, onHandleKeydown
         };
     }

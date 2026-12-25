@@ -2,9 +2,11 @@ package com.valhalla.infrastructure.planplace;
 
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanRepository;
+import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.PlanScheduler;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -13,6 +15,7 @@ import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,6 +85,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     String ownerEmail
   ) {
     PlanPlace entry = ownedEntry(planId, id, ownerEmail);
+    requireValidDuration(changes.durationMinutes(), entry.getDurationMinutes());
     entry.setDurationMinutes(changes.durationMinutes());
     entry.setTransportModeToNext(changes.transportModeToNext());
     // [SCH] Nulo no es "dejar como esta": es volver al calculo por distancia y modo.
@@ -123,6 +127,22 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     // orden mueve la posicion de las paradas, no su horario.
     if (plan.getSettings().getAutoSchedule()) {
       PlanScheduler.apply(plan);
+    }
+  }
+
+  /**
+   * [SCH] El PUT manda la fila entera: una duracion guardada antes de que existieran los limites
+   * viaja repetida al editar otro campo, y ese guardado no se puede rechazar por ella.
+   */
+  private static void requireValidDuration(Integer minutes, Integer stored) {
+    if (minutes == null || Objects.equals(minutes, stored)) {
+      return;
+    }
+    if (
+      minutes < PlanScheduleCalculator.MIN_VISIT_MINUTES ||
+      minutes > PlanScheduleCalculator.MAX_VISIT_MINUTES
+    ) {
+      throw new VisitDurationOutOfRangeException();
     }
   }
 

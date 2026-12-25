@@ -2,17 +2,20 @@ package com.valhalla.e2e;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.Media;
+import com.microsoft.playwright.options.SelectOption;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * E2E del itinerario imprimible (docs/specs/27-PRINT.md, E-PRINT-01..03): con la media de impresion
+ * E2E del itinerario imprimible (docs/specs/27-PRINT.md, E-PRINT-01..04): con la media de impresion
  * emulada, la pagina se reduce a la hoja del plan —sin navbar, mapa ni botones—, agrupa por dia y
  * fuerza el tema claro aunque el usuario tenga el oscuro activo.
  */
@@ -95,6 +98,83 @@ public class PrintItineraryE2E extends E2eBase {
       ),
       "la hoja impresa sale blanca"
     );
+  }
+
+  /** La hoja la arma el servidor al cargar: cada cambio guardado sin recargar también llega. */
+  @Test
+  void E_PRINT_04_theSheetFollowsEveryEditWithoutReloading() {
+    openPlanWithTwoStops();
+    List<String> original = printedSheet(page);
+
+    Locator handle = page.locator(".drag-handle").first();
+    handle.press("Enter");
+    handle.press("ArrowDown");
+    saving(() -> handle.press("Enter"));
+    assertSheetIsUpToDate(original);
+
+    page.locator("button[aria-controls='add-place-panel']").click();
+    Locator catalog = page.getByLabel("Lugar para agregar al plan");
+    assertThat(catalog.locator("option").nth(1)).isAttached();
+    catalog.selectOption(new SelectOption().setIndex(1));
+    List<String> reordered = printedSheet(page);
+    saving(() -> page.locator("#add-place-panel button").first().click());
+    assertSheetIsUpToDate(reordered);
+
+    page.locator(".stop-details").first().click();
+    assertThat(page.locator(".visit-editor")).isVisible();
+    for (String[] edit : new String[][] {
+      { "visit-duration", "45" },
+      { "visit-time", "13:15" },
+      { "visit-date", isoDateIn(40) },
+    }) {
+      List<String> previous = printedSheet(page);
+      Locator field = page.locator(".visit-editor input[id^='" + edit[0] + "']");
+      saving(() -> {
+        field.fill(edit[1]);
+        field.blur();
+      });
+      assertSheetIsUpToDate(previous);
+      assertThat(page.locator(".stop-remove").first()).isEnabled();
+    }
+    page.keyboard().press("Escape");
+
+    for (int left = 2; left >= 0; left--) {
+      List<String> previous = printedSheet(page);
+      saving(() -> page.locator(".stop-remove").first().click());
+      assertSheetIsUpToDate(previous);
+      assertThat(page.locator("li.place-item")).hasCount(left);
+    }
+    assertThat(page.locator(".print-sheet-empty")).hasText("Este plan todavía no tiene lugares.");
+  }
+
+  /** Hace un cambio y espera el itinerario recalculado que la página pide después de guardarlo. */
+  private void saving(Runnable change) {
+    page.waitForResponse(
+      response -> "GET".equals(response.request().method()) && response.url().endsWith("/places"),
+      change
+    );
+  }
+
+  /** La hoja cambió y es la misma que el servidor arma para quien abre el plan ahora. */
+  private void assertSheetIsUpToDate(List<String> previous) {
+    Page reopened = page.context().newPage();
+    reopened.navigate(page.url());
+    List<String> expected = printedSheet(reopened);
+    reopened.close();
+    assertNotEquals(previous, expected, "el cambio se tiene que notar en el papel");
+    page.waitForCondition(() -> expected.equals(printedSheet(page)));
+  }
+
+  private static List<String> printedSheet(Page from) {
+    return from
+      .locator(
+        "[data-print-sheet] :is(.print-day-heading, .print-stop-number, .print-stop-title, " +
+        ".print-stop-schedule, .print-stop-address, .print-stop-leg)"
+      )
+      .allTextContents()
+      .stream()
+      .map(text -> text.replaceAll("\\s+", " ").trim())
+      .toList();
   }
 
   private String computedColor(String selector) {

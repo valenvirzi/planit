@@ -89,6 +89,7 @@ entrega al servicio.
 | U-C-25 | `aPlaceOperationOnAPlanWithoutOwnerFailsAsNotFound` | AC-19 |
 | U-C-26 | `movePlaceDownOnTheLastEntryDoesNotReorder` | AC-19 |
 | U-C-27 | `movePlaceDownOnAnUnknownEntryDoesNotReorder` | AC-19 |
+| U-C-28 | `updatePlaceEntryWithADurationOutOfRangeGoesBackToTheEditWithTheReason` | AC-19 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplAdminTest.java`)
 
@@ -147,6 +148,7 @@ una fila anterior a la columna la hidrata en null (AC-16).
 | I-12 | `movingAStopDownReordersAndRedirectsToTheEdit` | AC-19 |
 | I-13 | `inviteFromTheEditCreatesAPendingInvitationForTheRecipient` | AC-20 |
 | I-14 | `aRejectedUpdateComesBackMarkedAsUnsavedWithWhatWasTyped` | AC-23 |
+| I-15 | `aRejectedDurationIsShownOnItsStopAndMarksNothingElse` | AC-19, AC-23 |
 
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 

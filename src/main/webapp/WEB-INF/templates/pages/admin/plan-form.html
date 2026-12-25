@@ -394,8 +394,9 @@
                 </div>
                 <div>
                   <label th:for="${'duration-' + stat.index}" class="field-label">Duración (min)</label>
-                  <input th:id="${'duration-' + stat.index}" name="durationMinutes" type="number" min="1"
+                  <input th:id="${'duration-' + stat.index}" name="durationMinutes" type="number" min="5" max="1440"
                     th:value="${entry.durationMinutes}"
+                    th:attr="aria-invalid=${entry.id == rejectedStop ? 'true' : null},aria-describedby=${entry.id == rejectedStop ? 'stop-error' : null}"
                     class="field field--sm" />
                 </div>
                 <div>
@@ -413,6 +414,8 @@
                     th:value="${entry.travelMinutesToNext}"
                     class="field field--sm" />
                 </div>
+                <p th:if="${entry.id == rejectedStop}" id="stop-error" role="alert"
+                  class="text-sm text-red-600 sm:col-span-2 lg:col-span-5" th:text="|No se guardó la parada. ${stopError}|">error</p>
                 <!-- [DIS] Neutro: hay uno por parada, y rellenos competian entre si y con "Guardar
                      datos". -->
                 <div class="flex items-center justify-end gap-3 sm:col-span-2 lg:col-span-5">

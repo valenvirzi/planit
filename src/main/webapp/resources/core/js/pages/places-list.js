@@ -62,6 +62,9 @@ createApp({
     let openedFromDetail = false;
     let initialPlanData = '';
     let submittingPlan = false;
+    // El alta que rechazó el servidor: qué se mandó y qué hay que corregir.
+    const rejectedDraft = window.PLAN_DRAFT_SEED;
+    const draftError = ref('');
     const planStep = ref(1);
     const draftPlaces = ref([]);
     /* Los tres datos de los que sale el horario. La fecha vive en el input nativo, así que su
@@ -186,12 +189,55 @@ createApp({
         [...new FormData(planForm.value)].filter(([name]) => !name.startsWith('places['))
       );
 
-    const openCreatePlan = async (event) => {
-      openedFromDetail = event.currentTarget === createFromDetailButton.value;
+    const showWizard = async () => {
       showCreatePlan.value = true;
       await nextTick();
       initialPlanData = planData();
+    };
+
+    const openCreatePlan = async (event) => {
+      openedFromDetail = event.currentTarget === createFromDetailButton.value;
+      await showWizard();
       if (planNameInput.value) planNameInput.value.focus();
+    };
+
+    /* Un alta rechazada vuelve con todo lo que se había cargado: los datos apenas abre la página
+       y las paradas cuando llega el catálogo, de donde salen su nombre y su horario. */
+    const restoreDraftData = async () => {
+      draftError.value = rejectedDraft.message;
+      document.getElementById('tab-plans').checked = true;
+      await showWizard();
+      const { eventDate, eventTime, transportMode, ...others } = rejectedDraft.fields;
+      planDate.value = eventDate || '';
+      planStartTime.value = eventTime || '';
+      planTransportMode.value = transportMode || 'WALK';
+      Object.entries(others).forEach(([name, value]) => {
+        const field = planForm.value.elements[name];
+        if (!field) return;
+        if (field.type === 'checkbox') field.checked = true;
+        else field.value = value;
+      });
+    };
+
+    const restoreDraftStops = async () => {
+      const { fields, field } = rejectedDraft;
+      for (let index = 0; fields['places[' + index + '].placeId']; index++) {
+        const sent = (name) => fields['places[' + index + '].' + name] || '';
+        const id = sent('placeId');
+        draftPlaces.value.push({
+          key: nextDraftKey++,
+          place: places.value.find(place => place.id === id) || { id, name: 'Lugar' },
+          description: sent('description'),
+          transportModeToNext: sent('transportModeToNext'),
+          travelMinutesToNext: sent('travelMinutesToNext')
+        });
+      }
+      await nextTick();
+      const input = planForm.value.elements[field];
+      const step = [...planSteps.value.children].findIndex(group => group.contains(input));
+      planStep.value = Math.max(step, 0) + 1;
+      await nextTick();
+      input?.focus({ preventScroll: true });
     };
 
     /* Lo que se pierde al cerrar, dicho en palabras; vacío si el borrador está como se abrió. */
@@ -232,6 +278,7 @@ createApp({
       planDate.value = '';
       planStartTime.value = '10:00';
       planTransportMode.value = 'WALK';
+      draftError.value = '';
       // El wizard se desmonta con el foco adentro: vuelve al boton que lo abrio.
       await nextTick();
       const opener = openedFromDetail && createFromDetailButton.value;
@@ -629,6 +676,7 @@ createApp({
 
     onMounted(async () => {
       await nextTick();
+      if (rejectedDraft) await restoreDraftData();
 
       // [PPV] Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
       // lista vacía con su aviso en el panel, nunca rompe el mapa.
@@ -701,6 +749,7 @@ createApp({
       updateMarkers();
       // [ITI] Dibujo inicial del overlay del borrador (vacío al arrancar: es un no-op).
       drawDraftOverlay();
+      if (rejectedDraft && showCreatePlan.value) await restoreDraftStops();
 
     });
 
@@ -748,6 +797,7 @@ createApp({
       showCreatePlan,
       planNameInput,
       planPanel,
+      draftError,
       planForm,
       planSteps,
       createPlanButton,

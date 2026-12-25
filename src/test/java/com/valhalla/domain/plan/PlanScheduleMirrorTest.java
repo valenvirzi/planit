@@ -63,6 +63,18 @@ public class PlanScheduleMirrorTest {
     }
   }
 
+  @Test
+  public void unaVisitaTieneLosMismosLimites() {
+    assertThat(
+      jsConstant("MIN_VISIT_MINUTES"),
+      is((double) PlanScheduleCalculator.MIN_VISIT_MINUTES)
+    );
+    assertThat(
+      jsConstant("MAX_VISIT_MINUTES"),
+      is((double) PlanScheduleCalculator.MAX_VISIT_MINUTES)
+    );
+  }
+
   private double jsConstant(String name) {
     return number(Pattern.compile("const " + name + " = ([\\d.]+);"), name);
   }

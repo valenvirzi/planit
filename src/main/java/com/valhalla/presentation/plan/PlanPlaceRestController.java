@@ -1,6 +1,7 @@
 package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceService;
@@ -100,6 +101,14 @@ public class PlanPlaceRestController {
     return ResponseEntity
       .status(HttpStatus.NOT_FOUND)
       .body(Map.of("error", "No encontramos ese plan o esa parada. Recargá la página."));
+  }
+
+  /** El motivo es para quien edita: dice los límites, que el mensaje genérico no puede dar. */
+  @ExceptionHandler(VisitDurationOutOfRangeException.class)
+  public ResponseEntity<Map<String, String>> durationOutOfRange(
+    VisitDurationOutOfRangeException exception
+  ) {
+    return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
   }
 
   @ExceptionHandler(
