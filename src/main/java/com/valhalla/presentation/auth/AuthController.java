@@ -6,10 +6,8 @@ import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
-import com.valhalla.infrastructure.user.RecoverPasswordService;
 import com.valhalla.presentation.shared.AvatarUrlPolicy;
 import com.valhalla.presentation.shared.LoginRedirects;
-import com.valhalla.presentation.shared.RecoverPasswordRequest;
 import com.valhalla.presentation.shared.RegisterRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -45,19 +43,16 @@ public class AuthController {
   );
 
   private final LoginService loginService;
-  private final RecoverPasswordService recoverPasswordService;
   private final ProgrammaticSignIn programmaticSignIn;
   private final PlanService planService;
 
   @Autowired
   public AuthController(
     LoginService loginService,
-    RecoverPasswordService recoverPasswordService,
     ProgrammaticSignIn programmaticSignIn,
     PlanService planService
   ) {
     this.loginService = loginService;
-    this.recoverPasswordService = recoverPasswordService;
     this.programmaticSignIn = programmaticSignIn;
     this.planService = planService;
   }
@@ -178,32 +173,5 @@ public class AuthController {
   /** Las llaves van escapadas: en una vista "redirect:" Spring las leería como variables. */
   private static String redirectTo(String path) {
     return "redirect:" + path.replace("{", "%7B").replace("}", "%7D");
-  }
-
-  // --- RECUPERACIÓN DE CONTRASEÑA ---
-  @GetMapping("/forgot-password")
-  public String showForgotPasswordForm(Model model) {
-    model.addAttribute("recoverPasswordRequest", new RecoverPasswordRequest());
-    return "pages/auth/user/forgot-password";
-  }
-
-  @PostMapping("/recover")
-  public String handleRecoverPassword(
-    @Valid @ModelAttribute("recoverPasswordRequest") RecoverPasswordRequest request,
-    BindingResult bindingResult,
-    Model model
-  ) {
-    if (bindingResult.hasErrors()) {
-      return "pages/auth/user/forgot-password";
-    }
-
-    try {
-      String tempPassword = recoverPasswordService.recoverPassword(request.getEmail());
-      model.addAttribute("tempPassword", tempPassword);
-      return "pages/auth/user/recovered";
-    } catch (IllegalArgumentException e) {
-      model.addAttribute("errorMessage", e.getMessage());
-      return "pages/auth/user/forgot-password";
-    }
   }
 }

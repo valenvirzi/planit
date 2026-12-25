@@ -3,6 +3,7 @@ package com.valhalla.e2e;
 import com.valhalla.config.EnvironmentConfig;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -122,6 +123,35 @@ public class ResetDatabase {
       statement.execute(sql);
     } catch (SQLException e) {
       throw new IllegalStateException("Could not seed the E2E POI: " + e.getMessage(), e);
+    }
+  }
+
+  /**
+   * Deja vigente un link de recuperación con un token conocido: el de verdad solo sale por correo.
+   * Se guarda como lo hace la app, con el hash del token y la huella de la cuenta (correo y
+   * contraseña actuales), y reemplaza al que la cuenta tuviera.
+   */
+  public static void seedPasswordReset(String email, String token) {
+    requireE2eDatabase();
+    String sql =
+      "INSERT INTO password_resets(user_id, token_hash, account_hash, requested_at, expires_at)" +
+      " SELECT id, encode(sha256(convert_to(?, 'UTF8')), 'hex')," +
+      " encode(sha256(convert_to(email || chr(10) || password, 'UTF8')), 'hex')," +
+      " now(), now() + interval '30 minutes' FROM users WHERE email = ?" +
+      " ON CONFLICT (user_id) DO UPDATE SET token_hash = excluded.token_hash," +
+      " account_hash = excluded.account_hash," +
+      " requested_at = excluded.requested_at, expires_at = excluded.expires_at";
+    try (
+      Connection connection = openConnection();
+      PreparedStatement statement = connection.prepareStatement(sql)
+    ) {
+      statement.setString(1, token);
+      statement.setString(2, email);
+      if (statement.executeUpdate() != 1) {
+        throw new IllegalStateException("No account to seed a password reset for: " + email);
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Could not seed the password reset: " + e.getMessage(), e);
     }
   }
 

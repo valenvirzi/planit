@@ -1,67 +1,152 @@
 package com.valhalla.infrastructure.user;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.valhalla.domain.user.User;
-import com.valhalla.domain.user.UserRepository;
-import com.valhalla.domain.user.UserService;
+import com.valhalla.domain.user.PasswordReset;
+import com.valhalla.domain.user.PasswordResetNotifier;
+import com.valhalla.infrastructure.security.UserSessions;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.mail.MailSendException;
 
+/**
+ * What the service does outside the request: scenarios U-08..U-10 of 08-AUT. The rules of the link
+ * itself run against a real database in {@code integration/PasswordRecoveryTest}.
+ */
 public class RecoverPasswordServiceTest {
 
   private static final String EMAIL = "recuperable@unlam.edu.ar";
-  private static final UUID USER_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000007");
+  private static final String TOKEN = "un-token";
+  private static final String PASSWORD = "la-nueva-clave";
 
-  private UserRepository userRepositoryMock;
-  private UserService userServiceMock;
-  private RecoverPasswordService recoverPasswordService;
+  private final List<Runnable> queue = new ArrayList<>();
+  private final List<String> log = new ArrayList<>();
+  private final Logger logger = Logger.getLogger(RecoverPasswordService.class.getName());
+  private final Handler recorder = new Handler() {
+    @Override
+    public void publish(LogRecord record) {
+      log.add(record.getMessage());
+    }
+
+    @Override
+    public void flush() {}
+
+    @Override
+    public void close() {}
+  };
+
+  private PasswordResetTokens tokens;
+  private PasswordResetNotifier notifier;
+  private UserSessions sessions;
+  private RecoverPasswordService service;
 
   @BeforeEach
   public void init() {
-    this.userRepositoryMock = mock(UserRepository.class);
-    this.userServiceMock = mock(UserService.class);
-    this.recoverPasswordService =
-      new RecoverPasswordService(this.userRepositoryMock, this.userServiceMock);
+    tokens = mock(PasswordResetTokens.class);
+    notifier = mock(PasswordResetNotifier.class);
+    sessions = mock(UserSessions.class);
+    service = new RecoverPasswordService(tokens, notifier, sessions, queue::add);
+    logger.addHandler(recorder);
+  }
+
+  @AfterEach
+  public void stopRecording() {
+    logger.removeHandler(recorder);
+  }
+
+  /** Por eso la respuesta tarda lo mismo con cualquier correo: la request no llega a mirarlo. */
+  @Test
+  public void shouldNotLookTheEmailUpWithinTheRequest() {
+    service.requestLink(EMAIL);
+
+    assertThat(queue, hasSize(1));
+    verifyNoInteractions(tokens, notifier);
+
+    when(tokens.issue(EMAIL)).thenReturn(Optional.of(TOKEN));
+    queue.getFirst().run();
+    verify(notifier).sendResetLink(EMAIL, TOKEN, PasswordReset.VALIDITY);
   }
 
   @Test
-  public void shouldReturnTheRotatedPasswordWhenTheEmailIsRegistered() {
-    // given
-    User user = new User();
-    user.setId(USER_ID);
-    user.setEmail(EMAIL);
-    when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user));
-    when(this.userServiceMock.rotatePassword(USER_ID)).thenReturn("tmp-9876");
+  public void shouldLogAFailedMailWithoutTheLinkOrTheRecipient() {
+    when(tokens.issue(EMAIL)).thenReturn(Optional.of(TOKEN));
+    doThrow(new MailSendException("552 <" + EMAIL + "> rechazado: ...?token=" + TOKEN))
+      .when(notifier)
+      .sendResetLink(any(), any(), any());
 
-    // when
-    String tempPassword = this.recoverPasswordService.recoverPassword(EMAIL);
+    service.requestLink(EMAIL);
+    queue.getFirst().run();
 
-    // then
-    assertThat(tempPassword, is("tmp-9876"));
-    verify(this.userServiceMock).rotatePassword(USER_ID);
+    assertThat(log, hasSize(1));
+    assertThat(log.getFirst(), containsString("552"));
+    assertThat(log.getFirst(), not(containsString(TOKEN)));
+    assertThat(log.getFirst(), not(containsString(EMAIL)));
   }
 
   @Test
-  public void shouldRejectAnUnknownEmailWithoutRotatingAnything() {
-    // given
-    when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.empty());
+  public void shouldKeepAFailureOfTheBackgroundWorkAwayFromThePerson() {
+    when(tokens.issue(EMAIL)).thenThrow(new IllegalStateException("base caída, " + EMAIL));
 
-    // when and then (AC-08: nothing is created or modified)
-    IllegalArgumentException thrown = assertThrows(
-      IllegalArgumentException.class,
-      () -> this.recoverPasswordService.recoverPassword(EMAIL)
-    );
-    assertThat(thrown.getMessage(), is("No hay una cuenta con ese correo."));
-    verify(this.userServiceMock, never()).rotatePassword(any());
+    service.requestLink(EMAIL);
+    queue.getFirst().run();
+
+    assertThat(log, hasSize(1));
+    assertThat(log.getFirst(), not(containsString(EMAIL)));
+  }
+
+  @Test
+  public void shouldAnswerAsUsualWhenTheMailQueueIsFull() {
+    service =
+      new RecoverPasswordService(
+        tokens,
+        notifier,
+        sessions,
+        task -> {
+          throw new TaskRejectedException("cola llena");
+        }
+      );
+
+    service.requestLink(EMAIL);
+
+    assertThat(log, hasSize(1));
+  }
+
+  @Test
+  public void shouldCloseTheSessionsEvenIfTheNoticeCannotBeSent() {
+    when(tokens.redeem(TOKEN, PASSWORD)).thenReturn(Optional.of(EMAIL));
+    doThrow(new MailSendException("sin conexión")).when(notifier).sendPasswordChanged(EMAIL);
+
+    boolean changed = service.resetPassword(TOKEN, PASSWORD);
+    queue.getFirst().run();
+
+    assertThat(changed, is(true));
+    verify(sessions).closeAllOf(EMAIL);
+  }
+
+  @Test
+  public void shouldChangeNothingWithALinkThatNoLongerWorks() {
+    when(tokens.redeem(TOKEN, PASSWORD)).thenReturn(Optional.empty());
+
+    assertThat(service.resetPassword(TOKEN, PASSWORD), is(false));
+
+    verifyNoInteractions(sessions, notifier);
   }
 }
