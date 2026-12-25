@@ -76,7 +76,6 @@ public class PlanRestController {
       .filter(plan -> Boolean.TRUE.equals(plan.getIsPublic()))
       .filter(plan -> !plan.isBanned(currentEmail))
       .filter(plan -> currentEmail == null || !plan.isAdministrator(currentEmail))
-      // [PABM] PlanIt primero y, dentro de cada grupo, la misma fecha ascendente de antes.
       .sorted(PlanDiscovery.publicDateOrder())
       .limit(PUBLIC_PLANS_LIMIT)
       .map(plan ->

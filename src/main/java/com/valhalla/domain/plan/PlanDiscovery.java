@@ -3,6 +3,7 @@ package com.valhalla.domain.plan;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.rating.RatingSummary;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -23,12 +24,19 @@ public final class PlanDiscovery {
   private PlanDiscovery() {}
 
   /**
-   * [PABM] Regla de producto: los planes de PlanIt van siempre primero, en todos los ordenes y con
-   * cualquier filtro. Dentro de cada grupo se conserva el orden propio de la lista. Un plan sin
-   * administrador no es de PlanIt y nunca rompe la comparacion.
+   * [PABM] Regla de producto: en "Populares" se destaca a lo sumo un plan de PlanIt, el mejor ubicado
+   * de la lista ya ordenada, que pasa al primer lugar. El resto conserva su puesto: en los otros
+   * ordenes manda solo lo que eligio la persona y no se destaca ninguno.
    */
-  public static Comparator<Plan> planItFirst() {
-    return Comparator.comparingInt((Plan plan) -> isPlanIt(plan) ? 0 : 1);
+  public static List<Plan> highlightOnePlanIt(List<Plan> ranked) {
+    Plan highlighted = ranked.stream().filter(PlanDiscovery::isPlanIt).findFirst().orElse(null);
+    if (highlighted == null) {
+      return ranked;
+    }
+    List<Plan> result = new ArrayList<>(ranked);
+    result.remove(highlighted);
+    result.addFirst(highlighted);
+    return result;
   }
 
   /** [PABM] Plan creado por el usuario sistema del admin, reconocido por el email del dueno. */
@@ -40,12 +48,9 @@ public final class PlanDiscovery {
     );
   }
 
-  /**
-   * [PPV] Orden por fecha del sidebar publico: PlanIt primero y, dentro de cada grupo, la misma
-   * fecha ascendente con nulos al final que ya usaba el endpoint.
-   */
+  /** [PPV] Orden del sidebar publico: fecha ascendente con nulos al final, como el feed por fecha. */
   public static Comparator<Plan> publicDateOrder() {
-    return planItFirst().thenComparing(eventDateOrder());
+    return eventDateOrder();
   }
 
   /** [TOP] Promedio bayesiano: el prior pesa menos a medida que el plan junta votos. */
@@ -56,16 +61,15 @@ public final class PlanDiscovery {
   }
 
   /**
-   * Orden de popularidad: PlanIt primero y, dentro de cada grupo, calificados antes que sin
-   * calificar, despues score descendente, participantes descendentes, fecha ascendente (nulos al
-   * final), nombre y id.
+   * Orden de popularidad: calificados antes que sin calificar, despues score descendente,
+   * participantes descendentes, fecha ascendente (nulos al final), nombre y id.
    */
   public static Comparator<Plan> popularityOrder(
     Map<UUID, RatingSummary> summaries,
     Map<UUID, Long> participantCounts
   ) {
-    return planItFirst()
-      .thenComparingInt(plan -> hasRatings(plan, summaries) ? 0 : 1)
+    return Comparator
+      .comparingInt((Plan plan) -> hasRatings(plan, summaries) ? 0 : 1)
       .thenComparing(
         Comparator.comparingDouble((Plan plan) ->
           -popularityScore(average(plan, summaries), votes(plan, summaries))
@@ -80,15 +84,17 @@ public final class PlanDiscovery {
   }
 
   /**
-   * [TOP] Copia ordenada de {@code plans}: {@code stream().sorted(...).toList()} nunca reordena la
-   * lista que devuelve el repositorio.
+   * [TOP] Copia ordenada de {@code plans}, con el plan de PlanIt destacado: {@code
+   * stream().sorted(...).toList()} nunca reordena la lista que devuelve el repositorio.
    */
   public static List<Plan> orderByPopularity(
     List<Plan> plans,
     Map<UUID, RatingSummary> summaries,
     Map<UUID, Long> participantCounts
   ) {
-    return plans.stream().sorted(popularityOrder(summaries, participantCounts)).toList();
+    return highlightOnePlanIt(
+      plans.stream().sorted(popularityOrder(summaries, participantCounts)).toList()
+    );
   }
 
   /**
@@ -103,10 +109,12 @@ public final class PlanDiscovery {
     PlanDiscoveryQuery query,
     LocalDate today
   ) {
-    return filter(plans, query, today)
-      .stream()
-      .sorted(orderFor(query.sort(), summaries, participantCounts))
-      .toList();
+    List<Plan> filtered = filter(plans, query, today);
+    return switch (query.sort()) {
+      case DATE -> filtered.stream().sorted(eventDateOrder()).toList();
+      case NAME -> filtered.stream().sorted(nameOrder()).toList();
+      case POPULAR -> orderByPopularity(filtered, summaries, participantCounts);
+    };
   }
 
   /** Filtra sin ordenar, para delegar el ranking popular a persistencia antes de paginar. */
@@ -117,18 +125,6 @@ public final class PlanDiscovery {
       .filter(plan -> matchesCategory(plan, query.category()))
       .filter(plan -> matchesWhen(plan, query.when(), today))
       .toList();
-  }
-
-  private static Comparator<Plan> orderFor(
-    PlanDiscoveryQuery.Sort sort,
-    Map<UUID, RatingSummary> summaries,
-    Map<UUID, Long> participantCounts
-  ) {
-    return switch (sort) {
-      case DATE -> planItFirst().thenComparing(eventDateOrder());
-      case NAME -> planItFirst().thenComparing(nameOrder());
-      case POPULAR -> popularityOrder(summaries, participantCounts);
-    };
   }
 
   private static Comparator<Plan> eventDateOrder() {
