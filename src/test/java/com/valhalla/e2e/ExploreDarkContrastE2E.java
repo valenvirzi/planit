@@ -95,7 +95,7 @@ public class ExploreDarkContrastE2E extends E2eBase {
 
   @Test
   void keepsCategoryLabelsAndPermissionOptionsReadableInDarkMode() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     page.navigate(
       new WebPage(page).baseUrl() + "/explore",
       new Page.NavigateOptions().setWaitUntil(WaitUntilState.COMMIT)

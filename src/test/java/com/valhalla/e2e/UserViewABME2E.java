@@ -2,11 +2,11 @@ package com.valhalla.e2e;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalToIgnoringCase;
-import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 
 import com.microsoft.playwright.*;
+import com.microsoft.playwright.BrowserContext;
 import com.valhalla.e2e.views.UserFormPage;
 import com.valhalla.e2e.views.UsersPage;
 import java.net.MalformedURLException;
@@ -20,22 +20,15 @@ public class UserViewABME2E extends E2eBase {
 
   @BeforeEach
   void loginAsAdmin() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     usersPage = new UsersPage(page);
-    usersPage.navigateToUsers();
   }
 
   @Test
-  void shouldListExistingAdminUser() throws MalformedURLException {
+  void shouldListTheSeedAdminAndTheUserItCreates() throws MalformedURLException {
     givenAdminIsOnUsersPage();
     thenShouldSeeHeading("Usuarios");
-    thenShouldSeeAtLeastOneUser();
     thenShouldSeeRowWithEmail("test@unlam.edu.ar");
-  }
-
-  @Test
-  void shouldCreateNewUserAndSeeItInTheList() throws MalformedURLException {
-    givenAdminIsOnUsersPage();
     whenAdminClicksNewUser();
     thenShouldSeeHeading("Nuevo usuario");
     whenAdminFillsForm("newe2e@unlam.edu.ar", "USER");
@@ -46,11 +39,8 @@ public class UserViewABME2E extends E2eBase {
 
   @Test
   void shouldEditExistingUser() throws MalformedURLException {
+    givenAUserExists("editable@unlam.edu.ar");
     givenAdminIsOnUsersPage();
-    whenAdminClicksNewUser();
-    whenAdminFillsForm("editable@unlam.edu.ar", "USER");
-    whenAdminClicksCreate();
-    thenShouldBeRedirectedToUsersList();
 
     whenAdminClicksEditOnRow("editable@unlam.edu.ar");
     thenShouldSeeHeading("Editar usuario");
@@ -62,11 +52,8 @@ public class UserViewABME2E extends E2eBase {
 
   @Test
   void shouldDeactivateAndThenDeleteUser() throws MalformedURLException {
+    givenAUserExists("deactivatable@unlam.edu.ar");
     givenAdminIsOnUsersPage();
-    whenAdminClicksNewUser();
-    whenAdminFillsForm("deactivatable@unlam.edu.ar", "USER");
-    whenAdminClicksCreate();
-    thenShouldBeRedirectedToUsersList();
     thenShouldSeeRowWithEmail("deactivatable@unlam.edu.ar");
 
     whenAdminClicksDeactivateOnRow("deactivatable@unlam.edu.ar");
@@ -80,7 +67,15 @@ public class UserViewABME2E extends E2eBase {
 
   // --- given ---
 
+  /** Registered from a context of its own, so the admin session of the page stays as it is. */
+  private void givenAUserExists(String email) {
+    try (BrowserContext other = browser.newContext()) {
+      new Arrange(other).registerUser("Test", "User", email);
+    }
+  }
+
   private void givenAdminIsOnUsersPage() throws MalformedURLException {
+    usersPage.navigateToUsers();
     usersPage.waitForPath("/admin/users");
     URL url = usersPage.getCurrentUrl();
     assertThat(url.getPath(), matchesPattern("^/admin/users(?:;jsessionid=[^/\\s]+)?$"));
@@ -134,10 +129,6 @@ public class UserViewABME2E extends E2eBase {
       heading = usersPage.getHeading();
     }
     assertThat(heading, equalToIgnoringCase(expected));
-  }
-
-  private void thenShouldSeeAtLeastOneUser() {
-    assertThat(usersPage.getUserCount(), is(greaterThan(0)));
   }
 
   private void thenShouldSeeRowWithEmail(String email) {

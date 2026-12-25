@@ -264,14 +264,8 @@ public class PlanPublicSecurityTest {
   }
 
   // ============================================================
-  // [CAL] Calificaciones: S-01..S-03 de 16-CAL.md
+  // [CAL] Calificaciones: S-02 y S-03 de 16-CAL.md. S-01 es PVP_S01: el mismo GET anonimo.
   // ============================================================
-
-  /** S-01 (AC-13): regression guard — el permitAll de la vista publica sigue igual con el widget. */
-  @Test
-  public void CAL_S01_getPlanPublicoConWidgetSiguePermitAllParaAnonimo() throws Exception {
-    this.mockMvc.perform(get("/plans/" + this.publicPlanId + "/public")).andExpect(status().isOk());
-  }
 
   /** S-02 (AC-13): el voto exige sesion; el POST anonimo no llega a calificar. */
   @Test

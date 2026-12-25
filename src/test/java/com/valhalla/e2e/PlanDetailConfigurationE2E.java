@@ -17,9 +17,8 @@ public class PlanDetailConfigurationE2E extends E2eBase {
   /** E-PRE-01: budget editing shares the metadata dialog, including server errors. */
   @Test
   void ownerEditsBudgetInThePlanDialogAndRecoversFromInvalidRange() {
-    signInAsAdmin();
-    PlansPage plans = new PlansPage(page);
-    plans.createPlanViaExplore("Plan con presupuesto", "Salidas y entradas", isoDateIn(30));
+    arrange().signInAsAdmin();
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Plan con presupuesto")));
     String detailUrl = page.url();
     Locator config = page.locator("#plan-config-dialog");
     Locator trigger = page.locator("#plan-summary button:has-text('Editar')");
@@ -76,9 +75,9 @@ public class PlanDetailConfigurationE2E extends E2eBase {
 
   @Test
   void ownerConfiguresThePlanFromTheDetailWithoutLeavingThePage() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
-    plans.createPlanViaExplore("Plan configurable", "Configuración inicial", isoDateIn(30));
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Plan configurable")));
     String detailUrl = page.url();
 
     assertThat(page.locator("#plan-app")).isVisible();

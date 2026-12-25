@@ -53,7 +53,7 @@ public class UserServiceTest {
     this.userRepositoryMock = mock(UserRepository.class);
     this.planRepositoryMock = mock(PlanRepository.class);
     this.planBookmarkRepositoryMock = mock(PlanBookmarkRepository.class);
-    this.passwordEncoder = new BCryptPasswordEncoder();
+    this.passwordEncoder = new BCryptPasswordEncoder(4);
     this.userService =
       new UserServiceImpl(
         this.userRepositoryMock,

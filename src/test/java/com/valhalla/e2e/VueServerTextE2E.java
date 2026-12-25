@@ -3,7 +3,6 @@ package com.valhalla.e2e;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 import com.microsoft.playwright.Locator;
-import com.valhalla.e2e.views.PlansPage;
 import com.valhalla.e2e.views.UserFormPage;
 import com.valhalla.e2e.views.UsersPage;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,15 +20,14 @@ public class VueServerTextE2E extends E2eBase {
 
   @BeforeEach
   void signIn() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
   }
 
   @Test
   void aPlanNameWithBracesIsTextInTheDetail() {
-    PlansPage plans = new PlansPage(page);
     String name = CODE + " asado";
     String description = "Llevar " + CODE + " sillas";
-    plans.createPlanViaExplore(name, description, isoDateIn(30));
+    open("/plans/" + arrange().createPlan(PlanDraft.named(name).describedAs(description)));
 
     assertThat(page.locator("main h2").first()).hasText(name);
     assertThat(page.locator("#plan-description")).hasText(description);

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
-import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.SelectOption;
 import com.valhalla.e2e.views.PlansPage;
 import java.nio.file.Path;
@@ -59,7 +58,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
   @BeforeEach
   void signInAndPreparePlanPage() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     this.plans = new PlansPage(page);
     this.planName = "Detalle E2E " + System.nanoTime();
     // Relative order matters: the pinned day (+2) must differ from the plan's own day (+1).
@@ -69,7 +68,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
   @Test
   void addsPersistsAndDisplaysVisitDetails() {
-    createPlanWithAVisit();
+    createPlanWithAVisitFromTheWizard();
 
     // Creation: the stop and the schedule derived from the create form's date and start time are
     // on screen right away — the chip carries the full range, the summary carries the same start
@@ -173,7 +172,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void showsTheMapsDirectionsLinkInTheStopDetails() {
-    createPlanWithAVisit();
+    openPlanWithAVisit();
 
     Locator dialog = openStopDetails(0);
     Locator mapsLink = dialog.locator("a[href*='maps/dir']");
@@ -198,7 +197,8 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void keepsTheSharedNavbarOnThePlanDetailPage() {
-    createPlanWithAVisit();
+    openPlanWithAVisit();
+    awaitStyles();
 
     Map<?, ?> nav = (Map<?, ?>) page.evaluate(
       """
@@ -253,7 +253,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void showsTheStopDetailsAsAStructuredFichaAndClosesWithEscape() {
-    createPlanWithAVisit();
+    openPlanWithAVisit();
 
     Locator dialog = openStopDetails(0);
 
@@ -295,13 +295,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
     // Escape cierra (comportamiento nativo del <dialog>).
     page.keyboard().press("Escape");
-    page.waitForTimeout(150);
-    boolean stillOpen = Boolean.TRUE.equals(
-      page.evaluate(
-        "() => document.querySelector('dialog[aria-labelledby=place-detail-title]').open"
-      )
-    );
-    assertFalse(stillOpen, "Escape tiene que cerrar el diálogo");
+    assertThat(dialog).isHidden();
   }
 
   /**
@@ -313,7 +307,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void opensThePlaceCardAsACenteredModalLikeTheRestOfTheCards() {
-    createPlanWithAVisit();
+    openPlanWithAVisit();
 
     Locator dialog = openStopDetails(0);
 
@@ -388,7 +382,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void keepsTheOwnerViewCompactAndWithoutRepeatedData() {
-    createPlanWithAVisit();
+    openPlanWithAVisit();
 
     // AC-01: los values del form de edición no están en la vista base. La card de configuración
     // cerrada no cuenta: display:none la saca del texto visible y del filtro de inputs visibles.
@@ -482,7 +476,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void editsPlanMetadataFromAModalWithDialogA11y() {
-    createPlanWithAVisit();
+    openPlanWithAVisit();
 
     Locator dialog = page.locator("#plan-config-dialog");
     Locator trigger = page.locator("#plan-summary button:has-text('Editar')");
@@ -506,7 +500,6 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
     // Escape cierra (comportamiento nativo del <dialog>) y devuelve el foco al botón.
     page.keyboard().press("Escape");
-    page.waitForTimeout(150);
     assertThat(dialog).isHidden();
     assertThat(trigger).isFocused();
 
@@ -529,13 +522,12 @@ public class PlanPlaceDetailE2E extends E2eBase {
    */
   @Test
   void laysOutTheFichaFixedOnTheLeftWithParticipantsUnderItAndTheItineraryOnTheRight() {
-    createPlanWithAVisit();
-    page.waitForLoadState(LoadState.NETWORKIDLE);
-    page.waitForTimeout(300);
+    openPlanWithAVisit();
+    awaitStyles();
 
     // Desktop: las tres cards visibles, cada una en su columna.
     page.setViewportSize(1440, 900);
-    page.waitForTimeout(300);
+    awaitLayout();
     assertThat(page.locator("#plan-summary")).isVisible();
     assertThat(page.locator(".itinerary-panel")).isVisible();
     assertThat(page.locator("#participants-section")).isVisible();
@@ -605,7 +597,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     // La ficha queda quieta: scrollear el recorrido no la mueve.
     double fichaY = ficha.boundingBox().y;
     page.locator(".itinerary-panel").evaluate("el => el.scrollTop = el.scrollHeight");
-    page.waitForTimeout(200);
+    awaitLayout();
     assertEquals(fichaY, ficha.boundingBox().y, "la ficha no se mueve al scrollear el recorrido");
 
     // Presupuesto desktop.
@@ -614,7 +606,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
     // Mobile 390: apilado ficha -> mapa -> participantes -> recorrido, bajo el techo.
     page.setViewportSize(390, 844);
-    page.waitForTimeout(300);
+    awaitLayout();
     double yFicha = ficha.boundingBox().y;
     double yMapa = mapa.boundingBox().y;
     double yParticipantes = participantes.boundingBox().y;
@@ -626,11 +618,23 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertTrue(mobile <= 2800, "390 quedó en " + mobile + " px, techo 2800");
   }
 
+  /** A plan with one stop, whose schedule comes from the plan's own date and start time. */
+  private void openPlanWithAVisit() {
+    PlanDraft draft = PlanDraft
+      .named(planName)
+      .describedAs(PLAN_DESCRIPTION)
+      .on(eventDate)
+      .startingAt(START_TIME);
+    open("/plans/" + arrange().createPlan(draft));
+    assertThat(page.locator(".stop-details")).hasCount(1);
+  }
+
   /**
-   * The create panel of {@code /explore}. Step 1 owns the plan's date and start time — the stop
-   * does not ask for an hour any more — so the schedule the detail shows comes from these two.
+   * The same plan through the create panel of {@code /explore}. Step 1 owns the plan's date and
+   * start time — the stop does not ask for an hour any more — so the schedule the detail shows
+   * comes from these two.
    */
-  private void createPlanWithAVisit() {
+  private void createPlanWithAVisitFromTheWizard() {
     plans.navigateToCreatePlanModal();
     plans.typeName(planName);
     plans.typeDescription(PLAN_DESCRIPTION);

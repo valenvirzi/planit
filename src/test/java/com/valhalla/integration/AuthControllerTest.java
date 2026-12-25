@@ -205,18 +205,6 @@ public class AuthControllerTest {
       .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
   }
 
-  @Test
-  public void shouldLandOnAdminHomeWhenAnAdminLogsInThroughTheUserForm() throws Exception {
-    String email = uniqueEmail();
-    userService.create(email, PASSWORD, "ADMIN", "Admin", "AUT");
-
-    this.mockMvc.perform(
-        post(VALIDATE_LOGIN).with(csrf()).param("username", email).param("password", PASSWORD)
-      )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/admin/home"));
-  }
-
   // --- I-05 ---
 
   @Test

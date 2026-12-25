@@ -83,11 +83,11 @@ tokens sin levantar Spring.
 |---|------|-------|-------------|
 | E-01 | `shouldShowTheBrandAndTheFaviconToAnAdmin` | Entra como `ADMIN`, verifica el brand y el favicon | AC-01, AC-02, AC-05 |
 | E-02 | `shouldShowTheBrandAndTheFaviconToAUser` | Entra como `USER`, idem | AC-01, AC-02, AC-05 |
-| E-03 | `shouldWearTheSerifOnTheBrandLockup` | El wordmark computa la serif de marca | AC-12 |
-| E-04 | `shouldSetTheBodyInTheBrandSansSerif` | `body` computa la sans de marca | AC-06 |
+| E-03 | `shouldWearTheSerifOnTheBrandLockupAndTheSansOnTheBody` | El wordmark computa la serif de marca | AC-12 |
+| E-04 | (mismo test que E-03) | `body` computa la sans de marca | AC-06 |
 | E-05 | `shouldKeepTheNavbarWordmarkReadableOnBlack` | Contraste del wordmark sobre el navbar negro | AC-07 |
 | E-06 | `shouldPublishTheSharePreviewWithAbsoluteUrls` | `og:image` / `twitter:image` absolutas y el PNG descargable | AC-09, AC-10 |
-| E-07 | `shouldNotTitleAnyPageWithTheRepoName` | Barrido de títulos | AC-02 |
+| E-07 | — | *borrado*: el barrido de títulos ya lo hace I-04 (`BrandingPagesTest`) sobre el mismo HTML | AC-02 → I-04 |
 
 E-03 y E-04 además fallan si la webfont no llegó: la serif del wordmark tiene que ser la de Google
 Fonts, no el respaldo del sistema.

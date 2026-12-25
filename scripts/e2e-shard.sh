@@ -5,8 +5,9 @@
 #
 # The list comes from the directory, not from a table in the workflow: a new *E2E.java lands in
 # a shard by itself, and none can be left out by forgetting to register it. Heaviest class first,
-# always into the lightest shard. The weight is an estimate of seconds: a fixed cost per class
-# (it launches its own browser) plus a cost per test. It only affects balance, never coverage.
+# always into the lightest shard. The weight is an estimate of seconds, measured: a class with
+# one test takes about two, and each further test adds about one. It only affects balance, never
+# coverage.
 set -euo pipefail
 export LC_ALL=C
 
@@ -21,7 +22,7 @@ cd "$(dirname "$0")/../src/test/java/com/valhalla/e2e"
 
 for file in *E2E.java; do
   tests=$(grep -cE '^[[:space:]]*@(Test|ParameterizedTest|RepeatedTest)' "$file" || true)
-  echo "$((3 + 2 * tests)) ${file%.java}"
+  echo "$((1 + tests)) ${file%.java}"
 done | sort -k1,1nr -k2,2 | awk -v index_="$index" -v total="$total" '
   {
     lightest = 1

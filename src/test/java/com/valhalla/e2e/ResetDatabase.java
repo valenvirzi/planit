@@ -10,13 +10,19 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 /** Resets the database to a known state using JDBC directly (no external tools). */
 public class ResetDatabase {
 
+  /**
+   * Hash of the seed admin's password, computed once: a default-cost BCrypt per reset was most of
+   * what the reset took. The cost travels inside the hash, so at the minimum every admin sign-in of
+   * the suite is cheaper too, and the app verifies it the same way.
+   */
+  private static final String ADMIN_PASSWORD_HASH = new BCryptPasswordEncoder(4).encode("password");
+
   private ResetDatabase() {}
 
   /** Deletes all users and seeds the default admin user via JDBC. */
   public static void cleanDatabase() {
     requireE2eDatabase();
 
-    String bcryptHash = new BCryptPasswordEncoder().encode("password");
     String[] statements = {
       // [NOTIF] Hibernate creó `type` con un CHECK que enumera los valores del enum al nacer la
       // tabla, y hbm2ddl=update nunca lo actualiza: agregar tipos (PLAN_INVITATION, JOIN_REQUESTED)
@@ -60,17 +66,18 @@ public class ResetDatabase {
       // genera la secuencia y el seed necesita su propio valor.
       "INSERT INTO users(id, email, password, role, active, firstname, lastname) " +
       "VALUES('0192f0a1-0000-7000-8000-0000000000aa', 'test@unlam.edu.ar', '" +
-      bcryptHash +
+      ADMIN_PASSWORD_HASH +
       "', 'ADMIN', TRUE, 'Admin', 'Test') ON CONFLICT (email) DO NOTHING",
     };
 
-    try (Connection connection = openConnection()) {
+    try (
+      Connection connection = openConnection();
+      Statement statement = connection.createStatement()
+    ) {
       for (String sql : statements) {
-        try (Statement statement = connection.createStatement()) {
-          statement.execute(sql);
-        }
+        statement.addBatch(sql);
       }
-      System.out.println("Database cleaned successfully");
+      statement.executeBatch();
     } catch (SQLException e) {
       // Swallowing this left the suite green against a dirty database: a foreign key added by a
       // later task makes DELETE FROM users throw, and every test then ran on stale rows.

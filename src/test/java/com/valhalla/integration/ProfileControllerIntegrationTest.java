@@ -105,7 +105,7 @@ public class ProfileControllerIntegrationTest {
   }
 
   private String enc(String raw) {
-    return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(raw);
+    return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode(raw);
   }
 
   // --- I-01 ---
@@ -545,7 +545,7 @@ public class ProfileControllerIntegrationTest {
 
     // Nada se escribio (S-01/S-02: rechazo antes de llegar al servicio).
     assertThat(
-      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4)
         .matches(PASSWORD, userRepository.findById(selfId).orElseThrow().getPassword()),
       is(true)
     );
@@ -637,7 +637,7 @@ public class ProfileControllerIntegrationTest {
 
     User reloaded = userRepository.findById(selfId).orElseThrow();
     assertThat(
-      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4)
         .matches(PASSWORD, reloaded.getPassword()),
       is(true)
     );
@@ -660,7 +660,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(model().attributeHasFieldErrors("changePasswordForm", "newPassword"));
 
     assertThat(
-      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4)
         .matches(PASSWORD, userRepository.findById(selfId).orElseThrow().getPassword()),
       is(true)
     );
@@ -685,7 +685,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(reloaded.getPassword(), is(not(equalTo(PASSWORD))));
     assertThat(reloaded.getPassword(), not(containsString(NEW_PASSWORD_8)));
     assertThat(
-      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4)
         .matches(NEW_PASSWORD_8, reloaded.getPassword()),
       is(true)
     );

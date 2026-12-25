@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 public class UserAuthViewE2E extends E2eBase {
 
   private static final String EMAIL = "aut.registrado@unlam.edu.ar";
-  private static final String PASSWORD = "secret123";
+  private static final String PASSWORD = Arrange.PASSWORD;
   private static final String FIRST_NAME = "Ana";
   private static final String LAST_NAME = "Perez";
   private static final String WRONG_PASSWORD = "no-es-la-clave";
@@ -72,8 +72,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldLandOnTheUserLandingWhenTheRedirectIsTheSiteRoot() throws MalformedURLException {
-    givenUserRegisters(EMAIL, PASSWORD);
-    signOut();
+    givenASignedOutUser();
 
     // El navbar de la landing arma /auth/login?redirect=/: el form de login reenvía ese valor
     // en el POST y el success handler lo tiene que tratar como "sin destino" (aterrizar en /
@@ -88,10 +87,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldRecoverPasswordAndSignIn() throws MalformedURLException {
-    givenUserRegisters(EMAIL, PASSWORD);
-    // Registration already opened a session; the rotation that follows must not ride on it, so
-    // the recovery and the new sign-in happen from a clean, signed-out browser.
-    signOut();
+    givenASignedOutUser();
 
     String tempPassword = whenUserRecoversPassword(EMAIL);
     assertThat("recovery must hand back a password", tempPassword, not(emptyOrNullString()));
@@ -103,7 +99,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldSignOutAndReturnToLogin() throws MalformedURLException {
-    givenUserRegisters(EMAIL, PASSWORD);
+    arrange().registerUser(FIRST_NAME, LAST_NAME, EMAIL);
     // The constructor navigates, and /auth/login bounces a live session back to USER_LANDING: the
     // page object ends up on the navbar that carries the Logout button, and stays on the browser
     // the logout notice will render in.
@@ -123,7 +119,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldTellTheUserTheEmailIsAlreadyRegistered() throws MalformedURLException {
-    givenUserRegisters(EMAIL, PASSWORD);
+    arrange().registerUser(FIRST_NAME, LAST_NAME, EMAIL);
 
     RegisterPage registerPage = new RegisterPage(page);
     registerPage.typeFirstName(FIRST_NAME);
@@ -175,10 +171,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldTellTheUserTheCredentialsAreWrong() throws MalformedURLException {
-    givenUserRegisters(EMAIL, PASSWORD);
-    // The session the registration opened would swallow the failed attempt (a live session is
-    // already authenticated), so the wrong credentials have to be typed from a signed-out state.
-    signOut();
+    givenASignedOutUser();
 
     LoginPage loginPage = givenUserSignsInWith(EMAIL, WRONG_PASSWORD);
 
@@ -222,14 +215,12 @@ public class UserAuthViewE2E extends E2eBase {
   }
 
   /**
-   * Closes the session from whatever page carries the navbar, landing on the login page with the
-   * signed-out notice. The flows that sign in again need a clean browser first: registration now
-   * opens the session itself.
+   * An account whose session is not in this browser: registering opens one, and it would swallow
+   * the sign-in or the recovery the test is about.
    */
-  private void signOut() {
-    page.locator("#navbar-avatar").click();
-    page.locator("#navbar-menu:not([hidden]) #btn-logout").click();
-    new WebPage(page).waitForPath("/auth/login");
+  private void givenASignedOutUser() {
+    arrange().registerUser(FIRST_NAME, LAST_NAME, EMAIL);
+    newContext();
   }
 
   /** Hands the page back so a caller can keep driving the page the sign-in left it on. */

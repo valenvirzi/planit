@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.options.FormData;
-import com.microsoft.playwright.options.RequestOptions;
 import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +17,7 @@ class CalendarE2E extends E2eBase {
 
   @Test
   void avatarMenuOpensCalendarAndNavigationSelectsDaysAndOpensPlans() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     String detailUrl = createPlan(NAME);
     page.navigate(baseUrl() + "/plans");
     page.locator("#navbar-avatar").click();
@@ -45,7 +43,7 @@ class CalendarE2E extends E2eBase {
 
   @Test
   void mobileAndDesktopFitTheViewportAndKeepDayControlsTouchable() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     createPlan(NAME);
     for (int[] viewport : new int[][] { { 320, 568 }, { 390, 844 }, { 1280, 720 } }) {
       page.setViewportSize(viewport[0], viewport[1]);
@@ -100,7 +98,7 @@ class CalendarE2E extends E2eBase {
 
   @Test
   void manyPlansRemainReachableWithoutGrowingTheCalendar() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     for (int index = 0; index < 9; index++) {
       createPlan("Salida " + index);
     }
@@ -121,36 +119,13 @@ class CalendarE2E extends E2eBase {
     assertTrue(page.locator(AGENDA + " a").last().isVisible());
   }
 
+  /** Sin paradas y en un mes fijo: lo que se mira es el calendario, no el itinerario. */
   private String createPlan(String name) {
-    page.navigate(baseUrl() + "/plans");
-    String csrf = page.locator("input[name='_csrf']").first().getAttribute("value");
-    var response = page
-      .request()
-      .post(
-        baseUrl() + "/plans",
-        RequestOptions
-          .create()
-          .setForm(
-            FormData
-              .create()
-              .set("_csrf", csrf)
-              .set("name", name)
-              .set("eventDate", "2026-08-31")
-              .set("eventTime", "10:30")
-          )
-      );
-    assertEquals(200, response.status());
-    assertTrue(response.url().matches(".*/plans/[0-9a-f-]{36}"));
-    return response.url();
+    PlanDraft draft = PlanDraft.named(name).on("2026-08-31").startingAt("10:30").withStops(0);
+    return baseUrl() + "/plans/" + arrange().createPlan(draft);
   }
 
   private String baseUrl() {
     return new WebPage(page).baseUrl();
-  }
-
-  private void awaitStyles() {
-    page.waitForFunction(
-      "() => [...document.querySelectorAll('head style')].some(style => style.textContent.includes('tailwindcss v')) && getComputedStyle(document.documentElement).visibility === 'visible'"
-    );
   }
 }

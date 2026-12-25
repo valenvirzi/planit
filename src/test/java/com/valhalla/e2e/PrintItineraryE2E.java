@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.LoadState;
 import com.microsoft.playwright.options.Media;
-import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,21 +18,16 @@ import org.junit.jupiter.api.Test;
  */
 public class PrintItineraryE2E extends E2eBase {
 
-  private static final String START_TIME = "09:00";
-
-  private PlansPage plans;
-  private String planName;
+  private static final String PLAN_NAME = "Itinerario impreso E2E";
 
   @BeforeEach
-  void signInAndPreparePlanPage() {
-    signInAsAdmin();
-    this.plans = new PlansPage(page);
-    this.planName = "Itinerario impreso E2E " + System.nanoTime();
+  void signIn() {
+    arrange().signInAsAdmin();
   }
 
   @Test
   void E_PRINT_01_printMediaHidesTheChromeAndKeepsTheItinerary() {
-    createPlanWithTwoStops();
+    openPlanWithTwoStops();
     String firstStop = page.locator(".stop-title").nth(0).innerText();
 
     page.emulateMedia(new Page.EmulateMediaOptions().setMedia(Media.PRINT));
@@ -44,17 +37,16 @@ public class PrintItineraryE2E extends E2eBase {
     assertThat(page.locator("#plan-app")).isHidden();
     assertThat(page.locator("[data-print-plan]")).isHidden();
     assertThat(page.locator("[data-print-sheet]")).isVisible();
-    assertThat(page.locator("[data-print-sheet]")).containsText(planName);
+    assertThat(page.locator("[data-print-sheet]")).containsText(PLAN_NAME);
     assertThat(page.locator("[data-print-sheet]")).containsText(firstStop);
   }
 
   @Test
   void E_PRINT_02_aMultiDayPlanPrintsOneHeadingPerDayInItineraryOrder() {
-    createPlanWithTwoStops();
+    openPlanWithTwoStops();
     String nextDay = isoDateIn(31);
     pinStopToNextDay(1, nextDay, "10:00");
     page.reload();
-    page.waitForLoadState(LoadState.NETWORKIDLE);
     assertThat(page.locator("li.place-item")).hasCount(2);
 
     page.emulateMedia(new Page.EmulateMediaOptions().setMedia(Media.PRINT));
@@ -71,9 +63,12 @@ public class PrintItineraryE2E extends E2eBase {
 
   @Test
   void E_PRINT_03_darkThemeStillPrintsBlackTextOnWhite() {
-    createPlanWithTwoStops();
+    openPlanWithTwoStops();
+    page.evaluate("() => { window.__beforeToggle = true; }");
     page.click("body > nav button[data-theme-toggle]");
-    page.waitForLoadState(LoadState.NETWORKIDLE);
+    // El toggle es un POST que vuelve a esta misma pagina: hay que medir la recargada.
+    page.waitForFunction("() => !window.__beforeToggle && document.readyState === 'complete'");
+    awaitStyles();
     assertThat(page.locator("html")).hasAttribute("data-theme", "dark");
 
     page.emulateMedia(new Page.EmulateMediaOptions().setMedia(Media.PRINT));
@@ -109,20 +104,11 @@ public class PrintItineraryE2E extends E2eBase {
     );
   }
 
-  private void createPlanWithTwoStops() {
-    plans.navigateToCreatePlanModal();
-    plans.typeName(planName);
-    plans.typeDescription("Dos paradas para imprimir");
-    plans.typeEventDate(isoDateIn(30));
-    plans.typeStartTime(START_TIME);
-    plans.selectTransportMode("WALK");
-    plans.clickNextStep();
-    plans.addDraftPlace(0);
-    plans.addDraftPlace(1);
-    plans.clickNextStep();
-    plans.clickCreate();
-    plans.waitForDetailPath();
+  private void openPlanWithTwoStops() {
+    PlanDraft draft = PlanDraft.named(PLAN_NAME).startingAt("09:00").withStops(2);
+    open("/plans/" + arrange().createPlan(draft));
     assertThat(page.locator("li.place-item")).hasCount(2);
+    awaitStyles();
   }
 
   /**

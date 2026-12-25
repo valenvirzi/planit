@@ -29,7 +29,7 @@ public class ThemeModeE2E extends E2eBase {
   void theThemeToggleRepaintsThePageAndTheChoiceSurvivesAReload() {
     // El toggle existe solo con sesion: el anonimo no tiene control de tema. La sesion del seed
     // es la unica garantizada (openContext borra la base y recarga la seed).
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     WebPage web = new WebPage(page);
     web.navigate(web.baseUrl() + "/");
     waitUntilTheBodyIsPainted();
@@ -77,7 +77,7 @@ public class ThemeModeE2E extends E2eBase {
     // emite el servidor devuelve el modo oscuro sin depender del storage local. Esa es la razon
     // por la que el toggle tiene que POSTear y no escribir solo localStorage.
     newContext();
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     web = new WebPage(page);
     web.navigate(web.baseUrl() + "/");
     waitUntilTheBodyIsPainted();

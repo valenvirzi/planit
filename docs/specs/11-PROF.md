@@ -192,7 +192,7 @@ infra de upload).
 | E-02 | `ProfileViewE2E` | Login → cambiar contraseña con la actual incorrecta → error; con la correcta → logout → login con la nueva | AC-07, AC-08, AC-09 |
 | E-03 | `ProfileViewE2E` | Login (USER) → click avatar → modal con sus entradas e iconos; "Guardados"/"Siguiendo" disabled y NO navegan; "Ver perfil" lleva a `/profile/{id}`; Log Out (rojo) cierra sesión | AC-17, AC-18 |
 | E-04 | `ProfileViewE2E` | Login → completar avatar URL → el avatar se renderiza; dejarlo vacío → vuelve el avatar de iniciales | AC-16 |
-| E-05 | `ProfileViewE2E` | Login → click el toggle del navbar → la página repinta → reload lo conserva → contexto nuevo + login devuelve el modo desde el meta del servidor (`themePreference`). Anónimo: sin control de tema, sin persistencia propia; cubierto por `ThemeModeE2E` | AC-21 |
+| E-05 | `ThemeModeE2E` | Login → click el toggle del navbar → la página repinta → reload lo conserva → contexto nuevo + login devuelve el modo desde el meta del servidor (`themePreference`). Anónimo: sin control de tema, sin persistencia propia; cubierto por `ThemeModeE2E` | AC-21 |
 | E-06 | `ProfileViewE2E` | Login → editar avatar → elegir uno default → se renderiza en navbar y perfil; elegir "URL propia" → se renderiza; vacío → vuelve el avatar de iniciales | AC-24, AC-16 |
 
 > Nota E2E: los helpers del navbar cuentan `body > nav a, body > nav button`. El avatar pasa de

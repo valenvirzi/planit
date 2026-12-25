@@ -7,9 +7,6 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.PlansPage;
-import com.valhalla.e2e.views.RegisterPage;
-import com.valhalla.e2e.views.WebPage;
-import com.valhalla.presentation.shared.LoginRedirects;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,20 +29,14 @@ public class PlanParticipantsE2E extends E2eBase {
   void ownerChangesRoleWhileEditorOnlySeesTheBadgeAndNoEmail() {
     try (BrowserContext editorContext = browser.newContext()) {
       Page editorPage = editorContext.newPage();
-      RegisterPage register = new RegisterPage(editorPage);
-      register.typeFirstName("Editora");
-      register.typeLastName("E2E");
-      register.typeEmail(EDITOR_EMAIL);
-      register.typePassword("secret123");
-      register.typeConfirmPassword("secret123");
-      register.clickRegister();
-      new WebPage(editorPage).waitForPath(LoginRedirects.USER_LANDING);
+      new Arrange(editorContext).registerUser("Editora", "E2E", EDITOR_EMAIL);
 
       // El dueño crea el plan e invita a la editora con el rol Editor.
-      signInAsAdmin();
+      arrange().signInAsAdmin();
       PlansPage plans = new PlansPage(page);
-      plans.createPlanViaExplore(PLAN_NAME, "Prueba de roles y privacidad", isoDateIn(30));
-      String detailUrl = page.url();
+      String planId = arrange().createPlan(PlanDraft.named(PLAN_NAME));
+      String detailUrl = plans.baseUrl() + "/plans/" + planId;
+      page.navigate(detailUrl);
       // [STD] Invitar es un accordion dentro de la card centrada de Participantes.
       plans.openParticipants();
       page.locator("button[aria-controls='invite-panel']").click();

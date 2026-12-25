@@ -4,9 +4,6 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import com.valhalla.e2e.views.PlansPage;
-import com.valhalla.e2e.views.RegisterPage;
-import com.valhalla.e2e.views.WebPage;
-import com.valhalla.presentation.shared.LoginRedirects;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -17,8 +14,6 @@ import org.junit.jupiter.api.Test;
 public class DetailPlanCloneE2E extends E2eBase {
 
   private static final String PLAN_NAME = "Plan a clonar E2E";
-  private static final String EMAIL = "participante.clo@unlam.edu.ar";
-  private static final String PASSWORD = "secret123";
 
   @Test
   void E02_clonePlanFromDetailViewLandsOnACopyWithTheItinerary() {
@@ -47,22 +42,14 @@ public class DetailPlanCloneE2E extends E2eBase {
 
   /** The admin owns the only plan and it carries a place, so the copy has an itinerary to show. */
   private String givenAnAdminOwnsAPlanWithAPlace() {
-    signInAsAdmin();
-    PlansPage plans = new PlansPage(page);
-    plans.createPublicPlanViaExplore(PLAN_NAME, "Plan con un lugar para clonar", isoDateIn(30));
+    arrange().signInAsAdmin();
+    open("/plans/" + arrange().createPlan(PlanDraft.named(PLAN_NAME).published()));
     return this.page.locator("small:has-text('CÓDIGO') + span").textContent().trim();
   }
 
   /** Registration opens the session; joining by shortCode makes this user a participant. */
   private void givenARegisteredUserJoinsThePlan(String shortCode) {
-    RegisterPage register = new RegisterPage(page);
-    register.typeFirstName("Paula");
-    register.typeLastName("Participante");
-    register.typeEmail(EMAIL);
-    register.typePassword(PASSWORD);
-    register.typeConfirmPassword(PASSWORD);
-    register.clickRegister();
-    new WebPage(page).waitForPath(LoginRedirects.USER_LANDING);
+    arrange().registerUser("Paula", "Participante", "participante.clo@unlam.edu.ar");
 
     PlansPage plans = new PlansPage(page);
     plans.navigateToPlans();

@@ -470,7 +470,7 @@ public class BookmarkControllerIntegrationTest {
     User user = new User();
     user.setEmail(email);
     user.setPassword(
-      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(PASSWORD)
+      new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode(PASSWORD)
     );
     user.setRole("USER");
     user.setFirstName(firstName);

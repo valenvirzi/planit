@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import com.valhalla.e2e.views.PlansPage;
-import com.valhalla.e2e.views.RegisterPage;
-import com.valhalla.e2e.views.WebPage;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -28,9 +26,6 @@ import org.junit.jupiter.api.Test;
 public class BookmarkE2E extends E2eBase {
 
   private static final String PLAN_NAME = "Plan guardable E2E";
-  private static final String PLAN_DESCRIPTION = "Un plan para guardar desde el feed";
-  private static final String EMAIL = "guardador@unlam.edu.ar";
-  private static final String PASSWORD = "secret123";
 
   @Test
   void E01_saveCloneAndRemoveABookmarkFromTheFeedAndTheOwnProfile() {
@@ -80,6 +75,9 @@ public class BookmarkE2E extends E2eBase {
    * [MARK] El toggle del feed es optimista y no recarga: guardar y quitar cambian el icono en el
    * lugar. La vista publica del plan usa el mismo modulo y el token del input oculto, porque no
    * hereda los metas de CSRF.
+   *
+   * <p>[SAVES] La cifra global de la card la pinta el servidor: aparece al recargar despues de
+   * guardar y desaparece al recargar despues de quitar.
    */
   @Test
   void E02_saveAndRemoveFromTheFeedAndThePublicViewWithoutReloading() {
@@ -90,6 +88,7 @@ public class BookmarkE2E extends E2eBase {
     page.navigate(plans.baseUrl() + "/for-you");
     Locator card = feedCard();
     Locator toggle = card.locator("[data-bookmark-toggle]");
+    assertThat(card.locator("[data-bookmark-count]")).hasCount(0);
 
     page.evaluate("window.__markNoReload = true");
     clickAndAwaitBookmark(toggle);
@@ -106,6 +105,7 @@ public class BookmarkE2E extends E2eBase {
     page.reload();
     toggle = feedCard().locator("[data-bookmark-toggle]");
     assertThat(toggle).hasAttribute("data-bookmarked", "true");
+    assertThat(feedCard().locator("[data-bookmark-count]")).hasText("1");
 
     page.onDialog(dialog -> dialog.accept());
     page.evaluate("window.__markNoReload = true");
@@ -118,6 +118,8 @@ public class BookmarkE2E extends E2eBase {
       Boolean.TRUE.equals(page.evaluate("window.__markNoReload === true")),
       "quitar no debe recargar la pagina"
     );
+    page.reload();
+    assertThat(feedCard().locator("[data-bookmark-count]")).hasCount(0);
 
     // La vista publica no tiene metas de CSRF: el token sale del input oculto del form.
     page.navigate(plans.baseUrl() + "/plans/" + planId + "/public");
@@ -230,33 +232,6 @@ public class BookmarkE2E extends E2eBase {
   }
 
   /**
-   * [SAVES] La cifra global aparece en la card despues de guardar y desaparece al quitar. El
-   * toggle es optimista y no recarga: el contador se lee del servidor al recargar la pagina.
-   */
-  @Test
-  void E05_savingShowsTheCounterOnTheCardAfterReloading() {
-    givenAnAdminOwnsAPublicPlan();
-    signUpANormalUser();
-
-    PlansPage plans = new PlansPage(page);
-    page.navigate(plans.baseUrl() + "/for-you");
-    Locator card = feedCard();
-    assertThat(card.locator("[data-bookmark-count]")).hasCount(0);
-
-    clickAndAwaitBookmark(card.locator("[data-bookmark-toggle]"));
-    page.reload();
-
-    card = feedCard();
-    assertThat(card.locator("[data-bookmark-count]")).hasText("1");
-
-    page.onDialog(dialog -> dialog.accept());
-    clickAndAwaitBookmark(card.locator("[data-bookmark-toggle]"));
-    page.reload();
-
-    assertThat(feedCard().locator("[data-bookmark-count]")).hasCount(0);
-  }
-
-  /**
    * Dispara el click y espera la respuesta de la API. Sin esta espera, el estado optimista deja
    * pasar la asercion y una recarga o navegacion inmediata aborta el request en vuelo.
    */
@@ -264,7 +239,7 @@ public class BookmarkE2E extends E2eBase {
     page.waitForResponse("**/api/plans/*/bookmarks", toggle::click);
   }
 
-  /** El admin crea el plan publico con un lugar y devuelve el id del original. */
+  /** La card del plan sembrado en el sidebar de /explore. */
   private Locator exploreCard() {
     Locator card = page
       .locator("#plans-aside li")
@@ -284,27 +259,17 @@ public class BookmarkE2E extends E2eBase {
 
   /** El admin crea el plan publico con un lugar y devuelve el id del original. */
   private String givenAnAdminOwnsAPublicPlan() {
-    signInAsAdmin();
-    PlansPage plans = new PlansPage(page);
-    // Fecha dinámica: el #plan-date del wizard lleva min=${today}, un literal duro vence.
-    plans.createPublicPlanViaExplore(PLAN_NAME, PLAN_DESCRIPTION, isoDateIn(30));
-    return currentPlanId();
+    arrange().signInAsAdmin();
+    return arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
   }
 
   /**
-   * Contexto nuevo y registro por la UI: la sesion de la feature es un usuario normal, no el admin
-   * (el admin tambien es usuario, pero el feed no ofrece el toggle de sus propios planes).
+   * Contexto nuevo: la sesion de la feature es un usuario normal, no el admin (el admin tambien es
+   * usuario, pero el feed no ofrece el toggle de sus propios planes).
    */
   private void signUpANormalUser() {
     newContext();
-    RegisterPage register = new RegisterPage(page);
-    register.typeFirstName("Gloria");
-    register.typeLastName("Guardados");
-    register.typeEmail(EMAIL);
-    register.typePassword(PASSWORD);
-    register.typeConfirmPassword(PASSWORD);
-    register.clickRegister();
-    new WebPage(page).waitForPath("/for-you");
+    arrange().registerUser("Gloria", "Guardados", "guardador@unlam.edu.ar");
   }
 
   private String currentPlanId() {

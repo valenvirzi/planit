@@ -19,7 +19,7 @@ public class JpaTestConfig extends BaseJpaConfig {
    */
   @Bean
   public PasswordEncoder passwordEncoder() {
-    return new BCryptPasswordEncoder();
+    return new BCryptPasswordEncoder(4);
   }
 
   @Bean
@@ -35,8 +35,6 @@ public class JpaTestConfig extends BaseJpaConfig {
   @Override
   protected Properties jpaProperties() {
     Properties properties = new Properties();
-    properties.setProperty("hibernate.show_sql", "true");
-    properties.setProperty("hibernate.format_sql", "true");
     properties.setProperty("hibernate.hbm2ddl.auto", "create");
     return properties;
   }

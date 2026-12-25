@@ -64,6 +64,11 @@ public class WebPage {
    * construir (lint this-escape de javac).
    */
   public final String baseUrl() {
+    return serverUrl();
+  }
+
+  /** {@link #baseUrl()} for whoever has no page object at hand. */
+  public static String serverUrl() {
     String baseUrl = System.getProperty("e2e.baseUrl");
     if (baseUrl == null) {
       throw new IllegalStateException(

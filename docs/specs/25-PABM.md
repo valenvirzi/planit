@@ -167,7 +167,7 @@ verifica además que no persiste nada.
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `AdminPlansE2E.E01_adminCreatesAPlanFromTheThreeStepWizardAndSeesItInTheList` | Alta de tres pasos con una parada del picker de mapa → detalle del plan nuevo → aparece en el listado | AC-01, AC-02, AC-03, AC-19 |
-| E-02 | `AdminPlansE2E.E02_detailPageIsReadOnlyAndOnlyLinksToTheEdit` | El detalle no tiene formularios y ofrece un único link al edit | AC-08 |
+| E-02 | (mismo test que E-01, sobre el detalle en el que aterriza) | El detalle no tiene formularios y ofrece un único link al edit | AC-08 |
 | E-03 | `AdminPlansE2E.E03_adminDeactivatesAndDeletesAPlanFromTheList` | Desactiva desde el listado (toast) y luego elimina (toast, la fila desaparece) | AC-06, AC-07 |
 
 Cómo correrlos: `.\scripts\gate.ps1 e2e=AdminPlansE2E` levanta PostgreSQL, crea `valhalla_e2e`,

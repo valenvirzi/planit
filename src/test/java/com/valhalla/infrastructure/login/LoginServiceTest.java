@@ -32,7 +32,7 @@ public class LoginServiceTest {
   @BeforeEach
   public void init() {
     this.userRepositoryMock = mock(UserRepository.class);
-    this.passwordEncoder = new BCryptPasswordEncoder();
+    this.passwordEncoder = new BCryptPasswordEncoder(4);
     this.loginService = new LoginServiceImpl(this.userRepositoryMock, this.passwordEncoder);
   }
 

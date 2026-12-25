@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.not;
 
 import com.microsoft.playwright.Locator;
 import com.valhalla.e2e.views.PlansPage;
-import com.valhalla.e2e.views.RegisterPage;
 import com.valhalla.e2e.views.WebPage;
 import com.valhalla.presentation.shared.LoginRedirects;
 import org.junit.jupiter.api.Test;
@@ -36,8 +35,6 @@ public class PublicPlansListE2E extends E2eBase {
 
   private static final String PLAN_NAME = "Plan publico E2E";
   private static final String PLAN_DESCRIPTION = "Un plan para compartir con todos";
-  private static final String EMAIL = "visitante.ppv@unlam.edu.ar";
-  private static final String PASSWORD = "secret123";
 
   @Test
   void T_PPV_005_visitanteVeElFeedSinSesionYUnNuevoUsuarioLoClona() {
@@ -144,23 +141,11 @@ public class PublicPlansListE2E extends E2eBase {
    */
   @Test
   void T_DIS_04_porYAutorCompartenLineaEnElFeed() {
-    WebPage web = new WebPage(page);
-
-    // --- Arrange: una usuaria registrada (con nombre y apellido) publica un plan publico ---
-    RegisterPage register = new RegisterPage(page);
-    register.typeFirstName("Veronica");
-    register.typeLastName("Visitante");
-    register.typeEmail("autora.dis@unlam.edu.ar");
-    register.typePassword(PASSWORD);
-    register.typeConfirmPassword(PASSWORD);
-    register.clickRegister();
-    web.waitForPath(LoginRedirects.USER_LANDING);
-    new PlansPage(page).createPublicPlanViaExplore(PLAN_NAME, PLAN_DESCRIPTION, isoDateIn(30));
+    givenAnAuthorOwnsAPublicPlan();
 
     // --- Act: OTRA sesion mira el feed y encuentra la tarjeta con su autora ---
     newContext();
     givenARegisteredUserOpensFeed();
-    web = new WebPage(page);
     Locator card = page
       .locator("main article")
       .filter(new Locator.FilterOptions().setHasText(PLAN_NAME));
@@ -200,16 +185,7 @@ public class PublicPlansListE2E extends E2eBase {
    */
   @Test
   void T_NAV_001_laBarraDeFiltrosTapaLosControlesDeLasCards() {
-    // --- Arrange: una autora con nombre (asi la card rinde su link) publica un plan ---
-    RegisterPage register = new RegisterPage(page);
-    register.typeFirstName("Veronica");
-    register.typeLastName("Visitante");
-    register.typeEmail("autora.nav@unlam.edu.ar");
-    register.typePassword(PASSWORD);
-    register.typeConfirmPassword(PASSWORD);
-    register.clickRegister();
-    new WebPage(page).waitForPath(LoginRedirects.USER_LANDING);
-    new PlansPage(page).createPublicPlanViaExplore(PLAN_NAME, PLAN_DESCRIPTION, isoDateIn(30));
+    givenAnAuthorOwnsAPublicPlan();
 
     // --- Otra sesion mira el feed: con sesion la card suma guardar y el boton de clonar ---
     newContext();
@@ -257,22 +233,25 @@ public class PublicPlansListE2E extends E2eBase {
     }
   }
 
-  /** Crea el plan publico con la sesion admin y la deja abierta sobre su detalle. */
+  /**
+   * El admin publica el plan desde el wizard: es el unico test que marca el checkbox "Hacer publico"
+   * del ultimo paso.
+   */
   private void givenAPublicPlanExists() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     new PlansPage(page).createPublicPlanViaExplore(PLAN_NAME, PLAN_DESCRIPTION, isoDateIn(30));
   }
 
-  /** Registra un usuario limpio en el contexto nuevo: la registration abre la sesion y aterriza en el feed. */
+  /** Una autora con nombre y apellido publica un plan. */
+  private void givenAnAuthorOwnsAPublicPlan() {
+    arrange().registerUser("Veronica", "Visitante", "autora.dis@unlam.edu.ar");
+    arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
+  }
+
+  /** Un usuario limpio en el contexto nuevo mira el feed. */
   private void givenARegisteredUserOpensFeed() {
-    RegisterPage register = new RegisterPage(page);
-    register.typeFirstName("Veronica");
-    register.typeLastName("Visitante");
-    register.typeEmail(EMAIL);
-    register.typePassword(PASSWORD);
-    register.typeConfirmPassword(PASSWORD);
-    register.clickRegister();
+    arrange().registerUser("Veronica", "Visitante", "visitante.ppv@unlam.edu.ar");
     // Contra la constante de landing, no un literal: tolera el cambio de landing sin reescribir.
-    new WebPage(page).waitForPath(LoginRedirects.USER_LANDING);
+    open(LoginRedirects.USER_LANDING);
   }
 }

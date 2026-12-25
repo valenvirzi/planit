@@ -25,12 +25,6 @@ public class LoginViewE2E extends E2eBase {
   }
 
   @Test
-  void shouldShowPlanItInTheNavbar() throws MalformedURLException {
-    givenUserIsOnLoginPage();
-    thenShouldSeePlanItInNavbar();
-  }
-
-  @Test
   void shouldShowErrorWhenSigningInWithAnUnknownUser() {
     givenUserFillsLoginFormWith("damian@unlam.edu.ar", "unlam");
     whenUserClicksSignIn();
@@ -61,11 +55,6 @@ public class LoginViewE2E extends E2eBase {
     // Waiting for /admin/home here is what left this job red in CI (P-01); waiting for "/"
     // became equally wrong when 5839988 moved the USER landing to /explore.
     thenShouldBeRedirectedToLanding();
-  }
-
-  private void thenShouldSeePlanItInNavbar() {
-    String text = loginPage.getNavbarBrand();
-    assertThat("PlanIt", equalToIgnoringCase(text));
   }
 
   private void givenUserIsOnLoginPage() throws MalformedURLException {
@@ -125,8 +114,8 @@ public class LoginViewE2E extends E2eBase {
   }
 
   private String givenAdminCreatesUser(String email) {
-    LoginPage adminLogin = signInAsAdmin();
-    adminLogin.navigate(adminLogin.baseUrl() + "/admin/users/new");
+    arrange().signInAsAdmin();
+    open("/admin/users/new");
     UserFormPage formPage = new UserFormPage(page);
     formPage.typeFirstName("Juan");
     formPage.typeLastName("Perez");

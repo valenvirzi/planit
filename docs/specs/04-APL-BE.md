@@ -92,7 +92,7 @@ Backend para agregar lugares a planes: entity PlanPlace, repository, service y R
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `AddPlaceToPlanE2E` | Agregar lugar a plan, verificar en itinerario | AC-01, AC-04 |
+| E-01 | `PlanPickerE2E` | Agregar un lugar a un plan desde el picker y verlo en el itinerario | AC-01, AC-04 |
 
 ## Notas / decisiones de diseño
 
