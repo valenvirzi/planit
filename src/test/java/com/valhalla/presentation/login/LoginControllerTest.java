@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -105,13 +106,23 @@ public class LoginControllerTest {
 
   @Test
   public void shouldReturnLoginPage() {
-    ModelAndView modelAndView = controller.showLogin(null, null, null);
+    ModelAndView modelAndView = controller.showLogin(
+      null,
+      null,
+      null,
+      new MockHttpServletRequest()
+    );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
   }
 
   @Test
   public void shouldAddErrorToModelWhenLoginFails() {
-    ModelAndView modelAndView = controller.showLogin("true", null, null);
+    ModelAndView modelAndView = controller.showLogin(
+      "true",
+      null,
+      null,
+      new MockHttpServletRequest()
+    );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
     assertThat(
       (String) modelAndView.getModel().get("error"),
@@ -128,7 +139,8 @@ public class LoginControllerTest {
     ModelAndView modelAndView = controller.showLogin(
       null,
       null,
-      authenticationWithRoles("ROLE_ADMIN")
+      authenticationWithRoles("ROLE_ADMIN"),
+      new MockHttpServletRequest()
     );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/home"));
   }
@@ -138,7 +150,8 @@ public class LoginControllerTest {
     ModelAndView modelAndView = controller.showLogin(
       null,
       null,
-      authenticationWithRoles("ROLE_USER")
+      authenticationWithRoles("ROLE_USER"),
+      new MockHttpServletRequest()
     );
     assertThat(
       modelAndView.getViewName(),
@@ -152,17 +165,28 @@ public class LoginControllerTest {
     ModelAndView modelAndView = controller.showLogin(
       null,
       "/admin/plans",
-      authenticationWithRoles("ROLE_ADMIN")
+      authenticationWithRoles("ROLE_ADMIN"),
+      new MockHttpServletRequest()
     );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/plans"));
   }
 
   @Test
   public void shouldOnlyPassASafeDestinationToTheLoginForm() {
-    ModelAndView safe = controller.showLogin(null, "/admin/plans", null);
+    ModelAndView safe = controller.showLogin(
+      null,
+      "/admin/plans",
+      null,
+      new MockHttpServletRequest()
+    );
     assertThat(safe.getModel().get("destination"), is("/admin/plans"));
 
-    ModelAndView external = controller.showLogin(null, "https://otro-sitio.com", null);
+    ModelAndView external = controller.showLogin(
+      null,
+      "https://otro-sitio.com",
+      null,
+      new MockHttpServletRequest()
+    );
     assertThat(external.getModel().containsKey("destination"), is(false));
   }
 

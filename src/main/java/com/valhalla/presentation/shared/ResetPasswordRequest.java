@@ -1,7 +1,7 @@
 package com.valhalla.presentation.shared;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 /**
  * [AUT] La contraseña que se elige desde el link del correo. El mínimo es el del cambio desde el
@@ -11,7 +11,11 @@ import jakarta.validation.constraints.Size;
 public class ResetPasswordRequest {
 
   @NotBlank(message = "Ingresá la contraseña nueva")
-  @Size(min = 8, message = "La contraseña nueva debe tener al menos 8 caracteres")
+  // Una vacía ya tiene su mensaje arriba: con @Size se verían los dos.
+  @Pattern(
+    regexp = "(?s)\\s*|.{8,}",
+    message = "La contraseña nueva debe tener al menos 8 caracteres"
+  )
   private String newPassword;
 
   @NotBlank(message = "Repetí la contraseña nueva")

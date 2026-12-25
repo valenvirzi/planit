@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -129,6 +130,21 @@ public class SharedPlanLoginTest {
     assertThat(html, containsString("Ese correo ya está registrado."));
     assertThat(html, containsString(hiddenDestination(joinPath())));
     assertThat(html, containsString(PUBLIC_NAME));
+  }
+
+  /** El aviso ofrece entrar con ese correo: la página de login lo trae escrito, sin llevarlo en el link. */
+  @Test
+  public void aDuplicateEmailOffersToSignInWithIt() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    String html = html(registration(GUEST).session(session).param(REDIRECT, joinPath()));
+    String link = LOGIN + "?redirect=" + encodedJoinPath();
+    assertThat(html, containsString("href=\"" + link + "\""));
+    assertThat(html.replaceAll("\\s+", " "), containsString("Iniciá sesión con ese correo</a>"));
+    assertThat(html, containsString("aria-describedby=\"register-error\""));
+
+    String login = html(get(LOGIN).session(session).param(REDIRECT, joinPath()));
+    assertThat(login, containsString("value=\"" + GUEST + "\""));
+    assertThat(login, containsString(hiddenDestination(joinPath())));
   }
 
   /** El destino trae su propio query string: el reintento lo recibe entero, no cortado en el "?". */
