@@ -70,7 +70,7 @@ link exacto.
 | # | Test | AC que cubre |
 |---|------|-------------|
 | I-01 | `GET /for-you` anonimo → 200 con el listado (el feed es visible sin sesion) y el CTA de la card es link al login con la vuelta a ese plan (`redirect=/plans/{id}/public?intent=clone`) | AC-01, AC-08 |
-| I-01c | `GET /plans/public` (ruta vieja borrada): anonimo → 302 a login (la cadena `/plans/**` sigue autenticada), con sesion → 404 (el literal cae en `/{id}` y no parsea Long) | Notas (ruta vieja) |
+| I-01c | `GET /plans/public` (ruta vieja borrada): 404 con sesion o sin ella (el literal cae en `/{id}` y no parsea UUID) | Notas (ruta vieja) |
 | I-01b | `GET /for-you` con sesion → 200 con el nombre de un plan publico | AC-01 |
 | I-02 | `GET /for-you` no contiene el nombre de ningun plan privado | AC-02 |
 | I-03 | `GET /for-you` con cero planes publicos → 200 con el estado vacio | AC-06 |
@@ -107,9 +107,8 @@ link exacto.
   ubicacion, solo cambia el paso 4 (controller + template) y el AC-07.
 - **Ruta `/for-you` y borrado de `/plans/public`.** La ruta original `/plans/public` se reemplazo
   por `GET /for-you` (nombre de producto, no tecnico) y el literal viejo se borro del todo: sin
-  mapping, un anonimo que la pida rebota en la cadena `/plans/**` (302 a login, I-01c) y con sesion
-  cae en `GET /plans/{id}`, `MethodArgumentTypeMismatchException` responde 404 (ver
-  `GlobalExceptionHandler`; lo afirma I-01c).
+  mapping propio, cae en `GET /plans/{id}` con un id que no es un UUID y responde 404, con sesion o
+  sin ella (ver `docs/error-handling.md`; lo afirma I-01c).
 - **Tarjetas server-side.** No se agrega endpoint REST nuevo ni Vue: el listado se renderiza con
   Thymeleaf como `pages/plans/list.html`. No hay paginacion porque el volumen de un TP no la
   justifica; si crece, se agrega con `?page=` sin tocar los ACs de visibilidad.

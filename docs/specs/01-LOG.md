@@ -23,7 +23,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-04 | Un usuario registrado puede iniciar sesión con email + password correctos |
 | AC-05 | Login con credenciales inválidas muestra error |
 | AC-06 | Al hacer logout, la sesión se invalida y redirige a /admin/login |
-| AC-07 | Rutas protegidas: `/places` y `/plans` redirigen a `/auth/login` sin sesión; `/admin/home` y `/admin/users` siguen redirigiendo a `/admin/login` (cadena admin intacta) |
+| AC-07 | Rutas protegidas: `/plans` redirige a `/auth/login` sin sesión; `/admin/home` y `/admin/users` siguen redirigiendo a `/admin/login` (cadena admin intacta) |
 | AC-08 | Rutas públicas (/, /admin/login, /share/**) no requieren sesión |
 | AC-09 | El header muestra el email del usuario logueado |
 | AC-10 | El header muestra link de login cuando no hay sesión |
@@ -73,7 +73,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| S-01 | `GET /places` sin sesión → redirige a `/auth/login` | AC-07 |
+| S-01 | `GET /plans/calendar` sin sesión → redirige a `/auth/login` y recuerda a dónde volver | AC-07 |
 | S-02 | `GET /plans` sin sesión → redirige a `/auth/login` | AC-07 |
 | S-03 | `GET /share/abc123` sin sesión → 404 (permitido pero no mapeado; 403 significaría que la cadena de seguridad lo rechazó) | AC-08 |
 | S-04 | `GET /` sin sesión → 200 (landing page, público) | AC-08 |
@@ -126,7 +126,9 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
   renderizando `pages/error`, así que una URL inexistente era indistinguible de una válida.
   Esto reescribe S-03: `/share/abc123` es público pero ningún controller lo mapea, así que la
   respuesta correcta es 404, no 200. El test afirma además el atributo `error` del model para
-  dejar claro que el 404 lo produce el handler y no la página de error del contenedor.
+  dejar claro que el 404 lo produce el handler y no la página de error del contenedor. Sin
+  sesión también: una URL sin mapear fuera de `/admin/**` responde ese 404 en vez del login
+  (`LoginOrNotFoundEntryPoint`, ver `docs/error-handling.md`).
 - **El navbar ya no promete `/plans`**: el item "Planes" se quitó porque la ruta no tiene
   controller, así que con el 404 real pasó a ser un link visible a una página inexistente.
   Apuntarlo a `/` no lo arreglaba: el rótulo diría "Planes" y llevaría a la landing. 03-PLN

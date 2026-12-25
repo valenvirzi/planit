@@ -130,7 +130,7 @@ public class PlanBudgetIntegrationTest {
           .param("minimum", "1")
           .param("maximum", "2")
       )
-      .andExpect(status().is3xxRedirection());
+      .andExpect(status().isNotFound());
     mvc
       .perform(post("/plans/{id}/budget", id).with(user("owner@budget.test")))
       .andExpect(status().isForbidden());

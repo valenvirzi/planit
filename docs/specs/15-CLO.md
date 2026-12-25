@@ -110,9 +110,9 @@ visto en un plan propio.
   que se copia es la fila de `PlanPlace` (descripcion, fechas, posicion), no el lugar. Borrar un
   lugar del catalogo sigue teniendo el mismo efecto sobre todas las copias que sobre el original —
   es el mismo contrato que ya rige para los planes normales.
-- **Privado ≡ inexistente, igual que [PVP].** `clonePlan()` lanza `PlanNotFoundException` y
-  `GlobalExceptionHandler` responde como ante un id que no existe; no se devuelve 403 ni "no
-  autorizado".
+- **Privado ≡ inexistente.** `clonePlan()` lanza `PlanNotFoundException` y
+  `GlobalExceptionHandler` responde el mismo 404 que ante un id que no existe; no se devuelve 403 ni
+  "no autorizado".
 - **No se copian participantes ni el shortCode.** El shortCode es la llave de join del plan
   original; heredarlo pondria los joins de ambas copias en la misma canasta.
 - **El clon reutiliza `generateUniqueShortCode()`.** Es private en `PlanServiceImpl`; al estar la

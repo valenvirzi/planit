@@ -61,7 +61,6 @@ public class BookmarkControllerIntegrationTest {
   private static final String PRIVATE_PLAN_NAME = "Plan privado de Grace";
 
   /** El {@code GlobalExceptionHandler} manda {@code PlanNotFoundException} al listado. */
-  private static final String NOT_FOUND_REDIRECT = "/plans?error=No+encontramos+ese+plan.";
 
   @Autowired
   private WebApplicationContext wac;
@@ -166,8 +165,7 @@ public class BookmarkControllerIntegrationTest {
     UUID planId = givenPrivatePlan(PRIVATE_PLAN_NAME);
 
     this.mockMvc.perform(post("/bookmarks/" + planId).with(csrf()))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     assertThat(this.planBookmarkRepository.findByUserId(this.selfId), hasSize(0));
   }

@@ -50,7 +50,7 @@ public class SecurityConfigTest {
       .andExpect(status().isNotFound())
       // Proves the 404 came from GlobalExceptionHandler and not from the servlet container's own
       // error page, which would answer 404 with an empty body.
-      .andExpect(model().attribute("error", "Esta página no existe."));
+      .andExpect(model().attribute("errorTitle", "Esta página no existe"));
   }
 
   @Test

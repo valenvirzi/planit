@@ -1,17 +1,22 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{layouts/base :: head(null)}"></head>
+<head th:replace="~{layouts/base :: head(${errorTitle})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
     <div class="w-full max-w-md panel p-6 sm:p-8">
-      <h1 class="text-2xl font-semibold text-gray-900">No pudimos mostrar esta página</h1>
-      <!-- El motivo lo escribe GlobalExceptionHandler y se muestra tal cual llega. -->
-      <p role="alert" class="alert alert-danger mt-4 notice notice--danger" th:text="${error}">Error</p>
-      <!-- [DIS] La ve cualquiera, con sesion o sin ella: vuelve al inicio, no al login del admin. -->
-      <a th:href="@{/}" class="btn-app mt-6 w-full">Volver al inicio</a>
+      <h1 class="text-2xl font-semibold text-gray-900"
+        th:text="${errorTitle} ?: 'No pudimos mostrar esta página'">No pudimos mostrar esta página</h1>
+      <!-- El motivo lo escribe el servidor (GlobalExceptionHandler); nunca sale de la URL. Es el
+           contenido de la página y no un aviso sobre otra cosa, así que no va como alerta. -->
+      <p class="mt-3 text-gray-600" th:text="${error}">Esta página no existe.</p>
+      <a th:href="@{/for-you}" class="btn-app mt-6 w-full">Ver planes públicos</a>
+      <a sec:authorize="isAuthenticated()" th:href="@{/plans}"
+        class="btn-app btn-app--neutral mt-3 w-full">Mis planes</a>
+      <a sec:authorize="!isAuthenticated()" th:href="@{/}"
+        class="btn-app btn-app--neutral mt-3 w-full">Volver al inicio</a>
     </div>
   </main>
 

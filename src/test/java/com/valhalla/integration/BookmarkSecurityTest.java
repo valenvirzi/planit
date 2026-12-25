@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -160,8 +159,7 @@ public class BookmarkSecurityTest {
     this.planBookmarkService.save(planId, SAVER_EMAIL);
 
     this.mockMvc.perform(post("/bookmarks/" + planId + "/clone").with(csrf()))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/plans?error=No+encontramos+ese+plan."));
+      .andExpect(status().isNotFound());
 
     assertThat(this.planService.getPlansByUserEmail(INTRUDER_EMAIL), hasSize(0));
   }

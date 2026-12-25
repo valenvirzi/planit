@@ -112,11 +112,17 @@ public class GlobalExceptionHandler {
 
   private static final Logger LOGGER = Logger.getLogger(GlobalExceptionHandler.class.getName());
 
-  @ExceptionHandler(PlanNotFoundException.class)
-  public ModelAndView handlePlanNotFound() {
-    Map<String, Object> model = new ModelMap();
-    model.put("error", "No encontramos ese plan.");
-    return new ModelAndView("redirect:/plans", model);
+  @ExceptionHandler(InvitationNotFoundException.class)
+  public ModelAndView handleInvitationNotFound(
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
+    return notFound(
+      "Esta invitación no está disponible",
+      "Ya se usó, se canceló, es para otra cuenta o el link está incompleto. ...",
+      authentication,
+      request
+    );
   }
 
   @ExceptionHandler(Exception.class)
@@ -124,7 +130,7 @@ public class GlobalExceptionHandler {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
     Map<String, Object> model = new ModelMap();
     model.put("error", "Algo falló de nuestro lado. Probá de nuevo en un rato.");
-    return new ModelAndView("pages/error", model);
+    return new ModelAndView("pages/error", model, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }
 ```
@@ -133,11 +139,33 @@ public class GlobalExceptionHandler {
 1. Service throws `PlanNotFoundException`
 2. Controller doesn't catch it (lets it propagate)
 3. `GlobalExceptionHandler` catches it
-4. Redirects to the plans list with an error message
+4. Answers `404` with `pages/error`: a title, the reason and a way out
 
-A rejection that has to return to a form (`UserAlreadyExists`) is caught in the controller
-instead. The global handler has no access to what the user typed, and views rendered from an
-`@ExceptionHandler` don't get the `@ModelAttribute` values the navbar needs.
+The text always comes from the server. Never redirect with the message in the URL
+(`?error=...`): the page would have to print something anyone can write in a link.
+
+A rejection that has to return to a form (`UserAlreadyExists`, a plan code that doesn't exist) is
+caught in the controller instead: the global handler has no access to what the user typed. After a
+redirect the message travels as a flash attribute.
+
+Views rendered from an `@ExceptionHandler` don't get the `@ModelAttribute` values the navbar
+needs. The `404` handlers ask `NavbarModel` for them.
+
+### Missing pages
+
+| Request | Answer |
+|---------|--------|
+| No controller maps the URL | `404` "Esta página no existe" |
+| Plan that doesn't exist, or a plan link that was cut short | `404` "Este plan ya no existe o el link está incompleto" |
+| Form sent to a plan that is gone, or that the person can't change | `404`, the same text in both cases |
+| Used, cancelled or someone else's invitation | `404` "Esta invitación no está disponible" |
+| REST controllers | `404` with their own JSON body |
+
+A visitor without a session gets the same `404`. `anyRequest().authenticated()` still rejects
+the request; `LoginOrNotFoundEntryPoint` then decides what to answer: the login when a controller
+maps the URL (with any method), the `404` page when none does. When in doubt it answers with the
+login, and `/api/**` always does. `/admin/**` has its own chain and always asks for its own login.
+`UnknownRouteSecurityTest` walks every mapping: a new public route has to be added to its list.
 
 ## Error Messages
 

@@ -37,7 +37,6 @@ public class PlanJoinRequestSecurityTest {
   private static final String REQUESTER = "requester.pet@test.com";
   private static final String EDITOR = "editor.pet@test.com";
   private static final String NAME = "Encuentro privado PET";
-  private static final String NOT_FOUND = "/plans?error=No+encontramos+ese+plan.";
 
   @Autowired
   private WebApplicationContext context;
@@ -90,7 +89,7 @@ public class PlanJoinRequestSecurityTest {
       .andExpect(content().string(not(containsString(plan.getShortCode()))));
     mvc
       .perform(get("/plans/" + plan.getId()).with(user(REQUESTER)))
-      .andExpect(redirectedUrl(NOT_FOUND));
+      .andExpect(redirectedUrl(landing()));
   }
 
   @Test
@@ -130,7 +129,7 @@ public class PlanJoinRequestSecurityTest {
     assertThat(plan.getJoinRequests().getFirst().getRequester().getEmail(), is(REQUESTER));
     mvc
       .perform(post(response()).with(user(REQUESTER)).with(csrf()).param("action", "accept"))
-      .andExpect(redirectedUrl(NOT_FOUND));
+      .andExpect(status().isNotFound());
     assertThat(plan.getJoinRequests(), hasSize(1));
     assertThat(plan.isParticipant(REQUESTER), is(false));
   }
@@ -140,10 +139,10 @@ public class PlanJoinRequestSecurityTest {
     submitRequest();
     mvc
       .perform(post(response()).with(user(EDITOR)).with(csrf()).param("action", "accept"))
-      .andExpect(redirectedUrl(NOT_FOUND));
+      .andExpect(status().isNotFound());
     mvc
       .perform(get("/plans/" + plan.getId() + "/settings").with(user(EDITOR)))
-      .andExpect(redirectedUrl(NOT_FOUND));
+      .andExpect(status().isNotFound());
     mvc
       .perform(
         post("/plans/" + plan.getId() + "/settings")
@@ -153,7 +152,7 @@ public class PlanJoinRequestSecurityTest {
           .param("inviteInternal", "PARTICIPANTS")
           .param("inviteByEmail", "PARTICIPANTS")
       )
-      .andExpect(redirectedUrl(NOT_FOUND));
+      .andExpect(status().isNotFound());
     assertThat(plan.getSettings().getHandleRequests(), is(PlanPermission.OWNER));
     plan.getSettings().setHandleRequests(PlanPermission.EDITORS);
     mvc

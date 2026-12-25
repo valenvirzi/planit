@@ -4,6 +4,7 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
+import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.plan.Plan;
@@ -102,10 +103,18 @@ public class PlanController {
    * fuera de /plans porque ahora es una ruta de primer nivel visible con y sin sesion.
    */
 
+  /**
+   * El detalle es de quien participa. Al resto, con sesión o sin ella, le corresponde la vista
+   * pública, que resuelve también el plan privado (pedir acceso o iniciar sesión).
+   */
   @GetMapping("/{id}")
   public ModelAndView showPlan(@PathVariable UUID id, Authentication authentication) {
-    Map<String, Object> model = new ModelMap();
     String userEmail = authentication == null ? null : authentication.getName();
+    Plan shared = planService.getSharedPlan(id);
+    if (!shared.isAdministrator(userEmail) && !shared.isParticipant(userEmail)) {
+      return redirectOutsider(shared, userEmail);
+    }
+    Map<String, Object> model = new ModelMap();
     Plan plan = planService.getParticipatingPlan(id, userEmail);
     model.put(ATTR_PLAN, plan);
     PlanBudgetRequest budgetForm = new PlanBudgetRequest();
@@ -219,6 +228,17 @@ public class PlanController {
     view.addObject(ATTR_BUDGET_FORM, form);
     view.addObject(BindingResult.MODEL_KEY_PREFIX + ATTR_BUDGET_FORM, errors);
     return view;
+  }
+
+  private static ModelAndView redirectOutsider(Plan plan, String userEmail) {
+    if (plan.isBanned(userEmail)) {
+      throw new PlanBannedException();
+    }
+    // [PABM] AC-14: un plan desactivado, para quien no participa, no existe.
+    if (!plan.getActive()) {
+      throw new PlanNotFoundException();
+    }
+    return new ModelAndView(REDIRECT_PLAN_DETAIL + plan.getId() + PUBLIC_SUFFIX);
   }
 
   /** Autor + participantes sin duplicados, ordenados por email (la vista pinta el rol). */
@@ -595,6 +615,8 @@ public class PlanController {
     @PathVariable String token,
     Authentication authentication
   ) {
+    // Antes de pedir login o de ofrecer el botón: un link que ya no sirve se avisa al abrirlo.
+    planService.requireInvitationToken(id, token);
     String email = currentEmail(authentication);
     if (email == null) {
       return new ModelAndView(
@@ -679,9 +701,25 @@ public class PlanController {
   }
 
   @PostMapping("/join")
-  public ModelAndView joinPlan(@RequestParam String shortCode, Authentication authentication) {
+  public ModelAndView joinPlan(
+    @RequestParam String shortCode,
+    Authentication authentication,
+    org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
+  ) {
     String email = authentication.getName();
-    Plan plan = planService.joinPlan(shortCode, email);
+    Plan plan;
+    try {
+      plan = planService.joinPlan(shortCode, email);
+    } catch (PlanBannedException ex) {
+      throw ex;
+    } catch (PlanNotFoundException ex) {
+      // Un código mal tipeado se corrige en el mismo formulario: vuelve ahí con el aviso.
+      redirectAttributes.addFlashAttribute(
+        "error",
+        "No encontramos ningún plan con ese código. Revisalo y probá de nuevo."
+      );
+      return new ModelAndView(REDIRECT_PLANS);
+    }
     boolean awaitingApproval =
       !plan.getIsPublic() && !plan.isAdministrator(email) && !plan.isParticipant(email);
     if (awaitingApproval) {

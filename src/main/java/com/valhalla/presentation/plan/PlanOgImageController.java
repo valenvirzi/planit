@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 /**
  * [OG-JPG] La portada del plan como JPG fijo para los scrapers: ruta publica sin sesion (los
  * bots de WhatsApp/Discord no la tienen), sin redirecciones y cacheada en memoria por el
- * servicio. El id inexistente responde 404 propio: el GlobalExceptionHandler redirige los
- * PlanNotFound al login, y un bot que recibe 302 descarta el preview.
+ * servicio. El id inexistente responde un 404 propio y vacio: el del GlobalExceptionHandler es una
+ * pagina HTML, y aca se pidio una imagen.
  */
 @Controller
 @RequestMapping("/plans")
