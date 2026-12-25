@@ -9,6 +9,6 @@ public enum BookmarkStatus {
   AVAILABLE,
   /** El plan existe pero dejo de ser accesible para este usuario. */
   PRIVATE,
-  /** El plan ya no existe: el guardado queda solo con su snapshot. */
+  /** El plan ya no existe, o el admin lo desactivo: el guardado queda solo con su snapshot. */
   DELETED,
 }

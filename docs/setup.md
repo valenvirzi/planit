@@ -108,6 +108,26 @@ app writes to its log (`docker compose logs app`). That happens only when both c
 Any other combination logs the warning above, without the link. A mail that fails to go out is also
 logged without the link or the address.
 
+## Response compression
+
+HTML, CSS, JavaScript, JSON, XML and SVG leave the server gzipped when the browser accepts it.
+`src/main/webapp/WEB-INF/jetty-ee10-web.xml` turns it on, and Jetty reads that file from the web
+app itself. The same setting therefore covers `docker compose up`, `mvn jetty:run`, the E2E server
+and the packaged WAR in a standalone Jetty 12 (EE10). Editing it takes a restart.
+
+- Images are already compressed and go out untouched. So do responses under 1 KB and, because Jetty
+  compresses only successful responses, redirects and error pages.
+- `/css/**`, `/js/**` and the SVGs ignore `Range` and always answer whole (`WholeTextFilter`): a
+  range counts bytes of the uncompressed file and cannot be combined with a compressed copy.
+- Compressing pages that carry the CSRF token relies on Spring Security's default, which masks the
+  token again on every response. Keep that default (`ResponseCompressionE2E` checks it).
+
+**Another container ignores that file** and needs its own setting. In Tomcat it is the connector in
+`server.xml`: `compression="on"` and a `compressibleMimeType` with the same list. A reverse proxy
+in front of the app can do it too; it leaves alone what already arrives compressed.
+
+To check it: `curl -sI -H 'Accept-Encoding: gzip' http://localhost:8080/ | grep -i content-encoding`.
+
 ## Database schema
 
 **The schema does not migrate. It is rebuilt from the entities, once, on a database that has

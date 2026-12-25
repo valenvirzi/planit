@@ -34,14 +34,14 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | AC-01 | Un usuario autenticado puede guardar un plan publico desde cualquier superficie que lo muestre: feed `/for-you`, sidebar de `/explore`, detalle `/plans/{id}`, vista publica `/plans/{id}/public` y las cards de planes publicos de `/profile/{id}` |
 | AC-02 | El control es un boton con icono de bookmark: relleno si el plan ya esta guardado y de contorno si no, con `aria-pressed`, `title` y label accesible en espanol |
 | AC-03 | Guardar es idempotente: un segundo guardado del mismo plan no crea una segunda fila |
-| AC-04 | Solo se pueden guardar planes publicos. Un plan privado o inexistente responde igual que un id inexistente (404) y no crea fila |
+| AC-04 | Solo se pueden guardar planes publicos. Un plan privado, desactivado o inexistente responde igual que un id inexistente (404) y no crea fila |
 | AC-05 | Sin sesion el control no se renderiza en ninguna superficie; un POST anonimo redirige a `/auth/login` y no modifica nada |
 | AC-06 | El usuario puede quitar un plan de sus guardados; la accion es idempotente y pide confirmacion en todas las superficies |
 | AC-07 | La seccion `#bookmarks` del perfil propio lista los planes guardados, mas recientes primero, con cover, nombre, fecha, cantidad de lugares, autor y estado; tiene estado vacio propio |
 | AC-08 | Cada card de Guardados ofrece Abrir (si el plan sigue accesible), Clonar plan y Quitar |
 | AC-09 | Al guardar se persiste un snapshot del plan: nombre, descripcion, fecha y hora del evento, autor y el itinerario completo (lugar, descripcion, fecha/hora de visita y orden) |
 | AC-10 | Mientras el plan siga publico, la card y el clon usan el plan vivo, de modo que las ediciones del autor se reflejan |
-| AC-11 | Si el plan fue borrado, la card sigue visible con badge "Eliminado" y el tooltip "El plan original ya no esta disponible. Podes clonarlo para seguir usandolo." |
+| AC-11 | Si el plan fue borrado, o lo desactivo un admin y el usuario no es su dueno ni participante (25-PABM, AC-14), la card sigue visible con badge "Eliminado" y el tooltip "El plan original ya no esta disponible. Podes clonarlo para seguir usandolo." |
 | AC-12 | Si el plan paso a privado y el usuario no es su dueno ni participante, la card sigue visible con badge "Privado" y el mismo tooltip. Si el plan sigue accesible para el usuario, no lleva badge y abre el detalle |
 | AC-13 | Clonar desde Guardados funciona en los tres estados: con el plan vivo reusa `clonePlan()`; si no esta disponible reconstruye un plan privado propio desde el snapshot, omitiendo los lugares que ya no existan en el catalogo |
 | AC-14 | Los guardados son privados: no se renderizan en el perfil de otro usuario ni en ningun endpoint publico, y el estado de guardado de un usuario nunca se expone a otro |
@@ -69,6 +69,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | U-10 | `getBookmarks()` no devuelve guardados de otro usuario | AC-14 |
 | U-11 | `getBookmarks()` marca `AVAILABLE` cuando el plan sigue publico | AC-10 |
 | U-12 | `getBookmarks()` marca `DELETED` cuando el plan ya no existe y usa el snapshot | AC-11 |
+| U-12b | `getBookmarks()` marca `DELETED` un plan desactivado y usa el snapshot, salvo para quien es parte | AC-11 |
 | U-13 | `getBookmarks()` marca `PRIVATE` cuando el plan existe pero no es accesible | AC-12 |
 | U-14 | `getBookmarks()` deja `AVAILABLE` un plan privado del que el usuario es participante | AC-12 |
 | U-15 | `cloneBookmark()` de un plan vivo reusa `PlanService.clonePlan()` | AC-13 |

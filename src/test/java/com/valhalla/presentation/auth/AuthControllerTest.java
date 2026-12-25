@@ -340,7 +340,7 @@ public class AuthControllerTest {
     Plan plan = new Plan();
     plan.setName("Asado reservado");
     plan.setIsPublic(false);
-    when(planService.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(planService.getSharedPlan(PLAN_ID, null)).thenReturn(plan);
     ExtendedModelMap model = new ExtendedModelMap();
 
     controller.showLoginForm(null, SHARED_PLAN_PATH, model, null);
@@ -352,7 +352,7 @@ public class AuthControllerTest {
 
   @Test
   public void shouldRenderTheFormWithoutNoticeWhenThePlanDoesNotExist() {
-    when(planService.getSharedPlan(PLAN_ID)).thenThrow(new PlanNotFoundException());
+    when(planService.getSharedPlan(PLAN_ID, null)).thenThrow(new PlanNotFoundException());
     ExtendedModelMap model = new ExtendedModelMap();
 
     String view = controller.showLoginForm(null, SHARED_PLAN_PATH, model, null);

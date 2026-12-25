@@ -44,6 +44,7 @@ public class LoginController {
   @GetMapping("/admin/login")
   public ModelAndView showLogin(
     @RequestParam(value = "error", required = false) String error,
+    @RequestParam(value = LoginRedirects.DESTINATION_PARAM, required = false) String redirect,
     Authentication authentication
   ) {
     // Con sesión activa el formulario no tiene nada que ofrecer: el navbar ya oculta el link de
@@ -51,13 +52,19 @@ public class LoginController {
     // SecurityConfig deja /admin/login en permitAll porque tiene que abrirse sin sesión; el corte
     // va acá. ?error y ?logout llegan sin sesión, así que los dos casos siguen renderizando.
     if (LoginRedirects.isSignedIn(authentication)) {
-      return new ModelAndView("redirect:" + LoginRedirects.landingFor(authentication));
+      return new ModelAndView(
+        LoginRedirects.viewOf(LoginRedirects.afterLogin(redirect, authentication))
+      );
     }
     Map<String, Object> model = new ModelMap();
     if (error != null) {
       // Spring Security redirects here with ?error=true on failed login.
       // The view's Vue error alert reads ${error}.
       model.put("error", "Correo o contraseña inválidos.");
+    }
+    // La página de admin que se abrió sin sesión: el form la reenvía y el login vuelve a ella.
+    if (LoginRedirects.isSafeInternalPath(redirect)) {
+      model.put("destination", redirect);
     }
     return new ModelAndView(VIEW_LOGIN, model);
   }

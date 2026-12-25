@@ -103,7 +103,7 @@ a plan: removing it changes nothing about the Plan.
 |------|------------|
 | **Bookmark** | A User's private save of a public Plan. Only public plans can be bookmarked; only the owner of the bookmark lists it, from the "Guardados" section of their own profile. |
 | **Bookmark snapshot** | Copy of the plan's display data (name, description, date, place count, author, place references) taken when the bookmark is created. It is the fallback the card and the clone use once the live plan is no longer accessible. |
-| **Bookmark status** | Computed per viewer on each read: `AVAILABLE` (the live plan is still reachable, with the live data), `PRIVATE` (the plan became private and the viewer is neither owner nor participant) or `DELETED` (the plan no longer exists). Unavailable states keep the card visible with a badge and a tooltip, and can still be cloned. |
+| **Bookmark status** | Computed per viewer on each read: `AVAILABLE` (the live plan is still reachable, with the live data), `PRIVATE` (the plan became private and the viewer is neither owner nor participant) or `DELETED` (the plan no longer exists, or an admin deactivated it and the viewer is neither owner nor participant). Unavailable states keep the card visible with a badge and a tooltip, and can still be cloned. |
 | **Clone from bookmark** | Creates a private plan owned by the bookmark's user. With a live plan it reuses the clone flow; otherwise it rebuilds the plan from the snapshot, skipping places that no longer exist. When the live plan is reachable, its current data wins over the snapshot. |
 
 ## Ratings
