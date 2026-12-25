@@ -45,10 +45,19 @@ use Vue. Never make Vue the platform , Thymeleaf is the foundation.
 - `layouts/base.html` loads it with `defer` and an inline script keeps `html { visibility:
   hidden }` until the **generated** stylesheet exists. The signal is the `! tailwindcss vX.Y.Z`
   banner in the `<style>` the compiler appends to `head`; the `@theme` source block in the page
-  is not the generated CSS and says nothing about the utilities being ready. A 3 s fallback
-  reveals the page (and strips leftover `v-cloak`) if the compiler fails.
+  is not the generated CSS and says nothing about the utilities being ready.
+- The compiler is requested with `fetchpriority="high"`: a `defer` script downloads last by
+  default, and the page is waiting for it.
+- After one second of waiting, a plain "Cargando…" notice covers the blank page. If the styles
+  are not coming, the page is revealed without them: at once when the script fails to download,
+  1 s after it loads without producing CSS, and 20 s in when the download hangs. That last limit
+  is above what a slow 3G phone needs (3 to 13 s), so being slow is not enough to see the page
+  unstyled.
+- `brand.css` gives every `<svg>` without a `width` a fallback size, in a cascade layer declared
+  before Tailwind's, so any size utility wins over it.
 - Every Vue root also carries `v-cloak`: Vue templates are server-rendered and would otherwise
-  paint their `v-if` blocks and `{{ }}` placeholders before `mount()`.
+  paint their `v-if` blocks and `{{ }}` placeholders before `mount()`. It has its own limit: a
+  leftover `v-cloak` is stripped 10 s after the page is revealed.
 - Write utility classes directly in the Thymeleaf templates.
 - To upgrade, replace the vendored file with a newer build:
   ```shell
