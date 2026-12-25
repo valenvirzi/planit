@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -194,6 +195,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(view().name("pages/profile/edit"))
       .andExpect(content().string(containsString("Todavía no guardaste planes")))
+      .andExpect(content().string(not(containsString("data-bookmarks-empty hidden=\"hidden\""))))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
 
     UUID planId = givenPublicPlan(PLAN_NAME, 1);
@@ -205,7 +207,8 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Clonar plan")))
       .andExpect(content().string(containsString("Quitar")))
       .andExpect(content().string(containsString("action=\"/bookmarks/" + planId + "/remove\"")))
-      .andExpect(content().string(not(containsString("Todavía no guardaste planes"))))
+      // el estado vacio espera oculto: aparece si se quita la ultima card sin recargar
+      .andExpect(content().string(containsString("data-bookmarks-empty hidden=\"hidden\"")))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
   }
 
@@ -268,6 +271,13 @@ public class BookmarkControllerIntegrationTest {
     MvcResult result =
       this.mockMvc.perform(post("/bookmarks/" + planId + "/clone").with(csrf()))
         .andExpect(status().is3xxRedirection())
+        .andExpect(
+          flash()
+            .attribute(
+              "successToast",
+              "Clonaste el plan. Esta copia es tuya y es privada hasta que la publiques."
+            )
+        )
         .andReturn();
 
     String location = result.getResponse().getRedirectedUrl();
@@ -376,7 +386,27 @@ public class BookmarkControllerIntegrationTest {
     this.planBookmarkService.save(planId, SELF_EMAIL);
     String saved = html("/for-you", "pages/plans/public-list");
     assertThat(saved, containsString("action=\"/bookmarks/" + planId + "/remove\""));
-    assertThat(saved, containsString("data-bookmark-remove=\"true\""));
+  }
+
+  // --- I-21: solo se pregunta antes de quitar lo que no se puede volver a guardar ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void I21_removingAsksFirstOnlyWhenThePlanCannotBeSavedAgain() throws Exception {
+    UUID planId = givenPublicPlan(PLAN_NAME, 1);
+    this.planBookmarkService.save(planId, SELF_EMAIL);
+
+    this.mockMvc.perform(get("/profile/" + this.selfId))
+      .andExpect(content().string(containsString("data-bookmark-card=\"" + planId + "\"")))
+      .andExpect(content().string(not(containsString("data-confirm-title"))));
+
+    Plan live = this.planRepository.findById(planId).orElseThrow();
+    live.setIsPublic(false);
+    this.planRepository.save(live);
+
+    this.mockMvc.perform(get("/profile/" + this.selfId))
+      .andExpect(content().string(not(containsString("data-bookmark-card"))))
+      .andExpect(content().string(containsString("data-confirm-title=\"¿Quitar “" + PLAN_NAME)));
   }
 
   // --- [SAVES] contador global de guardados en las cards ---
@@ -439,7 +469,7 @@ public class BookmarkControllerIntegrationTest {
     String feed = html("/for-you", "pages/plans/public-list");
 
     assertThat(feed, containsString("data-bookmark-count"));
-    assertThat(feed, containsString(">1</span>"));
+    assertThat(feed, containsString(">1 guardado</span>"));
     assertThat(feed, not(containsString("data-bookmark-toggle")));
   }
 

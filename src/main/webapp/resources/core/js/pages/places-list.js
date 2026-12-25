@@ -362,13 +362,12 @@ createApp({
 
     /* [MARK] Guardar/quitar desde el sidebar. Igual que el toggle server-rendered: el estado se
        pinta antes de la respuesta, el boton queda bloqueado mientras vuela y un fallo lo revierte
-       y muestra el aviso de la vista. El confirm se pregunta solo al quitar. */
+       y muestra el aviso de la vista. Quitar no pregunta: el aviso ofrece "Deshacer". */
     const toggleBookmark = async (plan) => {
       if (plan.bookmarking) return;
 
       const removing = plan.bookmarked === true;
-      if (removing && !window.confirm('¿Quitar este plan de Guardados?')) return;
-
+      const trigger = document.activeElement;
       const previous = removing;
       plan.bookmarked = !removing;
       plan.bookmarking = true;
@@ -379,6 +378,13 @@ createApp({
           method: removing ? 'DELETE' : 'POST'
         });
         if (response.status !== 204) throw new Error('Unexpected status ' + response.status);
+        if (removing) {
+          window.planitToast('Plan quitado de Guardados.', {
+            label: 'Deshacer',
+            run: () => { if (!plan.bookmarked) toggleBookmark(plan); },
+            onClose: () => trigger?.focus?.()
+          });
+        }
       } catch (error) {
         plan.bookmarked = previous;
         setError(error.status === 404

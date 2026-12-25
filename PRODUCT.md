@@ -51,7 +51,7 @@ Límite de la afirmación: vale para planes **públicos**. El link de un plan pr
 - Crear planes de uno o varios días, reordenar paradas con mouse, teclado o táctil, fijar horarios a mano y cargar un presupuesto estimado por persona en ARS.
 - "Sorprendeme": genera un plan privado con paradas variadas para una fecha.
 - Compartir por link o código corto, invitar, pedir acceso, asignar el rol Editor, expulsar y banear.
-- Feed de planes públicos ("Para vos" y "Siguiendo"), calificaciones de 1 a 5, guardados, seguidores, perfil y calendario.
+- Feed de planes públicos ("Todos" y "Siguiendo"), calificaciones de 1 a 5, guardados, seguidores, perfil y calendario.
 - Notificaciones dentro de la app. No hay push.
 - Tema claro y oscuro, persistido por usuario.
 

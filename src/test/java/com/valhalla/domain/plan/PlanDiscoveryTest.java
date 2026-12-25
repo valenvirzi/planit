@@ -2,6 +2,7 @@ package com.valhalla.domain.plan;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.closeTo;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -531,100 +532,102 @@ public class PlanDiscoveryTest {
   }
 
   @Test
-  public void planItPlansComeFirstUnderPopularityEvenWithAHigherRatedUserPlan() {
+  public void popularityHighlightsOnePlanItPlanEvenWithAHigherRatedUserPlan() {
     Plan userPlan = plan(210, "Muy popular", TODAY);
     Plan planItPlan = plan(211, "Plan de la app", TODAY);
     organizer(planItPlan, PlanDiscovery.PLANIT_EMAIL);
-    Map<UUID, RatingSummary> summaries = Map.of(
-      userPlan.getId(),
-      new RatingSummary(userPlan.getId(), 5.0, 50L)
-    );
 
     List<Plan> ordered = PlanDiscovery.orderByPopularity(
       List.of(userPlan, planItPlan),
-      summaries,
+      Map.of(userPlan.getId(), new RatingSummary(userPlan.getId(), 5.0, 50L)),
       Map.of()
     );
 
-    assertThat(ordered.get(0).getId(), is(equalTo(planItPlan.getId())));
-    assertThat(ordered.get(1).getId(), is(equalTo(userPlan.getId())));
+    assertThat(ordered, contains(planItPlan, userPlan));
+  }
+
+  /** Se destaca uno solo, el mejor calificado; los demas de PlanIt compiten como cualquiera. */
+  @Test
+  public void popularityHighlightsOnlyTheBestPlanItPlanAndRanksTheRestOnMerit() {
+    Plan best = plan(219, "Mejor de la app", TODAY);
+    Plan unrated = plan(220, "Otro de la app", TODAY);
+    Plan top = plan(221, "Usuario arriba", TODAY);
+    Plan low = plan(222, "Usuario abajo", TODAY);
+    organizer(best, PlanDiscovery.PLANIT_EMAIL);
+    organizer(unrated, PlanDiscovery.PLANIT_EMAIL);
+
+    List<Plan> ordered = PlanDiscovery.orderByPopularity(
+      List.of(unrated, low, best, top),
+      Map.of(
+        best.getId(),
+        new RatingSummary(best.getId(), 4.0, 10L),
+        top.getId(),
+        new RatingSummary(top.getId(), 5.0, 10L),
+        low.getId(),
+        new RatingSummary(low.getId(), 2.0, 10L)
+      ),
+      Map.of()
+    );
+
+    assertThat(ordered, contains(best, top, low, unrated));
   }
 
   @Test
-  public void planItPlansComeFirstUnderDateSort() {
+  public void highlightingWithoutPlanItPlansKeepsTheOrder() {
+    Plan first = plan(227, "Primero", TODAY);
+    Plan second = plan(228, "Segundo", TODAY);
+
+    assertThat(PlanDiscovery.highlightOnePlanIt(List.of(first, second)), contains(first, second));
+    assertThat(PlanDiscovery.highlightOnePlanIt(List.of()), is(empty()));
+  }
+
+  @Test
+  public void dateSortDoesNotHighlightPlanItPlans() {
     Plan soonerUserPlan = plan(212, "Antes", TODAY);
     Plan laterPlanItPlan = plan(213, "Despues", TODAY.plusDays(10));
     organizer(laterPlanItPlan, PlanDiscovery.PLANIT_EMAIL);
 
     List<Plan> found = discover(
-      List.of(soonerUserPlan, laterPlanItPlan),
+      List.of(laterPlanItPlan, soonerUserPlan),
       PlanDiscoveryQuery.parse(null, null, null, "date")
     );
 
-    assertThat(found.get(0).getId(), is(equalTo(laterPlanItPlan.getId())));
-    assertThat(found.get(1).getId(), is(equalTo(soonerUserPlan.getId())));
+    assertThat(found, contains(soonerUserPlan, laterPlanItPlan));
   }
 
   @Test
-  public void planItPlansComeFirstUnderNameSort() {
+  public void nameSortDoesNotHighlightPlanItPlans() {
     Plan alfaUserPlan = plan(214, "Alfa", TODAY);
     Plan zetaPlanItPlan = plan(215, "Zeta", TODAY);
     organizer(zetaPlanItPlan, PlanDiscovery.PLANIT_EMAIL);
 
     List<Plan> found = discover(
-      List.of(alfaUserPlan, zetaPlanItPlan),
+      List.of(zetaPlanItPlan, alfaUserPlan),
       PlanDiscoveryQuery.parse(null, null, null, "name")
     );
 
-    assertThat(found.get(0).getId(), is(equalTo(zetaPlanItPlan.getId())));
-    assertThat(found.get(1).getId(), is(equalTo(alfaUserPlan.getId())));
+    assertThat(found, contains(alfaUserPlan, zetaPlanItPlan));
   }
 
   @Test
-  public void planItFirstStillHoldsWithATextFilter() {
+  public void theHighlightedPlanAlsoHasToMatchTheFilters() {
     Plan matchingUserPlan = plan(216, "Museo popular", "Museo y bar", TODAY);
     Plan matchingPlanItPlan = plan(217, "Museo de la app", "Museo", TODAY);
     Plan filteredOutPlanItPlan = plan(218, "Bar de la app", "Bar", TODAY);
     organizer(matchingPlanItPlan, PlanDiscovery.PLANIT_EMAIL);
     organizer(filteredOutPlanItPlan, PlanDiscovery.PLANIT_EMAIL);
-    Map<UUID, RatingSummary> summaries = Map.of(
-      matchingUserPlan.getId(),
-      new RatingSummary(matchingUserPlan.getId(), 5.0, 50L)
-    );
 
     List<Plan> found = discover(
       List.of(matchingUserPlan, matchingPlanItPlan, filteredOutPlanItPlan),
       PlanDiscoveryQuery.parse("museo", null, null, null),
-      summaries
+      Map.of(matchingUserPlan.getId(), new RatingSummary(matchingUserPlan.getId(), 5.0, 50L))
     );
 
-    assertThat(found, hasSize(2));
-    assertThat(found.get(0).getId(), is(equalTo(matchingPlanItPlan.getId())));
-    assertThat(found.get(1).getId(), is(equalTo(matchingUserPlan.getId())));
+    assertThat(found, contains(matchingPlanItPlan, matchingUserPlan));
   }
 
   @Test
-  public void planItFirstKeepsTheRelativeOrderInsideEachGroup() {
-    Plan alfaPlanIt = plan(219, "Alfa app", TODAY);
-    Plan zetaPlanIt = plan(220, "Zeta app", TODAY);
-    Plan alfaUser = plan(221, "Alfa usuario", TODAY);
-    Plan zetaUser = plan(222, "Zeta usuario", TODAY);
-    organizer(alfaPlanIt, PlanDiscovery.PLANIT_EMAIL);
-    organizer(zetaPlanIt, PlanDiscovery.PLANIT_EMAIL);
-
-    List<Plan> found = discover(
-      List.of(alfaUser, zetaPlanIt, zetaUser, alfaPlanIt),
-      PlanDiscoveryQuery.parse(null, null, null, "name")
-    );
-
-    assertThat(found.get(0).getId(), is(equalTo(alfaPlanIt.getId())));
-    assertThat(found.get(1).getId(), is(equalTo(zetaPlanIt.getId())));
-    assertThat(found.get(2).getId(), is(equalTo(alfaUser.getId())));
-    assertThat(found.get(3).getId(), is(equalTo(zetaUser.getId())));
-  }
-
-  @Test
-  public void planWithoutAdministratorDoesNotBreakPlanItFirst() {
+  public void planWithoutAdministratorDoesNotBreakTheHighlight() {
     Plan withoutAdministrator = plan(223, "Sin dueno", TODAY);
     Plan planItPlan = plan(224, "Plan de la app", TODAY);
     organizer(planItPlan, PlanDiscovery.PLANIT_EMAIL);
@@ -635,24 +638,22 @@ public class PlanDiscoveryTest {
       Map.of()
     );
 
-    assertThat(ordered.get(0).getId(), is(equalTo(planItPlan.getId())));
-    assertThat(ordered.get(1).getId(), is(equalTo(withoutAdministrator.getId())));
+    assertThat(ordered, contains(planItPlan, withoutAdministrator));
   }
 
   @Test
-  public void publicDateOrderUsedByTheSidebarPutsPlanItFirst() {
+  public void theSidebarDateOrderDoesNotHighlightPlanItPlans() {
     Plan soonerUserPlan = plan(225, "Antes", TODAY);
     Plan laterPlanItPlan = plan(226, "Despues", TODAY.plusDays(10));
     organizer(laterPlanItPlan, PlanDiscovery.PLANIT_EMAIL);
 
     List<Plan> ordered = List
-      .of(soonerUserPlan, laterPlanItPlan)
+      .of(laterPlanItPlan, soonerUserPlan)
       .stream()
       .sorted(PlanDiscovery.publicDateOrder())
       .toList();
 
-    assertThat(ordered.get(0).getId(), is(equalTo(laterPlanItPlan.getId())));
-    assertThat(ordered.get(1).getId(), is(equalTo(soonerUserPlan.getId())));
+    assertThat(ordered, contains(soonerUserPlan, laterPlanItPlan));
   }
 
   /** [PABM] Una entrada nula no es de PlanIt: el comparador nunca recibe un plan suelto del repo. */

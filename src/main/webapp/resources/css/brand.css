@@ -1137,6 +1137,11 @@ html[data-theme="dark"] .panel {
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
+/* Una tarjeta quitada de Guardados se oculta y no se borra: "Deshacer" la devuelve a su lugar. */
+.plan-card[hidden] {
+  display: none;
+}
+
 .plan-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.12);

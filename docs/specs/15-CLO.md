@@ -44,6 +44,7 @@ visto en un plan propio.
 | AC-11 | Sin sesion, `POST /plans/{id}/clone` redirige a `/auth/login` |
 | AC-12 | El CTA "Clonar plan" aparece en la vista publica [PVP]; sin sesion el CTA lleva a `/auth/login` y, al volver, el plan ofrece terminar de clonarlo sin clonar nada solo (13-PVP, AC-14). Lo mismo desde la tarjeta del feed [PPV] |
 | AC-13 | El CTA "Clonar plan" aparece en la vista detalle (`/plans/{id}`) para todo el que puede verla (administrator y participants); la copia queda en `/plans/{nuevoId}` |
+| AC-14 | Al llegar a la copia, un aviso dice que paso y quien la ve: "Clonaste el plan. Esta copia es tuya y es privada hasta que la publiques." Es el mismo al clonar desde Guardados |
 
 ## Escenarios de Test
 
@@ -77,6 +78,7 @@ visto en un plan propio.
 | I-01 | `POST /plans/{id}/clone` sobre un plan publico → 302 a `/plans/{nuevoId}`, la copia aparece en `/plans` del cloner | AC-01, AC-02 |
 | I-02 | La copia creada tiene shortCode nuevo y `isPublic = false` | AC-03, AC-04 |
 | I-03 | La copia renderiza en `/plans/{id}` con el mismo itinerario que el original | AC-06 |
+| I-03b | Clonar deja el aviso de AC-14 para la pagina de la copia; desde Guardados lo cubre `BookmarkControllerIntegrationTest` I-09 | AC-14 |
 | I-04 | Clonar un plan privado de otro usuario → mismo resultado que clonar un id inexistente | AC-10 |
 | I-05 | Despues de clonar, el plan original sigue con sus participantes y su itinerario | AC-08 |
 | I-06 | `GET /plans/{id}/public` con sesion: el form "Clonar plan" apunta a `POST /plans/{id}/clone` | AC-12 |
