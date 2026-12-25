@@ -14,10 +14,26 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
-  List<Plan> findByAdministratorId(UUID administratorId);
+  String WITH_ITINERARY =
+    "left join fetch plan.administrator administrator " +
+    "left join fetch plan.planPlaces stop left join fetch stop.place ";
 
+  /**
+   * Mis planes y el calendario miran las fechas de las paradas de todos los planes de la persona:
+   * el itinerario y el dueño vienen en la misma consulta, y no en varias por plan.
+   */
   @Query(
-    "select distinct plan from Plan plan join plan.planManager.participants participant where participant.email = :email"
+    "select distinct plan from Plan plan " +
+    WITH_ITINERARY +
+    "where administrator.id = :administratorId"
+  )
+  List<Plan> findByAdministratorId(@Param("administratorId") UUID administratorId);
+
+  /** Trae el itinerario por el mismo motivo que {@link #findByAdministratorId}. */
+  @Query(
+    "select distinct plan from Plan plan join plan.planManager.participants participant " +
+    WITH_ITINERARY +
+    "where participant.email = :email"
   )
   List<Plan> findByParticipantsEmail(@Param("email") String email);
 

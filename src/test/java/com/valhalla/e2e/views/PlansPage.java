@@ -9,7 +9,7 @@ public class PlansPage extends WebPage {
 
   private static final String LIST_PATH = "/plans";
   private static final String EXPLORE_PATH = "/explore";
-  private static final String OWN_PLAN_CARD = "[data-plan-group='own'] [data-plan-card]";
+  private static final String OWN_PLAN_CARD = "[data-plan-card='own']";
 
   public PlansPage(Page page) {
     super(page);

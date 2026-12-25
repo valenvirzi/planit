@@ -85,8 +85,9 @@ el rol Editor y cualquier invitación pendiente de esa persona para el mismo pla
 No elimina su cuenta ni modifica otros planes. En planes privados, la persona eliminada
 pierde el acceso al detalle; en planes públicos conserva el acceso de lectura público.
 
-En `/plans`, un panel lateral derecho muestra las invitaciones pendientes del usuario
-con sesión iniciada. En pantallas pequeñas aparece debajo de la lista de planes.
+En `/plans`, las invitaciones pendientes del usuario con sesión iniciada van antes que la
+lista de planes, en todas las pantallas. Sin ninguna, el aviso queda en la columna lateral,
+que en pantallas pequeñas aparece debajo de la lista.
 Cada invitación muestra el nombre del plan, nombre completo y correo de quien invitó,
 el rol ofrecido y las acciones Aceptar y Rechazar. Una invitación a un plan privado
 no permite consultar su detalle antes de aceptar.
@@ -126,6 +127,19 @@ Además cubre persistencia de invitaciones pendientes, aceptación como Editor
 o Participante, rechazo, aislamiento por destinatario, intentos de responder por otra
 persona, duplicados, respuestas repetidas y eliminación de invitaciones con el plan.
 
+## Mis planes
+
+`/plans` junta los planes propios y los que organiza otra persona, ordenados por lo que viene:
+
+1. **Próximos**, del más cercano al más lejano por fecha y hora. Un plan de varios días sigue
+   acá hasta que termina su último día (`Plan.isPast`, con el día de Buenos Aires).
+2. **Sin fecha**, solo si hay alguno.
+3. **Pasados**, del más reciente al más viejo, en un `<details>` plegado que dice cuántos son.
+   Se abre con teclado y sin JavaScript.
+
+La tarjeta de un plan ajeno dice quién lo organiza y no ofrece compartir ni eliminar. Al lado
+de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
+
 ## Pre-requisitos
 
 - [LOG] completed (Spring Security configured)
@@ -156,6 +170,9 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | AC-20 | Eliminar un plan (en el detalle y en Mis planes) y salir de un plan preguntan antes, con el mismo diálogo de AC-17. La pregunta nombra el plan; al eliminar dice cuántas personas pierden el acceso, y al salir, cómo se vuelve |
 | AC-21 | Crear el plan, guardar los datos básicos o los permisos, cambiar un rol, responder una solicitud y cancelar una invitación confirman el resultado con un toast |
 | AC-22 | La diferencia entre Eliminar del plan y Banear está escrita arriba de la lista de participantes, sin depender del mouse |
+| AC-23 | Mis planes muestra los próximos por fecha y hora, después los que no tienen fecha y al final los pasados, plegados, con su cantidad y del más reciente al más viejo. Un plan de varios días es pasado cuando termina su último día. Si solo hay pasados, avisa que no hay próximos; si no hay pasados, el grupo no aparece |
+| AC-24 | Cuando hay invitaciones pendientes, Mis planes las muestra antes que la lista, en el mismo orden en pantalla, con teclado y con lector de pantalla |
+| AC-25 | Mis planes lleva a Mi calendario y a Sorprendeme desde el encabezado, también a 320px de ancho. La tarjeta de un plan ajeno nombra a quien lo organiza, nunca con su correo |
 
 ## Escenarios de Test
 
@@ -171,6 +188,14 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | U-05 | `planDetail()` con id valido retorna vista con el plan | AC-07 |
 | U-06 | `planDetail()` con id invalido retorna vista sin plan | AC-07 |
 | U-07 | `deletePlan()` elimina y redirige a /plans | AC-08, AC-09 |
+
+### Tests Unitarios (`presentation/plan/PlanAgendaTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-21 | Los próximos van por fecha y hora, propios y ajenos juntos; los pasados, al revés | AC-23 |
+| U-22 | Un plan de varios días sigue entre los próximos hasta su último día; uno sin fecha tiene su grupo | AC-23 |
+| U-23 | Solo la tarjeta de un plan ajeno nombra a quien organiza, sin mostrar el correo | AC-25 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplTest.java`)
 
@@ -209,6 +234,15 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | I-18 | La invitación enviada se lista por nombre; cancelarla exige CSRF y permiso, y después ya no se acepta | AC-19 |
 | I-19 | El detalle y Mis planes arman la pregunta con el nombre del plan y las personas que quedan afuera | AC-20 |
 
+### Tests de Integracion (`integration/MyPlansIntegrationTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-20 | Los grupos salen en orden, los pasados plegados y con su cantidad; también con solo pasados, solo próximos y ningún plan | AC-23 |
+| I-21 | Las invitaciones pendientes van antes que la lista y el ancla `#pending-invitations-heading` es una sola | AC-24 |
+| I-22 | El encabezado lleva al calendario y a Sorprendeme; el plan ajeno dice quién organiza y no ofrece eliminar | AC-25 |
+| I-23 | La cantidad de consultas de `/plans` y `/plans/calendar` no crece con la cantidad de planes | AC-01 |
+
 ### Tests de Integracion (`infrastructure/PlanRepositoryTest.java`)
 
 | # | Test | AC que cubre |
@@ -223,6 +257,7 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PlansViewE2E` | Crear plan, ver en lista, ver detalle, eliminar | AC-02, AC-06, AC-07, AC-08 |
+| E-05 | `PlansViewE2E` | Los pasados están plegados y se abren con Enter. A 320px la invitación está antes que la lista, se acepta, y el link al calendario funciona | AC-23, AC-24, AC-25 |
 | E-02 | `PlanParticipantsE2E` | El dueño cambia el rol; el editor no ve el control ni el correo y el rol se mantiene. Una invitación fallida conserva lo escrito, una pendiente se cancela y salir de un plan pregunta antes | AC-14, AC-15, AC-18, AC-19, AC-20 |
 | E-03 | `PlanDetailConfigurationE2E` | El dueño cambia datos y permisos desde `#configuracion` sin salir del detalle; un nombre en blanco no cierra el diálogo ni pierde los otros cambios; cambiar de pestaña con cambios sin guardar pregunta antes | AC-03, AC-12, AC-16 |
 | E-04 | `PlanBanE2E` | Banear y eliminar preguntan antes, con mouse y desde un teléfono; Escape y Cancelar no cambian nada | AC-17 |

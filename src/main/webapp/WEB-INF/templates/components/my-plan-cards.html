@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!-- [DIS] La grilla de tarjetas de Mis planes: las mismas del feed, y no una tabla de admin. Una
+     sola tarjeta para los planes propios y para los que organiza otra persona, que lo dice. Solo
+     los propios se comparten y se eliminan desde acá. -->
+<body>
+  <ul th:fragment="grid(cards)" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <li th:each="card : ${cards}" th:with="plan=${card.plan},owned=${card.owned}" class="plan-card"
+      th:attr="data-plan-card=${owned ? 'own' : 'participating'}">
+      <a th:href="@{/plans/{id}(id=${plan.id})}" class="absolute inset-0 z-0">
+        <span class="sr-only" th:text="${plan.name}">Ver plan</span>
+      </a>
+      <!-- El dueno comparte tambien los privados. -->
+      <button th:if="${owned}" type="button" data-share-plan
+        th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})},aria-label=|Compartir ${plan.name}|"
+        title="Compartir" class="cover-action absolute! right-3 top-3 z-10">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
+      </button>
+      <img th:with="cover=${@planCovers.of(plan)}" th:src="@{${cover}}" th:alt="${plan.name}" loading="lazy"
+        class="plan-card-cover" />
+      <div class="flex flex-1 flex-col p-4">
+        <div class="flex items-start justify-between gap-3">
+          <h3 class="min-w-0 break-words text-lg font-semibold text-gray-900" th:text="${plan.name}">nombre</h3>
+          <span th:if="${plan.isPublic}" class="badge-app badge-app--ok mt-0.5 shrink-0">Público</span>
+          <span th:unless="${plan.isPublic}" class="badge-app mt-0.5 shrink-0">Privado</span>
+        </div>
+        <p class="mt-1 line-clamp-2 break-words text-sm text-gray-600" th:if="${!#strings.isEmpty(plan.description)}"
+          th:text="${plan.description}">descripción</p>
+        <p th:unless="${owned}" th:text="${card.participation()}" class="mt-1 break-words text-sm text-gray-600">Organiza Lucía Peralta</p>
+        <p class="mt-auto pt-3 text-sm tabular-nums text-gray-600"
+          th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : 'Fecha sin definir'}">Domingo 15 de noviembre</p>
+      </div>
+      <div class="plan-card-footer">
+        <a th:href="@{/plans/{id}(id=${plan.id})}" class="btn-app btn-app--neutral btn-app--sm flex-1">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          Ver detalle
+        </a>
+        <form th:if="${owned}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST"
+          th:with="others=${ownParticipantCounts?.get(plan.id) ?: 0}"
+          th:data-confirm-title="|¿Eliminar ${plan.name}?|"
+          th:data-confirm-message="${'No se puede deshacer.' + (others == 0 ? '' : others == 1 ? ' Otra persona que participa pierde el acceso.' : ' Otras ' + others + ' personas que participan pierden el acceso.')}"
+          data-confirm-action="Eliminar plan" onsubmit="return false">
+          <input type="hidden" name="_method" value="DELETE" />
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+          <button type="submit"
+            class="btn-app btn-app--danger btn-app--sm">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              <line x1="10" x2="10" y1="11" y2="17" />
+              <line x1="14" x2="14" y1="11" y2="17" />
+            </svg>
+            Eliminar
+          </button>
+        </form>
+      </div>
+    </li>
+  </ul>
+</body>
+
+</html>
