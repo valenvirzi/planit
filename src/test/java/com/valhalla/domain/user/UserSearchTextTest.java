@@ -16,6 +16,11 @@ public class UserSearchTextTest {
   }
 
   @Test
+  void shouldCollapseRepeatedSpacesBetweenWords() {
+    assertThat(UserSearchText.normalize(" lucia   peralta "), equalTo("lucia peralta"));
+  }
+
+  @Test
   void shouldTreatNullAndBlankAsAnEmptyQuery() {
     assertThat(UserSearchText.normalize(null), equalTo(""));
     assertThat(UserSearchText.normalize("   "), equalTo(""));

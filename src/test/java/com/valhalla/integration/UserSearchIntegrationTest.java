@@ -1,6 +1,7 @@
 package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -113,6 +114,29 @@ public class UserSearchIntegrationTest {
     this.mockMvc.perform(get("/users").param("q", "rosa").with(user(VIEWER_EMAIL)))
       .andExpect(status().isOk())
       .andExpect(content().string(not(containsString("Rosa Seguidora"))));
+  }
+
+  @Test
+  public void I06_searchMatchesTheFullNameWithoutAccents() throws Exception {
+    UUID nandu = givenUser("nandu@planit.test", "Ñandú", "Ibáñez");
+
+    for (String query : new String[] { "jose alvarez", "José  Álvarez" }) {
+      assertThat(query, searchResultIds(query), contains(this.joseId));
+    }
+    assertThat(searchResultIds("nandu ibanez"), contains(nandu));
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<UUID> searchResultIds(String query) throws Exception {
+    List<UserSearchResult> results = (List<UserSearchResult>) this.mockMvc.perform(
+        get("/users").param("q", query).with(user(VIEWER_EMAIL))
+      )
+      .andExpect(status().isOk())
+      .andReturn()
+      .getModelAndView()
+      .getModel()
+      .get("results");
+    return results.stream().map(UserSearchResult::id).toList();
   }
 
   // --- T-USEARCH-003 ---

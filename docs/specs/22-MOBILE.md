@@ -23,7 +23,8 @@ escritorio.
 ## Criterios de Aceptacion
 
 - **AC-01:** el navbar es usable desde 320 px en una sola fila, con y sin sesión, sin scroll
-  horizontal, y su alto es siempre el que publica `--nav-h` (48 px; 72 px desde 768).
+  horizontal, y su alto es siempre el que publica `--nav-h` (48 px; 72 px desde 768). Si no entra
+  todo, se recorta el nombre de la marca y queda el logo: la barra nunca envuelve.
 - **AC-02:** ninguna vista tiene scroll **horizontal** del documento a ≥320 px; las tablas
   anchas (`/plans`, `/admin/users`, `/admin/places`) scrollean **en su propio contenedor**
   (`overflow-x-auto`) sin romper el layout.
