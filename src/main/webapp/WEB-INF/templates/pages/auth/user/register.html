@@ -9,11 +9,15 @@
     <div class="w-full max-w-md panel p-6 sm:p-8">
       <h1 class="mb-6 text-2xl font-semibold text-gray-900">Crear cuenta</h1>
 
-      <p th:if="${errorMessage}" role="alert" class="alert alert-danger mb-4 notice notice--danger"
-        th:text="${errorMessage}"></p>
+      <!-- El correo ya tiene cuenta: el login que se abre lo trae escrito (LoginEmail). -->
+      <p th:if="${errorMessage}" id="register-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">
+        <th:block th:text="${errorMessage}">Ese correo ya está registrado.</th:block>
+        <a th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
+          class="link">Iniciá sesión con ese correo</a>
+      </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
-      <form th:action="@{/auth/register}" th:object="${registerRequest}" method="POST">
+      <form id="register-form" th:action="@{/auth/register}" th:object="${registerRequest}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <!-- Crear la cuenta vuelve a la misma pagina que un login: el destino viaja en el form para
              sobrevivir tambien a un error de validacion. -->
@@ -36,7 +40,7 @@
 
         <div class="mt-4">
           <label for="email" class="field-label">Correo electrónico</label>
-          <input type="email" id="email" th:attr="aria-invalid=${#fields.hasErrors('email')}, aria-describedby=${#fields.hasErrors('email')} ? 'email-error'" th:field="*{email}" autocomplete="username" required
+          <input type="email" id="email" th:attr="aria-invalid=${errorMessage != null or #fields.hasErrors('email')}, aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : (${errorMessage != null} ? 'register-error')" th:field="*{email}" autocomplete="username" required
             class="field" />
           <span id="email-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 block text-sm text-red-600"></span>
         </div>
@@ -53,13 +57,9 @@
           <label for="confirmPassword" class="field-label">Repetir contraseña</label>
           <input type="password" id="confirmPassword" th:attr="aria-invalid=${#fields.hasErrors('confirmPassword')}, aria-describedby=${#fields.hasErrors('confirmPassword')} ? 'confirmPassword-error'" th:field="*{confirmPassword}" autocomplete="new-password" required
             class="field" />
-          <span id="confirmPassword-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}" class="mt-1 block text-sm text-red-600"></span>
-        </div>
-
-        <!-- [PROF] PROF-015: avatar opcional al registrarse. El partial forja el input
-             name=avatarUrl: lo toma RegisterRequest igual que los otros campos. -->
-        <div class="mt-4">
-          <div th:replace="~{components/avatar-picker :: picker(${registerRequest.avatarUrl})}"></div>
+          <!-- Está siempre: también lo escribe el aviso de abajo, antes de enviar. -->
+          <span id="confirmPassword-error" th:hidden="${!#fields.hasErrors('confirmPassword')}" class="mt-1 block text-sm text-red-600"><th:block
+              th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></th:block></span>
         </div>
 
         <button id="btn-register" type="submit"
@@ -74,6 +74,28 @@
           class="link">Iniciá sesión acá</a>
       </p>
     </div>
+
+    <!-- El servidor compara igual, pero al volver las contraseñas llegan vacías: si no coinciden se
+         avisa acá, sin enviar y sin perder lo escrito. -->
+    <script type="module">
+      const form = document.getElementById('register-form');
+      const { password, confirmPassword } = form.elements;
+      const error = document.getElementById('confirmPassword-error');
+      const matches = () => password.value === confirmPassword.value;
+      const showError = (visible) => {
+        error.hidden = !visible;
+        confirmPassword.setAttribute('aria-invalid', String(visible));
+        confirmPassword.setAttribute('aria-describedby', error.id);
+      };
+      form.addEventListener('submit', (event) => {
+        if (matches()) return;
+        event.preventDefault();
+        error.textContent = 'Las contraseñas no coinciden';
+        showError(true);
+        confirmPassword.focus();
+      });
+      form.addEventListener('input', () => { if (!error.hidden && matches()) showError(false); });
+    </script>
   </main>
 
 </body>

@@ -6,7 +6,7 @@ import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
-import com.valhalla.presentation.shared.AvatarUrlPolicy;
+import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.RegisterRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -63,7 +63,8 @@ public class AuthController {
     @RequestParam(value = "error", required = false) String error,
     @RequestParam(value = "redirect", required = false) String redirect,
     Model model,
-    Authentication authentication
+    Authentication authentication,
+    HttpServletRequest httpRequest
   ) {
     // Mismo corte que /admin/login: con sesión activa el formulario no ofrece nada. La regla y el
     // destino son compartidos con el handler de login exitoso, así que las dos páginas de login
@@ -72,6 +73,7 @@ public class AuthController {
       return LoginRedirects.viewOf(LoginRedirects.afterLogin(redirect, authentication));
     }
     model.addAttribute("error", "true".equals(error));
+    model.addAttribute("email", LoginEmail.take(httpRequest));
     addDestination(model, redirect);
     return LOGIN_VIEW;
   }
@@ -104,19 +106,12 @@ public class AuthController {
       return registerView(model, redirect);
     }
 
-    // [PROF] AC-25: formato del avatar, la misma regla única del perfil (AvatarUrlPolicy).
-    if (!AvatarUrlPolicy.isValid(request.getAvatarUrl())) {
-      bindingResult.rejectValue("avatarUrl", null, AvatarUrlPolicy.REJECT_MESSAGE);
-      return registerView(model, redirect);
-    }
-
     try {
       loginService.register(
         request.getEmail(),
         request.getPassword(),
         request.getFirstName(),
-        request.getLastName(),
-        request.getAvatarUrl()
+        request.getLastName()
       );
       // Crear la cuenta no es sólo crearla: quien se registra queda adentro en el mismo paso, y
       // el destino lo decide la misma regla que a un login normal (LoginRedirects), no uno nuevo:
@@ -129,6 +124,8 @@ public class AuthController {
       return LoginRedirects.viewOf(LoginRedirects.afterLogin(redirect, authentication));
     } catch (UserAlreadyExists e) {
       model.addAttribute("errorMessage", "Ese correo ya está registrado.");
+      // El aviso ofrece iniciar sesión: la página de login lo va a traer escrito.
+      LoginEmail.remember(httpRequest, request.getEmail());
       return registerView(model, redirect);
     }
   }

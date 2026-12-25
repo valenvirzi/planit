@@ -25,6 +25,8 @@ public class SecurityConfig {
 
   private static final String USER_LOGIN = "/auth/login";
   private static final String ADMIN_LOGIN = "/admin/login";
+  private static final String USER_EMAIL_PARAM = "username";
+  private static final String ADMIN_EMAIL_PARAM = "email";
 
   @Autowired
   private CustomAuthenticationSuccessHandler successHandler;
@@ -61,10 +63,10 @@ public class SecurityConfig {
         form
           .loginPage(USER_LOGIN)
           .loginProcessingUrl("/auth/validate-login")
-          .usernameParameter("username")
+          .usernameParameter(USER_EMAIL_PARAM)
           .passwordParameter("password")
           .successHandler(successHandler)
-          .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN))
+          .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN, USER_EMAIL_PARAM))
           .permitAll()
       )
       .logout(logout ->
@@ -110,10 +112,10 @@ public class SecurityConfig {
         form
           .loginPage(ADMIN_LOGIN)
           .loginProcessingUrl("/admin/validate-login")
-          .usernameParameter("email")
+          .usernameParameter(ADMIN_EMAIL_PARAM)
           .passwordParameter("password")
           .successHandler(successHandler)
-          .failureHandler(new CustomAuthenticationFailureHandler(ADMIN_LOGIN))
+          .failureHandler(new CustomAuthenticationFailureHandler(ADMIN_LOGIN, ADMIN_EMAIL_PARAM))
           .permitAll()
       )
       .logout(logout ->
@@ -144,10 +146,10 @@ public class SecurityConfig {
         form
           .loginPage(USER_LOGIN)
           .loginProcessingUrl("/auth/validate-login")
-          .usernameParameter("username")
+          .usernameParameter(USER_EMAIL_PARAM)
           .passwordParameter("password")
           .successHandler(successHandler)
-          .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN))
+          .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN, USER_EMAIL_PARAM))
           .permitAll()
       )
       .exceptionHandling(ex -> ex.authenticationEntryPoint(this.loginOrNotFoundEntryPoint))

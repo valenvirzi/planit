@@ -98,6 +98,13 @@ final class Arrange {
     submit(profile, profile + "/follow", FormData.create(), profile);
   }
 
+  /** Invites an account, with the role {@code guest} or {@code editor}, to a plan of whoever is signed in. */
+  void invite(String planId, String email, String role) {
+    FormData form = FormData.create().set("participantEmail", email).set("role", role);
+    String detail = "/plans/" + planId;
+    submit(detail, detail + "/participants/invite", form, detail);
+  }
+
   /** The places in the order /explore lists them, which is the order the wizard offers them. */
   private JsonNode catalog() {
     try {

@@ -410,12 +410,27 @@
         if (stylesReady()) reveal();
       });
 
+      /* El navegador procesa autofocus en el primer cuadro, casi siempre con el escudo puesto, y lo
+         que no se ve no toma el foco: se repone al levantarlo, salvo que la persona ya lo haya
+         puesto en otro lado. Si el form volvió con errores va al primer campo por corregir. En
+         pantallas táctiles solo en ese caso, para no abrir el teclado sobre una página que todavía
+         no se leyó. Los de un <dialog> los maneja el propio diálogo al abrirse. */
+      const restoreAutofocus = function () {
+        const field = document.querySelector("[autofocus]:not(dialog *)");
+        const focused = document.activeElement;
+        if (!field || (focused && focused !== document.body && focused !== field)) return;
+        const invalid = field.form && field.form.querySelector('[aria-invalid="true"]');
+        if (invalid) invalid.focus();
+        else if (!window.matchMedia("(pointer: coarse)").matches) field.focus({ preventScroll: true });
+      };
+
       let revealed = false;
       const reveal = function () {
         if (revealed) return;
         revealed = true;
         stylesWatcher.disconnect();
         document.documentElement.classList.remove("awaiting-styles");
+        restoreAutofocus();
         setTimeout(clearCloakFallback, 10000);
       };
 

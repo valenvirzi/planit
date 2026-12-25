@@ -473,6 +473,13 @@ public class PlanBanSecurityTest {
     entityManager.flush();
     mvc
       .perform(
+        get("/plans/{id}/invitations/{token}/accept", planId, invitation.getToken())
+          .with(user(MEMBER))
+      )
+      .andExpect(status().isForbidden())
+      .andExpect(content().string(not(containsString(plan.getName()))));
+    mvc
+      .perform(
         post("/plans/{id}/invitations/{token}/accept", planId, invitation.getToken())
           .with(user(MEMBER))
           .with(csrf())

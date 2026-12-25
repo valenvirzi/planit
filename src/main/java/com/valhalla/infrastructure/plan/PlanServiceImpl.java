@@ -626,24 +626,29 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       .filter(plan -> plan.isOpenTo(userEmail))
       .flatMap(plan -> plan.getInvitations().stream())
       .filter(invitation -> invitation.getRecipient().getEmail().equals(userEmail))
-      .map(invitation -> {
-        User inviter = invitation.getInviter();
-        String name =
-          ((inviter.getFirstName() == null ? "" : inviter.getFirstName()) +
-            " " +
-            (inviter.getLastName() == null ? "" : inviter.getLastName())).trim();
-        return new PendingInvitation(
-          invitation.getId(),
-          invitation.getPlan().getId(),
-          invitation.getPlan().getName(),
-          Boolean.TRUE.equals(invitation.getPlan().getIsPublic()),
-          name,
-          inviter.getEmail(),
-          invitation.getRole()
-        );
-      })
+      .map(PlanServiceImpl::describeInvitation)
       .sorted(java.util.Comparator.comparing(PendingInvitation::id).reversed())
       .toList();
+  }
+
+  private static PendingInvitation describeInvitation(PlanInvitation invitation) {
+    Plan plan = invitation.getPlan();
+    User inviter = invitation.getInviter();
+    String name =
+      ((inviter.getFirstName() == null ? "" : inviter.getFirstName()) +
+        " " +
+        (inviter.getLastName() == null ? "" : inviter.getLastName())).trim();
+    return new PendingInvitation(
+      invitation.getId(),
+      plan.getId(),
+      plan.getName(),
+      Boolean.TRUE.equals(plan.getIsPublic()),
+      name,
+      inviter.getEmail(),
+      invitation.getRole(),
+      plan.getEventDate(),
+      plan.getEventTime()
+    );
   }
 
   @Override
@@ -689,7 +694,24 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   @Override
   public void acceptInvitationToken(UUID id, String token, String userEmail) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
-    PlanInvitation invitation = plan
+    respondToInvitation(id, invitationFor(plan, token, userEmail).getId(), true, userEmail);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PendingInvitation getInvitation(UUID id, String token, String userEmail) {
+    Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
+    PlanInvitation invitation = invitationFor(plan, token, userEmail);
+    if (plan.isBanned(userEmail)) {
+      throw new PlanBannedException();
+    }
+    return describeInvitation(invitation);
+  }
+
+  /** La invitación del link, solo si es para esa cuenta: con otra es como si no existiera. */
+  private static PlanInvitation invitationFor(Plan plan, String token, String userEmail) {
+    return plan
       .getInvitations()
       .stream()
       .filter(item ->
@@ -697,7 +719,6 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       )
       .findFirst()
       .orElseThrow(InvitationNotFoundException::new);
-    respondToInvitation(id, invitation.getId(), true, userEmail);
   }
 
   @Override
