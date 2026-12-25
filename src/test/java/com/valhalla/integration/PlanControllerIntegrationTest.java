@@ -73,7 +73,6 @@ public class PlanControllerIntegrationTest {
    * query parameter because a {@code redirect:} {@code ModelAndView} carries its model into the
    * target URL — the same shape the {@code UserNotFoundException} handler already produces.
    */
-  private static final String NOT_FOUND_REDIRECT = "/plans?error=No+encontramos+ese+plan.";
 
   /** Forma canónica de UUID: el path variable exige parseo UUID, un id numérico ya no llega. */
   private static final String UUID_PATTERN = "^/plans/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-.*$";
@@ -172,7 +171,7 @@ public class PlanControllerIntegrationTest {
           .param("inviteInternal", "PARTICIPANTS")
           .param("inviteByEmail", "PARTICIPANTS")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(plan.getSettings().getInviteInternal().name(), is("OWNER"));
   }
 
@@ -200,15 +199,23 @@ public class PlanControllerIntegrationTest {
     mockMvc.perform(post(url).with(user(OTHER_EMAIL))).andExpect(status().isForbidden());
     mockMvc
       .perform(post(url).with(user(OWNER_EMAIL)).with(csrf()))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(plan.isParticipant(OTHER_EMAIL), is(false));
     mockMvc
       .perform(post(url).with(user(OTHER_EMAIL)).with(csrf()))
       .andExpect(redirectedUrl("/plans/" + id));
     assertThat(plan.isParticipant(OTHER_EMAIL), is(true));
-    mockMvc
-      .perform(post(url).with(user(OTHER_EMAIL)).with(csrf()))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+    // El link ya usado lo dice al abrirlo, con sesión o sin ella, y no ofrece aceptar de nuevo.
+    for (var usedLink : List.of(
+      get(url),
+      get(url).with(user(OTHER_EMAIL)),
+      post(url).with(user(OTHER_EMAIL)).with(csrf())
+    )) {
+      mockMvc
+        .perform(usedLink)
+        .andExpect(status().isNotFound())
+        .andExpect(content().string(containsString("Esta invitación no está disponible")));
+    }
   }
 
   @Test
@@ -313,7 +320,7 @@ public class PlanControllerIntegrationTest {
           .param("inviteInternal", "PARTICIPANTS")
           .param("inviteByEmail", "PARTICIPANTS")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     entityManager.flush();
     entityManager.clear();
@@ -338,7 +345,7 @@ public class PlanControllerIntegrationTest {
             .param("participantEmail", OWNER_EMAIL)
             .param("role", role)
         )
-        .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+        .andExpect(status().isNotFound());
       assertThat(
         planRepository.findById(planId).orElseThrow().isAdministrator(OWNER_EMAIL),
         is(true)
@@ -360,7 +367,7 @@ public class PlanControllerIntegrationTest {
           .param("participantEmail", OTHER_EMAIL)
           .param("role", "editor")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(plan.isEditor(OTHER_EMAIL), is(false));
     mockMvc
       .perform(
@@ -390,7 +397,7 @@ public class PlanControllerIntegrationTest {
     assertThat(planRepository.findById(planId).orElseThrow().getName(), is("Edited by editor"));
     mockMvc
       .perform(post("/plans/" + planId + "/delete").with(user(OTHER_EMAIL)).with(csrf()))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(planRepository.findById(planId).isPresent(), is(true));
     mockMvc
       .perform(
@@ -409,7 +416,7 @@ public class PlanControllerIntegrationTest {
           .param("name", "Forbidden")
           .param("eventDate", "2026-12-31")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(planRepository.findById(planId).orElseThrow().getName(), is("Edited by editor"));
   }
 
@@ -473,7 +480,7 @@ public class PlanControllerIntegrationTest {
           .param("participantEmail", guestEmail)
           .param("role", "editor")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     this.entityManager.flush();
     this.entityManager.clear();
@@ -540,16 +547,9 @@ public class PlanControllerIntegrationTest {
 
   @Test
   public void I01c_getPlansPublic_laRutaViejaYaNoExiste() throws Exception {
-    // given: /plans/public se reemplazo por /for-you. Sin sesion la cadena de seguridad manda a
-    // login antes de llegar al mapping (GET /plans/** sigue autenticado); con sesion el literal
-    // cae en /{id}, no parsea UUID y GlobalExceptionHandler responde 404.
-
-    // when/then (anonimo: rebota en el login, la ruta vieja no es publica)
-    this.mockMvc.perform(get("/plans/public"))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrlPattern("**/auth/login"));
-
-    // when/then (con sesion: no hay mapping, la ruta ya no existe)
+    // /plans/public se reemplazo por /for-you: el literal cae en /{id}, no parsea UUID y es un 404,
+    // con sesion o sin ella.
+    this.mockMvc.perform(get("/plans/public")).andExpect(status().isNotFound());
     this.mockMvc.perform(get("/plans/public").with(user(OTHER_EMAIL)))
       .andExpect(status().isNotFound());
   }
@@ -1144,22 +1144,19 @@ public class PlanControllerIntegrationTest {
 
   @Test
   @WithMockUser(username = OWNER_EMAIL)
-  public void T_PLN_077_getPlansId_inexistenteRedirigeAlListado() throws Exception {
-    this.mockMvc.perform(get("/plans/" + MISSING_PLAN_ID))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+  public void T_PLN_077_getPlansId_inexistenteResponde404() throws Exception {
+    this.mockMvc.perform(get("/plans/" + MISSING_PLAN_ID)).andExpect(status().isNotFound());
   }
 
   @Test
   @WithMockUser(username = OWNER_EMAIL)
-  public void T_PLN_078_getPlansId_deOtroUsuarioRedirigeYNoLoBorra() throws Exception {
+  public void T_PLN_078_getPlansId_deOtroUsuarioVaALaVistaPublicaYNoLoBorra() throws Exception {
     // given
     UUID planId = givenPlanFor(this.otherId, OTHER_PLAN_NAME);
 
     // when
     this.mockMvc.perform(get("/plans/" + planId))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
 
     // then: the redirect must not have been a delete in disguise
     assertThat(this.planRepository.findById(planId).isPresent(), is(true));
@@ -1232,8 +1229,7 @@ public class PlanControllerIntegrationTest {
           .param("name", "Hackeado")
           .param("eventDate", "2026-12-31")
       )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     // then
     Plan untouched = this.planRepository.findById(planId).orElseThrow();
@@ -1270,8 +1266,7 @@ public class PlanControllerIntegrationTest {
 
     // when
     this.mockMvc.perform(post("/plans/" + planId + "/delete").with(csrf()))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     // then
     assertThat(this.planRepository.findById(planId).isPresent(), is(true));
@@ -1353,11 +1348,9 @@ public class PlanControllerIntegrationTest {
 
     // when: cloning it answers exactly like cloning a missing id
     this.mockMvc.perform(post("/plans/" + planId + "/clone").with(csrf()))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(post("/plans/" + MISSING_PLAN_ID + "/clone").with(csrf()))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     // then: no copy was created
     assertThat(this.planRepository.findAll(), hasSize(1));
@@ -1819,7 +1812,8 @@ public class PlanControllerIntegrationTest {
     assertThat(remaining.getPlanPlaces(), hasSize(1));
     assertThat(this.userRepository.findById(this.otherId).isPresent(), is(true));
     assertThat(this.planRepository.findByParticipantsEmail(OTHER_EMAIL), is(empty()));
-    this.mockMvc.perform(get("/plans/" + planId)).andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+    this.mockMvc.perform(get("/plans/" + planId))
+      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
     this.mockMvc.perform(get("/api/plans/" + planId + "/places")).andExpect(status().isNotFound());
   }
 
@@ -1831,14 +1825,14 @@ public class PlanControllerIntegrationTest {
     plan.getParticipants().add(this.userRepository.findById(this.otherId).orElseThrow());
     this.planRepository.save(plan);
     this.mockMvc.perform(post("/plans/" + planId + "/delete").with(csrf()))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(
         post("/plans/" + planId)
           .with(csrf())
           .param("name", "Changed")
           .param("eventDate", "2026-12-31")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(post("/plans/" + planId + "/leave")).andExpect(status().isForbidden());
     this.mockMvc.perform(post("/plans/join").param("shortCode", "anything"))
       .andExpect(status().isForbidden());
@@ -1866,7 +1860,7 @@ public class PlanControllerIntegrationTest {
     assertThat(html, containsString("Eliminar plan"));
     assertThat(html, not(containsString("Salir del plan")));
     this.mockMvc.perform(post("/plans/" + planId + "/leave").with(csrf()))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(post("/plans/" + planId + "/delete").with(csrf()))
       .andExpect(redirectedUrl("/plans"));
     this.entityManager.flush();
@@ -1880,13 +1874,20 @@ public class PlanControllerIntegrationTest {
   public void nonParticipantCannotLeaveAndInvalidCodeDoesNotJoin() throws Exception {
     UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
     this.mockMvc.perform(post("/plans/" + planId + "/leave").with(csrf()))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     for (String code : List.of("", "UNKNOWN")) {
       this.mockMvc.perform(post("/plans/join").with(csrf()).param("shortCode", code))
-        .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+        .andExpect(redirectedUrl("/plans"))
+        .andExpect(
+          flash()
+            .attribute(
+              "error",
+              "No encontramos ningún plan con ese código. Revisalo y probá de nuevo."
+            )
+        );
     }
     this.mockMvc.perform(post("/plans/" + planId + "/leave").with(csrf()).with(user(OWNER_EMAIL)))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(this.planRepository.findById(planId).orElseThrow().getParticipants(), is(empty()));
   }
 
@@ -1927,8 +1928,7 @@ public class PlanControllerIntegrationTest {
       .andExpect(redirectedUrl("/auth/login?redirect=/plans/" + planId + "/public"));
 
     this.mockMvc.perform(get("/plans/" + MISSING_PLAN_ID + "/public"))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
   }
 
   @Test
@@ -2176,8 +2176,7 @@ public class PlanControllerIntegrationTest {
           .with(csrf())
           .param("score", "5")
       )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
 
     this.mockMvc.perform(
         post("/plans/" + MISSING_PLAN_ID + "/ratings")
@@ -2185,8 +2184,7 @@ public class PlanControllerIntegrationTest {
           .with(csrf())
           .param("score", "5")
       )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
   }
 
   @Test
@@ -2295,7 +2293,7 @@ public class PlanControllerIntegrationTest {
     plan.setIsPublic(true);
     this.planRepository.save(plan);
     String html =
-      this.mockMvc.perform(get("/plans/" + planId))
+      this.mockMvc.perform(get("/plans/" + planId + "/public"))
         .andExpect(status().isOk())
         .andReturn()
         .getResponse()
@@ -2338,9 +2336,10 @@ public class PlanControllerIntegrationTest {
   }
 
   @Test
-  public void anonymousCannotReadPrivatePlan() throws Exception {
+  public void anonymousIsSentToThePublicViewOfAPrivatePlan() throws Exception {
     UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
-    this.mockMvc.perform(get("/plans/" + planId)).andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+    this.mockMvc.perform(get("/plans/" + planId))
+      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
   }
 
   @Test
@@ -2351,16 +2350,14 @@ public class PlanControllerIntegrationTest {
     plan.setIsPublic(true);
     this.planRepository.save(plan);
     this.mockMvc.perform(get("/plans/" + planId))
-      .andExpect(status().isOk())
-      .andExpect(model().attribute("canInvite", false));
+      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
     this.mockMvc.perform(
         post("/plans/" + planId + "/participants/invite")
           .with(csrf())
           .param("participantEmail", "guest@test.com")
           .param("role", "guest")
       )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.entityManager.flush();
     this.entityManager.clear();
     Plan saved = this.planRepository.findById(planId).orElseThrow();
@@ -2439,7 +2436,7 @@ public class PlanControllerIntegrationTest {
           .string(containsString("Test User"))
       );
     this.mockMvc.perform(get("/plans/" + planId).with(user(OTHER_EMAIL)))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
     this.mockMvc.perform(
         post("/plans/" + planId + "/invitations/" + invitationId + "/respond")
           .with(user(OTHER_EMAIL))
@@ -2477,7 +2474,7 @@ public class PlanControllerIntegrationTest {
       );
     String respondPath = "/plans/" + planId + "/invitations/" + invitationId + "/respond";
     this.mockMvc.perform(post(respondPath).with(csrf()).param("accept", "true"))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(get("/plans"))
       .andExpect(model().attribute("pendingInvitations", hasSize(0)));
     this.mockMvc.perform(post(respondPath).with(user(OTHER_EMAIL)).param("accept", "false"))
@@ -2494,7 +2491,7 @@ public class PlanControllerIntegrationTest {
     this.mockMvc.perform(
         post(respondPath).with(user(OTHER_EMAIL)).with(csrf()).param("accept", "true")
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(post(invitePath).with(csrf()).param("participantEmail", OTHER_EMAIL))
       .andExpect(redirectedUrl("/plans/" + planId));
     this.entityManager.flush();
@@ -2554,7 +2551,7 @@ public class PlanControllerIntegrationTest {
     this.mockMvc.perform(post(removePath).param("participantEmail", OTHER_EMAIL))
       .andExpect(status().isForbidden());
     this.mockMvc.perform(post(removePath).with(csrf()).param("participantEmail", OWNER_EMAIL))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     assertThat(plan.isEditor(OTHER_EMAIL), is(true));
     this.mockMvc.perform(post(removePath).with(csrf()).param("participantEmail", OTHER_EMAIL))
       .andExpect(redirectedUrl("/plans/" + planId))
@@ -2570,7 +2567,7 @@ public class PlanControllerIntegrationTest {
     assertThat(plan.getEditors(), is(empty()));
     assertThat(this.userRepository.findById(this.otherId).isPresent(), is(true));
     this.mockMvc.perform(get("/plans/" + planId).with(user(OTHER_EMAIL)))
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
     this.mockMvc.perform(get("/plans").with(user(OTHER_EMAIL)))
       .andExpect(model().attribute("participantPlans", hasSize(0)));
   }
@@ -2608,7 +2605,7 @@ public class PlanControllerIntegrationTest {
       "unknown@test.com"
     )) {
       this.mockMvc.perform(post(removePath).with(csrf()).param("participantEmail", email))
-        .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+        .andExpect(status().isNotFound());
     }
     this.mockMvc.perform(post(removePath).with(csrf()).param("participantEmail", guest.getEmail()))
       .andExpect(redirectedUrl("/plans/" + planId));
@@ -2633,14 +2630,14 @@ public class PlanControllerIntegrationTest {
     this.mockMvc.perform(
         post(removePath).with(user(OTHER_EMAIL)).with(csrf()).param("participantEmail", OTHER_EMAIL)
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(
         post(removePath)
           .with(user("visitor@test.com"))
           .with(csrf())
           .param("participantEmail", OTHER_EMAIL)
       )
-      .andExpect(redirectedUrl(NOT_FOUND_REDIRECT));
+      .andExpect(status().isNotFound());
     this.mockMvc.perform(get("/plans/" + planId).with(user(OTHER_EMAIL)))
       .andExpect(
         org.springframework.test.web.servlet.result.MockMvcResultMatchers

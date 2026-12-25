@@ -54,6 +54,8 @@ public interface PlanService {
     String userEmail
   );
   void acceptInvitationToken(UUID id, String token, String userEmail);
+  /** Falla si el link de invitación ya no sirve. Alcanza el token: no pregunta de quién es. */
+  void requireInvitationToken(UUID id, String token);
   List<PendingInvitation> getPendingInvitations(String userEmail);
   void respondToInvitation(UUID planId, UUID invitationId, boolean accept, String userEmail);
 

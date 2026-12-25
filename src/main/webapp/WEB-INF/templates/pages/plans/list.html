@@ -20,8 +20,8 @@
         </a>
       </div>
 
-      <!-- GlobalExceptionHandler redirects here with ?error=... when the plan is not found or not
-           owned, so without this block the message the handler sets would never be seen. -->
+      <!-- El motivo llega como flash (código de plan que no existe), nunca desde la URL: un link
+           no puede escribir en esta página. -->
       <p th:if="${error}" th:text="${error}" role="alert"
         class="mb-4 notice notice--danger">
         Error

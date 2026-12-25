@@ -47,7 +47,7 @@ public class PlanBookmarkRestController {
 
   @ExceptionHandler(PlanNotFoundException.class)
   public ResponseEntity<Map<String, String>> notFound() {
-    // REST necesita un 404 real: el GlobalExceptionHandler redirige a los callers HTML.
+    // REST responde JSON: el 404 del GlobalExceptionHandler es una página.
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Not found"));
   }
 }
