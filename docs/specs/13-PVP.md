@@ -29,23 +29,25 @@ sesion a `/auth/login`.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento. La fecha se escribe con el dia y el mes en palabras ("Lunes 4 de enero · 11:00"), y con el año solo cuando no es el corriente |
-| AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre y categoria del lugar, descripcion de la parada y fecha/hora de visita |
-| AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes; nunca la lista de participantes ni sus emails |
+| AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento. La fecha se escribe con el dia y el mes en palabras ("Lunes 4 de enero · 11:00"), y con el año solo cuando no es el corriente. Las tarjetas de plan (feed, Mis planes, Guardados, perfil y ficha de lugar) y la solicitud para sumarse a un plan privado escriben el dia igual, sin la hora |
+| AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre y categoria del lugar, descripcion de la parada y horario de visita. Con mas de un dia, o si el unico dia no es el del encabezado, cada jornada lleva su titulo ("Día 2 · viernes 1 de enero"). Entre dos paradas del mismo dia dice el traslado ("10 min en colectivo"). Dias, horarios y traslados son los de la hoja impresa ([PRINT]) |
+| AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes, que lo incluye: es la misma que muestra el detalle; nunca la lista de participantes ni sus emails |
 | AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente o un link cortado responde 404 con "Este plan ya no existe o el link está incompleto" y una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
 | AC-06 | Los CTAs "Unirme al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) son lo ultimo de la pagina y quedan pegados al borde de abajo mientras no entren en pantalla, sin tapar el final. No se fijan con el aviso de vuelta a la vista (AC-14) ni en pantallas de menos de 30rem de alto |
 | AC-07 | Sin sesion se ven los **mismos** CTAs ("Unirse al plan" y "Clonar plan"), pero como links a `/auth/login` conservando a donde volver y que accion se eligio (AC-14); no ejecutan join/clone |
-| AC-08 | Si el usuario logueado ya es administrator o participant, no se muestra "Unirse"; se muestra el link "Ver mi plan" a `/plans/{id}` |
+| AC-08 | Si el usuario logueado ya es administrator o participant, no se muestra "Unirse" sino un link a `/plans/{id}`: "Ver mi plan" para quien lo creo, y "Ya participás" con "Abrir el plan" para quien participa |
 | AC-09 | `GET /plans/{id}/public` es `permitAll`: responde 200 sin sesion y sin redirigir a login |
 | AC-10 | El detalle `GET /plans/{id}` es solo de quien creo el plan o participa. A cualquier otra persona, con sesion o sin ella, la lleva a `/plans/{id}/public`; un plan desactivado le responde 404. El resto de `/plans/**` sigue protegido: `POST /plans/{id}/clone` sin sesion redirige a `/auth/login` |
 | AC-11 | El link es copiable y compartible: no lleva tokens, ni shortCode en la URL, ni parametros de sesion |
 | AC-12 | Muestra un mapa (Leaflet) junto al itinerario (debajo de las paradas en celular, al costado desde 1024px) con un marcador numerado por parada (mismo estilo de circulo por categoria que el detalle del plan), usando las coordenadas de cada lugar del plan, y una linea que une las paradas en orden cuando hay 2 o mas |
 | AC-13 | Sin sesion el mapa y el itinerario se ven igual: la lectura no depende de la sesion |
 | AC-14 | Quien eligio unirse o clonar sin sesion vuelve del login o del registro a `/plans/{id}/public?intent=join` o `?intent=clone`, y la vista le ofrece terminar: un aviso arriba del titulo ("Ya entraste. ¿Te sumás a este plan?" o "Ya entraste. ¿Querés clonar este plan?") con el boton de esa accion, que mientras tanto no se repite entre los CTAs. El GET nunca ejecuta la accion. Sin aviso para el anonimo, para quien ya participa o administra el plan y para cualquier otro valor de `intent` |
-| AC-15 | El recorrido va primero: titulo, fecha y hora, resumen, paradas, mapa, el resto (descripcion, autoria, presupuesto, calificacion, compartir/imprimir/guardar) y las acciones. En un celular de 390x844 la primera parada se ve entera sin desplazarse, sin sesion, con sesion y con el aviso de vuelta, sin importar el largo de la descripcion. El orden del HTML, el que se ve y el del Tab son el mismo en todos los anchos |
+| AC-15 | El recorrido va primero: titulo, fecha y hora, resumen, paradas, mapa, el resto (descripcion, autoria, presupuesto, calificacion, compartir/imprimir/guardar), el cierre para quien no tiene sesion (AC-18) y las acciones. En un celular de 390x844 la primera parada se ve entera sin desplazarse, sin sesion, con sesion y con el aviso de vuelta, sin importar el largo de la descripcion. El orden del HTML, el que se ve y el del Tab son el mismo en todos los anchos |
 | AC-16 | En pantalla tactil, un dedo sobre el mapa desplaza la pagina y dos dedos mueven y acercan el mapa; un texto debajo lo dice. El arrastre con mouse, los botones de zoom, el teclado y los popups no cambian |
 | AC-17 | Despues de votar, la pagina vuelve a la calificacion en lugar de quedar arriba. Elegir estrellas con el teclado sin confirmar no cuenta como votar (16-CAL AC-14) |
+| AC-18 | Sin sesion, antes de las acciones, un bloque corto dice que es PlanIt, que leer el plan no pide cuenta y que unirse, clonar o armar uno propio si, con el link "Crear cuenta gratis" que vuelve a este plan. Los CTAs de unirse y clonar lo referencian (`aria-describedby`). Con sesion no se muestra |
+| AC-19 | El presupuesto se muestra solo si tiene importes o una aclaracion, como "Presupuesto estimado: $10.000 a $25.000 por persona", sin centavos; si el plan dice para cuantas personas es, tambien el total. No habla de "tu" presupuesto ni muestra la indicacion para ajustar un plan sorpresa, que es del detalle |
 
 ## Escenarios de Test
 
@@ -59,9 +61,16 @@ sesion a `/auth/login`.
 | U-04 | `showPublicPlan()` arma `itineraryPlaces` respetando el orden `sortOrder` | AC-02 |
 | U-05 | `showPublicPlan()` sin sesion deja `isLogged`, `isPlanAdministrator` e `isParticipant` en false y no agrega atributos de edicion | AC-05, AC-07, AC-08 |
 | U-06 | `showPublicPlan()` con sesion de no-participante deja `isLogged` en true y el `shortCode` disponible para el form de join | AC-06 |
-| U-11 | `showPublicPlan()` expone `participantCount` con el tamanho de la lista de participantes, sin exponer emails ni la lista | AC-03 |
+| U-11 | `showPublicPlan()` expone `participantCount` con los participantes y quien creo el plan, sin exponer emails ni la lista | AC-03 |
 | U-12 | `showPublicPlan()` expone `latitude`/`longitude` de cada parada en `itineraryPlaces` (lo que consume el mapa) | AC-12 |
 | U-13 | `showPlan()` redirige a `/plans/{id}/public` a quien no participa, con sesion o sin ella, sin cargar el detalle; a un baneado o ante un plan desactivado no redirige | AC-10 |
+| U-14 | `showPublicPlan()` expone los dias de la hoja impresa y la ficha de cada parada en el mismo orden | AC-02 |
+
+### Tests Unitarios (`presentation/plan/PlanDatesTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-15 | El dia de la semana y el mes en palabras, con el año solo fuera del corriente, que es el del lugar y no el de UTC; acepta la fecha ISO de las tarjetas | AC-01 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplTest.java`)
 
@@ -80,17 +89,21 @@ sesion a `/auth/login`.
 | I-02 | `GET /plans/{id}/public` anonimo con plan privado → login con la vuelta a esta vista; con un id inexistente → 404 | AC-04 |
 | I-03 | `GET /plans/{id}/public` anonimo muestra el itinerario con los lugares del plan | AC-02 |
 | I-04 | `GET /plans/{id}/public` con sesion de no-participante muestra los CTAs "Unirse" y "Clonar" como forms a los endpoints | AC-06 |
-| I-05 | `GET /plans/{id}/public` con sesion de participant no muestra "Unirse" y si el link al detalle | AC-08 |
+| I-05 | `GET /plans/{id}/public` con sesion de participant no muestra "Unirse" y si "Ya participás" con el link al detalle; el dueño ve "Ver mi plan" | AC-08 |
 | I-06 | `GET /plans/{id}/public` no renderiza el form de edicion ni el boton "Eliminar plan" | AC-05 |
 | I-07 | `GET /plans/{id}` anonimo, de un plan publico o privado → `/plans/{id}/public` | AC-10 |
 | I-08 | `GET /plans/{id}/public` anonimo muestra los mismos CTAs pero como links al login con `redirect`, sin forms ni CSRF | AC-07 |
-| I-09 | `GET /plans/{id}/public` muestra el contador de participantes sin exponer emails ni la lista | AC-03 |
+| I-09 | `GET /plans/{id}/public` muestra el contador de participantes, con quien creo el plan incluido, sin exponer emails ni la lista | AC-03 |
 | I-10 | `GET /plans/{id}/public` renderiza el contenedor del mapa y las coordenadas de cada parada del itinerario | AC-12 |
 | I-11 | Los CTAs sin sesion llevan la accion elegida dentro del `redirect` (`SharedPlanLoginTest`) | AC-07, AC-14 |
 | I-12 | `?intent=join` y `?intent=clone` con sesion muestran el aviso con un unico form de esa accion, sin unir ni clonar (`SharedPlanLoginTest`) | AC-14 |
 | I-13 | `intent` no muestra aviso al anonimo, al dueño, a un participante ni con otro valor (`SharedPlanLoginTest`) | AC-14 |
-| I-14 | El HTML ordena titulo, fecha, resumen, paradas, mapa, descripcion, autoria, presupuesto, calificacion, compartir y acciones | AC-15 |
+| I-14 | El HTML ordena titulo, fecha, resumen, paradas, mapa, descripcion, autoria, presupuesto, calificacion, compartir, cierre y acciones | AC-15 |
 | I-15 | La fecha dice el dia y el mes en palabras, y el año solo si no es el corriente | AC-01 |
+| I-16 | Con un dia igual al del encabezado no hay titulo de jornada; con dos, o con otro dia, si. El traslado va solo entre paradas del mismo dia | AC-02 |
+| I-17 | El cierre se muestra sin sesion, con el registro que vuelve al plan, y no con sesion | AC-18 |
+| I-18 | El feed, el perfil, Mis planes y la solicitud escriben la fecha como la vista publica | AC-01 |
+| I-19 | Sin importes ni aclaracion no hay presupuesto; con cualquiera de los dos, si, con el total del grupo y sin datos del plan sorpresa (`PlanBudgetIntegrationTest`) | AC-19 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -116,10 +129,10 @@ sesion a `/auth/login`.
 |---|------|-------|-------------|
 | E-01 | `PublicPlanViewE2E` | Sin sesion, abrir el link publico → ver nombre, fecha, itinerario, mapa con marcadores y los CTAs al login; el CTA anonimo te lleva al login y te devuelve al plan | AC-01, AC-02, AC-07, AC-09, AC-12, AC-13 |
 | E-02 | `PublicPlanViewE2E` | En celular y sin cuenta: "Unirme al plan" → "Registrate acá" → un error de validacion → cuenta creada → vuelve al plan con el aviso enfocado → se suma con el teclado | AC-07, AC-14 |
-| E-04 | `PublicPlanViewE2E` | En celular, con titulo y descripcion largos: la primera parada entra en la primera pantalla sin sesion, con sesion y con el aviso de vuelta | AC-06, AC-15 |
-| E-05 | `PublicPlanViewE2E` | En 320px: orden de los bloques, el Tab pasa de Imprimir a "Unirme al plan", la barra no tapa el final y en apaisado no se fija | AC-06, AC-15 |
+| E-04 | `PublicPlanViewE2E` | En celular, con titulo y descripcion largos y un plan de dos dias: la primera parada entra en la primera pantalla sin sesion, con sesion y con el aviso de vuelta | AC-06, AC-15 |
+| E-05 | `PublicPlanViewE2E` | En 320px: orden de los bloques, el Tab pasa de Imprimir a "Crear cuenta gratis" y a "Unirme al plan", la barra no tapa el final y en apaisado no se fija | AC-06, AC-15 |
 | E-06 | `PublicPlanViewE2E` | Un dedo sobre el mapa desplaza la pagina; dos dedos mueven el mapa | AC-16 |
-| E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues ofrece "Ver mi plan" | AC-06, AC-08 |
+| E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues dice "Ya participás" y ofrece "Abrir el plan" | AC-06, AC-08 |
 | E-08 | `PublicPlanViewE2E` | En celular, votar vuelve a la calificacion | AC-17 |
 | E-09 | `PublicPlanViewE2E` | Con teclado, elegir estrellas sin confirmar y volver al plan lo abre arriba; al confirmar se vuelve a la calificacion | AC-17 |
 | E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
@@ -167,6 +180,9 @@ sesion a `/auth/login`.
   concatenado, para que un nombre de lugar con HTML se renderice como texto. El estilo de los
   marcadores y la linea que une las paradas replica al detalle (referencia visual): circulo con
   color por categoria y borde amarillo `in-itinerary`, y polyline punteada solo con 2+ paradas.
+- **Un solo formato de fecha.** `PlanDates` (`@planDates.day(...)`) es la unica que escribe la fecha
+  de un plan en palabras. La solicitud y las tarjetas no suman la hora: su resumen no la incluye
+  (21-PET AC-06, 14-PPV AC-03).
 - **Participantes: solo el contador.** El model expone `participantCount`, nunca la lista ni
   los emails (consistente con [PPV] AC-09 y con `PlanPublicSecurityTest` S-04).
 
