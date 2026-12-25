@@ -384,7 +384,7 @@ Each phase lowers it; this table is the live count.
 | JS06 | 4 | `avatar-picker` 52 lines, `navbar-menu` 40, `landing` 41 and 65 |
 | JS07 | 0 | shipped in phase 5: Leaflet js + css, Bootstrap 5.3 and Lucide all local. FAIL since, so a reintroduced CDN tag is a red build |
 
-**0 FAIL, 4 INFO.** The `backend` job in `.github/workflows/ci.yml` runs the gate with
+**0 FAIL, 4 INFO.** The `lint` job in `.github/workflows/ci.yml` runs the gate with
 `-Strict` in its `Frontend JS contract` step, before the Maven build, so a FAIL rule is a
 red build; the four INFOs above are the whole remaining report.
 
@@ -416,7 +416,7 @@ Each phase is independently shippable and independently reviewable.
 | 3 | Extract `places/list`, `plans/detail`, `place-import`, `plans/public` to `pages/`; ship `lib/dom.js` and consolidate every popup on it | shipped: JS06 11 -> 7 |
 | 4 | Convert the 8 remaining Options API views to `setup()`: `place-form`, `places`, `user-form`, `users`, `login`, `new-user`, `home`, `plans-detail.js`. Rename each root to `#<view>-app`, E2E page objects included | shipped: R1 and R2 satisfied, JS06 7 -> 4 |
 | 5 | Vendor Leaflet (js + css); extract `buildMarker()` to `lib/places-map.js`; resolve the Bootstrap/Font Awesome conflict in `plans/detail` | shipped: JS07 10 -> 0, every asset served from `/js/` or `/css/` |
-| 6 | Flip CI to `.\scripts\gate.ps1 js -Strict` | shipped: `Frontend JS contract` step in the `backend` job, 0 FAIL. JS07 promoted from INFO to FAIL, so a remote asset is a red build, not a report |
+| 6 | Flip CI to `.\scripts\gate.ps1 js -Strict` | shipped: `Frontend JS contract` step in the `lint` job, 0 FAIL. JS07 promoted from INFO to FAIL, so a remote asset is a red build, not a report |
 
 ## Two things that are not JavaScript, but block the claims above
 

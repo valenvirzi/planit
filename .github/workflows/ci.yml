@@ -1,29 +1,40 @@
 name: CI
 
+# Everything below runs in parallel and no job waits for another, so the pipeline takes as long
+# as its slowest job. See docs/commands.md#cicd-github-actions.
+
 on:
   push:
     branches: [main]
+    paths-ignore: &docs_only
+      - "docs/**"
+      - "*.md"
+      - ".impeccable/**"
   pull_request:
     branches: [main]
+    paths-ignore: *docs_only
+
+permissions:
+  contents: read
+
+# A new push to a PR makes the run of the previous one pointless. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Short-lived JVMs: the optimizing compiler costs more here than it gives back.
+  MAVEN_OPTS: -XX:TieredStopAtLevel=1
+
+# Each kind of job caches its own ~/.m2 under its own key. With setup-java's `cache: maven` they
+# would all share one key: the first to finish would save it, and the others would download
+# whatever that one did not need on every single run.
 
 jobs:
-  backend:
-    name: Backend (Maven build, tests & quality gates)
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: valhalla
-          POSTGRES_USER: user
-          POSTGRES_PASSWORD: user
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U user -d valhalla"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 20
+  lint:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
 
@@ -31,16 +42,46 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-lint-${{ hashFiles('pom.xml') }}
 
       # The view layer's contract (docs/guide-js.md) is a PowerShell grep gate, so it runs on
-      # the runner's preinstalled pwsh. Before the Maven build: it takes seconds and it is the
-      # cheapest thing that can fail.
+      # the runner's preinstalled pwsh.
       - name: Frontend JS contract
         run: pwsh -File scripts/gate.ps1 js -Strict
 
-      - name: Build, test, and quality gates
-        run: mvn clean verify --fail-at-end -DskipITs
+      # Checkstyle, PMD and CPD are bound to `validate`, Prettier to `process-sources`.
+      - name: Checkstyle, PMD, CPD and Prettier
+        run: mvn -B -ntp process-sources
+
+  tests:
+    name: Unit + integration tests, coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-tests-${{ hashFiles('pom.xml') }}
+
+      # No PostgreSQL: these layers run on in-memory HSQLDB. `package` and not `verify`, because
+      # verify would also boot a Jetty that nothing here uses. One fork per CPU, all of them
+      # appending to one jacoco.exec: the workspace is new, so there is no older run to mix with.
+      - name: Tests, coverage gate and WAR
+        run: >-
+          mvn -B -ntp package
+          -DforkCount=1C -Djacoco.append=true
+          -Dcheckstyle.skip -Dpmd.skip -Dcpd.skip -Dprettier.skip=true
 
       - name: Upload coverage report
         if: always()
@@ -51,85 +92,74 @@ jobs:
           retention-days: 14
 
   e2e:
-    name: E2E (Playwright against a running Jetty + PostgreSQL)
-    runs-on: ubuntu-latest
-    needs: backend
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          # A database of its own: ResetDatabase refuses to wipe anything whose name lacks "e2e",
-          # so pointing the suite at the app's database would now fail by design. A service
-          # container always starts on an empty volume, so naming it here is enough to create it.
-          POSTGRES_DB: valhalla_e2e
-          POSTGRES_USER: user
-          POSTGRES_PASSWORD: user
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U user -d valhalla_e2e"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 20
+    name: E2E ${{ matrix.shard }}/${{ strategy.job-total }}
+    # Pinned, not ubuntu-latest: this image ships PostgreSQL 16, the version the app runs on.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # To change the number of shards, edit this list: the total is taken from its length.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      # ResetDatabase refuses to wipe anything whose name lacks "e2e".
+      DB_NAME: valhalla_e2e
+      DB_USER: user
+      DB_PASSWORD: user
     steps:
       - uses: actions/checkout@v5
+
+      # The runner's own PostgreSQL starts in a couple of seconds; a service container has to be
+      # pulled first. Losing the last commits in a crash is fine here, hence synchronous_commit.
+      - name: Start PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE "user" LOGIN SUPERUSER PASSWORD 'user';
+          ALTER ROLE "user" SET synchronous_commit = off;
+          CREATE DATABASE valhalla_e2e OWNER "user" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'en_US.UTF-8';
+          SQL
 
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
 
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.cache/ms-playwright
+          key: maven-e2e-${{ hashFiles('pom.xml') }}
+
+      # The Java CLI resolved from pom.xml keeps the browser revision in sync with the driver.
+      # No --with-deps: the runner already has Chromium's system libraries, and it calls apt.
       - name: Install Playwright Chromium
-        # Use the Java Playwright CLI resolved from pom.xml so its browser revision stays in sync
-        # with the E2E driver. The GitHub runner already has Chromium's system libraries; avoid
-        # --with-deps because it invokes apt and can fail when Ubuntu mirrors are unreachable.
-        run: mvn -q exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install chromium"
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: >-
+          mvn -B -ntp -q exec:java -Dexec.mainClass=com.microsoft.playwright.CLI
+          -Dexec.args="install --only-shell chromium"
 
-      - name: Package app (skip tests)
-        # The backend job already gated on Prettier/Checkstyle/PMD/CPD, and e2e `needs: backend`.
-        # Re-running them here only couples a style violation to the E2E result.
-        run: mvn package -DskipTests -Dprettier.skip -Dcheckstyle.skip -Dpmd.skip -Dcpd.skip
-
-      - name: Start Jetty
-        run: mvn jetty:run &
-        env:
-          DB_HOST: localhost
-          DB_PORT: 5432
-          DB_NAME: valhalla_e2e
-          DB_USER: user
-          DB_PASSWORD: user
-
-      - name: Wait for server
-        # Probes the app root rather than a login route: a cold runner booting Spring + Jetty
-        # needs more than 60s, and a route-coupled probe breaks whenever auth routes move.
-        # `-f` makes HTTP 5xx keep the loop waiting, so a DataSource failure surfaces as this
-        # timeout rather than as a confusing E2E failure.
-        run: |
-          for i in $(seq 1 60); do
-            curl -sf -o /dev/null http://localhost:8080/ && exit 0
-            sleep 2
-          done
-          echo "Server did not become ready in 120s" && exit 1
-
+      # One Maven process compiles, boots Jetty, runs the shard and stops Jetty. jetty:start
+      # returns once the app is up, and fails the build if it does not come up.
       - name: Run E2E tests
-        run: mvn failsafe:integration-test failsafe:verify
         env:
-          DB_HOST: localhost
-          DB_PORT: 5432
-          DB_NAME: valhalla_e2e
-          DB_USER: user
-          DB_PASSWORD: user
-
-      - name: Stop Jetty
-        if: always()
-        run: mvn jetty:stop
+          # Without this, Playwright.create() also downloads Firefox and WebKit.
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          classes=$(bash scripts/e2e-shard.sh ${{ matrix.shard }} ${{ strategy.job-total }})
+          echo "$classes"
+          mvn -B -ntp -Pdev test-compile jetty:start failsafe:integration-test jetty:stop \
+            failsafe:verify "-Dit.test=$classes"
 
       - name: Upload E2E reports
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: failsafe-reports
+          name: failsafe-reports-${{ matrix.shard }}
           # E2eBase writes a screenshot and a Playwright trace per failing test into
           # target/e2e-artifacts; without this a red E2E run leaves nothing to inspect.
           path: |

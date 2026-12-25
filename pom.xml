@@ -36,6 +36,8 @@
              also disarms prepare-agent and the report, and would cost the coverage
              matrix. -->
         <jacoco.gate.skip>false</jacoco.gate.skip>
+        <!-- CI sets this to true together with -DforkCount; see prepare-agent's <append>. -->
+        <jacoco.append>false</jacoco.append>
         <!-- Overridden to true by the dev profile; see prettier plugin <skip>. -->
         <prettier.skip>false</prettier.skip>
     </properties>
@@ -513,8 +515,10 @@
                                  to whatever the previous run left behind, so a local `mvn test`
                                  could pass the gate on coverage measured in an older run that
                                  included lines since deleted. Safe because surefire forks once
-                                 (forkCount=1): one JVM replaces the file once. -->
-                            <append>false</append>
+                                 (forkCount=1): one JVM replaces the file once. With several
+                                 forks each one would erase the others, so CI, which forks per
+                                 CPU on a clean checkout, passes -Djacoco.append=true. -->
+                            <append>${jacoco.append}</append>
                         </configuration>
                     </execution>
                     <execution>
