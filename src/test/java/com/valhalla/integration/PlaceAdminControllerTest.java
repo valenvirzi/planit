@@ -104,7 +104,7 @@ public class PlaceAdminControllerTest {
     this.mockMvc.perform(get("/admin/places"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/places"))
-      .andExpect(model().attributeExists("places"))
+      .andExpect(model().attributeExists("list"))
       .andExpect(content().string(containsString(SEEDED_PLACE)));
 
     assertThat(placesFrom(get("/api/places")), hasSize(SEEDED_TOTAL));
@@ -688,6 +688,46 @@ public class PlaceAdminControllerTest {
     plan.addPlanPlace(entry);
     planRepository.save(plan);
     return plan;
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldSendSuccessToastsOnPlaceCreateAndUpdate() throws Exception {
+    this.mockMvc.perform(
+        post("/admin/places")
+          .with(csrf())
+          .param("name", "Lugar Con Toast")
+          .param("category", "CAFE")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/admin/places"))
+      .andExpect(flash().attribute("successToast", "Lugar creado."));
+
+    Place created = placeByName("Lugar Con Toast");
+
+    this.mockMvc.perform(
+        post("/admin/places/" + created.getId())
+          .with(csrf())
+          .param("_method", "PUT")
+          .param("name", "Lugar Editado Toast")
+          .param("category", "CAFE")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/admin/places"))
+      .andExpect(flash().attribute("successToast", "Lugar actualizado."));
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldShowFriendlyImageHintWithoutInternalFilePath() throws Exception {
+    this.mockMvc.perform(get("/admin/places/new"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("se muestra una imagen genérica")))
+      .andExpect(content().string(not(containsString("/images/place-placeholder.svg"))));
   }
 
   private Place placeByName(String name) {

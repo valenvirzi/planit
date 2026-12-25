@@ -33,6 +33,7 @@
         th:action="${isEdit} ? @{/admin/places/{id}(id=${placeId})} : @{/admin/places}"
         method="POST">
         <input th:if="${isEdit}" type="hidden" name="_method" value="PUT" />
+        <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
         <!-- Identidad del POI de origen (osm:<tipo>/<id>): el POST la reenvia para no duplicar el lugar. -->
         <input type="hidden" name="externalId" th:value="${placeForm.externalId}" />
 
@@ -69,7 +70,7 @@
           <input v-model="imageUrl" id="imageUrl" name="imageUrl" type="url" aria-describedby="imageUrl-help"
             class="field" />
           <p id="imageUrl-help" class="mt-1 break-words text-sm text-gray-600">
-            Opcional: si queda vacía, se muestra /images/place-placeholder.svg
+            Opcional: si queda vacía, se muestra una imagen genérica.
           </p>
         </div>
 
@@ -148,7 +149,7 @@
             <span v-if="loading">Guardando…</span>
             <span v-else><span v-pre th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</span></span>
           </button>
-          <a th:href="@{/admin/places}"
+          <a th:href="@{/admin/places} + ${from == null ? '' : '?' + from}"
             class="btn-app btn-app--neutral flex-1">
             Cancelar
           </a>

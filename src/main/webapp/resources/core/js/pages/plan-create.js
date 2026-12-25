@@ -139,14 +139,18 @@ function setupWizard(root) {
   };
 
   /* Nota, traslado y minutos: cada input escribe en el item, no en el DOM, asi el re-render no
-     pierde lo tipeado. */
+     pierde lo tipeado. Los rótulos coinciden con la página de edición del plan. */
   const stopNode = (item, index) => {
     const prefix = 'places[' + index + '].';
+    const noteId = 'draft-note-' + index;
+    const modeId = 'draft-mode-' + index;
+    const travelId = 'draft-travel-' + index;
+
     const description = el('input', {
+      id: noteId,
       type: 'text',
       name: prefix + 'description',
-      placeholder: 'Nota (opcional)',
-      'aria-label': 'Nota',
+      maxlength: '255',
       class: INPUT_CLASS,
       value: item.description
     });
@@ -155,8 +159,8 @@ function setupWizard(root) {
     });
 
     const mode = el('select', {
+      id: modeId,
       name: prefix + 'transportModeToNext',
-      'aria-label': 'Traslado hacia la parada siguiente',
       class: INPUT_CLASS
     });
     mode.append(transportOptions.content.cloneNode(true));
@@ -166,12 +170,12 @@ function setupWizard(root) {
     });
 
     const travel = el('input', {
+      id: travelId,
       type: 'number',
       min: '1',
       name: prefix + 'travelMinutesToNext',
       placeholder: 'Automático',
-      'aria-label': 'Minutos de traslado a la parada siguiente',
-      class: INPUT_CLASS + ' w-32!',
+      class: INPUT_CLASS,
       value: item.travelMinutesToNext
     });
     travel.addEventListener('input', () => {
@@ -195,8 +199,20 @@ function setupWizard(root) {
           iconButton('Quitar lugar', ICON_CLOSE, false, () => remove(index), 'btn-app--danger')
         ])
       ]),
-      el('div', { class: 'mt-3' }, [description]),
-      el('div', { class: 'mt-2 flex items-center gap-2' }, [mode, travel])
+      el('div', { class: 'mt-3' }, [
+        el('label', { for: noteId, class: 'field-label', text: 'Nota (opcional)' }),
+        description
+      ]),
+      el('div', { class: 'mt-3 grid gap-3 sm:grid-cols-2' }, [
+        el('div', {}, [
+          el('label', { for: modeId, class: 'field-label', text: 'Traslado a la siguiente' }),
+          mode
+        ]),
+        el('div', {}, [
+          el('label', { for: travelId, class: 'field-label', text: 'Minutos de traslado' }),
+          travel
+        ])
+      ])
     ]);
   };
 

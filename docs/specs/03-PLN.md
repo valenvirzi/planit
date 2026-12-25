@@ -35,12 +35,15 @@ configuración de "compartir por link" ni un botón de copia en el detalle; la U
 comparte fuera de la aplicación y su acceso lo define la visibilidad del plan.
 
 La configuración del plan vive en una única sección `#configuracion` del detalle, sin
-navegación por anclas, con tres bloques: **Datos básicos** (`#config-datos`),
-**Roles y permisos** (`#config-roles`) y **Baneados** (`#banned-participants`). El bloque
-de **Solicitudes** (`#config-solicitudes`) vive junto a los participantes, entre el
-resumen del plan y el formulario de invitación. El dueño y los editores administran
+navegación por anclas, con una pestaña por formulario: **Datos básicos** (`#config-datos`),
+**Presupuesto** (`#config-presupuesto`) y **Roles y permisos** (`#config-roles`). Cada
+pestaña tiene su botón de guardar, así que pasar a otra con cambios sin guardar pregunta
+antes. Los **baneados** (`#banned-participants`) se abren desde Participantes y las
+**solicitudes** (`#join-requests-dialog`), desde el botón de la cabecera, que aparece solo
+cuando hay alguna. El dueño y los editores administran
 datos, solicitudes y bans; solo el dueño ve y envía los selectores de permisos. No hay
-página separada de configuración: `GET /plans/{id}/settings` redirige al detalle y
+página separada de configuración: `GET /plans/{id}/settings` redirige al detalle con la
+pestaña de permisos abierta y
 `POST /plans/{id}/settings` sigue siendo owner-only. El paso 3 del wizard de `/explore`
 usa el mismo fragmento de permisos y los mismos defaults que `#config-roles`.
 
@@ -55,7 +58,14 @@ y `role` (`guest` para Participante, valor predeterminado; `editor` para Editor)
 La operación requiere una sesión iniciada, valida los permisos en el servicio y
 requiere un token CSRF. Si el correo no está registrado, la persona ya tiene una
 invitación pendiente para ese plan o ya pertenece
-al plan, muestra un mensaje en el detalle sin modificar los participantes ni sus roles.
+al plan, el detalle vuelve con Participantes abierto, el motivo debajo del correo y lo que
+se había cargado (correo, rol y canal), sin modificar los participantes ni sus roles.
+
+Debajo de la lista de participantes, "Invitaciones pendientes" muestra a quién se invitó y
+con qué rol, sin el correo. La ven quienes editan el plan o pueden invitar.
+`POST /plans/{id}/invitations/{invitationId}/cancel` la retira: puede hacerlo quien edita el
+plan o quien la mandó, mientras siga participando; al resto le responde como un plan
+inexistente. Una invitación cancelada ya no se puede aceptar, y se puede volver a invitar.
 
 La lista incluye al dueño una sola vez y muestra el nombre completo, el rol y un link
 al perfil público de cada persona. El correo nunca se muestra como texto: solo viaja
@@ -139,8 +149,13 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | AC-13 | DELETE /plans/{id} elimina un plan |
 | AC-14 | Solo el dueño cambia el rol de participantes existentes. Editores, participantes y terceros reciben la misma respuesta que un plan inexistente, y el rol no se modifica |
 | AC-15 | El detalle del plan nunca muestra el correo de los participantes como texto: muestra nombre completo, rol y link al perfil. El correo solo aparece en campos ocultos de acciones autorizadas |
-| AC-16 | La configuración del plan se administra desde la sección única `#configuracion` del detalle (datos básicos, roles y baneados), sin navegación por anclas ni un control para compartir el link. El bloque de solicitudes vive entre el resumen del plan y el formulario de invitación. El dueño ve los permisos, los editores no, y el wizard de `/explore` usa los mismos selectores y defaults |
+| AC-16 | La configuración del plan se administra desde la sección única `#configuracion` del detalle, sin navegación por anclas ni un control para compartir el link: una pestaña para los datos básicos, otra para el presupuesto y otra para los roles, cada una con su botón de guardar. Pasar a otra pestaña con cambios sin guardar pregunta si descartarlos o seguir editando. El dueño ve los permisos; los editores no, y el wizard de `/explore` usa los mismos selectores y defaults. `/plans/{id}/settings` abre el detalle en la pestaña de permisos |
 | AC-17 | Un toque en Eliminar del plan o Banear no envía nada: abre una pregunta con el nombre de la persona y la consecuencia, con el foco en Cancelar. Escape y Cancelar vuelven a Participantes sin cambios. En pantallas táctiles las acciones sobre una persona miden 44px de alto |
+| AC-18 | Una invitación que falla vuelve con Participantes abierto, el motivo debajo del correo y el correo, el rol y el canal como estaban |
+| AC-19 | "Invitaciones pendientes" lista nombre y rol de cada persona invitada que no respondió, sin su correo. Cancela quien edita el plan o quien mandó la invitación; una invitación cancelada ya no se puede aceptar |
+| AC-20 | Eliminar un plan (en el detalle y en Mis planes) y salir de un plan preguntan antes, con el mismo diálogo de AC-17. La pregunta nombra el plan; al eliminar dice cuántas personas pierden el acceso, y al salir, cómo se vuelve |
+| AC-21 | Crear el plan, guardar los datos básicos o los permisos, cambiar un rol, responder una solicitud y cancelar una invitación confirman el resultado con un toast |
+| AC-22 | La diferencia entre Eliminar del plan y Banear está escrita arriba de la lista de participantes, sin depender del mouse |
 
 ## Escenarios de Test
 
@@ -170,6 +185,9 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | U-14 | `deletePlan()` elimina el plan | AC-13 |
 | U-15 | `changeParticipantRole()` del dueño promueve y degrada a un participante | AC-14 |
 | U-16 | `changeParticipantRole()` de un editor o tercero lanza `PlanNotFoundException` y no muta el rol | AC-14 |
+| U-18 | `cancelInvitation()`: cancela quien edita el plan y el participante que la mandó; otro participante o quien ya no participa recibe `PlanNotFoundException` y la invitación sigue | AC-19 |
+| U-19 | `getSentInvitations()` devuelve nombre y rol, y marca quién puede cancelar; sin permiso para invitar lanza `PlanNotFoundException` | AC-19 |
+| U-20 | Las acciones del detalle dejan su aviso en `successToast` | AC-21 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -185,8 +203,11 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | I-12 | El dueño ve el formulario de rol y su POST persiste el cambio | AC-14 |
 | I-13 | Un editor ve la insignia de rol pero no el formulario; su POST redirige al plan inexistente y el rol no cambia | AC-14 |
 | I-14 | El detalle muestra nombre y rol de los participantes sin el correo como texto visible | AC-15 |
-| I-15 | El detalle del dueño renderiza `#configuracion` con datos, permisos y bans, sin navegación por anclas ni `#plan-share-link`; el editor no ve los selectores de permisos. Las solicitudes aparecen entre el resumen y la invitación. `/plans/{id}/settings` redirige al detalle | AC-16 |
+| I-15 | El detalle del dueño renderiza `#configuracion` con datos, permisos y bans, sin navegación por anclas ni `#plan-share-link`; el editor no ve los selectores de permisos. Sin solicitudes no hay aviso ni card. `/plans/{id}/settings` redirige al detalle | AC-16 |
 | I-16 | `POST /plans/{id}` con nombre en blanco reabre la configuración con el resto de los cambios y no modifica el plan; en un plan ajeno responde como si no existiera | AC-03, AC-12 |
+| I-17 | Una invitación rechazada deja el correo, el rol y el motivo en el formulario | AC-18 |
+| I-18 | La invitación enviada se lista por nombre; cancelarla exige CSRF y permiso, y después ya no se acepta | AC-19 |
+| I-19 | El detalle y Mis planes arman la pregunta con el nombre del plan y las personas que quedan afuera | AC-20 |
 
 ### Tests de Integracion (`infrastructure/PlanRepositoryTest.java`)
 
@@ -202,8 +223,8 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PlansViewE2E` | Crear plan, ver en lista, ver detalle, eliminar | AC-02, AC-06, AC-07, AC-08 |
-| E-02 | `PlanParticipantsE2E` | El dueño cambia el rol; el editor no ve el control ni el correo y el rol se mantiene | AC-14, AC-15 |
-| E-03 | `PlanDetailConfigurationE2E` | El dueño cambia datos y permisos desde `#configuracion` sin salir del detalle; un nombre en blanco no cierra el diálogo ni pierde los otros cambios | AC-03, AC-12, AC-16 |
+| E-02 | `PlanParticipantsE2E` | El dueño cambia el rol; el editor no ve el control ni el correo y el rol se mantiene. Una invitación fallida conserva lo escrito, una pendiente se cancela y salir de un plan pregunta antes | AC-14, AC-15, AC-18, AC-19, AC-20 |
+| E-03 | `PlanDetailConfigurationE2E` | El dueño cambia datos y permisos desde `#configuracion` sin salir del detalle; un nombre en blanco no cierra el diálogo ni pierde los otros cambios; cambiar de pestaña con cambios sin guardar pregunta antes | AC-03, AC-12, AC-16 |
 | E-04 | `PlanBanE2E` | Banear y eliminar preguntan antes, con mouse y desde un teléfono; Escape y Cancelar no cambian nada | AC-17 |
 
 ## Referencia de Implementacion

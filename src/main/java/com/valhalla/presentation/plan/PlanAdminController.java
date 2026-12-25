@@ -12,15 +12,22 @@ import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
+import com.valhalla.domain.user.User;
+import com.valhalla.presentation.shared.AdminList;
+import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
@@ -52,12 +59,12 @@ public class PlanAdminController {
   private static final String VIEW_PLANS = "pages/admin/plans";
   private static final String VIEW_PLAN_FORM = "pages/admin/plan-form";
   private static final String VIEW_PLAN_DETAIL = "pages/admin/plan-detail";
-  private static final String REDIRECT_PLANS = "redirect:/admin/plans";
+  private static final String PLANS = "/admin/plans";
+  private static final String REDIRECT_PLANS = "redirect:" + PLANS;
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/admin/plans/";
   // [PABM] Las operaciones de edicion vuelven al edit para seguir editando sin navegar.
   private static final String REDIRECT_PLAN_EDIT = "redirect:/admin/plans/";
   private static final String EDIT_SUFFIX = "/edit";
-  private static final String ATTR_PLANS = "plans";
   private static final String ATTR_PLAN_FORM = "planForm";
   private static final String ATTR_PLAN_ID = "planId";
   private static final String ATTR_IS_EDIT = "isEdit";
@@ -109,10 +116,41 @@ public class PlanAdminController {
     this.planPlaceService = planPlaceService;
   }
 
+  /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
+  @ModelAttribute(ListReturn.PARAM)
+  String from(@RequestParam(name = ListReturn.PARAM, required = false) String from) {
+    return ListReturn.valid(from);
+  }
+
+  /** AC-01: los filtros se leen de forma tolerante, uno desconocido no filtra. */
   @GetMapping
-  public ModelAndView listPlans() {
+  public ModelAndView listPlans(
+    @RequestParam(name = "q", required = false) String query,
+    @RequestParam(required = false) String visibility,
+    @RequestParam(required = false) String status,
+    @RequestParam(required = false) String page
+  ) {
+    Boolean isPublic = AdminList.flag(visibility, "public", "private");
+    Boolean active = AdminList.flag(status, "active", "inactive");
+    Map<String, String> filters = new LinkedHashMap<>();
+    filters.put("q", query);
+    filters.put("visibility", isPublic == null ? null : visibility);
+    filters.put("status", active == null ? null : status);
+    AdminList<Plan> list = new AdminList<>(
+      PLANS,
+      filters,
+      planService.search(query, isPublic, active, AdminList.pageNumber(page), AdminList.PAGE_SIZE)
+    );
     Map<String, Object> model = new ModelMap();
-    model.put(ATTR_PLANS, planService.getAllPlans());
+    model.put("list", list);
+    model.put(ListReturn.PARAM, list.from());
+    model.put(
+      "participantCounts",
+      list
+        .items()
+        .stream()
+        .collect(Collectors.toMap(Plan::getId, PlanAdminController::participantCount))
+    );
     return new ModelAndView(VIEW_PLANS, model);
   }
 
@@ -169,28 +207,33 @@ public class PlanAdminController {
       return renderFormWithError(planForm, true, firstError(bindingResult), id);
     }
     planService.updateAnyPlan(id, toPlan(planForm));
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Plan actualizado.");
+    return confirmed(editOf(id), "Plan actualizado.");
   }
 
   /** AC-06: alterna el estado y vuelve al listado con el resultado como toast. */
   @PostMapping("/{id}/toggle-active")
   public ModelAndView toggleActive(@PathVariable UUID id, @RequestParam boolean active) {
     planService.togglePlanActive(id, active);
-    return confirmed(REDIRECT_PLANS, active ? "Plan activado." : "Plan desactivado.");
+    return confirmed(
+      ListReturn.to(REDIRECT_PLANS),
+      active ? "Plan activado." : "Plan desactivado."
+    );
   }
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
   public ModelAndView deletePlan(@PathVariable UUID id) {
     planService.deleteAnyPlan(id);
-    return confirmed(REDIRECT_PLANS, "Plan eliminado.");
+    return confirmed(ListReturn.to(REDIRECT_PLANS), "Plan eliminado.");
   }
 
   /** Solo lectura: el detalle no tiene formularios, la edicion vive en el edit. */
   @GetMapping("/{id}")
   public ModelAndView showPlanDetail(@PathVariable UUID id) {
+    Plan plan = planService.getAnyPlan(id);
     Map<String, Object> model = new ModelMap();
     // getAnyPlan calienta participantes, editores y lugares dentro de su transaccion.
-    model.put(ATTR_PLAN, planService.getAnyPlan(id));
+    model.put(ATTR_PLAN, plan);
+    model.put("legMinutes", legMinutes(plan));
     model.put(ATTR_TRANSPORT_LABELS, TRANSPORT_LABELS);
     model.put(ATTR_PERMISSION_LABELS, PERMISSION_LABELS);
     return new ModelAndView(VIEW_PLAN_DETAIL, model);
@@ -203,7 +246,7 @@ public class PlanAdminController {
     @RequestParam String role
   ) {
     planService.changeParticipantRoleAny(id, participantEmail, role);
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Rol actualizado.");
+    return confirmed(editOf(id), "Rol actualizado.");
   }
 
   @PostMapping("/{id}/participants/remove")
@@ -213,7 +256,7 @@ public class PlanAdminController {
     Authentication authentication
   ) {
     planService.removeParticipantAny(id, participantEmail, authentication.getName());
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Participante eliminado del plan.");
+    return confirmed(editOf(id), "Participante eliminado del plan.");
   }
 
   /**
@@ -229,10 +272,12 @@ public class PlanAdminController {
   ) {
     try {
       planService.inviteParticipantAny(id, participantEmail, role);
-      return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Invitación enviada.");
+      return confirmed(editOf(id), "Invitación enviada.");
     } catch (IllegalArgumentException exception) {
       redirectAttributes.addFlashAttribute(ATTR_INVITATION_ERROR, exception.getMessage());
-      return new ModelAndView(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX);
+      redirectAttributes.addFlashAttribute("invitedEmail", participantEmail);
+      redirectAttributes.addFlashAttribute("invitedRole", role);
+      return new ModelAndView(editOf(id));
     }
   }
 
@@ -246,7 +291,7 @@ public class PlanAdminController {
     @RequestParam(defaultValue = "false") boolean autoSchedule
   ) {
     planService.updateAnySettings(id, handleRequests, inviteInternal, inviteByEmail, autoSchedule);
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Configuración guardada.");
+    return confirmed(editOf(id), "Configuración guardada.");
   }
 
   @RequestMapping(
@@ -256,7 +301,7 @@ public class PlanAdminController {
   public ModelAndView removePlace(@PathVariable UUID id, @PathVariable UUID placeId) {
     Plan plan = planService.getAnyPlan(id);
     planPlaceService.removePlaceFromPlan(id, placeId, ownerEmail(plan));
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Lugar quitado del plan.");
+    return confirmed(editOf(id), "Lugar quitado del plan.");
   }
 
   /** AC-19: alta de lugar desde el mapa del edit (el picker postea el id del catalogo). */
@@ -264,7 +309,7 @@ public class PlanAdminController {
   public ModelAndView addPlace(@PathVariable UUID id, @RequestParam UUID placeId) {
     Plan plan = planService.getAnyPlan(id);
     planPlaceService.addPlaceToPlan(id, placeId, ownerEmail(plan));
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Lugar agregado al plan.");
+    return confirmed(editOf(id), "Lugar agregado al plan.");
   }
 
   @PostMapping("/{id}/places/{placeId}/move-up")
@@ -307,9 +352,9 @@ public class PlanAdminController {
       // No va en "error": ese es el de "Datos del plan", y lo marcaria como sin guardar.
       redirectAttributes.addFlashAttribute(ATTR_REJECTED_STOP, placeId);
       redirectAttributes.addFlashAttribute(ATTR_STOP_ERROR, exception.getMessage());
-      return new ModelAndView(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX);
+      return new ModelAndView(editOf(id));
     }
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Parada actualizada.");
+    return confirmed(editOf(id), "Parada actualizada.");
   }
 
   /**
@@ -328,9 +373,14 @@ public class PlanAdminController {
     if (index >= 0 && target >= 0 && target < entryIds.size()) {
       Collections.swap(entryIds, index, target);
       planPlaceService.reorderPlaces(id, entryIds, ownerEmail(plan));
-      return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Orden actualizado.");
+      return confirmed(editOf(id), "Orden actualizado.");
     }
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "La parada ya está en el extremo.");
+    return confirmed(editOf(id), "La parada ya está en el extremo.");
+  }
+
+  /** La edición del plan, que sigue sabiendo a qué parte del listado volver. */
+  private static String editOf(UUID id) {
+    return ListReturn.through(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX);
   }
 
   /** Ids de los lugares ya en el plan: el picker los excluye del catalogo que ofrece. */
@@ -370,6 +420,26 @@ public class PlanAdminController {
       .findFirst()
       .map(FieldError::getDefaultMessage)
       .orElse(ERROR_INVALID_DATA);
+  }
+
+  /** El dueño también participa, igual que en la vista pública. */
+  private static long participantCount(Plan plan) {
+    return Stream
+      .concat(Stream.ofNullable(plan.getAdministrator()), plan.getParticipants().stream())
+      .map(User::getEmail)
+      .distinct()
+      .count();
+  }
+
+  /** Los minutos de traslado con los que salió el horario, por parada. La última no tiene. */
+  private static Map<UUID, Integer> legMinutes(Plan plan) {
+    List<PlanPlace> stops = plan.getPlanPlaces();
+    Map<UUID, Integer> minutes = new HashMap<>();
+    for (int index = 0; index + 1 < stops.size(); index++) {
+      PlanPlace stop = stops.get(index);
+      minutes.put(stop.getId(), PrintSheet.legMinutes(plan, stop, stops.get(index + 1)));
+    }
+    return minutes;
   }
 
   private static Map<String, Object> newFormModel(EditPlanRequest form, String error) {

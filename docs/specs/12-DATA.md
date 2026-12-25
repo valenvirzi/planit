@@ -28,8 +28,8 @@ sin dependencias de red en ningun test.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | `/admin/places` lista, crea, edita y da de baja places; los cambios persisten en la base y son visibles en `/explore` y `GET /api/places` |
-| AC-02 | `imageUrl` es opcional en el form: vacio guarda `null` y la vista cae al default `/images/place-placeholder.svg`; con una URL cargada, `/explore` muestra esa imagen |
+| AC-01 | `/admin/places` lista, crea, edita y da de baja places; los cambios persisten en la base y son visibles en `/explore` y `GET /api/places`. Cada acción lo confirma con un aviso ("Lugar creado.", "Lugar actualizado.", "Lugar eliminado."). El listado busca por nombre o dirección sin distinguir acentos, filtra por categoría, dice cuántos hay y muestra 25 por página; editar y eliminar vuelven a la misma página de resultados |
+| AC-02 | `imageUrl` es opcional en el form (la ayuda dice "si queda vacía, se muestra una imagen genérica"): vacio guarda `null` y la vista cae al default `/images/place-placeholder.svg`; con una URL cargada, `/explore` muestra esa imagen |
 | AC-03 | Un usuario con rol USER no accede a `/admin/places*`: la cadena `/admin/**` lo redirige a su home sin renderizar el ABM; un anonimo queda redirigido sin renderizarlo tampoco |
 | AC-04 | La vista "Importar del mapa" muestra POIs reales de CABA (amenities/comercios) en un mapa Leaflet; al entrar y al mover el mapa los pinta **desde la base**, sin consultar Overpass. El admin elige el tipo de lugar y presiona "Cargar puntos de esta zona": recién ahí el backend consulta Overpass (a través de `OverpassClient`, sin API key, acotado al área visible del mapa y recortado a CABA) y guarda lo traído. Si esa zona+tag ya se trajo dentro de la ventana de frescura, el botón responde con lo guardado sin consultar Overpass (AC-15) |
 | AC-05 | Al elegir un POI en el importador (la vista previa y despues "Crear lugar"), el form del ABM queda pre-lleno con nombre, direccion, coordenadas, horarios, telefono, web y categoria OSM mapeada; el admin puede revisar y cambiar cualquier campo antes de guardar, y guardar crea el place con esos datos |
@@ -142,6 +142,9 @@ sin dependencias de red en ningun test.
 | I-07 | `POST /admin/places` con datos validos crea el place y aparece en el listado y en `GET /api/places` | AC-01 |
 | I-08 | `POST /admin/places/{id}` (PUT) edita nombre/categoria/imagen y los cambios persisten | AC-01 |
 | I-09 | `POST /admin/places/{id}/delete` da de baja: el place desaparece del listado y de `GET /api/places` | AC-01 |
+| I-41 | `AdminListsIntegrationTest.placesAreFoundByNameOrAddressAndCategory`: la búsqueda y la categoría se combinan | AC-01 |
+| I-42 | `AdminListsIntegrationTest.deletingAPlaceReturnsToTheSameResults`: eliminar conserva la búsqueda | AC-01 |
+| I-43 | Crear y editar dejan el aviso de confirmación | AC-01 |
 | I-10 | `POST /admin/places` sin `name` o sin `category` re-renderiza el form con error y no persiste | AC-01 |
 | I-11 | Borrar un lugar referenciado en `plan_places` es rechazado con mensaje, el place sigue en la base y el plan conserva su entrada | AC-11 |
 | I-12 | Alta sin `imageUrl` guarda `null` | AC-02 |

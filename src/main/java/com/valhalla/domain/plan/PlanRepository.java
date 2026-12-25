@@ -1,5 +1,6 @@
 package com.valhalla.domain.plan;
 
+import com.valhalla.domain.paging.ResultPage;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -7,6 +8,17 @@ import java.util.UUID;
 
 public interface PlanRepository {
   List<Plan> findAll();
+  /**
+   * [PABM] Una página de planes por nombre o por dueño, ordenados por nombre. El texto llega
+   * normalizado y escapado; {@code isPublic} y {@code active} nulos no filtran.
+   */
+  ResultPage<Plan> search(
+    String normalizedText,
+    Boolean isPublic,
+    Boolean active,
+    int page,
+    int size
+  );
   Optional<Plan> findById(UUID id);
   List<Plan> findByIsPublicTrue();
   /** [FOLLOW] Planes publicos de un conjunto de autores: el scope Siguiendo en una sola query. */

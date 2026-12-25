@@ -84,6 +84,8 @@ final class Arrange {
       }
     }
     String detail = submit("/plans", "/plans", form, "/plans/[0-9a-f-]{36}");
+    // As the browser would: the page behind the redirect consumes the "Plan creado." toast.
+    get(detail);
     return detail.substring(detail.lastIndexOf('/') + 1);
   }
 

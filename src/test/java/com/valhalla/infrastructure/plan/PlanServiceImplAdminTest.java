@@ -1,9 +1,7 @@
 package com.valhalla.infrastructure.plan;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanPermission;
@@ -72,16 +71,13 @@ public class PlanServiceImplAdminTest {
   // --- U-11 ---
 
   @Test
-  public void getAllPlansReturnsEveryPlanInTheRepositoryWithoutOwnershipFilter() {
+  public void searchFoldsTheTextAndAddsNoOwnershipFilter() {
     Plan owned = ownedPlan(PLAN_ID, "Del usuario", OWNER_EMAIL);
     Plan planIt = ownedPlan(UUID.randomUUID(), "De PlanIt", APP_EMAIL);
-    when(planRepositoryMock.findAll()).thenReturn(List.of(owned, planIt));
+    ResultPage<Plan> found = new ResultPage<>(List.of(owned, planIt), 2, 25, 27, 40);
+    when(planRepositoryMock.search("cafe!_100!%", true, false, 2, 25)).thenReturn(found);
 
-    List<Plan> plans = planService.getAllPlans();
-
-    assertThat(plans, hasSize(2));
-    assertThat(plans, contains(owned, planIt));
-    verify(planRepositoryMock).findAll();
+    assertThat(planService.search(" Café_100% ", true, false, 2, 25), is(equalTo(found)));
   }
 
   // --- U-12 ---

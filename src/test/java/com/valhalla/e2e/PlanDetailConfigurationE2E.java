@@ -1,7 +1,6 @@
 package com.valhalla.e2e;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
 import com.valhalla.e2e.views.PlansPage;
@@ -18,17 +17,17 @@ public class PlanDetailConfigurationE2E extends E2eBase {
   @Test
   void ownerEditsBudgetInThePlanDialogAndRecoversFromInvalidRange() {
     arrange().signInAsAdmin();
+    PlansPage plans = new PlansPage(page);
     open("/plans/" + arrange().createPlan(PlanDraft.named("Plan con presupuesto")));
     String detailUrl = page.url();
     Locator config = page.locator("#plan-config-dialog");
-    Locator trigger = page.locator("#plan-summary button:has-text('Editar')");
     Locator budget = config.locator("#config-presupuesto");
     Locator summary = page.locator("#presupuesto");
 
     assertThat(summary).containsText("Sin estimar");
     assertThat(config).isHidden();
     assertThat(page.locator("#plan-summary form[action$='/budget']")).hasCount(0);
-    trigger.click();
+    plans.openConfigTab("Presupuesto");
     assertThat(config).isVisible();
     assertThat(budget).isVisible();
     budget.locator("#budget-min").fill("1500.50");
@@ -41,7 +40,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(summary).containsText("Comida y entradas. Transporte aparte.");
 
     page.reload();
-    trigger.click();
+    plans.openConfigTab("Presupuesto");
     assertThat(budget.locator("#budget-min")).hasValue("1500.50");
     assertThat(budget.locator("#budget-max")).hasValue("2500.00");
     budget.locator("#budget-min").fill("3000");
@@ -52,6 +51,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(page).hasURL(detailUrl + "/budget");
     assertThat(config).isVisible();
     assertThat(budget.locator("[role='alert']")).isVisible();
+    assertThat(budget.locator("#budget-min")).isFocused();
     assertThat(budget.locator("#budget-min")).hasValue("3000");
     assertThat(budget.locator("#budget-max")).hasValue("1000");
     assertThat(budget.locator("#budget-notes")).hasValue("Comida y entradas. Transporte aparte.");
@@ -62,7 +62,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     budget.locator("button[type='submit']").click();
     assertThat(page).hasURL(detailUrl + "#presupuesto");
     assertThat(config).isHidden();
-    trigger.click();
+    plans.openConfigTab("Presupuesto");
     assertThat(budget.locator("[role='alert']")).hasCount(0);
     assertThat(budget.locator("#budget-min")).hasValue("2000.00");
     assertThat(budget.locator("#budget-max")).hasValue("2000.00");
@@ -114,11 +114,54 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(page.locator("#plan-description")).hasText("Una descripción larga de reescribir");
   }
 
+  /** Cada pestaña guarda lo suyo: pasar a otra con cambios sin guardar pregunta qué hacer. */
+  @Test
+  void changingTabsWithUnsavedChangesAsksFirst() {
+    arrange().signInAsAdmin();
+    PlansPage plans = new PlansPage(page);
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Plan con pestañas")));
+    Locator name = page.locator("#config-datos #name");
+    Locator question = page.locator("#configuracion [role='alert']");
+    Locator dataTab = page.locator("#tab-config-datos");
+    Locator budgetTab = page.locator("#tab-config-presupuesto");
+    Locator budget = page.locator("#config-presupuesto");
+    plans.openPlanConfig();
+
+    // Sin cambios se pasa derecho, también con las flechas.
+    dataTab.focus();
+    page.keyboard().press("ArrowRight");
+    assertThat(budgetTab).isFocused();
+    assertThat(budgetTab).hasAttribute("aria-selected", "true");
+    assertThat(budget).isVisible();
+    assertThat(name).isHidden();
+    page.keyboard().press("Home");
+    assertThat(name).isVisible();
+
+    name.fill("Nombre a medio escribir");
+    budgetTab.click();
+    assertThat(question).containsText("cambios sin guardar");
+    assertThat(budget).isHidden();
+    question.locator("button:has-text('Seguir editando')").click();
+    assertThat(question).hasCount(0);
+    assertThat(dataTab).isFocused();
+    assertThat(name).hasValue("Nombre a medio escribir");
+
+    budgetTab.click();
+    question.locator("button:has-text('Descartar y cambiar')").click();
+    assertThat(question).hasCount(0);
+    assertThat(budget).isVisible();
+    assertThat(budgetTab).isFocused();
+    dataTab.click();
+    assertThat(name).hasValue("Plan con pestañas");
+    assertThat(page.locator("#config-datos #eventDate")).not().hasValue("");
+  }
+
   @Test
   void ownerConfiguresThePlanFromTheDetailWithoutLeavingThePage() {
     arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
-    open("/plans/" + arrange().createPlan(PlanDraft.named("Plan configurable")));
+    String planId = arrange().createPlan(PlanDraft.named("Plan configurable"));
+    open("/plans/" + planId);
     String detailUrl = page.url();
 
     assertThat(page.locator("#plan-app")).isVisible();
@@ -135,27 +178,8 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(page.getByText("Datos, solicitudes, roles y baneos en un solo lugar.")).hasCount(0);
     assertThat(page.locator("#configuracion nav")).hasCount(0);
     assertThat(page.locator("#configuracion a[href='#config-datos']")).hasCount(0);
-    assertThat(page.locator("#configuracion a[href='#config-solicitudes']")).hasCount(0);
     assertThat(page.locator("#configuracion a[href='#config-roles']")).hasCount(0);
     assertThat(page.locator("#configuracion a[href='#banned-participants']")).hasCount(0);
-
-    Boolean requestsAfterSummaryBeforeInvite = (Boolean) page.evaluate(
-      """
-      () => {
-        const summary = document.getElementById('plan-summary');
-        const requests = document.getElementById('config-solicitudes');
-        const invite = document.querySelector("form[action*='/participants/invite']");
-        return Boolean(
-          summary &&
-            requests &&
-            invite &&
-            (summary.compareDocumentPosition(requests) & Node.DOCUMENT_POSITION_FOLLOWING) &&
-            (requests.compareDocumentPosition(invite) & Node.DOCUMENT_POSITION_FOLLOWING)
-        );
-      }
-      """
-    );
-    assertTrue(requestsAfterSummaryBeforeInvite);
 
     // [STD] La configuración es una card centrada: se abre desde "Editar" de la ficha, sin scroll.
     Locator config = page.locator("#plan-config-dialog");
@@ -166,8 +190,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     configTrigger.click();
     assertThat(config).isVisible();
     assertThat(page.locator("#config-datos")).isVisible();
-    assertThat(page.locator("#config-roles")).isVisible();
-    assertThat(page.locator("#config-solicitudes")).containsText("Solicitudes");
+    assertThat(page.locator("#config-roles")).isHidden();
 
     page.locator("#config-datos input[name='name']").fill("Plan configurable ajustado");
     page
@@ -185,17 +208,18 @@ public class PlanDetailConfigurationE2E extends E2eBase {
       .containsText("Configuración actualizada desde el detalle");
 
     // Los roles se guardan desde la misma card, que se reabre tras cada redirect.
-    configTrigger.click();
+    plans.openConfigTab("Roles y permisos");
     page.locator("#permission-inviteInternal").selectOption("PARTICIPANTS");
     page.locator("#permission-inviteByEmail").selectOption("EDITORS");
     page.locator("#permission-handleRequests").selectOption("EDITORS");
     page.locator("#config-roles button[type='submit']").click();
     plans.waitForDetailPath();
 
-    assertThat(page).hasURL(detailUrl + "#config-roles");
-    configTrigger.click();
-    assertThat(page.locator("#configuracion .alert-success"))
-      .containsText("Configuración guardada");
+    assertThat(page).hasURL(detailUrl);
+    assertThat(page.locator(".planit-toast[role='status']")).containsText("Permisos guardados.");
+    // La ruta vieja de la configuración abre directo esa pestaña.
+    open("/plans/" + planId + "/settings");
+    assertThat(page.locator("#config-roles")).isVisible();
     assertThat(page.locator("#permission-inviteInternal")).hasValue("PARTICIPANTS");
     assertThat(page.locator("#permission-inviteByEmail")).hasValue("EDITORS");
     assertThat(page.locator("#permission-handleRequests")).hasValue("EDITORS");
@@ -212,7 +236,6 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     page.keyboard().press("Escape");
     assertThat(page.locator("#participants-dialog")).isHidden();
 
-    assertThat(page.locator("#config-solicitudes")).containsText("Solicitudes");
     assertThat(page.locator("#plan-share-link")).hasCount(0);
     assertThat(page.locator("form[action$='/settings']")).hasCount(1);
   }
