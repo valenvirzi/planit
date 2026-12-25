@@ -36,7 +36,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | AC-03 | Guardar es idempotente: un segundo guardado del mismo plan no crea una segunda fila |
 | AC-04 | Solo se pueden guardar planes publicos. Un plan privado, desactivado o inexistente responde igual que un id inexistente (404) y no crea fila |
 | AC-05 | Sin sesion el control no se renderiza en ninguna superficie; un POST anonimo redirige a `/auth/login` y no modifica nada |
-| AC-06 | El usuario puede quitar un plan de sus guardados; la accion es idempotente y pide confirmacion en todas las superficies |
+| AC-06 | El usuario puede quitar un plan de sus guardados; la accion es idempotente, se hace en el momento y ofrece "Deshacer" en un aviso que se anuncia y se alcanza con el teclado. Solo se pregunta antes cuando no hay vuelta: un guardado cuyo plan ya no es publico no se puede volver a guardar |
 | AC-07 | La seccion `#bookmarks` del perfil propio lista los planes guardados, mas recientes primero, con cover, nombre, fecha, cantidad de lugares, autor y estado; tiene estado vacio propio |
 | AC-08 | Cada card de Guardados ofrece Abrir (si el plan sigue accesible), Clonar plan y Quitar |
 | AC-09 | Al guardar se persiste un snapshot del plan: nombre, descripcion, fecha y hora del evento, autor y el itinerario completo (lugar, descripcion, fecha/hora de visita y orden) |
@@ -105,6 +105,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | I-12 | Las cards de `/for-you` y la vista publica muestran el icono relleno o de contorno segun el estado | AC-02, AC-19 |
 | I-13 | `POST /api/plans/{id}/bookmarks` y `DELETE` responden 204 y reflejan el estado en `/api/plans/public` | AC-19 |
 | I-14 | El toggle server-rendered conserva el form POST como fallback sin JavaScript: `action`, `method`, `returnTo` y CSRF siguen en el markup | AC-19 |
+| I-21 | En Guardados del perfil, quitar un plan publico no pregunta; quitar uno que dejo de serlo, si | AC-06 |
 
 ### Tests de Seguridad (`integration/BookmarkSecurityTest.java`)
 
@@ -121,10 +122,10 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `BookmarkE2E` | Login USER → guardar un plan publico desde una card de `/for-you` → el icono queda relleno → abrir el modal y "Guardados" → la card aparece en `#bookmarks` → "Clonar plan" → caer en el detalle de la copia → volver y "Quitar" con confirmacion | AC-01, AC-02, AC-07, AC-08, AC-13, AC-17 |
-| E-02 | `BookmarkE2E` | Guardar y quitar desde `/for-you` y desde la vista publica sin recarga; el icono cambia en el lugar y el estado persiste al recargar | AC-01, AC-02, AC-06, AC-19 |
+| E-01 | `BookmarkE2E` | Login USER → guardar un plan publico desde una card de `/for-you` → el icono queda relleno → abrir el modal y "Guardados" → la card aparece en `#bookmarks` → "Clonar plan" → caer en el detalle de la copia → volver y "Quitar": la card se va, el foco pasa a "Deshacer" y Enter la devuelve; al quitar otra vez queda el estado vacio | AC-01, AC-02, AC-06, AC-07, AC-08, AC-13, AC-17 |
+| E-02 | `BookmarkE2E` | Guardar y quitar desde `/for-you` y desde la vista publica sin recarga; el icono cambia en el lugar, "Deshacer" lo vuelve a guardar y el estado persiste al recargar | AC-01, AC-02, AC-06, AC-19 |
 | E-03 | `BookmarkE2E` | La API responde 500 al guardar: el icono vuelve al contorno y el toast global explica el fallo | AC-19 |
-| E-04 | `BookmarkE2E` | El sidebar de `/explore` guarda, quita y revierte un 500 sin recarga, con el banner de la vista | AC-19 |
+| E-04 | `BookmarkE2E` | El sidebar de `/explore` guarda, quita, deshace y revierte un 500 sin recarga, con el banner de la vista | AC-19 |
 
 ## Notas / decisiones de diseno
 
@@ -141,18 +142,23 @@ autor lo borre o lo vuelva privado, sin exponer el original.
   por la FK, aca el guardado debe sobrevivir. El unico borrado en cascada es usuario →
   sus guardados, en el ABM admin.
 - **Un solo guardado por usuario y plan**, garantizado por la unique `(user_id, plan_id)`.
-- **Confirmacion al quitar.** Se usa `confirm()` nativo en el submit del form (y antes del fetch en
-  `/explore`). Sin JS el form sigue funcionando, solo no pregunta.
+- **Quitar se deshace, no se pregunta.** Volver a guardar cuesta un click, asi que un dialogo en
+  cada baja sobra: el aviso ofrece "Deshacer" durante 12 segundos (se pausa con el mouse o el foco
+  adentro). En las cards el foco se queda en el mismo boton, que tambien vuelve a guardar; en
+  Guardados del perfil la card se va, el foco pasa a "Deshacer" y vuelve a la card o al titulo de
+  la seccion. La excepcion es un guardado cuyo plan ya no es publico: la API no lo dejaria volver a
+  guardar (AC-04), asi que pregunta con `components/confirm-dialog`. Sin JS el form sigue
+  funcionando, solo no pregunta ni ofrece deshacer.
 - **Optimista con rollback.** El icono, `aria-pressed` y el texto accesible cambian antes de la
-  respuesta; el boton queda `disabled`/`aria-busy` mientras vuela. Si la API falla, se vuelve al
+  respuesta; el boton queda `aria-busy` y no atiende otro click mientras vuela (en `/explore`, ademas, `disabled`). Si la API falla, se vuelve al
   estado anterior. Las vistas server-rendered muestran el error en `#bookmark-alert` (toast global
   con `role="alert"`); `/explore` usa su banner. Un 404 dice que el plan ya no esta disponible y un
   401 muestra la sesion vencida antes de redirigir al login.
 - **El form sigue siendo el fallback.** El modulo `bookmark-toggle.js` intercepta el submit, pero
   `components/bookmark-button.html` conserva `action`, `method="post"`, `returnTo` y el token CSRF.
   Sin JavaScript el navegador guarda o quita con una recarga normal.
-- **Sin contador publico.** La cantidad de guardados no se muestra: es una accion privada y un
-  numero publico agrega presion social sin aportar al producto. Si se quisiera, va en card aparte.
+- **Contador publico en card aparte.** Esta card no muestra la cantidad de guardados; la suma
+  [SAVES] (`28-SAVES.md`) en las cards de listado.
 - **Fuera de alcance:** paginacion, carpetas/etiquetas/notas, notificaciones de planes guardados,
   guardar planes privados, "clonado" como estado del guardado, contador publico.
 
@@ -210,7 +216,7 @@ public class PlanBookmark {
 | Ruta | Verbo | Uso |
 |------|-------|-----|
 | `/bookmarks/{planId}` | POST | Guardar (form, `returnTo`) |
-| `/bookmarks/{planId}/remove` | POST | Quitar (form, `returnTo`, con `confirm()`) |
+| `/bookmarks/{planId}/remove` | POST | Quitar (form, `returnTo`) |
 | `/bookmarks/{planId}/clone` | POST | Clonar desde Guardados |
 | `/api/plans/{planId}/bookmarks` | POST / DELETE | Toggle optimista de las vistas server-rendered y del sidebar de `/explore` (204) |
 

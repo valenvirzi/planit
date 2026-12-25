@@ -2,7 +2,7 @@ package com.valhalla.presentation.bookmark;
 
 import com.valhalla.domain.bookmark.BookmarkEntry;
 import com.valhalla.domain.bookmark.BookmarkStatus;
-import com.valhalla.presentation.plan.PlanFeedCards;
+import com.valhalla.presentation.plan.PlanCovers;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -31,7 +31,7 @@ public final class BookmarkCards {
     model.put("placeCount", bookmark.placeCount());
     model.put("administratorId", bookmark.administratorId());
     model.put("administratorName", bookmark.administratorName());
-    model.put("cover", PlanFeedCards.coverFor(bookmark.planId()));
+    model.put("cover", PlanCovers.coverFor(bookmark.planId(), bookmark.categories()));
     model.put("openable", bookmark.openable());
     model.put("publicPlan", bookmark.publicPlan());
     model.put("badge", badgeOf(bookmark.status()));

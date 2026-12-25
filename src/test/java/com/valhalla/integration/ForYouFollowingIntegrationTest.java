@@ -21,7 +21,10 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -176,9 +179,33 @@ public class ForYouFollowingIntegrationTest {
     assertThat(html, containsString("data-testid=\"following-empty\""));
     assertThat(html, containsString("Todavía no seguís a nadie."));
     assertThat(html, containsString("href=\"/for-you\""));
+    // y con el camino para encontrar a quien seguir como accion principal
+    assertThat(html, containsString("<a href=\"/users\" class=\"btn-app\">Explorar usuarios</a>"));
     assertThat(html, not(containsString("data-testid=\"following-no-plans\"")));
     assertThat(html, not(containsString("Todavía no hay planes públicos.")));
     assertThat(html, not(containsString(STRANGER_PLAN_NAME)));
+  }
+
+  // --- I-13 ---
+
+  @Test
+  public void I13_limpiarLosFiltrosConservaElScope() throws Exception {
+    // given
+    givenFollow();
+    givenPublicPlan(this.authorId, PUBLIC_PLAN_NAME, null, null);
+
+    // when: sin resultados se ven las dos salidas, la de la barra y la del estado vacio
+    String html = followingHtml("&q=zzz");
+
+    // then
+    assertThat(html, containsString("No encontramos planes con esos filtros."));
+    Matcher clear = Pattern
+      .compile("<a href=\"([^\"]+)\"[^>]*>\\s*Limpiar( filtros)?\\s*</a>")
+      .matcher(html);
+    assertThat(
+      clear.results().map(link -> link.group(1)).toList(),
+      is(List.of(FOLLOWING_URL, FOLLOWING_URL))
+    );
   }
 
   // --- I-10 ---

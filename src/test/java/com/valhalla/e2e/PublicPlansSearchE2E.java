@@ -99,7 +99,7 @@ public class PublicPlansSearchE2E extends E2eBase {
 
   /** Rendered card titles, in document order: the order the feed is asserting. */
   private List<String> cardNames() {
-    return page.locator("main article h3").allInnerTexts();
+    return page.locator("main article h2").allInnerTexts();
   }
 
   private Locator cardsMatching(String name) {

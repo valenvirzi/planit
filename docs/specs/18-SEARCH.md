@@ -39,8 +39,11 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 - **Parametros invalidos no rompen la pagina**: una categoria desconocida se ignora, un `when` o
   `sort` invalido cae al default. No hay 400 por query string.
 - **El formulario es GET**: sin JS. Se envian `q`, `category`, `when` y `sort`; los valores
-  aplicados vuelven en el modelo para que los controles queden seleccionados y el link de
-  "Limpiar filtros" sea `/for-you` a secas.
+  aplicados vuelven en el modelo para que los controles queden seleccionados. "Limpiar" quita los
+  filtros y conserva la pestaña: vuelve a `/for-you` o a `/for-you?scope=following`.
+- **En celular los filtros esperan plegados.** Quedan a la vista la busqueda y un boton "Filtros",
+  asi las tarjetas empiezan antes. El boton dice cuantos filtros hay aplicados (categoria, fecha y
+  orden; el texto ya se ve en su campo). Desde 768px estan siempre todos a la vista.
 - **Dos estados vacios distintos**: "no encontramos planes con esos filtros" (con salida) no es lo
   mismo que "todavia no hay planes publicos" (el estado historico de [PPV]).
 - **Sin busqueda por administrador**: expone datos de terceros y no aporta al descubrimiento. Sin
@@ -54,7 +57,7 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | AC-02 | `q` vacio o compuesto solo por espacios no filtra nada |
 | AC-03 | `category` filtra los planes que contienen al menos un lugar de esa categoria en su itinerario; vacio no filtra |
 | AC-04 | `when=upcoming` incluye los planes con `eventDate >= hoy`; `when=past` los de `eventDate < hoy`; `when=all` o vacio no filtra; un plan sin fecha no aparece con `upcoming` ni con `past` |
-| AC-05 | `sort=popular` (default) usa el orden de [TOP]; `sort=date` ordena por fecha ascendente con nulos al final; `sort=name` por nombre case-insensitive; un valor desconocido cae a `popular` sin error |
+| AC-05 | `sort=popular` (default) usa el orden de [TOP]; `sort=date` ordena por fecha ascendente con nulos al final; `sort=name` por nombre case-insensitive, sin destacar ningun plan en estos dos; un valor desconocido cae a `popular` sin error |
 | AC-06 | Los filtros se combinan con AND: texto, categoria y fecha se aplican todos a la vez |
 | AC-07 | Ningun filtro agrega planes: el conjunto visible sigue siendo solo publico y nunca incluye los planes propios del logueado |
 | AC-08 | El formulario refleja los valores aplicados y la URL resultante se puede compartir (todo viaja en el query string, sin estado de sesion) |
@@ -62,7 +65,8 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | AC-10 | La pagina no expone `shortCode`, emails ni identidades de participantes, con o sin filtros |
 | AC-11 | El orden `popular` es exactamente el de [TOP]: no existe un segundo algoritmo de popularidad |
 | AC-12 | Una categoria, `when` o `sort` invalidos no rompen la pagina: se ignoran o caen al default |
-| AC-13 | Con filtros activos o un orden distinto de `popular`, el formulario ofrece `Limpiar`, que vuelve a `/for-you` sin query string |
+| AC-13 | Con filtros activos o un orden distinto de `popular`, el formulario ofrece `Limpiar`, que vuelve a la misma pestaña sin filtros: `/for-you`, o `/for-you?scope=following` en Siguiendo |
+| AC-14 | En celular se ven la busqueda y el boton "Filtros", que despliega categoria, fecha y orden e indica cuantos hay aplicados; en escritorio no hay boton |
 
 ## Escenarios de Test
 
@@ -115,12 +119,14 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | I-06 | `GET /for-you?category=NOPE&sort=nope` responde 200 sin error (parametros invalidos) | AC-12 |
 | I-07 | El HTML del listado filtrado no contiene `shortCode`, emails ni participantes | AC-10 |
 | I-08 | `GET /for-you?q=zzz` incluye el link `Limpiar` del formulario; `GET /for-you` no lo incluye | AC-13 |
+| I-09 | El boton "Filtros" cuenta categoria, fecha y orden, no el texto | AC-14 |
 
 ### E2E (minimos)
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PublicPlansSearchE2E` | Escribir un texto, ver los resultados filtrados, cambiar el orden y limpiar los filtros volviendo al feed completo | AC-01, AC-06, AC-08, AC-09 |
+| E-02 | `MobileLayoutE2E` (T-MOB-002) | En un telefono los filtros estan plegados, el boton los abre y los cierra; en escritorio se ven sin boton | AC-14 |
 
 ## Referencia de Implementacion
 

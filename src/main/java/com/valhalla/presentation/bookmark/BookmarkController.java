@@ -1,8 +1,8 @@
 package com.valhalla.presentation.bookmark;
 
 import com.valhalla.domain.bookmark.PlanBookmarkService;
-import com.valhalla.domain.plan.Plan;
 import com.valhalla.presentation.shared.LoginRedirects;
+import com.valhalla.presentation.shared.SuccessRedirects;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -47,7 +47,7 @@ public class BookmarkController {
     return new ModelAndView(REDIRECT_PREFIX + destination(returnTo, planId));
   }
 
-  /** Quitar: idempotente. La confirmacion la pide la vista, no el controller. */
+  /** Quitar: idempotente. Sin JavaScript no hay "Deshacer": alcanza con volver a guardar. */
   @PostMapping("/{planId}/remove")
   public ModelAndView remove(
     @PathVariable UUID planId,
@@ -64,8 +64,9 @@ public class BookmarkController {
    */
   @PostMapping("/{planId}/clone")
   public ModelAndView clone(@PathVariable UUID planId, Authentication authentication) {
-    Plan copy = this.planBookmarkService.cloneBookmark(planId, authentication.getName());
-    return new ModelAndView(REDIRECT_PREFIX + PUBLIC_PLAN_PATH + copy.getId());
+    return SuccessRedirects.planCloned(
+      this.planBookmarkService.cloneBookmark(planId, authentication.getName()).getId()
+    );
   }
 
   /**

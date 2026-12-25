@@ -36,12 +36,14 @@ link exacto.
 | AC-02 | Ningun plan privado aparece en el listado: ni nombre, ni datos, ni cantidad |
 | AC-03 | Cada tarjeta muestra nombre, descripcion, fecha del evento, cantidad de lugares del itinerario y nombre del administrador |
 | AC-04 | Cada tarjeta linkea a la vista publica del plan (`/plans/{id}/public`) |
-| AC-05 | El listado se ordena por popularidad segun [TOP] (`17-TOP.md`) y los planes propios del logueado quedan fuera; no se pagina |
+| AC-05 | El listado se ordena por popularidad segun [TOP] (`17-TOP.md`) y los planes propios del logueado quedan fuera; "Cargar más" suma la pagina siguiente sin recargar, lleva el foco a la primera tarjeta nueva y anuncia cuantos planes se sumaron |
 | AC-06 | Sin planes publicos, la pagina muestra un estado vacio amigable con link al registro (`/auth/register`) |
-| AC-07 | El navbar tiene link "Para vos" a `/for-you`, visible siempre (con y sin sesion; fuera de la variante admin) |
+| AC-07 | El navbar tiene link "Planes públicos" a `/for-you`, visible siempre (con y sin sesion; fuera de la variante admin), y la pagina se llama igual: titulo "Planes públicos" y pestaña "Planes públicos - PlanIt" |
 | AC-08 | `GET /for-you` es `permitAll`; cualquier otro verbo sobre esa ruta y el resto de `/plans/**` siguen exigiendo sesion |
 | AC-09 | El listado expone solo campos publicos: ni `shortCode`, ni emails, ni ids de participantes |
 | AC-10 | Con sesion la pagina tambien funciona igual salvo por AC-05: los planes propios del logueado no aparecen |
+| AC-11 | La portada de cada tarjeta sale de la categoria que mas se repite entre las paradas del plan (ver "Portada por tarjeta" en Notas) |
+| AC-12 | El nombre de cada plan es un `h2` y ocupa hasta dos renglones; un nombre largo, aun sin espacios, no se sale de la tarjeta. Vale tambien para el panel de planes de `/explore` y el perfil |
 
 ## Escenarios de Test
 
@@ -50,12 +52,20 @@ link exacto.
 | # | Test | AC que cubre |
 |---|------|-------------|
 | U-01 | `forYou()` retorna la vista `pages/plans/public-list` con todos los planes publicos | AC-01 |
-| U-02 | `forYou()` arma las tarjetas con nombre, descripcion, fecha, cantidad de lugares, administrador y `cover` (imagen generica) | AC-03 (decisiones en Notas) |
+| U-02 | `forYou()` arma las tarjetas con nombre, descripcion, fecha, cantidad de lugares, administrador y `cover` (portada segun las paradas) | AC-03 (decisiones en Notas) |
 | U-02b | `forYou()` deja fuera del listado los planes cuyo administrator es el usuario logueado | AC-05 |
 | U-02c | `forYou()` con principal anonimo no filtra nada: el visitante ve todos los planes publicos | AC-01, AC-10 |
 | U-02d | `forYou()` con principal null no lanza (filtro de propios tolerante) | AC-01 |
 | U-03 | `forYou()` con la base vacia deja la lista vacia (sin error) | AC-06 |
 | U-04 | `forYou()` no pone `shortCode` ni emails de participantes en el model (claves exactas, incluye `cover`) | AC-09 |
+
+### Tests Unitarios (`presentation/plan/PlanCoversTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-08 | Cada categoria tiene su portada, gana la que mas se repite y, en un empate, el id elige siempre la misma | AC-11 |
+| U-09 | Un plan sin paradas, o solo con lugares sin categoria clara, lleva una portada neutra | AC-11 |
+| U-10 | La portada que se muestra a quien todavia no puede ver un plan privado no depende de sus paradas | AC-11 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplTest.java`)
 
@@ -76,7 +86,8 @@ link exacto.
 | I-03 | `GET /for-you` con cero planes publicos → 200 con el estado vacio | AC-06 |
 | I-04 | Cada tarjeta del listado linkea a `/plans/{id}/public` | AC-04 |
 | I-05 | Los planes propios no aparecen en el feed y ninguna tarjeta ofrece "Editar"; "Clonar Plan" una vez por plan listado | decision planes propios |
-| I-06 | Cada tarjeta muestra su cover visual (`/images/plans/cover-N.svg`, `alt` = nombre) y el SVG se sirve | decision "cover" |
+| I-06 | Cada tarjeta muestra su cover visual (`/images/plans/cover-N.svg`, `alt` = nombre) segun sus paradas y el SVG se sirve | AC-11 |
+| I-07 | La pagina y su pestaña se llaman "Planes públicos", los planes son `h2` y sin sesion no aparece "Siguiendo" | AC-07, AC-12, 19-FOLLOW AC-07 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -91,7 +102,8 @@ link exacto.
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `PublicPlansListE2E` (T-PPV-005) | Sin sesion: el navbar ofrece "Para vos" y la ruta rinde el feed con CTA de la card como link al login; con sesion de otro usuario: tarjeta con cover que carga y "Clonar Plan" clona; el plan propio del logueado no aparece | AC-01, AC-03, AC-04, AC-05, AC-07, AC-09 |
+| E-01 | `PublicPlansListE2E` (T-PPV-005) | Sin sesion: el navbar ofrece "Planes públicos" y la ruta rinde el feed con CTA de la card como link al login; con sesion de otro usuario: tarjeta con cover que carga y "Clonar Plan" clona; el plan propio del logueado no aparece | AC-01, AC-03, AC-04, AC-05, AC-07, AC-09 |
+| E-02 | `ForYouPaginationE2E` (T-PAGE-004) | "Cargar más" agrega las tarjetas sin perder los filtros, enfoca la primera nueva y anuncia "3 planes más." | AC-05 |
 
 ## Notas / decisiones de diseño
 
@@ -115,7 +127,7 @@ link exacto.
 - **Feed visible con y sin sesion (decision de producto, revierte la decision anterior).**
   Primero el equipo decidio que el feed exigia sesion; despues decidio que el visitante debe poder
   verlo sin registrarse. Consecuencias vigentes: `GET /for-you` es `permitAll` para GET, el link
-  "Para vos" aparece en el navbar siempre (con y sin sesion, salvo la variante admin), y login y
+  "Planes públicos" aparece en el navbar siempre (con y sin sesion, salvo la variante admin), y login y
   registro aterrizan ahi (`LoginRedirects.USER_LANDING = "/for-you"`). Con sesion ademas se aplica
   el filtro de planes propios (AC-05); sin sesion no hay planes propios que filtrar.
 - **CTA "Clonar Plan" con y sin sesion.** Logueado: form POST a `POST /plans/{id}/clone` (el
@@ -137,9 +149,13 @@ link exacto.
 - **Usuarios y planes fantasma de demo.** `PublicPlanDataSeeder` siembra 5 personajes con 6
   planes publicos para que el muro nunca arranque vacio. Apagado por defecto (no corre en las
   suites): se enciende con `-Dseed.demoPlans=true`, que es lo que hace `docker-dev.sh`.
-- **Cover visual generico por tarjeta.** Cada tarjeta muestra una imagen fija de
-  `/images/plans/cover-N.svg` elegida con `id % 6` (deterministico, sin datos en la base y con
-  variantes repartidas entre los planes). No hay columna de imagen en `Plan`: cuando se quiera
+- **Portada por tarjeta.** `PlanCovers` elige una de las seis `/images/plans/cover-N.svg` segun la
+  categoria de las paradas: restaurantes y cafes (4), bares y boliches (5), museos y cultura (3),
+  parques y deporte (2), compras (1). Gana la portada con mas paradas y el id solo desempata. Sin
+  paradas, o con lugares sin categoria clara, va una neutra (1 o 6). Lo que muestra un plan privado
+  a quien no entro todavia (la invitacion y la imagen del link) usa siempre una neutra, para no
+  contar que lugares tiene. En los dibujos, lo importante queda lejos de la esquina de arriba a la
+  derecha, donde van Compartir y Guardar. No hay columna de imagen en `Plan`: cuando se quiera
   personalizar por plan (o subir fotos de los usuarios), se agrega `imageUrl` a la entidad y el
   `src` del `<img>` pasa a `${plan.imageUrl}` con el cover como fallback. Los SVGs son de la
   paleta de marca (`resources/images/plans/cover-{1..6}.svg`).
@@ -295,12 +311,12 @@ File: `src/main/webapp/WEB-INF/templates/pages/plans/public-list.html` (crear)
 
 File: `src/main/webapp/WEB-INF/templates/components/navbar.html`
 
-En **ambos** bloques (anonimo y autenticado), con el mismo label "Para vos": el nav es flex de dos
+En **ambos** bloques (anonimo y autenticado), con el mismo label "Planes públicos": el nav es flex de dos
 hijos (marca + menu), asi que el link se duplica en los dos bloques en vez de colgarse suelto del
 `nav`. Fuera del bloque admin (`th:unless="${showAdminNav}"`):
 
 ```html
-<a th:href="@{/for-you}" class="...">Para vos</a>
+<a th:href="@{/for-you}" class="...">Planes públicos</a>
 ```
 
 ## Archivos a crear/modificar
@@ -316,8 +332,8 @@ hijos (marca + menu), asi que el link se duplica en los dos bloques en vez de co
 | `presentation/plan/PlanController.java` | Actualizar (quitar `@GetMapping("/public")`, `planCard` y `feedDisplayName`: se mudaron a `ForYouController`) |
 | `presentation/shared/LoginRedirects.java` | Actualizar (`USER_LANDING = "/for-you"`) |
 | `templates/pages/plans/public-list.html` | Crear (grid de tarjetas + cover + estado vacio + CTA de clonar con/sin sesion) |
-| `templates/components/navbar.html` | Actualizar (link "Para vos" en ambos bloques, salvo admin) |
-| `resources/images/plans/cover-{1..6}.svg` | Crear (covers genericos de marca) |
+| `templates/components/navbar.html` | Actualizar (link "Planes públicos" en ambos bloques, salvo admin) |
+| `resources/images/plans/cover-{1..6}.svg` | Crear (portadas de marca) |
 | `presentation/plan/ForYouControllerTest.java` | Crear (U-01..U-04, migrados de `PlanControllerTest`) |
 | `infrastructure/plan/PlanServiceImplTest.java` | Actualizar (U-05..U-07) |
 | `integration/PlanControllerIntegrationTest.java` | Actualizar (I-01..I-06) |

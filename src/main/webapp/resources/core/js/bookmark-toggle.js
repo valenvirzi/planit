@@ -6,13 +6,12 @@
  * (POST/DELETE /api/plans/{id}/bookmarks), que responde 204: no hay recarga y el icono, el
  * aria-pressed y las clases se actualizan en el lugar.
  *
- * Tambien pregunta la confirmacion al quitar. Los forms de Guardados del perfil
- * (data-bookmark-remove="true") no se interceptan: siguen siendo POST nativos, pero comparten la
- * misma confirmacion para que el usuario vea un solo dialogo.
+ * Quitar no pregunta: se hace en el momento y el aviso ofrece "Deshacer". En Guardados del perfil
+ * (data-bookmark-card) la tarjeta se va de la lista y "Deshacer" la devuelve a su lugar.
  */
 import { ApiError, apiFetch } from './lib/api.js';
 
-const CONFIRM_REMOVE = '¿Quitar este plan de Guardados?';
+const REMOVED = 'Plan quitado de Guardados.';
 const GENERIC_ERROR = 'No se pudo actualizar Guardados. Intentá de nuevo.';
 const GONE_ERROR = 'No se pudo guardar: el plan ya no está disponible.';
 
@@ -63,8 +62,43 @@ function paint(button, bookmarked) {
   form.action = bookmarked
     ? `/bookmarks/${planId}/remove`
     : `/bookmarks/${planId}`;
-  if (bookmarked) form.setAttribute('data-bookmark-remove', 'true');
-  else form.removeAttribute('data-bookmark-remove');
+}
+
+/** Las tarjetas muestran cuantas personas guardaron el plan; con cero no hay cifra. */
+function addToCount(button, delta) {
+  if (!button.closest('.plan-card')) return;
+  const current = button.querySelector('[data-bookmark-count]');
+  const total = Number(current?.textContent ?? 0) + delta;
+  if (total <= 0) {
+    current?.remove();
+    return;
+  }
+  const count = current ?? document.createElement('span');
+  count.textContent = String(total);
+  if (current) return;
+  count.dataset.bookmarkCount = 'true';
+  count.className = 'text-xs font-semibold tabular-nums';
+  button.querySelector('.sr-only').before(count);
+}
+
+async function save(planId, saving) {
+  const response = await apiFetch(`/api/plans/${planId}/bookmarks`, {
+    method: saving ? 'POST' : 'DELETE'
+  });
+  if (response.status !== 204) {
+    throw new ApiError(`La operación falló (${response.status}).`, response.status);
+  }
+}
+
+function isBusy(button) {
+  return button.getAttribute('aria-busy') === 'true';
+}
+
+function fail(error) {
+  showAlert(messageFor(error));
+  if (error.status === 401) {
+    window.setTimeout(() => window.location.assign('/auth/login'), 1200);
+  }
 }
 
 async function toggle(button) {
@@ -73,30 +107,82 @@ async function toggle(button) {
 
   const removing = button.dataset.bookmarked === 'true';
 
-  // Optimista: el estado se pinta antes de la respuesta. El boton queda bloqueado para que un
-  // doble click no dispare dos POST/DELETE contradictorios.
+  // Optimista: el estado se pinta antes de la respuesta. Mientras tanto el boton no atiende otro
+  // click, para no mandar dos POST/DELETE contradictorios; `disabled` ademas le sacaria el foco.
   hideAlert();
-  button.disabled = true;
   button.setAttribute('aria-busy', 'true');
   paint(button, !removing);
+  addToCount(button, removing ? -1 : 1);
 
   try {
-    const response = await apiFetch(`/api/plans/${planId}/bookmarks`, {
-      method: removing ? 'DELETE' : 'POST'
-    });
-    if (response.status !== 204) {
-      throw new ApiError(`La operación falló (${response.status}).`, response.status);
+    await save(planId, !removing);
+    if (removing) {
+      window.planitToast(REMOVED, {
+        label: 'Deshacer',
+        run: () => {
+          button.focus();
+          if (button.dataset.bookmarked === 'false' && !isBusy(button)) toggle(button);
+        },
+        onClose: () => button.focus()
+      });
     }
   } catch (error) {
     // El estado optimista no se sostiene: se vuelve al anterior y el toast explica por que.
     paint(button, removing);
-    showAlert(messageFor(error));
-    if (error.status === 401) {
-      window.setTimeout(() => window.location.assign('/auth/login'), 1200);
-    }
+    addToCount(button, removing ? 1 : -1);
+    fail(error);
   } finally {
-    button.disabled = false;
     button.removeAttribute('aria-busy');
+  }
+}
+
+/** Muestra u oculta la tarjeta; el estado vacio aparece cuando no queda ninguna a la vista. */
+function showCard(card, visible) {
+  card.hidden = !visible;
+  document.querySelector('[data-bookmarks-empty]').hidden =
+    card.parentElement.querySelector('.plan-card:not([hidden])') !== null;
+}
+
+async function removeCard(form) {
+  const card = form.closest('.plan-card');
+  const button = form.querySelector('button');
+  const planId = form.dataset.bookmarkCard;
+  const focusTitle = () => document.querySelector('#bookmarks h2').focus();
+
+  // Optimista, como el toggle. "Deshacer" espera a que la baja termine: si no, podria llegar antes.
+  hideAlert();
+  showCard(card, false);
+  const removal = save(planId, false);
+  const undo = window.planitToast(REMOVED, {
+    label: 'Deshacer',
+    run: async () => {
+      button.setAttribute('aria-busy', 'true');
+      showCard(card, true);
+      button.focus();
+      // Si la baja fallo ya se aviso abajo, y volver a guardar no cambia nada.
+      await removal.catch(() => {});
+      try {
+        await save(planId, true);
+      } catch (error) {
+        showCard(card, false);
+        focusTitle();
+        fail(error);
+      } finally {
+        button.removeAttribute('aria-busy');
+      }
+    },
+    onClose: focusTitle
+  });
+  // El boton que tenia el foco se fue con la tarjeta.
+  undo.focus();
+
+  try {
+    await removal;
+  } catch (error) {
+    undo.closest('.planit-toast')?.remove();
+    showCard(card, true);
+    button.focus();
+    fail(error);
   }
 }
 
@@ -104,22 +190,17 @@ function onSubmit(event) {
   const form = event.target;
   if (!(form instanceof HTMLFormElement)) return;
 
-  const button = form.querySelector('[data-bookmark-toggle]');
-  if (!button) {
-    // El "Quitar" de la card del perfil sigue siendo un POST nativo; solo se confirma.
-    if (form.getAttribute('data-bookmark-remove') === 'true' && !window.confirm(CONFIRM_REMOVE)) {
-      event.preventDefault();
-    }
+  if (form.dataset.bookmarkCard) {
+    event.preventDefault();
+    if (!isBusy(form.querySelector('button'))) removeCard(form);
     return;
   }
 
+  const button = form.querySelector('[data-bookmark-toggle]');
+  if (!button) return;
+
   event.preventDefault();
-  if (button.disabled) return;
-
-  const removing = button.dataset.bookmarked === 'true';
-  if (removing && !window.confirm(CONFIRM_REMOVE)) return;
-
-  toggle(button);
+  if (!isBusy(button)) toggle(button);
 }
 
 document.addEventListener('submit', onSubmit);

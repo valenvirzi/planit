@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -187,6 +188,18 @@ abstract class E2eBase {
   /** The {@code dd/MM/yyyy} label the app renders for an ISO date, to keep assertions in sync. */
   protected static String dateLabel(String isoDate) {
     return LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+  }
+
+  /** La fecha de un plan en palabras, como la escribe `PlanDates`: "Lunes 4 de enero". */
+  protected static String dayInWords(String isoDate) {
+    LocalDate date = LocalDate.parse(isoDate);
+    String pattern = date.getYear() == LocalDate.now().getYear()
+      ? "EEEE d 'de' MMMM"
+      : "EEEE d 'de' MMMM 'de' yyyy";
+    String label = DateTimeFormatter
+      .ofPattern(pattern, Locale.forLanguageTag("es-AR"))
+      .format(date);
+    return label.substring(0, 1).toUpperCase(Locale.ROOT) + label.substring(1);
   }
 
   private void saveFailureArtifacts(ExtensionContext test) {

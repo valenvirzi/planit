@@ -15,7 +15,7 @@ colores neutros. El resumen muestra la cantidad; al abrirlo se ven los nombres
 de los planes y la explicación de que el acceso está restringido por un baneo
 activo. No ocupa el encabezado ni el contenido principal. Si no hay baneos, el
 aside no aparece. El aviso no expone descripción, fechas, lugares, participantes,
-código ni enlaces al detalle. Estos planes se excluyen de **Para vos** y del feed
+código ni enlaces al detalle. Estos planes se excluyen de **Planes públicos** y del feed
 público de la API utilizado por **Explorar**.
 
 ## Banear
@@ -141,7 +141,7 @@ El control `powershell -File scripts/js-check.ps1 -Strict` pasó con 0 FAIL y 4 
 | Dueño protegido; editor puede banear participantes; dueño puede banear editores | `PlanServiceImplTest`, `PlanBanSecurityTest` |
 | Sesión, CSRF y permisos para banear y desbanear; aislamiento entre planes | `PlanBanSecurityTest` |
 | Detalle, vista pública, itinerario, código y clonación bloqueados | `PlanBanSecurityTest` |
-| Feeds Para vos, Siguiendo y API; aviso sin datos privados | `PlanBanSecurityTest` |
+| Feeds Planes públicos, Siguiendo y API; aviso sin datos privados | `PlanBanSecurityTest` |
 | Solicitudes privadas: creación y aceptación bloqueadas; rechazo permitido | `PlanServiceImplTest`, `PlanBanSecurityTest` |
 | Invitación pendiente, enlace por token y nueva invitación tras desbanear | `PlanBanSecurityTest` |
 | Endpoint de baneo: identidad de sesión, confirmación y redirección | `PlanControllerTest` |

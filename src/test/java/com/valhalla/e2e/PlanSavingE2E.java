@@ -106,26 +106,110 @@ public class PlanSavingE2E extends E2eBase {
     release();
     awaitIdle();
 
-    assertThat(page.locator(".visit-editor [role='alert']")).hasText("No se guardó la duración.");
+    assertThat(page.locator("dialog[open] [role='alert']")).hasText("No se guardó la duración.");
     assertThat(field("visit-duration")).hasValue(duration);
     assertThat(field("travel-minutes")).hasValue("33");
   }
 
-  /** Cerrar la ficha y volver a abrirla con el cambio en viaje muestra lo que se guardó. */
+  /** La ficha se abre sin esperar a la red, y lo que llega después no pisa lo que se escribe. */
   @Test
-  void laFichaQueSeReabreEsperaAlGuardado() {
+  void laFichaSeAbreEnElActoYLoEscritoSobreviveALaRespuesta() {
+    holdReads = true;
+    openStop(0);
+    page.waitForCondition(() -> !heldReads.isEmpty());
+    Locator note = page.locator("textarea[id^='visit-note']");
+    note.pressSequentially("Llevar abr");
+    page.waitForResponse("**/places", () -> heldReads.poll().resume());
+    awaitLayout();
+    assertThat(note).hasValue("Llevar abr");
+    assertThat(note).isFocused();
+    note.pressSequentially("igo");
+    holdReads = false;
+    note.press("Tab");
+    awaitHeldWrite();
+    assertTrue(writes.get(0).contains("\"description\":\"Llevar abrigo\""), writes.get(0));
+    release();
+    awaitIdle();
+    assertThat(page.locator(".stop-description").first()).hasText("Llevar abrigo");
+  }
+
+  /** Una consulta que llega después de un cambio trae lo de antes: no lo deshace en pantalla. */
+  @Test
+  void unaConsultaViejaNoPisaUnCambioPosterior() {
+    holdReads = true;
+    openStop(0);
+    page.waitForCondition(() -> !heldReads.isEmpty());
+    Route old = heldReads.poll();
+    holdReads = false;
+    commit(field("visit-duration"), "55");
+    awaitHeldWrite();
+    release();
+    awaitIdle();
+    old.fulfill(new Route.FulfillOptions().setContentType("application/json").setBody("[]"));
+    awaitLayout();
+    assertThat(page.locator("dialog[open] [role='alert']")).hasCount(0);
+    assertThat(field("visit-duration")).hasValue("55");
+  }
+
+  /** Sin poder consultar, la ficha muestra lo que ya tenía y lo dice. */
+  @Test
+  void siFallaLaConsultaLaFichaLoDiceYSeSigueUsando() {
+    String name = titles().get(1);
+    holdReads = true;
+    openStop(1);
+    page.waitForCondition(() -> !heldReads.isEmpty());
+    heldReads.poll().abort();
+    assertThat(page.locator("dialog[open] [role='alert']"))
+      .containsText("No se pudo consultar si hubo cambios");
+    assertThat(page.locator("#place-detail-title")).hasText(name);
+  }
+
+  /** Dos "Ver más" seguidos con un guardado en viaje: queda abierta la última que se pidió. */
+  @Test
+  void ganaElUltimoVerMasAunqueHayaUnGuardadoEnViaje() {
+    openStop(0);
+    commit(field("visit-duration"), "55");
+    awaitHeldWrite();
+    page.keyboard().press("Escape");
+    page.evaluate(
+      "() => { const more = document.querySelectorAll('.stop-details'); more[1].click(); more[2].click(); }"
+    );
+    Locator title = page.locator("#place-detail-title");
+    assertThat(title).hasText(titles().get(2));
+    release();
+    awaitIdle();
+    assertThat(title).hasText(titles().get(2));
+    assertThat(field("visit-duration")).not().hasValue("55");
+  }
+
+  /** La nota que no se pudo guardar queda escrita: volver a escribirla es lo que más cuesta. */
+  @Test
+  void laNotaRechazadaQuedaEscrita() {
+    openStop(0);
+    Locator note = page.locator("textarea[id^='visit-note']");
+    note.fill("Llevar abrigo");
+    note.press("Tab");
+    awaitHeldWrite();
+    fail("No se guardó la nota.");
+    awaitIdle();
+    assertThat(page.locator("dialog[open] [role='alert']")).hasText("No se guardó la nota.");
+    assertThat(note).hasValue("Llevar abrigo");
+  }
+
+  /** Volver a abrir la ficha con el cambio en viaje muestra lo que se está guardando. */
+  @Test
+  void laFichaQueSeReabreMuestraElCambioEnViaje() {
     openStop(0);
     commit(field("visit-duration"), "55");
     awaitHeldWrite();
     page.keyboard().press("Escape");
     Locator dialog = page.locator("dialog[aria-labelledby='place-detail-title']");
     assertThat(dialog).isHidden();
-    page.locator(".stop-details").first().click();
-    awaitLayout();
-    assertThat(dialog).isHidden();
+    openStop(0);
+    assertThat(field("visit-duration")).hasValue("55");
 
     release();
-    assertThat(dialog).isVisible();
+    awaitIdle();
     assertThat(field("visit-duration")).hasValue("55");
   }
 
