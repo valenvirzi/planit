@@ -3,7 +3,7 @@
 <body>
 <div th:fragment="selectors(settings, prefix)" class="space-y-4">
   <div>
-    <label for="permission-inviteInternal" class="field-label">Invitar dentro de la app</label>
+    <label for="permission-inviteInternal" class="field-label">Quién puede invitar dentro de la app</label>
     <select id="permission-inviteInternal" th:name="${prefix + 'inviteInternal'}" class="field">
       <option value="OWNER" th:selected="${settings.inviteInternal.name() == 'OWNER'}">Solo dueño</option>
       <option value="EDITORS" th:selected="${settings.inviteInternal.name() == 'EDITORS'}">Dueño y editores</option>
@@ -11,7 +11,7 @@
     </select>
   </div>
   <div>
-    <label for="permission-inviteByEmail" class="field-label">Invitar por email</label>
+    <label for="permission-inviteByEmail" class="field-label">Quién puede invitar por email</label>
     <select id="permission-inviteByEmail" th:name="${prefix + 'inviteByEmail'}" class="field">
       <option value="OWNER" th:selected="${settings.inviteByEmail.name() == 'OWNER'}">Solo dueño</option>
       <option value="EDITORS" th:selected="${settings.inviteByEmail.name() == 'EDITORS'}">Dueño y editores</option>
@@ -19,13 +19,16 @@
     </select>
   </div>
   <div>
-    <label for="permission-handleRequests" class="field-label">Gestionar solicitudes</label>
+    <label for="permission-handleRequests" class="field-label">Quién puede gestionar solicitudes</label>
     <select id="permission-handleRequests" th:name="${prefix + 'handleRequests'}" class="field">
       <option value="OWNER" th:selected="${settings.handleRequests.name() == 'OWNER'}">Solo dueño</option>
       <option value="EDITORS" th:selected="${settings.handleRequests.name() == 'EDITORS'}">Dueño y editores</option>
     </select>
   </div>
-  <p class="text-sm text-gray-600">En un plan privado, el link permite ver un resumen y pedir acceso. En un plan público, el link es abierto a cualquiera. Las invitaciones requieren una cuenta registrada. Solo el dueño y los editores pueden invitar con rol de editor.</p>
+  <!-- El alta de /explore ya explica la visibilidad al lado de su interruptor (visibilityExplained). -->
+  <p class="text-sm text-gray-600"><th:block th:unless="${visibilityExplained}"><th:block th:insert="~{:: visibilityHelp}"></th:block> </th:block>Las invitaciones requieren una cuenta registrada. Solo el dueño y los editores pueden invitar con rol de editor.</p>
 </div>
+
+<th:block th:fragment="visibilityHelp">En un plan privado, el link permite ver un resumen y pedir acceso. En un plan público, el link es abierto a cualquiera.</th:block>
 </body>
 </html>

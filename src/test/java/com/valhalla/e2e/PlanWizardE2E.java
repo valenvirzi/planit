@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.AriaRole;
 import com.valhalla.e2e.views.PlansPage;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +22,9 @@ public class PlanWizardE2E extends E2eBase {
   private static final String NOTE = "Reservar mesa";
   private static final int PHONE_W = 390;
   private static final int PHONE_H = 844;
+
+  /** Lo que la vista toma por un doble toque (DOUBLE_TAP_MS), con margen. */
+  private static final int PAST_DOUBLE_TAP = 800;
 
   private PlansPage plans;
 
@@ -163,23 +168,13 @@ public class PlanWizardE2E extends E2eBase {
 
   @Test
   void E08_enCelularCambiarDePestanaYVerUnLugarConservanElBorrador() {
-    newContext(
-      new Browser.NewContextOptions()
-        .setViewportSize(PHONE_W, PHONE_H)
-        .setIsMobile(true)
-        .setHasTouch(true)
-    );
-    arrange().signInAsAdmin();
-    this.plans = new PlansPage(page);
-    plans.navigateToExplore();
-    openTab("tab-plans");
-    page.locator("#plans-aside button:has-text('Crear plan')").tap();
+    openWizardOnPhone();
     fillFirstStep("10:00");
     wizard().locator("button:has-text('Siguiente')").tap();
     openTab("tab-places");
     page.locator("#explore-app > aside article button[aria-label^='Agregar ']").first().tap();
     page.locator("#explore-app > aside article button:has-text('Ver detalle')").nth(1).tap();
-    page.locator("#place-details-aside button[aria-label='Agregar al plan']").tap();
+    page.locator("#place-details-aside button:has-text('Agregar al plan')").tap();
     page.getByLabel("Cerrar el detalle").tap();
     openTab("tab-plans");
     note().fill(NOTE);
@@ -229,13 +224,14 @@ public class PlanWizardE2E extends E2eBase {
   @Test
   void E11_siElServidorRechazaElPlanElBorradorVuelveEntero() {
     loadDraft();
-    wizard().getByLabel("Minutos de traslado a la parada siguiente").fill("25");
+    wizard().getByLabel("Traslado a la siguiente (min)").fill("25");
     String firstStop = wizard().locator("li").first().innerText();
     // Sin el tope del campo, la nota llega al servidor más larga de lo que se puede guardar.
     note().evaluate("field => field.removeAttribute('maxlength')");
     note().fill("n".repeat(300));
     plans.clickNextStep();
     page.check("#plan-public");
+    advanced().click();
     page.selectOption("#permission-inviteInternal", "PARTICIPANTS");
     plans.clickCreate();
 
@@ -248,7 +244,7 @@ public class PlanWizardE2E extends E2eBase {
     assertThat(wizard().locator("li")).hasCount(2);
     assertThat(wizard().locator("li").first())
       .containsText(firstStop.lines().skip(1).findFirst().orElseThrow());
-    assertThat(wizard().getByLabel("Minutos de traslado a la parada siguiente")).hasValue("25");
+    assertThat(wizard().getByLabel("Traslado a la siguiente (min)")).hasValue("25");
 
     // Lo restaurado cuenta como borrador: cerrar pregunta antes.
     page.getByLabel("Cerrar el formulario").click();
@@ -264,6 +260,220 @@ public class PlanWizardE2E extends E2eBase {
     plans.waitForDetailPath();
     assertThat(page.locator("li.place-item")).hasCount(2);
     assertThat(page.locator("li.place-item").first()).containsText(NOTE);
+  }
+
+  @Test
+  void E12_agregarUnLugarSeVeYSeAnunciaDesdeElPrimerPaso() {
+    openWizard();
+    assertThat(page.locator("#draft-count")).hasCount(0);
+    Locator first = addButton(0);
+    assertThat(first).hasAttribute("aria-label", "Agregar " + placeName(0) + " al plan");
+
+    first.click();
+    assertThat(wizard()).containsText("Paso 1 de 3");
+    assertThat(page.locator("#draft-count")).hasText("1 parada");
+    assertThat(first).hasText("1");
+    assertThat(first)
+      .hasAttribute("aria-label", "Agregar " + placeName(0) + " otra vez: ya está en la parada 1");
+    assertThat(first).isFocused();
+    assertThat(draftStatus()).hasText(placeName(0) + " se agregó al plan: es la parada 1.");
+
+    addButton(1).press("Enter");
+    assertThat(page.locator("#draft-count")).hasText("2 paradas");
+    assertThat(addButton(1)).hasText("2");
+    assertThat(addButton(1)).isFocused();
+    assertThat(draftStatus()).hasText(placeName(1) + " se agregó al plan: es la parada 2.");
+
+    // Quitar la primera renumera la otra y le devuelve el "+" a la tarjeta.
+    fillFirstStep("10:00");
+    plans.clickNextStep();
+    wizard().getByLabel("Quitar lugar").first().click();
+    assertThat(page.locator("#draft-count")).hasText("1 parada");
+    assertThat(first).hasText("");
+    assertThat(addButton(1)).hasText("1");
+    assertThat(draftStatus()).hasText("");
+  }
+
+  @Test
+  void E13_enCelularLoAgregadoSeVeSinSalirDeLugares() {
+    openWizardOnPhone();
+    openTab("tab-places");
+    addButton(0).tap();
+    addButton(1).tap();
+
+    assertThat(wizard()).isHidden();
+    assertThat(page.getByLabel("Planes 2 paradas")).hasCount(1);
+    assertThat(page.locator(".explore-tabs label[for='tab-plans'] .badge-app")).isVisible();
+    assertThat(addButton(1)).hasText("2");
+    // El panel del wizard está oculto: el anuncio tiene que salir de una región que no lo esté.
+    assertThat(draftStatus()).containsText("es la parada 2");
+    assertEquals(
+      "visible",
+      draftStatus().evaluate("region => getComputedStyle(region).visibility")
+    );
+  }
+
+  @Test
+  void E14_elMismoLugarOtraVezSeConfirmaYUnDobleToqueNoLoDuplica() {
+    openWizard();
+    addButton(0).dblclick();
+    page.waitForTimeout(PAST_DOUBLE_TAP);
+    assertThat(repeatDialog()).isHidden();
+    assertThat(page.locator("#draft-count")).hasText("1 parada");
+
+    addButton(0).click();
+    assertThat(repeatDialog()).containsText(placeName(0) + " ya está en la parada 1.");
+    assertThat(repeatDialog().locator("button:has-text('Dejarlo como está')")).isFocused();
+    // El segundo toque de un doble toque puede caer sobre la confirmación recién abierta.
+    repeatButton().click();
+    assertThat(repeatDialog()).isVisible();
+    page.keyboard().press("Escape");
+    assertThat(repeatDialog()).isHidden();
+    assertThat(addButton(0)).isFocused();
+    assertThat(page.locator("#draft-count")).hasText("1 parada");
+
+    page.waitForTimeout(PAST_DOUBLE_TAP);
+    addButton(0).click();
+    page.waitForTimeout(PAST_DOUBLE_TAP);
+    repeatButton().click();
+    assertThat(repeatDialog()).isHidden();
+    assertThat(page.locator("#draft-count")).hasText("2 paradas");
+    assertThat(addButton(0)).hasText("1, 2");
+    assertThat(addButton(0)).isFocused();
+
+    // La ficha del lugar dice lo mismo y pregunta igual.
+    placeCard(0).locator("button:has-text('Ver detalle')").press("Enter");
+    Locator detail = page.locator("#place-details-aside");
+    assertThat(detail).containsText("Ya está en las paradas 1 y 2 del plan que estás creando.");
+    Locator again = detail.locator("button:has-text('Agregar otra vez')");
+    again.click();
+    assertThat(repeatDialog()).isVisible();
+    page.keyboard().press("Escape");
+    assertThat(again).isFocused();
+    assertThat(page.locator("#draft-count")).hasText("2 paradas");
+  }
+
+  @Test
+  void E15_elPanelQueTapaElDetalleQuedaFueraDelTeclado() {
+    openWizard();
+    addButton(0).click();
+    page.setViewportSize(1024, 768);
+    assertInert(false);
+    placeCard(1).locator("button:has-text('Ver detalle')").press("Enter");
+    assertThat(page.locator("#place-details-aside")).isVisible();
+    assertInert(true);
+    for (int presses = 0; presses < 25; presses++) {
+      page.keyboard().press("Tab");
+      assertEquals(
+        false,
+        page.evaluate("() => !!document.activeElement.closest('#plans-aside')"),
+        "el foco no entra en el panel tapado"
+      );
+    }
+
+    // Escape cierra lo que está arriba, aunque el foco no esté en ningún control.
+    page.evaluate("() => document.activeElement.blur()");
+    page.keyboard().press("Escape");
+    assertThat(page.locator("#place-details-aside")).hasCount(0);
+    assertThat(discardDialog()).isHidden();
+    assertInert(false);
+
+    // Con los dos a la vista, achicar la ventana tapa el panel y se lleva el foco de ahí.
+    page.setViewportSize(1280, 800);
+    placeCard(1).locator("button:has-text('Ver detalle')").press("Enter");
+    assertInert(false);
+    page.locator("#plan-name").focus();
+    page.setViewportSize(1279, 800);
+    assertInert(true);
+    assertThat(page.locator("#place-details-aside h2")).isFocused();
+    page.setViewportSize(PHONE_W, PHONE_H);
+    assertInert(false);
+    page.setViewportSize(1280, 800);
+    assertInert(false);
+  }
+
+  @Test
+  void E16_abrirElFormularioDesdeElDetalleNoLoDejaBloqueado() {
+    arrange().signInAsAdmin();
+    this.plans = new PlansPage(page);
+    page.setViewportSize(1024, 768);
+    plans.navigateToExplore();
+    placeCard(0).locator("button:has-text('Ver detalle')").press("Enter");
+    assertInert(true);
+    page.locator("#place-details-aside button:has-text('Crear un plan')").click();
+    assertThat(page.locator("#plan-name")).isFocused();
+    assertInert(false);
+  }
+
+  @Test
+  void E17_losPermisosAvanzadosArrancanCerradosYSeAbrenSiHayAlgoQueCorregir() {
+    loadDraft();
+    plans.clickNextStep();
+    Locator visibility = wizard().getByRole(AriaRole.SWITCH);
+    assertThat(visibility).not().isChecked();
+    assertThat(wizard().locator(".visibility-state--private")).isVisible();
+    visibility.check();
+    assertThat(wizard().locator(".visibility-state--public")).isVisible();
+    assertThat(wizard().locator(".visibility-state--private")).isHidden();
+
+    Locator invite = wizard().getByLabel("Quién puede invitar dentro de la app");
+    assertThat(invite).isHidden();
+    advanced().press("Enter");
+    assertThat(invite).isVisible();
+    assertThat(invite).hasValue("EDITORS");
+    // Un valor que el servidor no conoce, con el bloque cerrado otra vez.
+    invite.evaluate("field => { field.add(new Option('Otro', 'OTRO')); field.value = 'OTRO'; }");
+    advanced().press("Enter");
+    assertThat(invite).isHidden();
+    plans.clickCreate();
+
+    assertThat(page.locator("#explore-app:not([v-cloak]) #plans-aside [role='alert']"))
+      .containsText("formato inválido");
+    assertThat(wizard()).containsText("Paso 3 de 3");
+    assertThat(invite).isVisible();
+    assertThat(invite).isFocused();
+    assertThat(visibility).isChecked();
+    invite.selectOption("OWNER");
+    plans.clickCreate();
+    plans.waitForDetailPath();
+    plans.openPlanConfig();
+    assertThat(page.locator("#permission-inviteInternal")).hasValue("OWNER");
+    assertThat(page.locator("#permission-inviteByEmail")).hasValue("OWNER");
+  }
+
+  @Test
+  void E18_siElEnvioNoSaleDeLaPaginaElBorradorSigueProtegido() {
+    List<String> asked = new ArrayList<>();
+    page.onDialog(dialog -> {
+      asked.add(dialog.type());
+      dialog.dismiss();
+    });
+    loadDraft();
+    plans.clickNextStep();
+    // Una respuesta sin contenido deja al navegador en la misma página.
+    page.route("**/plans", route -> route.fulfill(new Route.FulfillOptions().setStatus(204)));
+    page.waitForResponse("**/plans", () -> plans.clickCreate());
+    assertEquals(List.of(), asked, "crear el plan no tiene que preguntar");
+    page.unroute("**/plans");
+
+    page.evaluate("() => { setTimeout(() => window.location.assign('/plans')); }");
+    page.waitForCondition(() -> !asked.isEmpty());
+    assertEquals(List.of("beforeunload"), asked);
+    assertThat(wizard().locator("li")).hasCount(2);
+  }
+
+  private void openWizardOnPhone() {
+    newContext(
+      new Browser.NewContextOptions()
+        .setViewportSize(PHONE_W, PHONE_H)
+        .setIsMobile(true)
+        .setHasTouch(true)
+    );
+    arrange().signInAsAdmin();
+    this.plans = new PlansPage(page);
+    plans.navigateToExplore();
+    openTab("tab-plans");
+    page.locator("#plans-aside button:has-text('Crear plan')").tap();
   }
 
   private void openWizard() {
@@ -297,6 +507,38 @@ public class PlanWizardE2E extends E2eBase {
 
   private Locator wizard() {
     return page.locator("#plans-aside");
+  }
+
+  private Locator placeCard(int index) {
+    return page.locator("#explore-app > aside article").nth(index);
+  }
+
+  private Locator addButton(int index) {
+    return placeCard(index).locator("[data-add-to-plan]");
+  }
+
+  private String placeName(int index) {
+    return placeCard(index).locator("h3").innerText();
+  }
+
+  private Locator draftStatus() {
+    return page.locator("#draft-status");
+  }
+
+  private Locator repeatDialog() {
+    return page.locator("#repeat-place-dialog");
+  }
+
+  private Locator repeatButton() {
+    return repeatDialog().locator("button:has-text('Agregar otra vez')");
+  }
+
+  private Locator advanced() {
+    return wizard().locator("summary:has-text('Permisos avanzados')");
+  }
+
+  private void assertInert(boolean inert) {
+    assertThat(wizard()).hasJSProperty("inert", inert);
   }
 
   private Locator note() {

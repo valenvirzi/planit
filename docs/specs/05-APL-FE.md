@@ -21,7 +21,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 |---|----------|
 | AC-01 | El panel lateral de `/places` ofrece un picker de plan inline (select de TODOS los planes propios; los que ya contienen el lugar salen deshabilitados y marcados "(ya contiene el lugar)" + botón "Agregar al plan"), sin modal; el bloque se pinta con sesión (gate `isLogged`), y un usuario logueado sin planes ve un CTA "Crear un plan" que abre el wizard de la misma página en vez de nada; con el wizard de creación abierto el botón agrega el lugar al plan EN PROCESO (borrador, mismo destino que el "+" de las tarjetas) en lugar de ofrecer crear otro plan o listar planes guardados |
 | AC-02 | Al hacer click en un lugar de `/explore` nunca se abre un modal de "agregar a plan": el agregado desde la ficha es inline, con feedback en el mismo panel (éxito o error); un plan que ya contiene el lugar no se puede re-agregar (opción deshabilitada, guard en el cliente porque el backend no rechaza duplicados) |
-| AC-03 | Al agregar un lugar desde el wizard o desde el detalle del plan se muestra feedback visual (redirect o mensaje) |
+| AC-03 | Al agregar un lugar desde el detalle del plan se muestra feedback visual. En el wizard, desde cualquier paso y con el "+" de la tarjeta o la ficha del lugar: el "+" pasa a un tilde con el número de parada, el encabezado y la pestaña Planes del celular cuentan las paradas, y un lector de pantalla lo escucha aunque el panel del wizard esté oculto. El foco queda en el botón usado |
 | AC-04 | El detalle del plan (/plans/{id}) muestra el itinerario con los lugares en orden |
 | AC-05 | El itinerario agrupa las paradas por día y cada una muestra numero de orden, nombre, categoria y su horario como chip con rango `HH:mm – HH:mm`, duración y fecha (la fecha solo aparece cuando difiere del Día 1) |
 | AC-06 | Se puede editar duración, día, hora y nota de la visita desde el diálogo de la parada, y el modo y los minutos del traslado a la siguiente desde ahí o desde el paso 2; la hora de la fila abre el diálogo en ese campo; fijar el día o la hora recalcula las paradas siguientes y las marca como fijadas a mano |
@@ -32,7 +32,10 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | AC-11 | Los forms usan CSRF token para proteger POST/PUT/DELETE |
 | AC-12 | El form de creación de plan pide fecha (Día 1), hora de inicio y modo de traslado (el fin de día es el default fijo 23:00, sin input); no pide hora por parada, el paso de lugares muestra el rango derivado de cada parada y permite fijar los minutos de traslado por tramo; la fila del tramo es una sola línea con el selector de modo y el input de minutos (sin rótulo propio ni hint), y el input muestra el default calculado como placeholder |
 | AC-13 | Mientras el wizard de `/explore` tiene paradas en el borrador, el mapa dibuja el itinerario como overlay: marcadores numerados (círculo oscuro, estilo propio) con popup de paso, nombre, llegada, permanencia y traslado, más una polyline punteada entre ellas en orden; se repinta con cada cambio del borrador y no hace fitBounds |
-| AC-14 | Cerrar el wizard no pierde lo cargado sin preguntar: con algo cargado, la X, Cancelar y Escape abren un diálogo que dice qué se pierde, con el foco en "Seguir armando" y "Descartar" al lado; sin nada cargado cierran directo. Escape dentro de un campo no cierra. Al seguir, el foco vuelve adonde estaba; al descartar, al botón que abrió el wizard. Recargar o seguir un link con algo cargado muestra el aviso del navegador. Si el servidor rechaza el plan, el wizard vuelve abierto en el paso a corregir, con el motivo, el foco en el campo y todo lo que se había cargado (datos, paradas, notas, traslados y permisos) |
+| AC-14 | Cerrar el wizard no pierde lo cargado sin preguntar: con algo cargado, la X, Cancelar y Escape abren un diálogo que dice qué se pierde, con el foco en "Seguir armando" y "Descartar" al lado; sin nada cargado cierran directo. Escape dentro de un campo no cierra. Al seguir, el foco vuelve adonde estaba; al descartar, al botón que abrió el wizard. Recargar o seguir un link con algo cargado muestra el aviso del navegador. Si el servidor rechaza el plan, el wizard vuelve abierto en el paso a corregir, con el motivo, el foco en el campo y todo lo que se había cargado (datos, paradas, notas, traslados y permisos). El envío solo evita la pregunta de la salida que él mismo provoca |
+| AC-15 | El mismo lugar puede ir dos veces en el wizard, pero se pregunta antes: el diálogo dice en qué parada está y cuál sería la nueva, con el foco en "Dejarlo como está". Dos toques seguidos (menos de 700 ms) cuentan como uno, también sobre la confirmación recién abierta |
+| AC-16 | El wizard y la configuración del detalle usan un solo control y un solo nombre para cada dato: interruptor "Hacer público este plan" con su estado al lado, "Hora de inicio", "Nota", "Cómo van a la siguiente" y "Traslado a la siguiente (min)" |
+| AC-17 | Entre 768 y 1279 px, donde el detalle de un lugar tapa el panel Planes o el wizard, el panel tapado queda fuera del teclado (`inert`) y Escape cierra el detalle. Al cerrarlo, cambiar el ancho o abrir el wizard vuelve a responder; si al achicar la ventana el foco estaba ahí, pasa al detalle |
 
 ## Escenarios de Test
 
@@ -40,7 +43,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| U-01 | El panel lateral de `/places` no contiene el botón "Add to plan" ni el modal; el picker inline existe con `id="plan-picker"` y `aria-label="Agregar al plan"`, tras `v-if="isLogged"` (flag server-side por `data-is-logged` en `#explore-app`); con el wizard abierto (`v-if="showCreatePlan"`) el mismo bloque expone un botón "Agregar al plan" que llama a `addSelectedToDraft` (lugar al borrador, sin select ni CTA), y logueado sin planes renderiza el CTA "Crear un plan"; las opciones deshabilitadas llevan el sufijo "(ya contiene el lugar)" | AC-01, AC-02 |
+| U-01 | El panel lateral de `/places` no contiene el botón "Add to plan" ni el modal; el picker inline existe con `id="plan-picker"` y `aria-label="Agregar al plan"`, tras `v-if="isLogged"` (flag server-side por `data-is-logged` en `#explore-app`); con el wizard abierto (`v-if="showCreatePlan"`) el mismo bloque expone un botón "Agregar al plan" que llama a `addToDraft` (lugar al borrador, sin select ni CTA), y logueado sin planes renderiza el CTA "Crear un plan"; las opciones deshabilitadas llevan el sufijo "(ya contiene el lugar)" | AC-01, AC-02 |
 
 ### Tests de Integracion (`presentation/plan/PlanControllerTest.java`)
 
@@ -58,6 +61,10 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | E-03 | `PlanWizardE2E` (E04 a E09) | Escape en una nota no toca nada; X, Escape y Cancelar preguntan; seguir y descartar; cierre directo sin cambios; celular con pestañas y ficha de un lugar; salir de la página | AC-14 |
 | E-04 | `PlanDetailMapE2E` | En un teléfono: el mapa contiene las paradas y las paradas ocupan el mapa aunque el catálogo tenga un lugar en otra ciudad; mover el mapa se respeta hasta que cambian las paradas; dos paradas en el mismo punto, una sin ubicación y una sola parada | AC-08, AC-10 |
 | E-05 | `PlanWizardE2E` (E10 y E11) | Nombre en blanco frenado en su paso y nota con tope de 255; un rechazo del servidor devuelve el borrador entero, se corrige y el plan se crea | AC-14 |
+| E-06 | `PlanWizardE2E` (E12 y E13) | Agregar desde el paso 1 con mouse y teclado: conteo, número en el "+", anuncio y foco; quitar renumera; en un teléfono se ve sin salir de Lugares | AC-03 |
+| E-07 | `PlanWizardE2E` (E14) | Doble toque, repetir y cancelar, repetir y confirmar, y lo mismo desde la ficha del lugar | AC-15 |
+| E-08 | `PlanWizardE2E` (E15 y E16) | A 1024 px Tab no entra en el panel tapado y Escape cierra el detalle; cambios de ancho; abrir el wizard desde el detalle | AC-17 |
+| E-09 | `PlanWizardE2E` (E18) | Un envío que no sale de la página deja el borrador protegido | AC-14 |
 
 ## Notas / decisiones de diseño
 

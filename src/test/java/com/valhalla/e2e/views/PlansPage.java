@@ -100,7 +100,7 @@ public class PlansPage extends WebPage {
   }
 
   /**
-   * [PPV] Mismo flujo pero marcando "Hacer público este plan" (checkbox del paso 3), para que el
+   * [PPV] Mismo flujo pero marcando "Hacer público este plan" (interruptor del paso 3), para que el
    * listado público tenga una tarjeta que mostrar.
    */
   public void createPublicPlanViaExplore(String name, String description, String isoDate) {

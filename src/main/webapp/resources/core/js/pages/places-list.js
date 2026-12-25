@@ -33,6 +33,12 @@ const PLACEHOLDER_IMAGE = '/images/place-placeholder.svg';
 /** El mismo texto que el detalle y la vista pública para una parada sin horario. */
 const NO_SCHEDULE = 'Horario por definir';
 
+/** Dos toques seguidos sobre el mismo lugar son uno solo. */
+const DOUBLE_TAP_MS = 700;
+
+/** Entre md y xl el detalle de un lugar se abre encima del panel Planes (pages/places/list.html). */
+const DETAIL_COVERS_PLANS = window.matchMedia('(min-width: 768px) and (max-width: 1279.98px)');
+
 /** El trazo del borrador usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
   getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
@@ -70,6 +76,10 @@ createApp({
     const draftError = ref('');
     const planStep = ref(1);
     const draftPlaces = ref([]);
+    const draftStatus = ref('');
+    const repeatDialog = ref(null);
+    const repeatPlace = ref(null);
+    let lastTap = null;
     /* Los tres datos de los que sale el horario. La fecha vive en el input nativo, así que su
        ref es solo el espejo que necesita el preview. El fin del día no se expone: el preview (y
        el servidor) cierran siempre a las 23:00. */
@@ -185,6 +195,21 @@ createApp({
       marker.openPopup();
     };
 
+    const detailCoversPlans = ref(DETAIL_COVERS_PLANS.matches);
+    DETAIL_COVERS_PLANS.addEventListener('change', ({ matches }) => {
+      detailCoversPlans.value = matches;
+    });
+
+    /* Tapado, el panel Planes sale del orden de tabulación. */
+    const plansCovered = computed(() => detailCoversPlans.value && selectedPlace.value !== null);
+
+    // Al achicar la ventana el foco puede quedar en el panel que se tapa: pasa a lo que se ve.
+    watch(plansCovered, (covered) => {
+      if (covered && document.activeElement?.closest('#plans-aside')) {
+        detailTitle.value?.focus({ preventScroll: true });
+      }
+    });
+
     const openDetails = async (place, trigger) => {
       detailTrigger = trigger || document.activeElement;
       selectedPlace.value = place;
@@ -260,6 +285,9 @@ createApp({
       const input = planForm.value.elements[field];
       const step = [...planSteps.value.children].findIndex(group => group.contains(input));
       planStep.value = Math.max(step, 0) + 1;
+      // Un campo rechazado dentro de "Permisos avanzados" no puede quedar escondido.
+      const collapsed = input?.closest('details');
+      if (collapsed) collapsed.open = true;
       await nextTick();
       input?.focus({ preventScroll: true });
     };
@@ -269,7 +297,7 @@ createApp({
       const count = draftPlaces.value.length;
       const losses = [];
       if (planData() !== initialPlanData) losses.push('los datos que cargaste');
-      if (count) losses.push(count === 1 ? '1 parada' : count + ' paradas');
+      if (count) losses.push(stopsTotal.value);
       if (draftPlaces.value.some(item => item.description.trim())) {
         losses.push(count === 1 ? 'su nota' : 'sus notas');
       }
@@ -299,6 +327,7 @@ createApp({
       showCreatePlan.value = false;
       planStep.value = 1;
       draftPlaces.value = [];
+      draftStatus.value = '';
       planDate.value = '';
       planStartTime.value = '10:00';
       planTransportMode.value = 'WALK';
@@ -428,7 +457,7 @@ createApp({
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return;
       if (discardDialog.value?.open || document.querySelector('dialog[open]')) return;
       const { target } = event;
-      if (showCreatePlan.value && (target === document.body || planPanel.value?.contains(target))) {
+      if (showCreatePlan.value && !plansCovered.value && (target === document.body || planPanel.value?.contains(target))) {
         if (target.matches('input, select, textarea')) return;
         // Sin esto, el mismo Escape que abre el diálogo también lo cierra.
         event.preventDefault();
@@ -445,10 +474,33 @@ createApp({
     // Recargar o seguir un link con el borrador a medias: pregunta el navegador.
     window.addEventListener('beforeunload', (event) => {
       if (showCreatePlan.value && !submittingPlan && draftSummary()) event.preventDefault();
+      // El envío solo excusa la salida que él mismo provoca: si la página sigue acá, vuelve a preguntar.
+      submittingPlan = false;
     });
 
+    const stopsTotal = computed(() =>
+      draftPlaces.value.length + (draftPlaces.value.length === 1 ? ' parada' : ' paradas'));
+
+    /* En qué paradas del borrador está cada lugar: puede ser más de una. */
+    const stopNumbers = computed(() => {
+      const numbers = new Map();
+      draftPlaces.value.forEach(({ place }, index) => {
+        numbers.set(place.id, [...(numbers.get(place.id) || []), index + 1]);
+      });
+      return numbers;
+    });
+
+    const stopsOf = (place) => stopNumbers.value.get(place.id) || [];
+
+    /** "la parada 2" o "las paradas 2 y 5". */
+    const stopsLabel = (place) => {
+      const stops = stopsOf(place);
+      return (stops.length === 1 ? 'la parada ' : 'las paradas ') +
+        new Intl.ListFormat('es').format(stops.map(String));
+    };
+
     // The same place may be added repeatedly, so rows are keyed by their own counter.
-    const addToDraft = (place) => {
+    const pushStop = (place) => {
       draftPlaces.value.push({
         key: nextDraftKey++,
         place,
@@ -456,18 +508,40 @@ createApp({
         transportModeToNext: '',
         travelMinutesToNext: ''
       });
+      draftStatus.value = place.name + ' se agregó al plan: es la parada ' + draftPlaces.value.length + '.';
     };
 
-    // [T10] El panel de detalle con el wizard abierto agrega al plan EN PROCESO, igual que
-    // el "+" de las tarjetas (listener add-to-plan), en vez de ofrecer crear otro plan.
-    const addSelectedToDraft = () => {
-      addToDraft(selectedPlace.value);
-      planError.value = false;
-      planMessage.value = 'Agregado al plan en proceso.';
+    /* [T10] El "+" de las tarjetas (listener add-to-plan) y el detalle con el wizard abierto agregan
+       al plan EN PROCESO. Un lugar que ya está se pregunta; el segundo toque de un doble toque no
+       cuenta, ni como parada ni como pregunta. */
+    const addToDraft = async (place) => {
+      const at = performance.now();
+      const doubled = lastTap?.id === place.id && at - lastTap.at < DOUBLE_TAP_MS;
+      lastTap = { id: place.id, at };
+      if (doubled) return;
+      if (!stopsOf(place).length) {
+        pushStop(place);
+        return;
+      }
+      repeatPlace.value = place;
+      await nextTick();
+      repeatDialog.value.showModal();
+    };
+
+    const repeatStop = () => {
+      // El segundo toque puede caer justo sobre este botón, que recién aparece.
+      if (performance.now() - lastTap.at < DOUBLE_TAP_MS) return;
+      const place = repeatPlace.value;
+      repeatPlace.value = null;
+      repeatDialog.value.close();
+      if (place) pushStop(place);
     };
 
     const removeDraft = (index) => {
       draftPlaces.value.splice(index, 1);
+      // Vacío: si el mismo lugar vuelve a la misma parada, el aviso cambia y se anuncia.
+      draftStatus.value = '';
+      lastTap = null;
       focusPlanStep();
     };
 
@@ -550,6 +624,15 @@ createApp({
 
     const totalDuration = computed(() =>
       formatDuration(draftPlaces.value.reduce((total, item) => total + effectiveMinutes(item), 0)));
+
+    /* En una pantalla baja lo que se abre queda debajo del borde: el paso se corre hasta ahí, o
+       hasta el campo a corregir. Sin scrollIntoView, que también descuadra la fila de pasos. */
+    const onAdvancedToggle = ({ target }) => {
+      if (!target.open) return;
+      const step = target.parentElement;
+      const goal = target.querySelector('div:has(> select:focus)') || target;
+      step.scrollTop += goal.getBoundingClientRect().top - step.getBoundingClientRect().top;
+    };
 
     const nextPlanStep = () => {
       // Un campo inválido se marca en su paso: desde el último, el navegador corta el envío sin
@@ -865,9 +948,18 @@ createApp({
       dayGroups,
       dayCount,
       totalDuration,
+      stopsTotal,
+      stopsOf,
+      stopsLabel,
+      draftStatus,
+      plansCovered,
+      repeatDialog,
+      repeatPlace,
+      repeatStop,
       addToDraft,
       removeDraft,
       moveDraft,
+      onAdvancedToggle,
       nextPlanStep,
       previousPlanStep,
       onPlanSubmit,
@@ -877,8 +969,7 @@ createApp({
       planBusy,
       planMessage,
       planError,
-      addSelectedToPlan,
-      addSelectedToDraft
+      addSelectedToPlan
     };
   }
 }).mount('#explore-app');

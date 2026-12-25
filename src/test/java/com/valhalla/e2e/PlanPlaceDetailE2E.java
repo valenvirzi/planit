@@ -280,7 +280,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(dialog).containsText("Duración");
     assertThat(dialog).containsText("Día");
     assertThat(dialog).containsText("Descripción del lugar");
-    assertThat(dialog).containsText("Descripción de la visita");
+    assertThat(dialog.locator(".place-facts dt:text-is('Nota')")).hasCount(1);
     assertThat(dialog).containsText(START_TIME);
     assertThat(dialog.locator(".place-facts dd").last()).hasText("1");
 

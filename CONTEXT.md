@@ -67,7 +67,7 @@ continues on the next day, with no limit on the number of days.
 data, role permissions and bans; join requests sit with participants, between the plan
 summary and the invite form. `/plans/{id}/settings` is a
 compatibility redirect to that section. The `/explore` wizard step 3 uses the same
-permission selectors and defaults as the detail.
+permission selectors and defaults as the detail, behind "Permisos avanzados".
 
 ## Categories
 

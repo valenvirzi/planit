@@ -352,7 +352,7 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 - **Estilo** (`.field`): Papel, Borde Accionable de 1px, 6px de radio y 44px de alto (`--sm`, 36px). El rótulo (`.field-label`) va arriba, siempre visible.
 - **Foco:** el borde pasa a azul y suma el anillo de 2px.
 - **Error:** un aviso (`.notice--danger`) encima del formulario, o texto rojo debajo del campo, enlazado con `aria-describedby` y con `aria-invalid` en el campo.
-- **Interruptor de visibilidad:** gris apagado y Azul de Ruta encendido, con el estado escrito al lado.
+- **Interruptor de visibilidad** (`.switch`): gris apagado y Azul de Ruta encendido, con el estado escrito al lado.
 
 ### Navigation
 
