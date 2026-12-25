@@ -1,6 +1,7 @@
 package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.endsWith;
@@ -29,13 +30,16 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.PlanDiscovery;
+import com.valhalla.domain.plan.PlanInvitation;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -44,6 +48,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -201,6 +207,10 @@ public class PlanControllerIntegrationTest {
       .perform(get(url).with(user(OTHER_EMAIL)))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/plans/accept-invitation"));
+    assertInvitationSaysNothing(get(url).with(user(OWNER_EMAIL)));
+    assertInvitationSaysNothing(
+      get("/plans/" + id + "/invitations/otro-token/accept").with(user(OTHER_EMAIL))
+    );
     assertThat(plan.isParticipant(OTHER_EMAIL), is(false));
     mockMvc.perform(post(url).with(user(OTHER_EMAIL))).andExpect(status().isForbidden());
     mockMvc
@@ -222,6 +232,54 @@ public class PlanControllerIntegrationTest {
         .andExpect(status().isNotFound())
         .andExpect(content().string(containsString("Esta invitación no está disponible")));
     }
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "editor, Editor", "guest, Participante" })
+  public void invitationLinkSaysWhatItIsAboutAndCanBeRejected(String role, String roleName)
+    throws Exception {
+    UUID id = givenPlanFor(ownerId, PLAN_NAME);
+    Plan plan = planRepository.findById(id).orElseThrow();
+    plan.setEventDate(LocalDate.of(2031, 8, 14));
+    plan.setEventTime(LocalTime.of(20, 0));
+    User recipient = userRepository.findByEmail(OTHER_EMAIL).orElseThrow();
+    plan.getInvitations().add(new PlanInvitation(plan, recipient, plan.getAdministrator(), role));
+    planRepository.save(plan);
+    entityManager.flush();
+    PlanInvitation invitation = planRepository
+      .findById(id)
+      .orElseThrow()
+      .getInvitations()
+      .getFirst();
+    String url = "/plans/" + id + "/invitations/" + invitation.getToken() + "/accept";
+    String reject = "/plans/" + id + "/invitations/" + invitation.getId() + "/respond";
+
+    mockMvc
+      .perform(get(url).with(user(OTHER_EMAIL)))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Test User te invita a “" + PLAN_NAME + "”")))
+      .andExpect(content().string(containsString("Jueves 14 de agosto de 2031")))
+      .andExpect(content().string(containsString("20:00")))
+      .andExpect(content().string(containsString(">" + roleName + "</dd>")))
+      .andExpect(content().string(containsString("action=\"" + url + "\"")))
+      .andExpect(content().string(containsString("action=\"" + reject + "\"")));
+
+    mockMvc
+      .perform(post(reject).with(user(OTHER_EMAIL)).with(csrf()).param("accept", "false"))
+      .andExpect(redirectedUrl("/plans"));
+    assertThat(plan.isParticipant(OTHER_EMAIL), is(false));
+    assertInvitationSaysNothing(get(url).with(user(OTHER_EMAIL)));
+    assertInvitationSaysNothing(get(url));
+  }
+
+  /** Sin un link vigente para esa cuenta no sale ningún dato del plan, y hay por dónde seguir. */
+  private void assertInvitationSaysNothing(MockHttpServletRequestBuilder request) throws Exception {
+    mockMvc
+      .perform(request)
+      .andExpect(status().isNotFound())
+      .andExpect(content().string(containsString("Esta invitación no está disponible")))
+      .andExpect(content().string(containsString("href=\"/for-you\"")))
+      .andExpect(content().string(not(containsString(PLAN_NAME))));
   }
 
   @Test
@@ -2179,7 +2237,9 @@ public class PlanControllerIntegrationTest {
 
     this.mockMvc.perform(get("/plans/" + planId + "/public").with(user(OTHER_EMAIL)))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString("Ver mi plan")))
+      .andExpect(content().string(containsString("Ya participás")))
+      .andExpect(content().string(containsString("Abrir el plan")))
+      .andExpect(content().string(not(containsString("Ver mi plan"))))
       .andExpect(content().string(not(containsString("Unirme al plan"))));
   }
 
@@ -2239,6 +2299,7 @@ public class PlanControllerIntegrationTest {
 
     // then
     assertThat(html, containsString("Ver mi plan"));
+    assertThat(html, not(containsString("Ya participás")));
     assertThat(html, not(containsString("Eliminar plan")));
     assertThat(html, not(containsString("Salir del plan")));
     assertThat(html, not(containsString("Datos básicos")));
@@ -2264,8 +2325,8 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then: la cantidad se muestra, pero ni la lista ni los emails salen al HTML
-    assertThat(oneLine(html), containsString("2 participantes"));
+    // then: la cantidad incluye a quien organiza, pero ni la lista ni los emails salen al HTML
+    assertThat(oneLine(html), containsString(">3 participantes<"));
     assertThat(html, not(containsString("otro@test.com")));
     assertThat(html, not(containsString(OTHER_EMAIL)));
   }
@@ -2307,10 +2368,11 @@ public class PlanControllerIntegrationTest {
   @Test
   public void T_PVP_025_getPlansIdPublic_ordenaElRecorridoAntesQueElRestoYLasAccionesAlFinal()
     throws Exception {
-    // given: un plan publico con descripcion y una parada
+    // given: un plan publico con descripcion, una parada y presupuesto
     UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
     Plan plan = this.planRepository.findById(planId).orElseThrow();
     plan.setDescription("Llevar abrigo");
+    plan.setBudget(new PlanBudget(BigDecimal.TEN, BigDecimal.TEN, null));
     plan.setEventDate(LocalDate.now());
     PlanPlace stop = new PlanPlace();
     stop.setPlace(this.placeRepository.findAll().get(0));
@@ -2333,6 +2395,7 @@ public class PlanControllerIntegrationTest {
         "id=\"presupuesto\"",
         "rating-widget-anon",
         "data-share-plan",
+        "data-guest-note",
         "data-plan-actions",
         "intent%3Djoin",
         "intent%3Dclone"
@@ -2358,6 +2421,97 @@ public class PlanControllerIntegrationTest {
     plan.setEventDate(LocalDate.now().withDayOfYear(1));
     this.planRepository.save(plan);
     assertThat(whenLine(planId), endsWith(" 1 de enero · 11:00"));
+  }
+
+  @Test
+  public void T_PVP_028_getPlansIdPublic_separaElRecorridoPorDiaYDiceLosTraslados()
+    throws Exception {
+    UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    LocalDate firstDay = LocalDate.of(2020, 1, 4);
+    plan.setEventDate(firstDay);
+    plan.addPlanPlace(visit(0, firstDay));
+    plan.addPlanPlace(visit(1, firstDay));
+    this.planRepository.save(plan);
+
+    // un solo dia, el del encabezado: no se repite; el traslado explica el hueco
+    String html = publicViewOf(planId);
+    assertThat(texts(html, "data-plan-day"), is(empty()));
+    assertThat(texts(html, "data-plan-leg"), contains("Hasta la próxima parada: 25 min en bici"));
+
+    // con dos dias, cada uno lleva su titulo y entre uno y otro no hay traslado
+    plan.addPlanPlace(visit(2, firstDay.plusDays(1)));
+    this.planRepository.save(plan);
+    html = publicViewOf(planId);
+    assertThat(
+      texts(html, "data-plan-day"),
+      contains("Día 1 · sábado 4 de enero de 2020", "Día 2 · domingo 5 de enero de 2020")
+    );
+    assertThat(texts(html, "data-plan-leg"), hasSize(1));
+
+    // un solo dia, pero otro que el del encabezado
+    plan.setEventDate(firstDay.minusDays(1));
+    plan.getPlanPlaces().removeLast();
+    this.planRepository.save(plan);
+    assertThat(
+      texts(publicViewOf(planId), "data-plan-day"),
+      contains("Día 1 · sábado 4 de enero de 2020")
+    );
+  }
+
+  private PlanPlace visit(int place, LocalDate date) {
+    PlanPlace visit = new PlanPlace();
+    visit.setPlace(this.placeRepository.findAll().get(place));
+    visit.setVisitDate(date);
+    visit.setTravelMinutesToNext(25);
+    visit.setTransportModeToNext(TransportMode.BIKE);
+    visit.setSortOrder(place + 1);
+    return visit;
+  }
+
+  /** El texto de cada elemento con ese atributo, sin etiquetas ni espacios de mas. */
+  private static List<String> texts(String html, String attribute) {
+    return Pattern
+      .compile("<(\\w+)[^>]*" + attribute + "[^>]*>(.*?)</\\1>", Pattern.DOTALL)
+      .matcher(html)
+      .results()
+      .map(match -> match.group(2).replaceAll("<[^>]+>", " "))
+      .map(text -> HtmlUtils.htmlUnescape(text).replaceAll("\\s+", " ").trim())
+      .toList();
+  }
+
+  @Test
+  public void T_PVP_029_getPlansIdPublic_sinSesionCierraContandoQueEsPlanIt() throws Exception {
+    UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
+
+    String html = publicViewOf(planId);
+    assertThat(html, containsString("Leer este plan no pide cuenta."));
+    assertThat(html, containsString("/auth/register?redirect=/plans/" + planId + "/public"));
+
+    this.mockMvc.perform(get("/plans/" + planId + "/public").with(user(OTHER_EMAIL)))
+      .andExpect(content().string(not(containsString("data-guest-note"))));
+  }
+
+  @Test
+  public void T_PVP_030_lasTarjetasYLaSolicitudDicenLaFechaComoLaVistaPublica() throws Exception {
+    LocalDate date = LocalDate.of(2020, 1, 4);
+    String label = "Sábado 4 de enero de 2020";
+    UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.setEventDate(date);
+    this.planRepository.save(plan);
+
+    for (String page : List.of("/for-you", "/profile/" + this.ownerId)) {
+      this.mockMvc.perform(get(page).with(user(OTHER_EMAIL)))
+        .andExpect(content().string(containsString(">" + label + "<")));
+    }
+    this.mockMvc.perform(get("/plans").with(user(OWNER_EMAIL)))
+      .andExpect(content().string(containsString(">" + label + "<")));
+
+    plan.setIsPublic(false);
+    this.planRepository.save(plan);
+    this.mockMvc.perform(get("/plans/" + planId + "/public").with(user(OTHER_EMAIL)))
+      .andExpect(content().string(containsString(">" + label + "<")));
   }
 
   /** La linea de fecha y hora de la vista publica, sin etiquetas. */

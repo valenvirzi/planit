@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.security;
 
+import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,13 +16,22 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
  *
  * <p>La URL de fallo se arma a mano en vez de usar el {@code failureUrl} fijo de la config, porque
  * ese destino estático se llevaría el parámetro. Cada página de login tiene el suyo.
+ *
+ * <p>El correo escrito vuelve al form ({@link LoginEmail}), exista o no la cuenta: la respuesta es la
+ * misma en los dos casos.
  */
 public class CustomAuthenticationFailureHandler implements AuthenticationFailureHandler {
 
   private final String errorUrl;
+  private final String emailParameter;
 
-  public CustomAuthenticationFailureHandler(String loginPage) {
+  /**
+   * @param loginPage la página de login a la que se vuelve
+   * @param emailParameter el parámetro del form que trae el correo
+   */
+  public CustomAuthenticationFailureHandler(String loginPage, String emailParameter) {
     this.errorUrl = loginPage + "?error=true";
+    this.emailParameter = emailParameter;
   }
 
   @Override
@@ -30,6 +40,7 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
     HttpServletResponse response,
     AuthenticationException exception
   ) throws IOException, ServletException {
+    LoginEmail.remember(request, request.getParameter(this.emailParameter));
     String target = LoginRedirects.withDestination(
       this.errorUrl,
       request.getParameter(LoginRedirects.DESTINATION_PARAM)

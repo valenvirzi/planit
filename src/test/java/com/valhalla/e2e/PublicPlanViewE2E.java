@@ -64,7 +64,10 @@ public class PublicPlanViewE2E extends E2eBase {
 
     // La cabecera firma el plan y dice cuanta gente lo acompana.
     assertThat(body, containsString("Creado por"));
-    assertThat(body, containsString("participantes"));
+    assertThat(body, containsString("1 participante"));
+    // Las dos paradas van juntas en el dia que ya dice el encabezado: solo se lee el traslado.
+    assertThat(page.locator("[data-plan-leg]").count(), is(1));
+    assertThat(page.locator("[data-plan-day]").count(), is(0));
 
     // El anonimo ve los MISMOS CTAs que el logueado, pero como links al login con la
     // vuelta al plan: no ejecutan join/clone directamente.
@@ -143,7 +146,7 @@ public class PublicPlanViewE2E extends E2eBase {
     notice.waitFor();
     assertThat(page.url(), endsWith(planPath + "?intent=join"));
     assertThat(notice.innerText(), containsString("¿Te sumás a este plan?"));
-    assertThat(page.locator("body").innerText(), containsString("0 participantes"));
+    assertThat(page.locator("body").innerText(), containsString("1 participante"));
     page.waitForFunction("() => document.activeElement.matches('[data-return-notice]')");
     page.keyboard().press("Tab");
     assertThat(notice.locator("button:focus").innerText(), is("Unirme al plan"));
@@ -153,7 +156,7 @@ public class PublicPlanViewE2E extends E2eBase {
     assertThat(page.url(), endsWith(planPath.replace("/public", "")));
 
     open(planPath + "?intent=join");
-    assertThat(page.locator("a:has-text('Ver mi plan')").count(), is(1));
+    assertThat(page.locator("a:has-text('Abrir el plan')").count(), is(1));
     assertThat(notice.count(), is(0));
   }
 
@@ -169,12 +172,15 @@ public class PublicPlanViewE2E extends E2eBase {
         "Una salida larga por museos, parques, librerías y bares de Palermo, Recoleta y Retiro"
       )
       .describedAs("Llevar abrigo y agua, que la vuelta es de noche. ".repeat(20))
+      .startingAt("21:30")
       .published()
       .withStops(3);
     String planPath = "/plans/" + arrange().createPlan(wordy) + "/public";
 
+    // Empieza de noche y sigue al dia siguiente: la primera parada va debajo del titulo del dia.
     newPhone(390, PHONE_HEIGHT);
     open(planPath);
+    assertThat(page.locator("[data-plan-day]").count(), greaterThan(1));
     assertFirstStopIsOnTheFirstScreen();
     assertThat("la barra queda al pie", bottomOf(ACTIONS), is((double) PHONE_HEIGHT));
 
@@ -202,12 +208,12 @@ public class PublicPlanViewE2E extends E2eBase {
     page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)");
     awaitLayout();
     List<Double> tops = List
-      .of("main h1", "main ol li", "#plan-map", "#about-heading", "#presupuesto", ACTIONS)
+      .of("main h1", "main ol li", "#plan-map", "#about-heading", "#guest-heading", ACTIONS)
       .stream()
       .map(selector -> page.locator(selector).first().boundingBox().y)
       .toList();
     assertThat(tops, is(tops.stream().sorted().toList()));
-    assertThat(bottomOf("[data-print-plan]"), lessThanOrEqualTo(topOf(ACTIONS)));
+    assertThat(bottomOf("[data-guest-note]"), lessThanOrEqualTo(topOf(ACTIONS)));
     assertThat(
       "sin desplazamiento horizontal",
       page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"),
@@ -215,6 +221,8 @@ public class PublicPlanViewE2E extends E2eBase {
     );
 
     page.locator("[data-print-plan]").focus();
+    page.keyboard().press("Tab");
+    assertThat(page.locator("[data-guest-note] a:focus").innerText(), is("Crear cuenta gratis"));
     page.keyboard().press("Tab");
     assertThat(page.locator(ACTIONS + " a:focus").innerText().trim(), is("Unirme al plan"));
 
@@ -249,7 +257,8 @@ public class PublicPlanViewE2E extends E2eBase {
     open(planPath);
     awaitStyles();
     assertThat(bottomOf(ACTIONS), is((double) PHONE_HEIGHT));
-    assertThat(page.locator(ACTIONS).innerText().trim(), is("Ver mi plan"));
+    assertThat(page.locator(ACTIONS + " p").innerText(), is("Ya participás"));
+    assertThat(page.locator(ACTIONS + " a").innerText().trim(), is("Abrir el plan"));
   }
 
   /** Votar recarga la pagina, y la calificacion esta debajo del recorrido: hay que volver a ella. */

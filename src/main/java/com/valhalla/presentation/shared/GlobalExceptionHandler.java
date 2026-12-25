@@ -84,7 +84,7 @@ public class GlobalExceptionHandler {
   ) {
     return notFound(
       "Esta invitación no está disponible",
-      "Ya se usó, se canceló, es para otra cuenta o el link está incompleto. Si la aceptaste, " +
+      "Ya se respondió, se canceló, es para otra cuenta o el link está incompleto. Si la aceptaste, " +
       "el plan está en Mis planes.",
       authentication,
       request

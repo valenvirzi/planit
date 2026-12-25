@@ -4,6 +4,7 @@ import com.valhalla.config.EnvironmentConfig;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -152,6 +153,26 @@ public class ResetDatabase {
       }
     } catch (SQLException e) {
       throw new IllegalStateException("Could not seed the password reset: " + e.getMessage(), e);
+    }
+  }
+
+  /** El link de la invitación pendiente de una cuenta: el de verdad solo sale por correo. */
+  public static String invitationLinkOf(String email) {
+    requireE2eDatabase();
+    String sql =
+      "SELECT '/plans/' || i.plan_id || '/invitations/' || i.token || '/accept'" +
+      " FROM plan_invitations i JOIN users u ON u.id = i.recipient_id WHERE u.email = ?";
+    try (
+      Connection connection = openConnection();
+      PreparedStatement statement = connection.prepareStatement(sql)
+    ) {
+      statement.setString(1, email);
+      try (ResultSet links = statement.executeQuery()) {
+        if (!links.next()) throw new IllegalStateException("No invitation for: " + email);
+        return links.getString(1);
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Could not read the invitation: " + e.getMessage(), e);
     }
   }
 

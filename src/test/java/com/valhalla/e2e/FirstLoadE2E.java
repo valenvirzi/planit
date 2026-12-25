@@ -15,6 +15,7 @@ import com.valhalla.e2e.views.WebPage;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -147,6 +148,55 @@ public class FirstLoadE2E extends E2eBase {
     page.waitForFunction("() => !document.querySelector('[v-cloak]')");
   }
 
+  /** Con el escudo puesto el navegador no puede dar el foco: lo recibe al levantarse. */
+  @ParameterizedTest
+  @CsvSource({ "/auth/login, email", "/auth/register, firstName", "/users, user-search" })
+  void shouldFocusTheMainFieldOnceThePageIsShown(String path, String field) {
+    if ("/users".equals(path)) arrange().signInAsAdmin();
+
+    openHoldingTheStyles(path).resume();
+    awaitStyles();
+
+    assertThat(focusedId(), is(field));
+  }
+
+  @Test
+  void shouldNotTakeTheFocusFromWhoAlreadyMovedIt() {
+    Route styles = openHoldingTheStyles("/auth/login");
+    // Con el escudo puesto solo toma el foco lo que se muestra aparte.
+    page
+      .locator("#btn-login")
+      .evaluate("button => { button.style.visibility = 'visible'; button.focus(); }");
+    assertThat(focusedId(), is("btn-login"));
+
+    styles.resume();
+    awaitStyles();
+
+    assertThat(focusedId(), is("btn-login"));
+  }
+
+  /** En pantalla táctil el foco abriría el teclado: solo va al campo que hay que corregir. */
+  @Test
+  void shouldOnlyFocusAFieldToCorrectOnATouchScreen() {
+    newContext(
+      new Browser.NewContextOptions().setViewportSize(390, 560).setIsMobile(true).setHasTouch(true)
+    );
+    openHoldingTheStyles("/auth/register").resume();
+    awaitStyles();
+    assertThat(focusedId(), is(""));
+    assertThat("la página no se movió", page.evaluate("() => window.scrollY"), is(0));
+
+    page.unroute(TAILWIND);
+    page.fill("#firstName", "Ana");
+    page.fill("#lastName", "Perez");
+    page.fill("#email", "ana.primera.carga@unlam.edu.ar");
+    page.fill("#password", "123");
+    page.fill("#confirmPassword", "123");
+    page.click("#btn-register");
+    page.waitForFunction("() => document.activeElement?.id === 'password'");
+    assertThat(page.locator("#password-error").isVisible(), is(true));
+  }
+
   @Test
   void shouldBeVisibleWithoutJavaScript() {
     newContext(new Browser.NewContextOptions().setJavaScriptEnabled(false));
@@ -161,6 +211,24 @@ public class FirstLoadE2E extends E2eBase {
       WebPage.serverUrl() + path,
       new Page.NavigateOptions().setWaitUntil(WaitUntilState.COMMIT)
     );
+  }
+
+  /** Abre la página y la deja cubierta, con varios cuadros ya pintados, hasta soltar los estilos. */
+  private Route openHoldingTheStyles(String path) {
+    AtomicReference<Route> held = new AtomicReference<>();
+    page.route(TAILWIND, held::set);
+    commit(path);
+    page.waitForSelector(
+      "main input",
+      new Page.WaitForSelectorOptions().setState(WaitForSelectorState.ATTACHED)
+    );
+    page.waitForCondition(() -> held.get() != null);
+    awaitLayout();
+    return held.get();
+  }
+
+  private String focusedId() {
+    return (String) page.evaluate("() => document.activeElement.id");
   }
 
   private int frames(String kind) {

@@ -2,7 +2,7 @@ package com.valhalla.presentation.shared;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 /**
  * Self-service registration input: email, password and the required first/last name, plus a
@@ -21,14 +21,12 @@ public class RegisterRequest {
   private String email;
 
   @NotBlank(message = "Ingresá una contraseña")
-  @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
+  // Una vacía ya tiene su mensaje arriba: con @Size se verían los dos.
+  @Pattern(regexp = "(?s)\\s*|.{6,}", message = "La contraseña debe tener al menos 6 caracteres")
   private String password;
 
   @NotBlank(message = "Repetí la contraseña")
   private String confirmPassword;
-
-  /** [PROF] Avatar opcional al registrarse (AC-23): https://... o /images/avatars/... (AC-25). */
-  private String avatarUrl;
 
   public RegisterRequest() {}
 
@@ -55,14 +53,6 @@ public class RegisterRequest {
 
   public String getConfirmPassword() {
     return confirmPassword;
-  }
-
-  public String getAvatarUrl() {
-    return avatarUrl;
-  }
-
-  public void setAvatarUrl(String avatarUrl) {
-    this.avatarUrl = avatarUrl;
   }
 
   public void setConfirmPassword(String confirmPassword) {

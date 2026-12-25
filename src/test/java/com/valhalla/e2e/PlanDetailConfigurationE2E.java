@@ -37,8 +37,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     budget.locator("button[type='submit']").click();
     assertThat(page).hasURL(detailUrl + "#presupuesto");
     assertThat(config).isHidden();
-    assertThat(summary).containsText("1.500,50");
-    assertThat(summary).containsText("2.500,00");
+    assertThat(summary).containsText("ARS 1.500 – 2.500");
     assertThat(summary).containsText("Comida y entradas. Transporte aparte.");
 
     page.reload();
@@ -56,8 +55,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(budget.locator("#budget-min")).hasValue("3000");
     assertThat(budget.locator("#budget-max")).hasValue("1000");
     assertThat(budget.locator("#budget-notes")).hasValue("Comida y entradas. Transporte aparte.");
-    assertThat(summary).containsText("1.500,50");
-    assertThat(summary).containsText("2.500,00");
+    assertThat(summary).containsText("ARS 1.500 – 2.500");
 
     budget.locator("#budget-min").fill("2000");
     budget.locator("#budget-max").fill("2000");
@@ -70,7 +68,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(budget.locator("#budget-max")).hasValue("2000.00");
     page.keyboard().press("Escape");
     assertThat(config).isHidden();
-    assertThat(summary).containsText("2.000,00");
+    assertThat(summary).containsText("ARS 2.000 ");
   }
 
   /** Un nombre vacío o de espacios no se guarda, y corregirlo no obliga a cargar lo demás de nuevo. */

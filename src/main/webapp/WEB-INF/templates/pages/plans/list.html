@@ -56,9 +56,8 @@
               </div>
               <p class="mt-1 line-clamp-2 break-words text-sm text-gray-600" th:if="${!#strings.isEmpty(plan.description)}"
                 th:text="${plan.description}">descripción</p>
-              <p class="mt-auto pt-3 text-sm tabular-nums text-gray-600">
-                Fecha: <span th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, 'dd/MM/yyyy') : 'sin definir'}">00/00/0000</span>
-              </p>
+              <p class="mt-auto pt-3 text-sm tabular-nums text-gray-600"
+                th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : 'Fecha sin definir'}">Domingo 15 de noviembre</p>
             </div>
             <div class="plan-card-footer">
               <a th:href="@{/plans/{id}(id=${plan.id})}" class="btn-app btn-app--neutral btn-app--sm flex-1">

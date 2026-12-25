@@ -23,6 +23,8 @@ import java.util.Objects;
  * mismo papel y se puede probar sin levantar el navegador. La agrupacion por dia copia la del JS
  * (fechas consecutivas iguales forman un grupo; una fecha que reaparece arranca un dia nuevo) y el
  * numero de parada es global, el mismo de los marcadores del mapa.
+ *
+ * <p>La vista publica tambien dibuja el recorrido en pantalla con estos dias y tramos.
  */
 public record PrintSheet(List<Day> days) {
   /** Horario sin hora de inicio: la parada todavia no tiene lugar en el reloj. */
@@ -44,12 +46,19 @@ public record PrintSheet(List<Day> days) {
   );
 
   /**
-   * Un dia del itinerario impreso.
+   * Un dia del itinerario.
    *
-   * @param label encabezado impreso, con el numero de jornada y la fecha corta cuando la hay
+   * @param number numero de jornada, desde 1
+   * @param date fecha de la jornada, o {@code null} si sus paradas todavia no la tienen
    * @param stops paradas de ese dia, en el orden del itinerario
    */
-  public record Day(String label, List<Stop> stops) {}
+  public record Day(int number, LocalDate date, List<Stop> stops) {
+    /** Encabezado impreso, con el numero de jornada y la fecha corta cuando la hay. */
+    public String label() {
+      String label = "Día " + this.number;
+      return this.date == null ? label : label + " · " + SHORT_DATE.format(this.date);
+    }
+  }
 
   /**
    * Una parada del itinerario impreso.
@@ -86,14 +95,14 @@ public record PrintSheet(List<Day> days) {
       LocalDate date = entry.getVisitDate();
       if (currentStops == null || !Objects.equals(currentDate, date)) {
         currentStops = new ArrayList<>();
-        days.add(new Day(dayLabel(days.size() + 1, date), currentStops));
+        days.add(new Day(days.size() + 1, date, currentStops));
         currentDate = date;
       }
       PlanPlace next = index + 1 < places.size() ? places.get(index + 1) : null;
       currentStops.add(stop(plan, entry, index + 1, next, date));
     }
     return new PrintSheet(
-      days.stream().map(day -> new Day(day.label(), List.copyOf(day.stops()))).toList()
+      days.stream().map(day -> new Day(day.number(), day.date(), List.copyOf(day.stops()))).toList()
     );
   }
 
@@ -113,11 +122,6 @@ public record PrintSheet(List<Day> days) {
       place == null ? "" : blankToEmpty(place.getAddress()),
       leg(plan, entry, next, date)
     );
-  }
-
-  private static String dayLabel(int number, LocalDate date) {
-    String label = "Día " + number;
-    return date == null ? label : label + " · " + SHORT_DATE.format(date);
   }
 
   private static String schedule(LocalTime start, int duration) {

@@ -1,6 +1,7 @@
 package com.valhalla.integration;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.User;
@@ -87,13 +89,61 @@ public class PlanBudgetIntegrationTest {
     mvc
       .perform(get("/plans/{id}", id).with(user("member@budget.test")))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString("1.000,50")));
+      .andExpect(content().string(containsString("Presupuesto del plan: ")))
+      .andExpect(content().string(not(containsString("Tu presupuesto"))));
+    mvc
+      .perform(get("/plans/{id}", id).with(user("owner@budget.test")))
+      .andExpect(content().string(containsString("Tu presupuesto: ")));
     mvc
       .perform(get("/plans/{id}/public", id))
       .andExpect(status().isOk())
+      .andExpect(content().string(containsString("$1.000 a $2.000</strong> por persona")))
+      .andExpect(content().string(not(containsString("Tu presupuesto"))))
       .andExpect(content().string(containsString("Food and tickets")));
     Plan copy = service.clonePlan(id, "member@budget.test");
     assertEquals("Food and tickets", copy.getBudget().getNotes());
+  }
+
+  @Test
+  public void thePublicViewShowsTheBudgetOnlyWhenItSaysSomething() throws Exception {
+    String withoutBudget = publicViewWith(new PlanBudget());
+    assertFalse(withoutBudget.contains("id=\"presupuesto\""));
+    assertFalse(withoutBudget.contains("Sin estimar"));
+
+    String onlyNotes = publicViewWith(new PlanBudget(null, null, "Cada quien paga lo suyo"));
+    assertTrue(onlyNotes.contains("Cada quien paga lo suyo"));
+    assertFalse(onlyNotes.contains("por persona"));
+
+    // Un plan sorpresa publicado: el rango, el total del grupo y nada de como se armo.
+    String surprise = publicViewWith(
+      new PlanBudget(
+        new BigDecimal("10000.00"),
+        new BigDecimal("25000.00"),
+        "Sorprendeme: estilo mixto",
+        4
+      )
+    );
+    assertTrue(surprise.contains("$10.000 a $25.000</strong> por persona"));
+    assertTrue(surprise.contains("Para 4 personas: $40.000 a $100.000"));
+    assertFalse(surprise.contains("Sorprendeme:"));
+    assertFalse(surprise.contains("Plan sorpresa"));
+
+    // La indicacion para ajustarlo queda en el detalle, que es donde se puede.
+    mvc
+      .perform(get("/plans/{id}", id).with(user("owner@budget.test")))
+      .andExpect(content().string(containsString("Plan sorpresa · ajustá las paradas")));
+  }
+
+  private String publicViewWith(PlanBudget budget) throws Exception {
+    Plan plan = plans.findById(id).orElseThrow();
+    plan.setBudget(budget);
+    plans.save(plan);
+    return mvc
+      .perform(get("/plans/{id}/public", id))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
   }
 
   @Test
