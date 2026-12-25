@@ -155,7 +155,9 @@ createApp({
         const selectedEntry = ref(null);
         const requestError = ref('');
         const requestNotice = ref('');
-        const saving = ref(false);
+        // Cuántos cambios faltan guardar, contando el que está viajando; ver save().
+        const pendingSaves = ref(0);
+        const saving = computed(() => pendingSaves.value > 0);
         const placeDialog = ref(null);
         // [STD] La configuración del plan y los miembros baneados son cards centradas: se abren
         // desde la cabecera y desde Participantes, sin navegar ni sumar scroll a la página.
@@ -197,24 +199,23 @@ createApp({
             await nextTick();
             renameButton.value.focus();
         };
-        const saveName = async () => {
+        const saveName = () => {
             const name = nameDraft.value.trim();
-            if (saving.value || !name) return;
-            if (name === planHeading.value.textContent) { cancelRename(); return; }
-            saving.value = true;
-            requestError.value = '';
-            try {
-                await apiFetch(nameUrl + '?name=' + encodeURIComponent(name), { method: 'PUT' });
-                planHeading.value.textContent = name;
-                document.title = name;
-                // La configuración manda el nombre entero: con el viejo adentro, guardarla
-                // deshacía el cambio. La hoja impresa también lo repite.
-                configDialog.value.querySelector('[name="name"]').value = name;
-                const printTitle = document.querySelector('.print-sheet-title');
-                if (printTitle) printTitle.textContent = name;
-                await cancelRename();
-            } catch (error) { requestError.value = error.message || 'No se pudo cambiar el nombre.'; }
-            finally { saving.value = false; }
+            if (!name) return;
+            save(async () => {
+                if (name !== planHeading.value.textContent) {
+                    await apiFetch(nameUrl + '?name=' + encodeURIComponent(name), { method: 'PUT' });
+                    planHeading.value.textContent = name;
+                    document.title = name;
+                    // La configuración manda el nombre entero: con el viejo adentro, guardarla
+                    // deshacía el cambio. La hoja impresa también lo repite.
+                    configDialog.value.querySelector('[name="name"]').value = name;
+                    const printTitle = document.querySelector('.print-sheet-title');
+                    if (printTitle) printTitle.textContent = name;
+                }
+                // Si mientras tanto se escribió otro nombre, el campo sigue abierto con ese.
+                if (renaming.value && nameDraft.value.trim() === name) await cancelRename();
+            }, 'No se pudo cambiar el nombre.');
         };
 
         /* En celular la ficha queda varias pantallas arriba del recorrido, que es donde se hace
@@ -259,11 +260,44 @@ createApp({
             return text ? JSON.parse(text) : null;
         };
 
+        const clearNotices = () => {
+            // Con algo todavía en viaje el aviso puede ser de un cambio que recién falló.
+            if (saving.value) return;
+            requestError.value = '';
+            requestNotice.value = '';
+        };
+
+        /* Todo lo que escribe pasa por acá, y los cambios viajan de a uno y en el orden en que se
+           hicieron: el siguiente sale cuando el anterior terminó, también si falló, y así ninguno
+           se arma con datos viejos ni pisa a otro. Mientras tanto la lista queda bloqueada a la
+           vista (saving); lo que se escribe en la ficha o en el nombre espera su turno. */
+        let lastSave = Promise.resolve();
+        const save = (change, failure) => {
+            clearNotices();
+            // Una parada levantada sin soltar todavía no es un cambio, y no convive con otro.
+            if (draggingIndex.value !== null) cancelDrag();
+            pendingSaves.value++;
+            lastSave = lastSave
+                .then(change)
+                .catch((error) => { requestError.value = error.status ? error.message : failure; })
+                .finally(() => { pendingSaves.value--; });
+            return lastSave;
+        };
+        // Salir con un cambio sin guardar lo perdería: el navegador pregunta antes.
+        window.addEventListener('beforeunload', (event) => { if (saving.value) event.preventDefault(); });
+
         /* El servidor recalcula el plan entero después de cada cambio de horario, de un reorden o
            de una baja: copiar solo los cuatro campos del horario sobre las paradas ya presentes
-           evita reemplazar el array y perder el orden optimista de la UI. */
+           evita reemplazar el array y perder el orden optimista de la UI. Va siempre después de un
+           cambio que el servidor ya guardó: si falla, no lo deshace ni lo da por perdido. */
         const refreshSchedule = async () => {
-            const entries = await itineraryRequest();
+            let entries;
+            try { entries = await itineraryRequest(); } catch (error) {
+                requestError.value = error.status === 401
+                    ? error.message
+                    : 'El cambio se guardó, pero no se pudo actualizar el horario. Recargá la página.';
+                return;
+            }
             if (!Array.isArray(entries)) return;
             const byId = new Map(planPlaces.value.map(p => [p.entryId, p]));
             const ordered = [];
@@ -572,6 +606,7 @@ createApp({
 
         const initMap = () => {
             map = L.map('map');
+            letOneFingerScroll(map);
             stopsLayer = L.layerGroup().addTo(map);
             catalogLayer = L.layerGroup().addTo(map);
             // El encuadre va sin animación, así que sus eventos salen adentro de frameStops: todo
@@ -597,39 +632,46 @@ createApp({
         };
 
         const showPlace = async (item) => {
-            requestError.value = '';
-            requestNotice.value = '';
-            rejectedDuration.value = null;
+            clearNotices();
+            // La ficha lee lo guardado: con un cambio en viaje mostraría, y repetiría al editar, lo
+            // de antes.
+            await lastSave;
             try {
                 const entries = await itineraryRequest();
                 const entry = entries.find(candidate => candidate.id === item.entryId);
                 if (!entry) throw new Error('Este lugar ya no pertenece al plan. Recargá la página.');
                 // La ficha muestra el horario ya formateado: el rango, la duración y el día se
                 // calculan acá, igual que en la lista, y no en el template.
-            letOneFingerScroll(map);
                 selectedEntry.value = { ...entry, ...describeStop(entry) };
+                drafts.value = {};
+                durationRejected.value = false;
                 // [MERGE] El spread de describeStop (feature) y el nextTick de main (DIS-B04) no
                 // se pisan: el nextTick va después de montar selectedEntry, que es lo que el
                 // <template v-if> necesita para renderizar antes de showModal.
                 await nextTick();
-                placeDialog.value.showModal();
+                if (!placeDialog.value.open) placeDialog.value.showModal();
             } catch (error) { requestError.value = error.message || 'No se pudo consultar el lugar.'; }
         };
+
+        /* Lo escrito en la ficha y todavía sin guardar, por campo. Cada respuesta del servidor
+           vuelve a pintar la ficha entera: sin esto borraba lo que se estaba escribiendo. */
+        const drafts = ref({});
+        const fieldValue = (field) => drafts.value[field] ?? selectedEntry.value[field] ?? '';
+        // El último valor confirmado de cada campo: los intermedios que no llegaron a salir (al
+        // teclear una hora hay uno por dígito) no viajan.
+        const confirmed = {};
 
         /* El PUT reemplaza los campos del horario, así que el payload viaja completo: el
            campo editado y los otros tal como están. Los dos de fecha y hora solo se repiten
            si la parada está fijada a mano o si se está editando justamente uno de ellos; si no,
            van en null para que cambiar solo la duración no convierta una parada derivada en una
            fijada. El traslado fijo no tiene pin: viaja como está, y vaciarlo lo devuelve al
-           cálculo (null en el servidor). */
-        const updateEntry = async (entry, field, value) => {
-            if (saving.value || !entry) return;
-            saving.value = true;
-            requestError.value = '';
-            requestNotice.value = '';
+           cálculo (null en el servidor). Se arma recién al salir, con lo que dejó el cambio
+           anterior. */
+        const schedulePayload = (entry, field, value) => {
             const editsSchedule = field === 'visitDate' || field === 'visitTime';
             const keepsSchedule = entry.timePinned || editsSchedule;
-            const payload = {
+            return {
                 durationMinutes: field === 'durationMinutes'
                     ? (value === '' ? null : Number(value))
                     : (entry.durationMinutes ?? null),
@@ -644,47 +686,55 @@ createApp({
                     ? (value || null)
                     : (keepsSchedule ? (entry.visitTime || null) : null)
             };
-            try {
-                const updated = await itineraryRequest('/' + entry.id, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                Object.assign(entry, updated);
+        };
+
+        const updateEntry = (field, value) => {
+            const entry = selectedEntry.value;
+            confirmed[field] = value;
+            save(async () => {
+                if (confirmed[field] !== value) return;
+                try {
+                    const updated = await itineraryRequest('/' + entry.id, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(schedulePayload(entry, field, value))
+                    });
+                    Object.assign(entry, updated);
+                } finally {
+                    // Guardado o rechazado, el campo muestra lo que quedó en el servidor, salvo que
+                    // ya tenga algo más nuevo.
+                    if (drafts.value[field] === value) delete drafts.value[field];
+                }
                 // Fijar una parada corre las siguientes: sin este refresco la lista muestra las
                 // horas viejas hasta recargar la página.
                 await refreshSchedule();
                 Object.assign(entry, describeStop(entry));
                 syncEstimatedCost();
-            } catch (error) { requestError.value = error.message || 'No se pudo actualizar el lugar.'; }
-            finally { saving.value = false; }
+            }, 'No se pudo actualizar el lugar.');
         };
 
         /* La duración que no se puede guardar queda escrita en el campo, con el aviso al lado, y no
-           llega al servidor. `null` es "no hay nada por corregir"; vaciar el campo es válido y
-           vuelve a la duración del lugar. */
-        const rejectedDuration = ref(null);
+           llega al servidor. Vaciar el campo es válido y vuelve a la duración del lugar. */
+        const durationRejected = ref(false);
         const updateDuration = (event) => {
             const { value, validity } = event.target;
             const minutes = Number(value);
             const valid = !validity.badInput && (value === '' || (
                 Number.isInteger(minutes) && minutes >= MIN_VISIT_MINUTES && minutes <= MAX_VISIT_MINUTES
             ));
-            rejectedDuration.value = valid ? null : value;
-            if (valid) updateEntry(selectedEntry.value, 'durationMinutes', value);
+            durationRejected.value = !valid;
+            if (valid) updateEntry('durationMinutes', value);
         };
 
-        const addPlace = async () => {
-            if (saving.value || !selectedPlaceId.value) return;
-            saving.value = true;
-            requestError.value = '';
-            requestNotice.value = '';
-            const placeObj = allPlaces.value.find(p => p.id === selectedPlaceId.value);
-            try {
-                if (!placeObj) throw new Error('Elegí un lugar para agregar.');
-                const entry = await itineraryRequest('?placeId=' + placeObj.id, { method: 'POST' });
+        const addPlace = () => {
+            const place = allPlaces.value.find(p => p.id === selectedPlaceId.value);
+            if (saving.value || !place) return;
+            // El servidor rechaza el alta cuando el nuevo total pasa el presupuesto por más de
+            // $2.000: el plan queda como estaba y el mensaje viaja al alert rojo.
+            save(async () => {
+                const entry = await itineraryRequest('?placeId=' + place.id, { method: 'POST' });
                 planPlaces.value.push({
-                    ...placeObj,
+                    ...place,
                     entryId: entry.id,
                     description: entry.description,
                     visitDate: entry.visitDate,
@@ -693,39 +743,31 @@ createApp({
                     timePinned: entry.timePinned === true,
                     transportModeToNext: entry.transportModeToNext || '',
                     travelMinutesToNext: entry.travelMinutesToNext ?? null,
-                    estimatedCost: Number(entry.estimatedCost ?? placeObj.estimatedCost ?? 0)
+                    estimatedCost: Number(entry.estimatedCost ?? place.estimatedCost ?? 0)
                 });
-                selectedPlaceId.value = null;
+                // Mientras se agregaba este, ya se pudo haber elegido el siguiente.
+                if (selectedPlaceId.value === place.id) selectedPlaceId.value = null;
                 await refreshSchedule();
                 syncEstimatedCost();
                 if (overBudgetAmount.value > 0) {
-                    requestNotice.value = 'Se agregó «' + placeObj.name + '». El itinerario queda $'
+                    requestNotice.value = 'Se agregó «' + place.name + '». El itinerario queda $'
                         + money(overBudgetAmount.value)
                         + ' sobre tu presupuesto de $' + money(budgetMaximum) + '.';
                 }
-            } catch (error) {
-                // El servidor rechaza el alta cuando el nuevo total pasa el presupuesto por más
-                // de $2.000: el plan queda como estaba y el mensaje viaja al alert rojo.
-                requestError.value = error.message || 'No se pudo agregar el lugar.';
-            } finally {
-                saving.value = false;
-            }
+            }, 'No se pudo agregar el lugar.');
         };
 
-        const removePlace = async (index) => {
+        const removePlace = (index) => {
             if (saving.value) return;
-            saving.value = true;
-            requestError.value = '';
-            requestNotice.value = '';
-            try {
-                await itineraryRequest('/' + planPlaces.value[index].entryId, { method: 'DELETE' });
-                planPlaces.value.splice(index, 1);
+            const { entryId } = planPlaces.value[index];
+            save(async () => {
+                await itineraryRequest('/' + entryId, { method: 'DELETE' });
+                planPlaces.value = planPlaces.value.filter(p => p.entryId !== entryId);
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
                 // hora y el refresco las trae.
                 await refreshSchedule();
                 syncEstimatedCost();
-            } catch (error) { requestError.value = error.message || 'No se pudo eliminar el lugar.'; }
-            finally { saving.value = false; }
+            }, 'No se pudo eliminar el lugar.');
         };
 
         /* [REO] Ranura de inserción bajo el puntero (29-REO, variante B): la primera fila cuyo
@@ -821,11 +863,7 @@ createApp({
                 window.removeEventListener('pointercancel', onCancel);
             };
             const onUp = () => { detach(); finishDrag(); };
-            const onCancel = () => {
-                detach();
-                draggingIndex.value = null;
-                hoverSlot.value = null;
-            };
+            const onCancel = () => { detach(); cancelDrag(); };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
             window.addEventListener('pointercancel', onCancel);
@@ -840,6 +878,14 @@ createApp({
             const item = planPlaces.value[from];
             dragAnnouncement.value = 'Parada ' + (item ? item.name : '')
                 + ', posición ' + (hoverSlot.value + 1) + ' de ' + planPlaces.value.length + '.' + hint;
+        };
+
+        /** Baja la parada levantada donde estaba. */
+        const cancelDrag = () => {
+            keyboardDrag = false;
+            draggingIndex.value = null;
+            hoverSlot.value = null;
+            dragAnnouncement.value = 'Reorden cancelado.';
         };
 
         /* [REO] D-7: al soltar por teclado el foco vuelve a la manija de la fila movida: sin
@@ -874,7 +920,9 @@ createApp({
             dragAnnouncement.value = 'Parada soltada en la posición ' + (to + 1) + '.';
             if (wasKeyboard) {
                 await commitReorder(from, to);
-                await refocusHandle(movedEntryId);
+                // Mientras se guardaba la manija estuvo deshabilitada y soltó el foco. Si la
+                // persona ya siguió con otra cosa, se queda ahí.
+                if (document.activeElement === document.body) await refocusHandle(movedEntryId);
                 return;
             }
             commitReorder(from, to);
@@ -883,10 +931,9 @@ createApp({
         /* [REO] D-7: la manija es un botón real, así que el teclado vive en su keydown: Enter
              o Espacio levanta y suelta, flechas mueven la ranura (limitada al total de
              paradas) y Escape cancela. Sin drag en curso las flechas y Escape no hacen nada
-             (la manija sigue siendo un botón normal), y saving ignora todo porque la manija
-             ya está deshabilitada. */
+             (la manija sigue siendo un botón normal), y mientras se guarda la manija está
+             deshabilitada: no hay teclas que atender. */
         const onHandleKeydown = (event, index) => {
-            if (saving.value) return;
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 if (draggingIndex.value === null) {
@@ -913,10 +960,7 @@ createApp({
                 return;
             }
             if (event.key === 'Escape') {
-                keyboardDrag = false;
-                draggingIndex.value = null;
-                hoverSlot.value = null;
-                dragAnnouncement.value = 'Reorden cancelado.';
+                cancelDrag();
                 refocusHandle(planPlaces.value[index].entryId);
             }
         };
@@ -953,29 +997,26 @@ createApp({
         /* [REO] D-4: la persistencia es la de siempre: splice optimista (con FLIP, D-2), POST
            /reorder con los entryId en el orden nuevo y rollback si el servidor falla; el mapa
            se redibuja al soltar (D-10) y refreshSchedule trae después las horas derivadas. */
-        const commitReorder = async (from, to) => {
-            if (saving.value) return;
-            saving.value = true;
-            requestError.value = '';
-            requestNotice.value = '';
+        const commitReorder = (from, to) => {
             const previous = [...planPlaces.value];
-            await flipReorder(() => {
+            flipReorder(() => {
                 const movedItem = planPlaces.value.splice(from, 1)[0];
                 planPlaces.value.splice(to, 0, movedItem);
             });
-            let reordered = false;
-            try {
-                await itineraryRequest('/reorder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(planPlaces.value.map(item => item.entryId)) });
-                reordered = true;
-            } catch (error) { planPlaces.value = previous; requestError.value = error.message || 'No se pudo reordenar.'; }
-            finally { saving.value = false; }
-            // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
-            // deja intacto el orden optimista que ya está pintado. Va fuera del try del
-            // reorder para que un fallo acá no revierta un orden que el servidor sí guardó.
-            if (reordered) {
-                try { await refreshSchedule(); } catch (error) { requestError.value = error.message || 'No se pudo actualizar el horario.'; }
+            const order = planPlaces.value.map(item => item.entryId);
+            return save(async () => {
+                try {
+                    await itineraryRequest('/reorder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(order)
+                    });
+                } catch (error) { planPlaces.value = previous; throw error; }
+                // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
+                // deja intacto el orden optimista que ya está pintado.
+                await refreshSchedule();
                 syncEstimatedCost();
-            }
+            }, 'No se pudo reordenar.');
         };
 
         onMounted(async () => {
@@ -1033,7 +1074,7 @@ createApp({
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
             noticeBox, errorBox, categoryStyle,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
-            rejectedDuration, updateDuration, addPlace,
+            drafts, fieldValue, durationRejected, updateDuration, addPlace,
             removePlace, onHandleDown, onHandleKeydown
         };
     }

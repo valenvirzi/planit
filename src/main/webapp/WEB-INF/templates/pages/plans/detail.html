@@ -158,6 +158,10 @@
            posicionado, su posicion estatica queda al final del documento y suma scroll fantasma
            a la pagina. El panel es el contenedor correcto. */
         .itinerary-panel { position: relative; }
+        /* Con la red rápida el guardado termina antes de que se lea: el texto espera un momento para
+           no parpadear en cada cambio. */
+        .saving-note { color: var(--plan-muted); font-size: 0.875rem; font-weight: 400; animation: saving-note 0s 300ms both; }
+        @keyframes saving-note { from { visibility: hidden; } }
         /* [REO] D-9: el resumen en vivo comparte celda con la ayuda y la reemplaza durante el
            arrastre: como fila propia empujaba la lista ~28px debajo del puntero recién apoyado. */
         .itinerary-hint { display: grid; color: var(--plan-muted); font-size: 0.875rem; }
@@ -372,7 +376,7 @@
             </button>
             <form v-if="renaming" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
                 <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
-                <button type="submit" class="btn-app btn-app--sm btn-app--neutral" :disabled="saving">Guardar</button>
+                <button type="submit" class="btn-app btn-app--sm btn-app--neutral">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
                 <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
             </form>
             </th:block>
@@ -491,7 +495,11 @@
         <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel panel plan-sheet" aria-labelledby="itinerary-heading">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 id="itinerary-heading" class="text-lg font-semibold">Tu recorrido</h3>
-                <span class="badge-app">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
+                <div class="flex items-center gap-3">
+                    <!-- Mientras un cambio se guarda la lista queda bloqueada, y esto dice por qué. -->
+                    <span th:if="${canEditPlan}" role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
+                    <span class="badge-app">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
+                </div>
             </div>
             <!-- [STD] AC-05: agregar lugar es una accion del recorrido, no una card propia: el
              boton vive en la cabecera del panel y el picker se despliega colapsado debajo,
@@ -530,12 +538,12 @@
             </div>
             <div v-for="group in dayGroups" :key="group.key" class="itinerary-day mt-4">
                 <h4 v-if="dayCount > 1" class="mb-2 text-sm font-semibold">{{ group.label }}</h4>
-                <ol class="itinerary-list">
+                <ol class="itinerary-list" :aria-busy="saving">
                     <li v-for="stop in group.stops"
                         :key="stop.item.entryId || stop.planIndex"
                         class="place-item"
                         :data-stop-row="stop.item.entryId || String(stop.planIndex)"
-                        :class="{ 'is-dragged': stop.isDragged, 'is-drag-source': stop.dimmed, 'draggable-stop': canReorderStops }"
+                        :class="{ 'is-dragged': stop.isDragged, 'is-drag-source': stop.dimmed, 'draggable-stop': canReorderStops && !saving }"
                         @pointerdown="onHandleDown($event, stop.planIndex)">
                         <!-- [REO] D-1/D-7/D-8: la manija es un botón real, el origen del arrastre
                              táctil y por teclado: pointerdown + setPointerCapture acá, y el <li>
@@ -891,7 +899,7 @@
                         <textarea v-pre id="budget-notes" th:field="*{notes}" maxlength="500" rows="2" placeholder="Comida, entradas, transporte..." class="field"></textarea>
                     </div>
                     <div class="flex justify-end">
-                        <button class="btn-app w-full sm:w-auto" type="submit">Guardar presupuesto</button>
+                        <button class="btn-app w-full sm:w-auto" type="submit" :disabled="saving">Guardar presupuesto</button>
                     </div>
                 </form>
             </section>
@@ -902,7 +910,7 @@
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
                     <div class="mt-4 flex justify-end">
-                        <button type="submit" class="btn-app w-full sm:w-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar permisos</button>
+                        <button type="submit" class="btn-app w-full sm:w-auto" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar permisos</button>
                     </div>
                 </form>
                 <p th:unless="${isPlanAdministrator}" class="text-sm text-gray-600">Solo el dueño del plan puede cambiar estas capacidades.</p>
@@ -1002,38 +1010,43 @@
             <!-- [SCH] AC-15 + [DIS-B03] (MERGE): el editor de horario está detrás de canEditPlan
                  (owner O editor), la misma condición que el resto de la edición del itinerario. -->
             <div th:if="${canEditPlan}" class="visit-editor">
-                <h4 class="mb-3 font-semibold">Editar horario de la visita</h4>
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-semibold">Editar horario de la visita</h4>
+                    <span role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
+                </div>
                 <!-- El aviso de la ficha del plan queda detrás del diálogo: acá se repite. -->
                 <p v-if="requestError" class="notice notice--danger mb-3" role="alert">{{ requestError }}</p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="field-label" :for="'visit-date-' + selectedEntry.id">Día</label>
                         <input type="date" class="field" :id="'visit-date-' + selectedEntry.id"
-                            :value="selectedEntry.visitDate || ''"
-                            @change="updateEntry(selectedEntry, 'visitDate', $event.target.value)">
+                            :value="fieldValue('visitDate')" @input="drafts.visitDate = $event.target.value"
+                            @change="updateEntry('visitDate', $event.target.value)">
                     </div>
                     <div>
                         <label class="field-label" :for="'visit-time-' + selectedEntry.id">Hora</label>
                         <input type="time" class="field" :id="'visit-time-' + selectedEntry.id"
-                            :value="selectedEntry.visitTime || ''"
-                            @change="updateEntry(selectedEntry, 'visitTime', $event.target.value)">
+                            :value="fieldValue('visitTime')" @input="drafts.visitTime = $event.target.value"
+                            @change="updateEntry('visitTime', $event.target.value)">
                     </div>
                     <div>
                         <label class="field-label" :for="'visit-duration-' + selectedEntry.id">Duración (min)</label>
                         <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
-                            :value="rejectedDuration ?? (selectedEntry.durationMinutes || '')" placeholder="Según el lugar"
-                            :aria-invalid="rejectedDuration === null ? null : 'true'"
-                            :aria-describedby="rejectedDuration === null ? null : 'duration-error'"
+                            :value="fieldValue('durationMinutes')" placeholder="Según el lugar"
+                            :aria-invalid="durationRejected ? 'true' : null"
+                            :aria-describedby="durationRejected ? 'duration-error' : null"
+                            @input="drafts.durationMinutes = $event.target.value"
                             @change="updateDuration">
-                        <p v-if="rejectedDuration !== null" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
+                        <p v-if="durationRejected" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
                     </div>
                     <!-- [SCH] Minutos del tramo a la parada siguiente; vacío = calculado por
                          distancia y modo. El servidor lo aplica con piso de 1 al rederivar. -->
                     <div>
                         <label class="field-label" :for="'travel-minutes-' + selectedEntry.id">Traslado a la siguiente (min)</label>
                         <input type="number" min="1" class="field" :id="'travel-minutes-' + selectedEntry.id"
-                            :value="selectedEntry.travelMinutesToNext ?? ''" placeholder="Según el cálculo"
-                            @change="updateEntry(selectedEntry, 'travelMinutesToNext', $event.target.value)">
+                            :value="fieldValue('travelMinutesToNext')" placeholder="Según el cálculo"
+                            @input="drafts.travelMinutesToNext = $event.target.value"
+                            @change="updateEntry('travelMinutesToNext', $event.target.value)">
                     </div>
                 </div>
                 <!-- AC-06/AC-07 sin botones nuevos: el texto explica que fijar corre la cadena y
