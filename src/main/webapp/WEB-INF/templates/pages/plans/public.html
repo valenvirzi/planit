@@ -21,9 +21,6 @@
       height: 320px;
       width: 100%;
       border-radius: 0.5rem;
-      /* Un dedo sobre el mapa desplaza la pagina. Leaflet pide lo contrario (touch-action: none)
-         mientras se lo pueda arrastrar; ver plans-public.js. */
-      touch-action: pan-x pan-y;
     }
 
     /* Barra de acciones. El relleno de abajo respeta la zona segura del telefono. */
@@ -202,7 +199,7 @@
       <div class="contents lg:block">
         <!-- Mapa read-only del itinerario: solo los lugares del plan, numerados en orden de
              visita. Mismo Leaflet que pages/plans/detail.html, pero sin el catalogo entero ni
-             los controles de edicion. Con el dedo se mueve de a dos (plans-public.js): uno solo
+             los controles de edicion. Con el dedo se mueve de a dos (map-gestures.js): uno solo
              desplaza la pagina, y el texto de abajo lo dice donde hay pantalla tactil. -->
         <div class="mt-8 lg:mt-0" th:if="${!#lists.isEmpty(itineraryPlaces)}">
           <div id="plan-map" class="border border-gray-200" role="region" aria-label="Mapa del itinerario"></div>
