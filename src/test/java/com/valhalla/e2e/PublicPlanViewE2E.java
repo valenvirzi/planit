@@ -340,9 +340,16 @@ public class PublicPlanViewE2E extends E2eBase {
     return ((Number) page.evaluate("() => window.scrollY")).doubleValue();
   }
 
-  /** Alto del primer pin dentro del mapa: cambia si se mueve el mapa, no si se desplaza la pagina. */
+  /**
+   * Alto del primer pin dentro del mapa: cambia si se mueve el mapa, no si se desplaza la pagina.
+   * Los dos bordes se leen juntos, porque despues de soltar el dedo la pagina sigue desplazandose.
+   */
   private double pinInsideTheMap() {
-    return topOf("#plan-map .leaflet-marker-icon") - topOf("#plan-map");
+    Object offset = page.evaluate(
+      "() => { const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;" +
+      " return Math.round(top('#plan-map .leaflet-marker-icon') - top('#plan-map')); }"
+    );
+    return ((Number) offset).doubleValue();
   }
 
   /** Un toque de verdad, con un punto (x, y) por dedo: el navegador aplica sus reglas de scroll. */
