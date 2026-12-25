@@ -1,0 +1,151 @@
+package com.valhalla.presentation.landing;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.valhalla.domain.place.Place;
+import com.valhalla.domain.place.PlaceCategory;
+import com.valhalla.domain.place.PlaceService;
+import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.domain.user.User;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.servlet.ModelAndView;
+
+public class LandingControllerTest {
+
+  private PlaceService placeService;
+  private PlanService planService;
+  private LandingController controller;
+
+  @BeforeEach
+  public void setUp() {
+    placeService = mock(PlaceService.class);
+    planService = mock(PlanService.class);
+    when(placeService.getAllPlaces()).thenReturn(List.of(new Place(), new Place()));
+    when(planService.getPublicPlans()).thenReturn(List.of());
+    controller = new LandingController(placeService, planService);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void shouldReturnEditorialBuenosAiresFallbackWhenNoPublicPlanExists() {
+    ModelAndView view = controller.landing(null);
+
+    assertThat(view.getViewName(), is("pages/landing"));
+    assertThat(view.getModel().get("authenticated"), is(false));
+    assertThat(view.getModel().get("isAdmin"), is(false));
+    assertThat(view.getModel().get("heroPlanTitle"), is("Un sábado por Buenos Aires"));
+    assertThat(view.getModel().get("heroPlanUrl"), is(nullValue()));
+    assertThat(view.getModel().get("placeCount"), is(2));
+    assertThat(view.getModel().get("categoryCount"), is(PlaceCategory.values().length));
+
+    List<LandingController.HeroStop> stops = (List<LandingController.HeroStop>) view
+      .getModel()
+      .get("heroItinerary");
+    assertThat(stops, hasSize(3));
+    assertThat(stops.get(0).place(), is("Cafe Tortoni"));
+  }
+
+  @Test
+  public void shouldExposeRoleFlagsForAuthenticatedUsers() {
+    UserDetails user = org.springframework.security.core.userdetails.User
+      .withUsername("user@planit.demo")
+      .password("x")
+      .roles("USER")
+      .build();
+    ModelAndView userView = controller.landing(user);
+    assertThat(userView.getModel().get("authenticated"), is(true));
+    assertThat(userView.getModel().get("isAdmin"), is(false));
+
+    UserDetails admin = org.springframework.security.core.userdetails.User
+      .withUsername("admin@planit.demo")
+      .password("x")
+      .roles("ADMIN")
+      .build();
+    ModelAndView adminView = controller.landing(admin);
+    assertThat(adminView.getModel().get("authenticated"), is(true));
+    assertThat(adminView.getModel().get("isAdmin"), is(true));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void shouldPreferPlatformShowcasePlanAndCapAtThreeStops() {
+    Plan regular = planWithStops("regular@planit.demo", "Salida común", 2);
+    Plan showcase = planWithStops("app@planit.com", "Agenda PlanIt: clásicos porteños", 4);
+    showcase.getPlanPlaces().get(1).setVisitTime(null);
+    showcase.getPlanPlaces().get(1).getPlace().setAddress(null);
+    when(planService.getPublicPlans()).thenReturn(List.of(regular, showcase));
+
+    ModelAndView view = controller.landing(null);
+
+    assertThat(view.getModel().get("heroPlanTitle"), is("Agenda PlanIt: clásicos porteños"));
+    assertThat(view.getModel().get("heroPlanUrl"), is("/plans/" + showcase.getId() + "/public"));
+
+    List<LandingController.HeroStop> stops = (List<LandingController.HeroStop>) view
+      .getModel()
+      .get("heroItinerary");
+    assertThat(stops, hasSize(3));
+    assertThat(stops.get(0).time(), is("10:00"));
+    assertThat(stops.get(0).category(), is("Café"));
+    assertThat(stops.get(1).time(), is("—"));
+    assertThat(stops.get(1).address(), is(""));
+  }
+
+  @Test
+  public void shouldSkipEmptyOrBannedPublicPlansAndFallbackToNextEligiblePlan() {
+    Plan emptyPlan = new Plan();
+    emptyPlan.setId(UUID.randomUUID());
+    emptyPlan.setName("Sin paradas");
+
+    Plan bannedPlan = planWithStops("app@planit.com", "Plan con baneo", 1);
+    User bannedUser = new User();
+    bannedUser.setEmail("viewer@planit.demo");
+    bannedPlan.getBannedUsers().add(bannedUser);
+
+    Plan eligible = planWithStops("other@planit.demo", "Tarde en Palermo", 1);
+    when(planService.getPublicPlans()).thenReturn(List.of(emptyPlan, bannedPlan, eligible));
+
+    UserDetails viewer = org.springframework.security.core.userdetails.User
+      .withUsername("viewer@planit.demo")
+      .password("x")
+      .roles("USER")
+      .build();
+
+    ModelAndView view = controller.landing(viewer);
+
+    assertThat(view.getModel().get("heroPlanTitle"), is("Tarde en Palermo"));
+    assertThat(view.getModel().get("heroPlanUrl"), is("/plans/" + eligible.getId() + "/public"));
+  }
+
+  private static Plan planWithStops(String ownerEmail, String name, int count) {
+    Plan plan = new Plan();
+    plan.setId(UUID.randomUUID());
+    plan.setName(name);
+    User owner = new User();
+    owner.setEmail(ownerEmail);
+    plan.setAdministrator(owner);
+    for (int i = 0; i < count; i++) {
+      Place place = new Place();
+      place.setName("Lugar " + (i + 1));
+      place.setAddress("Calle " + (i + 1));
+      place.setCategory(PlaceCategory.CAFE);
+      PlanPlace stop = new PlanPlace();
+      stop.setPlace(place);
+      stop.setSortOrder(i + 1);
+      stop.setVisitTime(LocalTime.of(10 + i, 0));
+      plan.addPlanPlace(stop);
+    }
+    return plan;
+  }
+}

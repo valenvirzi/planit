@@ -1,0 +1,125 @@
+package com.valhalla.integration;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import com.valhalla.domain.login.LoginService;
+import com.valhalla.domain.place.Place;
+import com.valhalla.domain.place.PlaceRepository;
+import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.domain.user.UserRepository;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@WebIntegrationTest
+public class LandingPageIntegrationTest {
+
+  private static final String USER_EMAIL = "landing.it@unlam.edu.ar";
+
+  @Autowired
+  private WebApplicationContext wac;
+
+  @Autowired
+  private LoginService loginService;
+
+  @Autowired
+  private UserRepository userRepository;
+
+  @Autowired
+  private PlaceRepository placeRepository;
+
+  @Autowired
+  private PlanService planService;
+
+  private MockMvc mockMvc;
+
+  @BeforeEach
+  public void setUp() {
+    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    if (userRepository.findByEmail(USER_EMAIL).isEmpty()) {
+      loginService.register(USER_EMAIL, "password123", "Lucía", "Test");
+    }
+  }
+
+  @Test
+  public void shouldRenderClearLandingCopyWithoutHardcodedDarkModeDividerLeak() throws Exception {
+    mockMvc
+      .perform(get("/"))
+      .andExpect(status().isOk())
+      .andExpect(view().name("pages/landing"))
+      .andExpect(content().string(not(containsString("Un sábado en Recoleta"))))
+      .andExpect(content().string(not(containsString("El museo abre a las 10"))))
+      .andExpect(content().string(not(containsString("md:divide-gray-200"))))
+      .andExpect(content().string(containsString("landing-divide-cols")));
+  }
+
+  @Test
+  public void shouldLinkHeroPreviewToARealPublicPlanAccessibleWithoutLogin() throws Exception {
+    Place place = placeRepository.findAll().get(0);
+
+    Plan plan = new Plan();
+    plan.setName("Clásicos del centro");
+    plan.setDescription("Recorrido público de prueba.");
+    plan.setEventDate(LocalDate.now().plusDays(5));
+    plan.setEventTime(LocalTime.of(10, 0));
+    plan.setIsPublic(true);
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(place);
+    stop.setSortOrder(1);
+    stop.setVisitTime(LocalTime.of(10, 0));
+    plan.addPlanPlace(stop);
+    Plan created = planService.createPlan(plan, USER_EMAIL);
+    String publicPath = "/plans/" + created.getId() + "/public";
+
+    try {
+      mockMvc
+        .perform(get("/"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Abrilo como lo ve tu grupo")))
+        .andExpect(content().string(containsString("href=\"" + publicPath + "\"")));
+
+      mockMvc.perform(get(publicPath)).andExpect(status().isOk());
+    } finally {
+      planService.deleteOwnedPlan(created.getId(), USER_EMAIL);
+    }
+  }
+
+  @Test
+  public void shouldRenderErrorPageWithDescriptiveTitleAndPublicPlansExitOnNotFound()
+    throws Exception {
+    mockMvc
+      .perform(get("/ruta-inexistente"))
+      .andExpect(status().isNotFound())
+      .andExpect(content().string(containsString("<title>Esta página no existe - PlanIt</title>")))
+      .andExpect(content().string(containsString("Ver planes públicos")))
+      .andExpect(content().string(containsString("Volver al inicio")));
+  }
+
+  @Test
+  @WithMockUser(username = USER_EMAIL, roles = { "USER" })
+  public void shouldRenderSignedInNavbarChromeAndTitleOnMethodNotAllowed() throws Exception {
+    mockMvc
+      .perform(get("/notifications/read-all"))
+      .andExpect(status().isMethodNotAllowed())
+      .andExpect(view().name("pages/error"))
+      .andExpect(
+        content().string(containsString("<title>Esta acción no está disponible - PlanIt</title>"))
+      )
+      .andExpect(content().string(containsString("Mis planes")))
+      .andExpect(content().string(containsString(">L<")));
+  }
+}

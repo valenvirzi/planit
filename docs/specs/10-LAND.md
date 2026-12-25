@@ -29,6 +29,8 @@ con el botón roto.
 | AC-05 | La landing explica qué es el producto: al menos 3 secciones de valor (explorar lugares, armar un plan, compartirlo) |
 | AC-06 | La landing es usable en mobile: sin scroll horizontal a 375px de ancho |
 | AC-07 | La landing mantiene el navbar (el fragmento `layouts/base :: layout`) y el mismo look que el resto de la app |
+| AC-08 | El itinerario del hero muestra un plan público real (con link directo "Abrilo como lo ve tu grupo" a `/plans/{id}/public`) cuando existe uno accesible, o el ejemplo editorial "Un sábado por Buenos Aires" como respaldo; el copy afirma solo horarios de visita y funcionalidades reales |
+| AC-09 | Los divisores entre columnas de la landing usan reglas CSS propias (`.landing-divide-cols`) que respetan los tokens del tema oscuro |
 
 ## Escenarios de Test
 
@@ -40,6 +42,7 @@ con el botón roto.
 | U-02 | `landing()` con `USER` agrega el rol al model | AC-03 |
 | U-03 | `landing()` con `ADMIN` agrega el rol al model | AC-03 |
 | U-04 | `landing()` no redirige: siempre devuelve la vista | n/a |
+| U-05 | `landing()` prioriza un plan público real (excluyendo planes donde el usuario está baneado) y cae en "Un sábado por Buenos Aires" si no hay ninguno | AC-08 |
 
 ### Tests de Integracion (`integration/LandingPageTest.java`)
 
@@ -51,6 +54,7 @@ con el botón roto.
 | I-04 | Ningún `href` de la landing apunta a `/admin` | AC-02 |
 | I-05 | Todos los `href` de la landing resuelven a una ruta mapeada (ningún 404) | AC-04 |
 | I-06 | `GET /` incluye el navbar del layout | AC-07 |
+| I-07 | `LandingPageIntegrationTest`: el hero enlaza a un plan público real accesible sin sesión y la landing usa `.landing-divide-cols` | AC-08, AC-09 |
 
 ### E2E (minimos)
 
