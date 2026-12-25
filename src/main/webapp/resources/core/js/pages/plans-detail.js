@@ -11,6 +11,7 @@ import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
+import { letOneFingerScroll } from '../lib/map-gestures.js';
 import {
     MAX_VISIT_MINUTES,
     MIN_VISIT_MINUTES,
@@ -605,6 +606,7 @@ createApp({
                 if (!entry) throw new Error('Este lugar ya no pertenece al plan. Recargá la página.');
                 // La ficha muestra el horario ya formateado: el rango, la duración y el día se
                 // calculan acá, igual que en la lista, y no en el template.
+            letOneFingerScroll(map);
                 selectedEntry.value = { ...entry, ...describeStop(entry) };
                 // [MERGE] El spread de describeStop (feature) y el nextTick de main (DIS-B04) no
                 // se pisan: el nextTick va después de montar selectedEntry, que es lo que el

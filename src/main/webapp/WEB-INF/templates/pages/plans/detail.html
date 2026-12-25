@@ -119,11 +119,11 @@
            largo scrollea adentro. */
         #itinerary-panel { grid-area: recorrido; height: 0; min-height: 100%; }
         /* [STD-011] El mapa es la celda central del tablero: su alto lo da la grilla. */
+        .plan-map { grid-area: map; display: flex; flex-direction: column; height: 0; min-height: 100%; }
         #map {
-            grid-area: map;
+            flex: 1;
             width: 100%;
-            height: 0;
-            min-height: 100%;
+            min-height: 0;
             overflow: hidden;
             border: 1px solid var(--plan-line);
             border-radius: 16px;
@@ -323,7 +323,8 @@
                 grid-template-areas: 'ficha' 'recorrido' 'map' 'side';
                 min-height: 0;
             }
-            #map { height: 320px; min-height: 0; }
+            .plan-map { height: auto; min-height: 0; }
+            #map { flex: none; height: 320px; }
             #itinerary-panel { height: auto; min-height: 0; }
             .plan-sheet { overflow: visible; }
             .plan-toolbar { grid-template-columns: minmax(0, 1fr); }
@@ -609,7 +610,12 @@
             <p id="reorder-live" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
         </section>
 
-        <div id="map" role="region" aria-label="Mapa del recorrido"></div>
+        <!-- Con el dedo el mapa se mueve de a dos (map-gestures.js): uno solo desplaza la página, y
+             el texto lo dice donde hay pantalla táctil. -->
+        <div class="plan-map">
+            <div id="map" role="region" aria-label="Mapa del recorrido"></div>
+            <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">Usá dos dedos para mover el mapa.</p>
+        </div>
 
         <aside class="plan-side" aria-label="Personas del plan">
             <!-- [STD] Solicitudes y Participantes quedan como cards resumen en la columna: el

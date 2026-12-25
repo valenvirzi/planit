@@ -90,6 +90,7 @@ La hora/fecha de las tarjetas del recorrido son dato de parada, no duplicados.
 | AC-12 | **Claro y oscuro:** el tablero usa solo variables `--bs-*` (superficie, borde, texto, secundarios) y no colores fijos, así que ambas opciones del tema se ven correctas. Se verifica con capturas en los dos temas |
 | AC-13 | **La ficha del lugar ("Ver más" dentro de "Tu recorrido") se estandariza como una card más:** los tres `<dialog>` del detalle (ficha del lugar, configuración y baneados) comparten el mismo chrome —centrado en el viewport, radio de 16 px, `padding` de 24 px, superficie `--bs-body-bg`, sombra y backdrop—, y los bloques del `dl` de la ficha se leen como los chips de la ficha del plan (fondo `--bs-secondary-bg`, radio de 10 px, sin líneas separadoras). El chip de categoría repite el label en español y el icono de la card del recorrido, no el enum del catálogo. Antes el reset de márgenes de Tailwind dejaba el `<dialog>` nativo pegado al borde superior izquierdo, con radio de 6 px |
 | AC-14 | **La cabecera comparte la grilla del tablero:** la banda azul del título ocupa las dos primeras columnas (termina exactamente donde termina el mapa) y las acciones viven en la tercera, sobre la columna derecha. La configuración se abre desde "Editar" en la ficha, así que la cabecera no repite el botón: las acciones que quedan (Compartir y Eliminar plan) comparten alto, y el borrado va en `btn-outline-danger` para no competir con la banda. En < 992 px la banda y las acciones se apilan y las acciones se alinean a la izquierda |
+| AC-15 | En pantalla táctil, un dedo sobre el mapa desplaza la página y dos dedos lo mueven y lo acercan, igual que en la vista pública (13-PVP AC-16); un texto debajo lo dice. El arrastre con mouse, los botones de zoom, el teclado y los popups no cambian |
 
 ## Escenarios de Test
 
@@ -112,6 +113,7 @@ completa.
 | V-09 | En 340–380 px de columna, las acciones de Participantes y del recorrido bajan a su propia fila y ninguna queda aplastada ni se solapa | AC-11 |
 | V-10 | "Ver más" abre la ficha del lugar centrada (mismo aire a izquierda y derecha, sin tocar los bordes del viewport), con radio de 16 px, sombra y los bloques del `dl` como chips; el chip de categoría dice lo mismo que el de la card ("Restaurante", no "RESTAURANT") y lleva icono. Se compara contra las cards de configuración y baneados, que usan el mismo chrome | AC-13 |
 | V-11 | A 1440×900 la banda azul termina en la misma coordenada que el borde derecho del mapa y las acciones quedan en la columna derecha; la cabecera ya no repite "Configuración" (la card se abre desde "Editar" en la ficha) y las acciones Compartir/Eliminar comparten alto. En 390 la banda y las acciones se apilan, alineadas a la izquierda | AC-14 |
+| V-12 | A 390×844 con pantalla táctil, el texto de los dos dedos se ve debajo del mapa; a 1440×900 con mouse no aparece y el mapa ocupa todo el alto de su celda | AC-15 |
 
 Verificar como administrador y como editor, en 1440×900 y 390×844, en **claro y oscuro**.
 
@@ -143,6 +145,8 @@ visita y abre el detalle), más el del modal estandarizado:
   radio de 16 px, `padding` de 24 px y sombra; cada `.place-fact` comparte el fondo de los chips de
   `#plan-summary`, radio de 10 px y ya no lleva borde superior; el chip de categoría repite el texto
   y el icono de la card del recorrido.
+- `PlanDetailMapE2E.unDedoSobreElMapaDesplazaLaPaginaYDosMuevenElMapa` y
+  `conMouseElMapaSeSigueArrastrando` → AC-15, con toques reales, como organizador y como participante.
 
 La suite E2E existente debe seguir en verde: si un selector se rompe por el markup nuevo se
 actualiza el page object, no la lógica del test. El form de edición vive en la card de
@@ -379,6 +383,8 @@ Items de la card (se van tildando con su commit, `(commit <hash>)` al landing) �
   DOM no se mueve). ✔ (commit 219e97a)
 - [STD-020] **Recorrido antes que el mapa en celular y tablet (AC-10, 2026-12-25, #11):** ficha →
   recorrido → mapa → personas, con el DOM en ese orden.
+- [STD-021] **El mapa se mueve con dos dedos (AC-15, 2026-12-25, #26):** el gesto de la vista
+  pública pasa a `lib/map-gestures.js` y lo usan las dos páginas.
 - [STD-017] **Solicitudes y Participantes como cards resumen (AC-03/AC-04/AC-10, pedido 2026-11-05):**
   la columna izquierda no scrollea sus cards; cada una muestra el vistazo y abre su contenido
   completo en una card centrada (`#join-requests-dialog`, `#participants-dialog`). Solicitudes se
