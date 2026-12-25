@@ -83,12 +83,17 @@ jobs:
           restore-keys: maven-tests-
 
       # No PostgreSQL: these layers run on in-memory HSQLDB. `package` and not `verify`, because
-      # verify would also boot a Jetty that nothing here uses. One fork per CPU, all of them
-      # appending to one jacoco.exec: the workspace is new, so there is no older run to mix with.
+      # verify would also boot a Jetty that nothing here uses. Both forks append to one
+      # jacoco.exec: the workspace is new, so there is no older run to mix with. Two forks and
+      # not one per CPU, because each fork builds its own Spring contexts. Measured on this
+      # runner: 1 fork 58s, 2 forks 43s, 4 forks between 32s and 49s.
       - name: Tests, coverage gate and WAR
+        env:
+          # MAVEN_OPTS does not reach the test JVMs; this does.
+          JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
         run: >-
           mvn -B -ntp package
-          -DforkCount=1C -Djacoco.append=true
+          -DforkCount=2 -Djacoco.append=true
           -Dcheckstyle.skip -Dpmd.skip -Dcpd.skip -Dprettier.skip=true
 
       - name: Upload coverage report

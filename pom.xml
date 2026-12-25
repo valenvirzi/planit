@@ -516,8 +516,8 @@
                                  could pass the gate on coverage measured in an older run that
                                  included lines since deleted. Safe because surefire forks once
                                  (forkCount=1): one JVM replaces the file once. With several
-                                 forks each one would erase the others, so CI, which forks per
-                                 CPU on a clean checkout, passes -Djacoco.append=true. -->
+                                 forks each one would erase the others, so CI, which uses two
+                                 on a clean checkout, passes -Djacoco.append=true. -->
                             <append>${jacoco.append}</append>
                         </configuration>
                     </execution>

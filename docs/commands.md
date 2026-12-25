@@ -149,7 +149,7 @@ the previous push.
 ### `tests` , unit + integration + coverage
 
 Runs `mvn package` without the static-analysis gates, which `lint` already covers:
-1. Unit + integration tests (HSQLDB), split over one JVM per CPU
+1. Unit + integration tests (HSQLDB), split over two JVMs
 2. JaCoCo coverage check (80% floor, 100% for domain/presentation)
 3. WAR packaging
 
