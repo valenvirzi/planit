@@ -1,5 +1,6 @@
 package com.valhalla.presentation.plan;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
@@ -28,15 +29,18 @@ public class PlanRestController {
   private final PlanService planService;
   private final PlanRatingService planRatingService;
   private final PlanBookmarkService planBookmarkService;
+  private final PlanDates planDates;
 
   public PlanRestController(
     PlanService planService,
     PlanRatingService planRatingService,
-    PlanBookmarkService planBookmarkService
+    PlanBookmarkService planBookmarkService,
+    PlanDates planDates
   ) {
     this.planService = planService;
     this.planRatingService = planRatingService;
     this.planBookmarkService = planBookmarkService;
+    this.planDates = planDates;
   }
 
   @GetMapping
@@ -52,12 +56,12 @@ public class PlanRestController {
   }
 
   /**
-   * Feed del sidebar de /explore: planes públicos próximos, visibles con o sin sesión. Sin fecha
-   * van al final y el llamador no ve los propios (misma regla que {@link ForYouController}); el
-   * principal null o anónimo no filtra nada.
+   * Feed del sidebar de /explore: planes públicos próximos, visibles con o sin sesión. Los que ya
+   * pasaron quedan afuera. Sin fecha van al final y el llamador no ve los propios (misma regla que
+   * {@link ForYouController}); el principal null o anónimo no filtra nada.
    */
   @GetMapping("/public")
-  public List<PlanFeedCards.Card> getPublicPlans(Principal principal) {
+  public List<UpcomingPlan> getPublicPlans(Principal principal) {
     String currentEmail = principal == null ? null : principal.getName();
     // [CAL] El mismo agregado del feed Thymeleaf, una query para las cinco tarjetas:
     // el JSON del sidebar expone el promedio, nunca la autoria de las calificaciones.
@@ -76,17 +80,29 @@ public class PlanRestController {
       .filter(plan -> Boolean.TRUE.equals(plan.getIsPublic()))
       .filter(plan -> !plan.isBanned(currentEmail))
       .filter(plan -> currentEmail == null || !plan.isAdministrator(currentEmail))
+      .filter(plan -> !this.planDates.isPast(plan))
       .sorted(PlanDiscovery.publicDateOrder())
       .limit(PUBLIC_PLANS_LIMIT)
       .map(plan ->
-        PlanFeedCards.card(
-          plan,
-          summaries.getOrDefault(plan.getId(), new RatingSummary(plan.getId(), null, 0L)),
-          bookmarkedPlanIds.contains(plan.getId())
+        new UpcomingPlan(
+          PlanFeedCards.card(
+            plan,
+            summaries.getOrDefault(plan.getId(), new RatingSummary(plan.getId(), null, 0L)),
+            bookmarkedPlanIds.contains(plan.getId())
+          ),
+          plan.getEventDate() == null ? null : this.planDates.day(plan.getEventDate())
         )
       )
       .toList();
   }
+
+  /**
+   * La tarjeta del feed más su fecha en palabras, la misma que escriben los templates.
+   *
+   * @param card campos de la tarjeta del plan
+   * @param eventDay fecha formateada con día de semana, o {@code null} si el plan no tiene fecha
+   */
+  public record UpcomingPlan(@JsonUnwrapped PlanFeedCards.Card card, String eventDay) {}
 
   public record PlanSummary(
     UUID id,

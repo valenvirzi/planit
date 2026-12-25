@@ -21,6 +21,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceRepository;
@@ -33,8 +34,11 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -87,6 +91,10 @@ public class PlanServiceImplTest {
   /** The backend generates an 8 character uppercase alphanumeric code out of a UUID. */
   private static final String SHORT_CODE_PATTERN = "[A-Z0-9]{8}";
 
+  /** Las 21:30 del 12 de noviembre en Buenos Aires: en UTC ya es 13. */
+  private static final Instant NOW = Instant.parse("2026-11-13T00:30:00Z");
+  private static final LocalDate TODAY = LocalDate.of(2026, 11, 12);
+
   private PlanServiceImpl planService;
   private PlanRepository planRepositoryMock;
   private UserRepository userRepositoryMock;
@@ -107,7 +115,8 @@ public class PlanServiceImplTest {
         this.userRepositoryMock,
         this.placeRepositoryMock,
         this.planRatingRepositoryMock,
-        this.notificationServiceMock
+        this.notificationServiceMock,
+        Clock.fixed(NOW, ZoneOffset.UTC)
       );
   }
 
@@ -484,6 +493,62 @@ public class PlanServiceImplTest {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
     when(userRepositoryMock.findByEmail(OWNER_EMAIL))
       .thenReturn(Optional.of(plan.getAdministrator()));
+    return plan;
+  }
+
+  @Test
+  public void T_PVP_035_unPlanQueYaPasoNoSumaANadieConElCodigo() {
+    Plan plan = pastPlan(true);
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    assertThrows(PlanPastException.class, () -> planService.joinPlan("ABCDEFGH", OTHER_EMAIL));
+
+    assertThat(plan.getParticipants(), is(empty()));
+    verify(planRepositoryMock, never()).save(any());
+    verifyNoInteractions(notificationServiceMock);
+  }
+
+  @Test
+  public void T_PVP_035_unPlanPrivadoQueYaPasoNoRecibeSolicitudes() {
+    Plan plan = pastPlan(false);
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    assertThrows(PlanPastException.class, () -> planService.requestToJoin(PLAN_ID, OTHER_EMAIL));
+    assertThrows(PlanPastException.class, () -> planService.joinPlan("ABCDEFGH", OTHER_EMAIL));
+
+    assertThat(plan.getJoinRequests(), is(empty()));
+    verify(planRepositoryMock, never()).save(any());
+    verifyNoInteractions(notificationServiceMock);
+  }
+
+  @Test
+  public void T_PVP_035_quienYaEsParteSigueEntrandoConElCodigo() {
+    Plan plan = pastPlan(true);
+    plan.getParticipants().add(userRepositoryMock.findByEmail(OTHER_EMAIL).orElseThrow());
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    assertThat(planService.joinPlan("ABCDEFGH", OTHER_EMAIL), is(plan));
+    assertThat(planService.joinPlan("ABCDEFGH", OWNER_EMAIL), is(plan));
+    verify(planRepositoryMock, never()).save(any());
+  }
+
+  /** De noche en Buenos Aires el reloj UTC ya marca mañana: el plan de hoy todavía suma gente. */
+  @Test
+  public void T_PVP_035_elPlanDeHoySumaGenteHastaQueTerminaElDia() {
+    Plan plan = pastPlan(true);
+    plan.setEventDate(TODAY);
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    planService.joinPlan("ABCDEFGH", OTHER_EMAIL);
+
+    assertThat(plan.isParticipant(OTHER_EMAIL), is(true));
+  }
+
+  private Plan pastPlan(boolean isPublic) {
+    Plan plan = invitationPlan(isPublic);
+    plan.setEventDate(TODAY.minusDays(1));
+    when(userRepositoryMock.findByEmail(OTHER_EMAIL))
+      .thenReturn(Optional.of(owner(INVITED_ID, OTHER_EMAIL)));
     return plan;
   }
 

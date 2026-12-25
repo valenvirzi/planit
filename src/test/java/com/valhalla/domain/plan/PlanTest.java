@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.sameInstance;
 
+import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
@@ -309,5 +310,28 @@ public class PlanTest {
     plan.setActive(null);
 
     assertThat(plan.getActive(), is(true));
+  }
+
+  @Test
+  public void isPastRespetaHoyLosPlanesSinFechaYLosDeVariosDias() {
+    LocalDate today = LocalDate.of(2026, 12, 25);
+
+    Plan undated = new Plan();
+    assertThat(undated.isPast(today), is(false));
+
+    Plan todayPlan = new Plan();
+    todayPlan.setEventDate(today);
+    assertThat(todayPlan.isPast(today), is(false));
+
+    Plan yesterdayPlan = new Plan();
+    yesterdayPlan.setEventDate(today.minusDays(1));
+    assertThat(yesterdayPlan.isPast(today), is(true));
+
+    Plan multiDayRunning = new Plan();
+    multiDayRunning.setEventDate(today.minusDays(2));
+    PlanPlace lastStop = new PlanPlace();
+    lastStop.setVisitDate(today);
+    multiDayRunning.addPlanPlace(lastStop);
+    assertThat(multiDayRunning.isPast(today), is(false));
   }
 }
