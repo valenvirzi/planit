@@ -7,7 +7,7 @@ Formato estándar para las specs del proyecto. Cada spec vive en `docs/specs/` y
 ```markdown
 # [CARD] Nombre
 
-> Trello: <url de la card>
+> Issue: <url del issue>
 > **Note:** This is an SDD proposal. Implementation may change based on team decisions.
 
 ## Objetivo
@@ -76,16 +76,16 @@ Pasos detallados con codigo. Esta seccion es referencia para quien implementa, n
 - **Criterios de Aceptacion**: describen QUE hace el sistema, no COMO esta escrito
 - **Escenarios de Test**: referencian AC con `AC-XX`, se agrupan por capa (unit, integration, security, E2E)
 - **Referencia de Implementacion**: codigo exacto para copiar/pegar. Es guia, no spec
-- **Cards de Trello**: cada card tiene dos checklists, "Implementacion" y "Tests"
+- **Issues de GitHub**: el issue de cada spec tiene dos listas de tareas, "Implementacion" y "Tests"
 - **Numeracion**: implementacion usa `[CARD-NNN]`, tests usa `[T-CARD-NNN]`
 - **E2E**: minimo posible (solo happy path). La mayoria de la cobertura es unit + integration
 
-## Relacion con Trello
+## Relacion con el issue
 
-Cada card en Trello tiene:
+El issue de cada spec en GitHub tiene (ver [issue-tracker](agents/issue-tracker.md)):
 
 1. **Descripcion**: User Story, dependencias, link a spec
-2. **Checklist "Implementacion**: tasks tecnicos numerados
-3. **Checklist "Tests"**: escenarios de test numerados
+2. **Lista "Implementacion"**: tasks tecnicos numerados
+3. **Lista "Tests"**: escenarios de test numerados
 
-Los checks de Trello corresponden a los pasos de Referencia de Implementacion (implementacion) y Escenarios de Test (tests).
+Los items corresponden a los pasos de Referencia de Implementacion (implementacion) y Escenarios de Test (tests).

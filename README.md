@@ -94,7 +94,7 @@ templates Thymeleaf.
 
 Las specs definen cada feature del proyecto. Cada una tiene Criterios de Aceptacion, Escenarios de Test y Referencia de Implementacion.
 
-| Spec | Feature | Trello |
+| Spec | Feature | Card (Trello, histórico) |
 | :--- | :--- | :--- |
 | [01-LOG](docs/specs/01-LOG.md) | Login, Register, Security | [LOG](https://trello.com/c/AuMX9RgJ) |
 | [02-PLC](docs/specs/02-PLC.md) | Explorar Lugares + Ficha | [PLC](https://trello.com/c/mPp6mZml) |

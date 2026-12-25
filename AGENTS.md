@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Trello (mandatory by course). See `docs/agents/issue-tracker.md`.
+GitHub Issues on `valenvirzi/planit`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

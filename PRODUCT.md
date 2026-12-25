@@ -40,7 +40,7 @@ Límite de la afirmación: vale para planes **públicos**. El link de un plan pr
 
 - **Uso real:** organizar en desktop o celular, compartir por chat, consultar en la calle desde el teléfono. El plan también se imprime o se guarda como PDF para no depender de la conexión.
 - **Evaluación:** demo de 12 minutos con seis oradores y un operador, según `docs/demo-script.md`. Ese guion cita textos de botones y etiquetas de la app: si cambia una etiqueta que aparece ahí, se actualiza el guion.
-- **Proceso:** Trello es la fuente de verdad del proyecto y cada card se corresponde con una spec de `docs/specs/`. Ver `docs/agents/issue-tracker.md`.
+- **Proceso:** el estado del trabajo vive en GitHub Issues (`valenvirzi/planit`) y cada feature se corresponde con una spec de `docs/specs/`. Ver `docs/agents/issue-tracker.md`.
 - **Entorno:** `docker compose up` levanta la app en `http://localhost:8080` con hot reload de templates y JS.
 
 ## Capabilities and Constraints

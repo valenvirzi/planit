@@ -1,52 +1,63 @@
-# Issue tracker: Trello
+# Issue tracker: GitHub Issues
 
-Issues and specs for this repo live on Trello. Use the Trello MCP tools for all operations.
+Issues for this repo live in GitHub Issues on `valenvirzi/planit`:
+https://github.com/valenvirzi/planit/issues. Use the `gh` CLI for all operations.
+
+Always pass `-R valenvirzi/planit`. The clone has a second remote, `team`
+(`unlam-tdw/valhalla`), where issues are disabled.
+
+The repo is public, so its issues are too: no passwords, tokens, personal data, or steps to
+exploit a vulnerability that is not fixed yet.
 
 ## Conventions
 
-- **Read a card**: `trelloReadCard(action: "get", cardIdOrUrl: "...")` — accepts an ARI or a Trello
-  card URL (convert URLs to ARIs before write actions: writes want the `id` returned by reads).
-- **List cards**: `trelloReadCard` with `action: "list_by_board"` (grouped by list) or
-  `list_by_list` (one list).
-- **Create a card**: `trelloWriteCard(action: "create", listId: "...", name: "...")` — `desc`,
-  `due` and `pos` optional.
-- **Comment on a card**: `trelloWriteCard(action: "add_comment", cardId: "...", text: "...")`.
-- **Checklists**: `trelloWriteChecklist` (`create` / `add_item` / `update_item`); read them back
-  with `trelloReadChecklist(action: "list_by_card", cardId)` — items carry their checked state.
-- **Labels**: use Trello labels to track triage state and card status.
+- **Read an issue**: `gh issue view <n> -R valenvirzi/planit --comments`
+- **List issues**: `gh issue list -R valenvirzi/planit --state open` (`--label`, `--assignee`
+  and `--search` narrow it down)
+- **Create an issue**: `gh issue create -R valenvirzi/planit --title "..." --body-file <file>`
+- **Comment**: `gh issue comment <n> -R valenvirzi/planit --body-file <file>`
+- **Edit the body, tick a task, label or assign**: `gh issue edit <n> -R valenvirzi/planit`
+  (`--body-file`, `--add-label`, `--add-assignee @me`). `--body-file` replaces the whole body:
+  read the current one first.
+- **Close**: `gh issue close <n> -R valenvirzi/planit --reason completed` (or `"not planned"`)
 
-## Board structure
+A label has to exist before it is used: check `gh label list` and create it with
+`gh label create`. Kind of work uses GitHub's own labels (`bug`, `enhancement`,
+`documentation`, `accessibility`).
 
-- Board: **PlanIt - TP TW1** — https://trello.com/b/znkiwK1B/planit-tp-tw1
-- Cards map 1:1 to the specs in `docs/specs/`: the spec's key is the card's tag
-  (`16-CAL.md` -> `[CAL] Calificaciones de Planes Públicos`).
-- Lists are a lifecycle, walked in order:
-  `BACKLOG` -> `READY FOR DEV` -> `IN PROGRESS` -> `CODE REVIEW / TEST` -> `DONE` -> `CLOSED`.
-  - `CODE REVIEW / TEST`: branch pushed to origin, gate green, hand-off comment on the card.
-  - `DONE`: approved in review, merge pending.
-  - `CLOSED`: merged into `main`. Cards keep their checklists there permanently — that is how
-    past cards stay auditable.
+## Lifecycle
 
-## Card anatomy
+The state comes from GitHub itself, not from a parallel set of status labels:
 
-Trello is the single source of truth of the project. Any change to the code, the spec or the
-plan must be reflected in its Trello card **before or at the same time** it lands in the repo:
-description for scope/behavior changes, checklists for tasks landed (with their commit hash),
-comments for status, branches, gates and migrations. A commit without its card updated counts
-as incomplete.
+| State | How it looks |
+| :--- | :--- |
+| Backlog | open, unassigned |
+| Ready for dev | open, unassigned, label `ready-for-dev` |
+| In progress | open, assigned |
+| In review | open, with an open PR that says `Closes #<n>` |
+| Done | closed by merging that PR |
 
-The spec is the source of truth (ACs, test scenarios); the card tracks the state of the work with
-two checklists, always in this order.
+## Issue anatomy
 
-### Checklist 1 — "Implementacion"
+GitHub Issues is the single source of truth for the state of the work. Any change to the code,
+the spec or the plan has an issue. Update its body when the scope or the behavior changes, and
+comment for status, gates and migrations.
+
+A feature maps 1:1 to a spec in `docs/specs/`, and the spec's key is the issue's tag
+(`16-CAL.md` -> `[CAL] Calificaciones de Planes Públicos`). The spec is the source of truth for
+ACs and test scenarios; the issue links to it and does not repeat it. A small fix does not need a
+spec or the task lists below.
+
+The body of a feature has two task lists (`- [ ]`), always in this order.
+
+### "Implementacion"
 
 - Items named `[CAL-001] short task description`; numbering continues the highest existing one.
-- Names stay short — the spec describes the feature, the checklist describes the tasks, ordered as
-  they landed. Each item implemented in a commit of this repo references that commit by hash in the
-  name (`... (commit 2eb5ad3)`), so once merged the checklist doubles as the card's changelog.
+- Names stay short: the spec describes the feature, the list describes the tasks, ordered as they
+  landed.
 - Items are ticked as each commit lands and its verification passes. Fully ticked == work done.
 
-### Checklist 2 — "Tests"
+### "Tests"
 
 Items named `[T-CAL-001] layer: class (spec ids)`, one per test layer, keyed to the scenarios in
 the spec's "Escenarios de Test" section:
@@ -58,30 +69,27 @@ the spec's "Escenarios de Test" section:
 - the last item is always the full gate: `pwsh -File scripts/gate.ps1 all` into green, with the
   counts written into the item (`490 unit+integration, 40/40 E2E`).
 
-Items are ticked as the matching suite passes. Reviewer's rule of thumb: all green == done and
-tested; what each `U-`/`I-`/`S-`/`E-` id covers is answered by the spec, never re-defined here.
+### Linking commits and PRs
+
+- Commits that belong to an issue mention it in the message (`#12`). GitHub lists them on the
+  issue, so hashes are not copied by hand.
+- The PR body says `Closes #12`, which closes the issue on merge. Use `Refs #12` when the PR does
+  not finish it.
 
 ### Status comments
 
-At milestones (feature complete, hand-off to review) post one comment on the card activity:
-branch, gate results, how to run it, pending steps. The same channel carries one-time local
-actions a pull demands from the rest of the team (a schema reset, an `.env` flag), always with the
-exact command to run — as on the `[CAL]` card of 2026-10-17, the `reset-db` note after the
-`places.description` re-mapping.
-
-### Live example
-
-`[CAL] Calificaciones de Planes Públicos` (https://trello.com/c/37QoApLq) carries the full
-pattern: both checklists fully ticked (13 implementation items, one hash per commit, plus 8
-test-layer items closed by the gate counts) and its status and migration comments in the activity.
+At milestones (feature complete, hand-off to review) post one comment on the issue: gate results,
+how to run it, pending steps. The same channel carries one-time local actions a pull demands from
+the rest of the team (a schema reset, an `.env` flag), always with the exact command to run.
 
 ## When a skill says "publish to the issue tracker"
 
-Create a Trello card in the appropriate list.
+Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Use Trello MCP tools to read the card by ID or search by name.
+Run `gh issue view <n> -R valenvirzi/planit --comments`, or search by title with
+`gh issue list -R valenvirzi/planit --state all --search "<text>"`.
 
 ## PRs as a request surface
 
@@ -89,11 +97,21 @@ Use Trello MCP tools to read the card by ID or search by name.
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. Adapted for Trello:
+Used by `/wayfinder`:
 
-- **Map**: a single card labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body.
-- **Child ticket**: a card linked to the map. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
-- **Blocking**: Trello's due dates or custom fields, or a `Blocked by:` line in the card description.
-- **Frontier**: open, unblocked, unclaimed child cards; first in map order wins.
-- **Claim**: assign the card to yourself.
-- **Resolve**: add a comment with the answer, then move the card to the Done list.
+- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body.
+- **Child ticket**: a sub-issue of the map, or an issue with `Part of #<map>` at the top of its
+  body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`).
+- **Blocking**: a `Blocked by: #<n>` line at the top of the issue body. Unblocked when every issue
+  listed is closed.
+- **Frontier**: open, unblocked, unassigned child issues; first in map order wins.
+- **Claim**: `gh issue edit <n> -R valenvirzi/planit --add-assignee @me`.
+- **Resolve**: comment with the answer, close the issue, then add a pointer to it in the map's
+  Decisions-so-far.
+
+## Trello history
+
+Until 2026-12-25 the tracker was the Trello board **PlanIt - TP TW1**
+(https://trello.com/b/znkiwK1B/planit-tp-tw1). The `> Trello:` links in older specs and in the
+README point to it and stay as a record. Do not create or update cards there. When an old card
+needs more work, open an issue that links to it.
