@@ -148,6 +148,7 @@ una fila anterior a la columna la hidrata en null (AC-16).
 | I-12 | `movingAStopDownReordersAndRedirectsToTheEdit` | AC-19 |
 | I-13 | `inviteFromTheEditCreatesAPendingInvitationForTheRecipient` | AC-20 |
 | I-14 | `aRejectedUpdateComesBackMarkedAsUnsavedWithWhatWasTyped` | AC-23 |
+| I-15 | `aRejectedDurationIsShownOnItsStopAndMarksNothingElse` | AC-19, AC-23 |
 
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 

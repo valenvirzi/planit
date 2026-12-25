@@ -42,6 +42,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
+import org.springframework.web.servlet.FlashMap;
 
 /**
  * [PABM] Integracion del ABM admin de planes (I-01 a I-11 de 25-PABM.md, mas el reorden y la
@@ -325,6 +326,29 @@ public class PlanAdminControllerIntegrationTest {
       .map(PlanPlace::getId)
       .toList();
     assertThat(order, is(equalTo(List.of(second.getId(), first.getId()))));
+  }
+
+  /** El aviso va en la parada: el resto de la pagina no queda marcado como sin guardar. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void aRejectedDurationIsShownOnItsStopAndMarksNothingElse() throws Exception {
+    Plan plan = givenPlanItPlan("Con una visita imposible");
+    PlanPlace stop = planPlaceService.addPlaceToPlan(plan.getId(), anyPlaceId(0), APP_EMAIL);
+
+    FlashMap flash =
+      this.mockMvc.perform(
+          post("/admin/plans/{id}/places/{placeId}/update", plan.getId(), stop.getId())
+            .with(csrf())
+            .param("durationMinutes", "3000")
+        )
+        .andExpect(redirectedUrl("/admin/plans/" + plan.getId() + "/edit"))
+        .andReturn()
+        .getFlashMap();
+
+    this.mockMvc.perform(get("/admin/plans/{id}/edit", plan.getId()).flashAttrs(flash))
+      .andExpect(content().string(containsString("aria-describedby=\"stop-error\"")))
+      .andExpect(content().string(containsString("de 5 minutos a 24 horas")))
+      .andExpect(content().string(not(containsString("data-unsaved"))));
   }
 
   // --- Invitacion desde el edit (AC-20) ---

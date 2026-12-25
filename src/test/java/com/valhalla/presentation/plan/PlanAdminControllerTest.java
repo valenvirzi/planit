@@ -428,8 +428,9 @@ public class PlanAdminControllerTest {
     );
 
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID + "/edit")));
+    assertThat(redirect.getFlashAttributes().get("rejectedStop"), is(equalTo(PLACE_A)));
     assertThat(
-      (String) redirect.getFlashAttributes().get("error"),
+      (String) redirect.getFlashAttributes().get("stopError"),
       containsString("de 5 minutos a 24 horas")
     );
   }

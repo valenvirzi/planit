@@ -68,6 +68,8 @@ public class PlanAdminController {
   private static final String ATTR_DEFAULT_SETTINGS = "defaultPlanSettings";
   private static final String ATTR_TODAY = "today";
   private static final String ATTR_ERROR = "error";
+  private static final String ATTR_REJECTED_STOP = "rejectedStop";
+  private static final String ATTR_STOP_ERROR = "stopError";
   private static final String ATTR_INVITATION_ERROR = "invitationError";
   private static final String ERROR_INVALID_DATA =
     "Revisá los datos del plan: hay campos vacíos o inválidos.";
@@ -302,7 +304,9 @@ public class PlanAdminController {
     try {
       planPlaceService.updatePlanPlace(id, placeId, changes, ownerEmail(plan));
     } catch (VisitDurationOutOfRangeException exception) {
-      redirectAttributes.addFlashAttribute(ATTR_ERROR, exception.getMessage());
+      // No va en "error": ese es el de "Datos del plan", y lo marcaria como sin guardar.
+      redirectAttributes.addFlashAttribute(ATTR_REJECTED_STOP, placeId);
+      redirectAttributes.addFlashAttribute(ATTR_STOP_ERROR, exception.getMessage());
       return new ModelAndView(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX);
     }
     return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Parada actualizada.");
