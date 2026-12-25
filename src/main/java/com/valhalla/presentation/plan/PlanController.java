@@ -528,7 +528,7 @@ public class PlanController {
       // un POST inválido vuelve a esa vista con el borrador, que el modal rearma y corrige.
       redirectAttributes.addFlashAttribute(
         ATTR_PLAN_DRAFT,
-        rejectedDraft(submitted, bindingResult.getFieldErrors().get(0))
+        rejectedDraft(submitted, bindingResult.getFieldErrors())
       );
       return new ModelAndView(REDIRECT_EXPLORE);
     }
@@ -540,13 +540,27 @@ public class PlanController {
     return new ModelAndView(REDIRECT_PLAN_DETAIL + created.getId());
   }
 
-  /** Lo que se mandó tal como llegó, más el primer campo por corregir y su motivo. */
+  /**
+   * Lo que se mandó tal como llegó, más el primer campo por corregir y su motivo. La validación
+   * entrega los errores en cualquier orden: el primero es el que aparece antes en el formulario, y
+   * los campos que no se mandaron van al final.
+   */
   private static Map<String, Object> rejectedDraft(
     Map<String, String> submitted,
-    FieldError error
+    List<FieldError> errors
   ) {
     Map<String, String> fields = new LinkedHashMap<>(submitted);
     fields.remove("_csrf");
+    List<String> formOrder = List.copyOf(fields.keySet());
+    FieldError error = errors
+      .stream()
+      .min(
+        Comparator.comparingInt(candidate -> {
+          int position = formOrder.indexOf(candidate.getField());
+          return position < 0 ? formOrder.size() : position;
+        })
+      )
+      .orElseThrow();
     return Map.of(
       "fields",
       fields,

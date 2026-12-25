@@ -34,6 +34,7 @@ import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -801,6 +802,27 @@ public class PlanControllerTest {
     assertThat(draft.get("message"), is(equalTo("El nombre del plan es obligatorio")));
     assertThat(fieldNames(errors), hasItem("name"));
     verify(this.planServiceMock, never()).createPlan(any(Plan.class), anyString());
+  }
+
+  @Test
+  public void createPlanConVariosErroresSenalaElPrimeroDelFormulario() {
+    // given: la validación no garantiza el orden en que entrega los errores
+    PlanRequest form = new PlanRequest("   ", null, null, null);
+    BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "plan");
+    errors.rejectValue("eventDate", "NotNull", "La fecha del plan es obligatoria");
+    errors.rejectValue("name", "NotBlank", "El nombre del plan es obligatorio");
+    Map<String, String> submitted = new LinkedHashMap<>();
+    submitted.put("name", "   ");
+    submitted.put("eventDate", "");
+
+    // when
+    RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+    this.controller.createPlan(form, errors, submitted, this.authentication, redirect);
+
+    // then
+    Map<?, ?> draft = (Map<?, ?>) redirect.getFlashAttributes().get("planDraft");
+    assertThat(draft.get("field"), is(equalTo("name")));
+    assertThat(draft.get("message"), is(equalTo("El nombre del plan es obligatorio")));
   }
 
   @Test
