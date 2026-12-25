@@ -368,7 +368,7 @@ Es la pieza que identifica a PlanIt. El marco común es `.place-card`: borde de 
 
 - **Landing:** hora en monoespaciada Azul de Ruta, nombre en 600 con la dirección debajo, y chip de categoría.
 - **Detalle del plan:** número en círculo afuera de la fila, nombre, chips de categoría y costo, y el rango horario con un ícono de reloj. Una línea punteada une las paradas.
-- **Vista pública:** número en círculo Azul de Ruta (`.stop-number`), nombre, horario en monoespaciada a la derecha, y debajo la categoría con la dirección y "Cómo llegar". En celular el horario baja a su propia línea.
+- **Vista pública:** número en círculo Azul de Ruta (`.stop-number`), nombre, horario en monoespaciada a la derecha, y debajo la categoría con la dirección y "Cómo llegar". En celular el horario baja a su propia línea. Entre dos paradas, una flecha alineada con los números lleva el traslado; en un plan de varios días, cada jornada tiene su título.
 
 Quien puede editar ve una manija de seis puntos. Al arrastrar, la fila se levanta, las demás bajan al 55% de opacidad y los horarios se recalculan en vivo. También se reordena con teclado.
 

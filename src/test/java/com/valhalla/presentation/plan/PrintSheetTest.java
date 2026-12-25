@@ -36,6 +36,7 @@ public class PrintSheetTest {
 
     assertThat(sheet.days(), hasSize(2));
     assertThat(sheet.days().get(0).label(), is(equalTo("Día 1 · 12/11")));
+    assertThat(sheet.days().get(0).date(), is(equalTo(DAY_ONE)));
     assertThat(sheet.days().get(0).stops(), hasSize(2));
     assertThat(sheet.days().get(1).label(), is(equalTo("Día 2 · 13/11")));
     assertThat(sheet.days().get(1).stops(), hasSize(1));

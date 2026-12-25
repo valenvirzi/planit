@@ -7,10 +7,7 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import com.microsoft.playwright.Browser;
-import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.LoginPage;
@@ -67,7 +64,10 @@ public class PublicPlanViewE2E extends E2eBase {
 
     // La cabecera firma el plan y dice cuanta gente lo acompana.
     assertThat(body, containsString("Creado por"));
-    assertThat(body, containsString("participantes"));
+    assertThat(body, containsString("1 participante"));
+    // Las dos paradas van juntas en el dia que ya dice el encabezado: solo se lee el traslado.
+    assertThat(page.locator("[data-plan-leg]").count(), is(1));
+    assertThat(page.locator("[data-plan-day]").count(), is(0));
 
     // El anonimo ve los MISMOS CTAs que el logueado, pero como links al login con la
     // vuelta al plan: no ejecutan join/clone directamente.
@@ -146,7 +146,7 @@ public class PublicPlanViewE2E extends E2eBase {
     notice.waitFor();
     assertThat(page.url(), endsWith(planPath + "?intent=join"));
     assertThat(notice.innerText(), containsString("¿Te sumás a este plan?"));
-    assertThat(page.locator("body").innerText(), containsString("0 participantes"));
+    assertThat(page.locator("body").innerText(), containsString("1 participante"));
     page.waitForFunction("() => document.activeElement.matches('[data-return-notice]')");
     page.keyboard().press("Tab");
     assertThat(notice.locator("button:focus").innerText(), is("Unirme al plan"));
@@ -156,7 +156,7 @@ public class PublicPlanViewE2E extends E2eBase {
     assertThat(page.url(), endsWith(planPath.replace("/public", "")));
 
     open(planPath + "?intent=join");
-    assertThat(page.locator("a:has-text('Ver mi plan')").count(), is(1));
+    assertThat(page.locator("a:has-text('Abrir el plan')").count(), is(1));
     assertThat(notice.count(), is(0));
   }
 
@@ -172,12 +172,15 @@ public class PublicPlanViewE2E extends E2eBase {
         "Una salida larga por museos, parques, librerías y bares de Palermo, Recoleta y Retiro"
       )
       .describedAs("Llevar abrigo y agua, que la vuelta es de noche. ".repeat(20))
+      .startingAt("21:30")
       .published()
       .withStops(3);
     String planPath = "/plans/" + arrange().createPlan(wordy) + "/public";
 
+    // Empieza de noche y sigue al dia siguiente: la primera parada va debajo del titulo del dia.
     newPhone(390, PHONE_HEIGHT);
     open(planPath);
+    assertThat(page.locator("[data-plan-day]").count(), greaterThan(1));
     assertFirstStopIsOnTheFirstScreen();
     assertThat("la barra queda al pie", bottomOf(ACTIONS), is((double) PHONE_HEIGHT));
 
@@ -205,12 +208,12 @@ public class PublicPlanViewE2E extends E2eBase {
     page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)");
     awaitLayout();
     List<Double> tops = List
-      .of("main h1", "main ol li", "#plan-map", "#about-heading", "#presupuesto", ACTIONS)
+      .of("main h1", "main ol li", "#plan-map", "#about-heading", "#guest-heading", ACTIONS)
       .stream()
       .map(selector -> page.locator(selector).first().boundingBox().y)
       .toList();
     assertThat(tops, is(tops.stream().sorted().toList()));
-    assertThat(bottomOf("[data-print-plan]"), lessThanOrEqualTo(topOf(ACTIONS)));
+    assertThat(bottomOf("[data-guest-note]"), lessThanOrEqualTo(topOf(ACTIONS)));
     assertThat(
       "sin desplazamiento horizontal",
       page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"),
@@ -218,6 +221,8 @@ public class PublicPlanViewE2E extends E2eBase {
     );
 
     page.locator("[data-print-plan]").focus();
+    page.keyboard().press("Tab");
+    assertThat(page.locator("[data-guest-note] a:focus").innerText(), is("Crear cuenta gratis"));
     page.keyboard().press("Tab");
     assertThat(page.locator(ACTIONS + " a:focus").innerText().trim(), is("Unirme al plan"));
 
@@ -234,51 +239,7 @@ public class PublicPlanViewE2E extends E2eBase {
     newPhone(390, PHONE_HEIGHT);
     open(planPath);
     awaitStyles();
-    page.waitForSelector("#plan-map .leaflet-marker-icon");
-    page
-      .locator("#plan-map")
-      .evaluate("map => map.scrollIntoView({ block: 'center', behavior: 'instant' })");
-    awaitLayout();
-    CDPSession hand = context.newCDPSession(page);
-    BoundingBox map = page.locator("#plan-map").boundingBox();
-    double x = map.x + map.width / 2;
-    double y = map.y + map.height / 2;
-
-    double scrollBefore = scrollY();
-    double pinBefore = pinInsideTheMap();
-    touch(hand, "touchStart", x, y);
-    for (int step = 1; step <= 10; step++) {
-      touch(hand, "touchMove", x, y + step * 12);
-    }
-    touch(hand, "touchEnd");
-    page.waitForFunction("before => window.scrollY < before - 60", scrollBefore);
-    awaitScrollEnd();
-    assertThat("un dedo no mueve el mapa", pinInsideTheMap(), is(pinBefore));
-
-    page
-      .locator("#plan-map")
-      .evaluate("map => map.scrollIntoView({ block: 'center', behavior: 'instant' })");
-    awaitLayout();
-    awaitScrollEnd();
-    scrollBefore = scrollY();
-    page.evaluate(
-      "() => { window.scrolls = [];" +
-      " document.addEventListener('touchmove', (event) => window.scrolls.push(" +
-      " `${event.touches.length} dedos, y ${window.scrollY}, cancelable ${event.cancelable}`)); }"
-    );
-    touch(hand, "touchStart", x - 40, y, x + 40, y);
-    for (int step = 1; step <= 10; step++) {
-      touch(hand, "touchMove", x - 40, y + step * 6, x + 40, y + step * 6);
-      awaitLayout();
-    }
-    touch(hand, "touchEnd");
-    awaitLayout();
-    assertThat("dos dedos mueven el mapa", pinInsideTheMap(), greaterThan(pinBefore + 30));
-    assertThat(
-      "dos dedos no desplazan la pagina: " + page.evaluate("() => window.scrolls.join(' | ')"),
-      scrollY(),
-      is(scrollBefore)
-    );
+    new MapTouch(page, "#plan-map").assertOneFingerScrollsThePageAndTwoMoveTheMap();
   }
 
   @Test
@@ -296,7 +257,8 @@ public class PublicPlanViewE2E extends E2eBase {
     open(planPath);
     awaitStyles();
     assertThat(bottomOf(ACTIONS), is((double) PHONE_HEIGHT));
-    assertThat(page.locator(ACTIONS).innerText().trim(), is("Ver mi plan"));
+    assertThat(page.locator(ACTIONS + " p").innerText(), is("Ya participás"));
+    assertThat(page.locator(ACTIONS + " a").innerText().trim(), is("Abrir el plan"));
   }
 
   /** Votar recarga la pagina, y la calificacion esta debajo del recorrido: hay que volver a ella. */
@@ -381,44 +343,6 @@ public class PublicPlanViewE2E extends E2eBase {
 
   private double scrollY() {
     return ((Number) page.evaluate("() => window.scrollY")).doubleValue();
-  }
-
-  /** Al soltar el dedo el navegador puede seguir desplazando la pagina unos cuadros mas. */
-  private void awaitScrollEnd() {
-    page.evaluate(
-      "() => new Promise((done) => { let last = window.scrollY; let still = 0;" +
-      " const check = () => { still = window.scrollY === last ? still + 1 : 0; last = window.scrollY;" +
-      " if (still >= 15) done(); else requestAnimationFrame(check); };" +
-      " requestAnimationFrame(check); })"
-    );
-  }
-
-  /**
-   * Alto del primer pin dentro del mapa: cambia si se mueve el mapa, no si se desplaza la pagina.
-   * Los dos bordes se leen juntos, porque despues de soltar el dedo la pagina sigue desplazandose.
-   */
-  private double pinInsideTheMap() {
-    Object offset = page.evaluate(
-      "() => { const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;" +
-      " return Math.round(top('#plan-map .leaflet-marker-icon') - top('#plan-map')); }"
-    );
-    return ((Number) offset).doubleValue();
-  }
-
-  /** Un toque de verdad, con un punto (x, y) por dedo: el navegador aplica sus reglas de scroll. */
-  private static void touch(CDPSession hand, String type, double... coordinates) {
-    JsonArray points = new JsonArray();
-    for (int finger = 0; finger < coordinates.length / 2; finger++) {
-      JsonObject point = new JsonObject();
-      point.addProperty("x", coordinates[2 * finger]);
-      point.addProperty("y", coordinates[2 * finger + 1]);
-      point.addProperty("id", finger);
-      points.add(point);
-    }
-    JsonObject event = new JsonObject();
-    event.addProperty("type", type);
-    event.add("touchPoints", points);
-    hand.send("Input.dispatchTouchEvent", event);
   }
 
   /** "Lunes 4 de enero", y con el año cuando no es el corriente. */

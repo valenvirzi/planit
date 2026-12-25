@@ -1,0 +1,58 @@
+package com.valhalla.presentation.plan;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.is;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+
+/** Unit tests of {@link PlanDates}: la fecha de un plan en palabras (docs/specs/13-PVP.md, AC-01). */
+public class PlanDatesTest {
+
+  @Test
+  public void escribeElDiaDeLaSemanaYOmiteElAnioCorriente() {
+    PlanDates dates = datesOn(LocalDate.of(2027, 6, 1));
+
+    assertThat(dates.day(LocalDate.of(2027, 1, 4)), is(equalTo("Lunes 4 de enero")));
+    assertThat(
+      dates.day(LocalDate.of(2026, 12, 26)),
+      is(equalTo("Sábado 26 de diciembre de 2026"))
+    );
+    assertThat(dates.day(LocalDate.of(2028, 1, 1)), is(equalTo("Sábado 1 de enero de 2028")));
+  }
+
+  @Test
+  public void aceptaLaFechaIsoDeLasTarjetas() {
+    PlanDates dates = datesOn(LocalDate.of(2027, 6, 1));
+
+    assertThat(dates.day("2027-01-04"), is(equalTo("Lunes 4 de enero")));
+  }
+
+  /** El reloj de la app es UTC: el ultimo instante del año, donde sea que corra, sigue siendo ese. */
+  @Test
+  public void elAnioCorrienteEsElDelLugarYNoElDeUtc() {
+    ZoneId here = ZoneId.systemDefault();
+    PlanDates lastSecond = new PlanDates(
+      Clock.fixed(
+        LocalDate.of(2027, 1, 1).atStartOfDay(here).minusSeconds(1).toInstant(),
+        ZoneOffset.UTC
+      )
+    );
+    PlanDates firstSecond = new PlanDates(
+      Clock.fixed(LocalDate.of(2027, 1, 1).atStartOfDay(here).toInstant(), ZoneOffset.UTC)
+    );
+
+    assertThat(lastSecond.day("2026-12-31"), is(equalTo("Jueves 31 de diciembre")));
+    assertThat(firstSecond.day("2027-01-04"), is(equalTo("Lunes 4 de enero")));
+  }
+
+  private static PlanDates datesOn(LocalDate today) {
+    return new PlanDates(
+      Clock.fixed(today.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneOffset.UTC)
+    );
+  }
+}

@@ -152,7 +152,7 @@ En `detail.html` (stack Bootstrap) la misma pieza con las utilidades del stack:
 | Buscar | search | feed |
 | Unirse al plan | user-plus | vista pública, Mis planes |
 | Clonar | copy | feed, vista pública, detalle, perfil (Guardados) |
-| Abrir / Ver | eye | vista pública ("Ver mi plan"), Mis planes ("Ver detalle"), perfil ("Abrir"), feed ("Ver todos los planes") |
+| Abrir / Ver | eye | vista pública ("Ver mi plan", "Abrir el plan"), Mis planes ("Ver detalle"), perfil ("Abrir"), feed ("Ver todos los planes") |
 | Quitar / Eliminar | trash-2 | detalle ("Eliminar plan"), Mis planes, perfil ("Quitar") |
 | Configuración | settings | detalle |
 | Aceptar / Rechazar | check / x | Mis planes (invitaciones pendientes) |
