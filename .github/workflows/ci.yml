@@ -24,11 +24,17 @@ concurrency:
 
 env:
   # Short-lived JVMs: the optimizing compiler costs more here than it gives back.
-  MAVEN_OPTS: -XX:TieredStopAtLevel=1
+  # The timeouts (in ms) are for a download that stalls: the default waits half an hour. Maven 3.10
+  # reads aether.transport.*; the aether.connector.* names of older versions do nothing here.
+  MAVEN_OPTS: >-
+    -XX:TieredStopAtLevel=1
+    -Daether.transport.http.connectTimeout=10000
+    -Daether.transport.http.requestTimeout=30000
 
 # Each kind of job caches its own ~/.m2 under its own key. With setup-java's `cache: maven` they
 # would all share one key: the first to finish would save it, and the others would download
-# whatever that one did not need on every single run.
+# whatever that one did not need on every single run. When pom.xml changes, restore-keys brings
+# back the previous cache, so only what is new gets downloaded.
 
 jobs:
   lint:
@@ -47,6 +53,7 @@ jobs:
         with:
           path: ~/.m2/repository
           key: maven-lint-${{ hashFiles('pom.xml') }}
+          restore-keys: maven-lint-
 
       # The view layer's contract (docs/guide-js.md) is a PowerShell grep gate, so it runs on
       # the runner's preinstalled pwsh.
@@ -73,6 +80,7 @@ jobs:
         with:
           path: ~/.m2/repository
           key: maven-tests-${{ hashFiles('pom.xml') }}
+          restore-keys: maven-tests-
 
       # No PostgreSQL: these layers run on in-memory HSQLDB. `package` and not `verify`, because
       # verify would also boot a Jetty that nothing here uses. One fork per CPU, all of them
@@ -134,14 +142,19 @@ jobs:
             ~/.m2/repository
             ~/.cache/ms-playwright
           key: maven-e2e-${{ hashFiles('pom.xml') }}
+          restore-keys: maven-e2e-
 
       # The Java CLI resolved from pom.xml keeps the browser revision in sync with the driver.
       # No --with-deps: the runner already has Chromium's system libraries, and it calls apt.
       - name: Install Playwright Chromium
         if: steps.cache.outputs.cache-hit != 'true'
-        run: >-
-          mvn -B -ntp -q exec:java -Dexec.mainClass=com.microsoft.playwright.CLI
-          -Dexec.args="install --only-shell chromium"
+        # Tried twice: with an empty cache this is the step that downloads the most.
+        run: |
+          install() {
+            mvn -B -ntp exec:java -Dexec.mainClass=com.microsoft.playwright.CLI \
+              -Dexec.args="install --only-shell chromium"
+          }
+          install || install
 
       # One Maven process compiles, boots Jetty, runs the shard and stops Jetty. jetty:start
       # returns once the app is up, and fails the build if it does not come up.
