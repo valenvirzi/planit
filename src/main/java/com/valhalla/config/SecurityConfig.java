@@ -4,6 +4,7 @@ import com.valhalla.infrastructure.security.CustomAuthenticationFailureHandler;
 import com.valhalla.infrastructure.security.CustomAuthenticationSuccessHandler;
 import com.valhalla.infrastructure.security.HomeOnAccessDeniedHandler;
 import com.valhalla.infrastructure.security.LoginOrNotFoundEntryPoint;
+import com.valhalla.infrastructure.security.ReturningLoginEntryPoint;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,11 +23,11 @@ import org.springframework.security.web.access.expression.WebExpressionAuthoriza
 @EnableWebSecurity
 public class SecurityConfig {
 
-  @Autowired
-  private CustomAuthenticationSuccessHandler successHandler;
+  private static final String USER_LOGIN = "/auth/login";
+  private static final String ADMIN_LOGIN = "/admin/login";
 
   @Autowired
-  private CustomAuthenticationFailureHandler failureHandler;
+  private CustomAuthenticationSuccessHandler successHandler;
 
   @Autowired
   private HomeOnAccessDeniedHandler homeOnAccessDeniedHandler;
@@ -58,12 +59,12 @@ public class SecurityConfig {
       .exceptionHandling(ex -> ex.accessDeniedHandler(this.homeOnAccessDeniedHandler))
       .formLogin(form ->
         form
-          .loginPage("/auth/login")
+          .loginPage(USER_LOGIN)
           .loginProcessingUrl("/auth/validate-login")
           .usernameParameter("username")
           .passwordParameter("password")
           .successHandler(successHandler)
-          .failureHandler(failureHandler)
+          .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN))
           .permitAll()
       )
       .logout(logout ->
@@ -95,20 +96,24 @@ public class SecurityConfig {
         // abierto, porque es el punto de entrada: sin él no hay forma de obtener una sesión de
         // admin. El controller de /admin/login ya manda al que llega con sesión a su home.
         auth
-          .requestMatchers("/admin/login", "/admin/validate-login")
+          .requestMatchers(ADMIN_LOGIN, "/admin/validate-login")
           .permitAll()
           .requestMatchers("/admin/**")
           .hasRole("ADMIN")
       )
-      .exceptionHandling(ex -> ex.accessDeniedHandler(this.homeOnAccessDeniedHandler))
+      .exceptionHandling(ex ->
+        ex
+          .authenticationEntryPoint(new ReturningLoginEntryPoint(ADMIN_LOGIN))
+          .accessDeniedHandler(this.homeOnAccessDeniedHandler)
+      )
       .formLogin(form ->
         form
-          .loginPage("/admin/login")
+          .loginPage(ADMIN_LOGIN)
           .loginProcessingUrl("/admin/validate-login")
           .usernameParameter("email")
           .passwordParameter("password")
           .successHandler(successHandler)
-          .failureUrl("/admin/login?error=true")
+          .failureHandler(new CustomAuthenticationFailureHandler(ADMIN_LOGIN))
           .permitAll()
       )
       .logout(logout ->
@@ -137,12 +142,12 @@ public class SecurityConfig {
       .authorizeHttpRequests(this::defaultAuthorizationRules)
       .formLogin(form ->
         form
-          .loginPage("/auth/login")
+          .loginPage(USER_LOGIN)
           .loginProcessingUrl("/auth/validate-login")
           .usernameParameter("username")
           .passwordParameter("password")
           .successHandler(successHandler)
-          .failureHandler(failureHandler)
+          .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN))
           .permitAll()
       )
       .exceptionHandling(ex -> ex.authenticationEntryPoint(this.loginOrNotFoundEntryPoint))

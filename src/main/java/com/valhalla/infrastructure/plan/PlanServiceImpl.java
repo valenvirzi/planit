@@ -42,6 +42,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   // [PABM] Canal de la invitacion que hace el admin: dentro de la app, como el default del usuario.
   private static final String INTERNAL_CHANNEL = "app";
   private static final String EDITOR_ROLE = "editor";
+  private static final String ADMIN_ROLE = "ADMIN";
   // [PABM] Usuario sistema dueño de los planes que se crean desde el admin (AC-03). El email vive
   // en el dominio porque el ranking tambien lo necesita para priorizar esos planes.
   private static final String APP_USER_EMAIL = PlanDiscovery.PLANIT_EMAIL;
@@ -57,8 +58,9 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
 
   @Override
   @Transactional(readOnly = true)
-  public Plan getSharedPlan(UUID id) {
+  public Plan getSharedPlan(UUID id, String viewerEmail) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, viewerEmail);
     if (plan.getIsPublic()) {
       return getPublicPlan(id);
     }
@@ -69,9 +71,30 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return plan;
   }
 
+  /**
+   * [PABM] AC-14: para quien no es parte, un plan desactivado responde como uno que no existe. El
+   * admin lo sigue viendo porque es quien decide si vuelve.
+   */
+  private void requireOpen(Plan plan, String userEmail) {
+    if (!plan.isOpenTo(userEmail) && !isPlatformAdmin(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+  }
+
+  private boolean isPlatformAdmin(String email) {
+    return (
+      email != null &&
+      userRepository
+        .findByEmail(email)
+        .filter(user -> ADMIN_ROLE.equals(user.getRole()))
+        .isPresent()
+    );
+  }
+
   @Override
   public void requestToJoin(UUID id, String userEmail) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
     if (plan.isBanned(userEmail)) {
       throw new PlanBannedException();
     }
@@ -599,6 +622,8 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository
       .findByInvitationsRecipientEmail(userEmail)
       .stream()
+      // [PABM] AC-14: la invitacion a un plan desactivado espera, sin mostrarse, a que vuelva.
+      .filter(plan -> plan.isOpenTo(userEmail))
       .flatMap(plan -> plan.getInvitations().stream())
       .filter(invitation -> invitation.getRecipient().getEmail().equals(userEmail))
       .map(invitation -> {
@@ -637,6 +662,9 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       )
       .findFirst()
       .orElseThrow(InvitationNotFoundException::new);
+    if (accept) {
+      requireOpen(plan, userEmail);
+    }
     if (accept && plan.isBanned(userEmail)) {
       throw new PlanBannedException();
     }
@@ -676,6 +704,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   @Transactional(readOnly = true)
   public void requireInvitationToken(UUID id, String token) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, null);
     if (plan.getInvitations().stream().noneMatch(item -> token.equals(item.getToken()))) {
       throw new InvitationNotFoundException();
     }
@@ -709,13 +738,12 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   @Transactional(readOnly = true)
   public Plan getParticipatingPlan(UUID id, String userEmail) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
     if (plan.isBanned(userEmail)) {
       throw new PlanBannedException();
     }
-    // [PABM] AC-13/AC-14: un plan desactivado sigue abierto solo para su dueño y sus
-    // participantes, igual que los privados; para un extraño respondemos como si no existiera.
     boolean member = plan.isAdministrator(userEmail) || plan.isParticipant(userEmail);
-    if (!member && (!plan.getActive() || !plan.getIsPublic())) {
+    if (!member && !plan.getIsPublic()) {
       throw new PlanNotFoundException();
     }
     // The detail view renders participants and places after this transaction has ended.
@@ -779,6 +807,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     Plan plan = planRepository
       .findByShortCode(shortCode.trim().toUpperCase(Locale.ROOT))
       .orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
     if (plan.isBanned(userEmail)) {
       throw new PlanBannedException();
     }
@@ -816,6 +845,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   public Plan clonePlan(UUID id, String clonerEmail) {
     User cloner = userRepository.findByEmail(clonerEmail).orElseThrow(UserNotFoundException::new);
     Plan source = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(source, clonerEmail);
     if (source.isBanned(clonerEmail)) {
       throw new PlanBannedException();
     }
@@ -925,6 +955,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     LocalTime dayEnd = plan.getDayEndTime();
     plan.updateFrom(changes);
     plan.setDayEndTime(dayEnd);
+    plan.setActive(changes.getActive());
     // [SCH] Mismo motivo que updatePlan: cambiar fecha u horario recalcula el itinerario.
     PlanScheduler.apply(plan);
     return planRepository.save(plan);
@@ -975,7 +1006,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         appUser.setPassword("N/A");
         appUser.setFirstName("PlanIt");
         appUser.setLastName("App");
-        appUser.setRole("ADMIN");
+        appUser.setRole(ADMIN_ROLE);
         appUser.setActive(true);
         userRepository.save(appUser);
         return appUser;

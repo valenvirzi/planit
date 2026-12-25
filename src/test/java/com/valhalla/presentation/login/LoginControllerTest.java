@@ -2,6 +2,7 @@ package com.valhalla.presentation.login;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.text.IsEqualIgnoringCase.equalToIgnoringCase;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -104,13 +105,13 @@ public class LoginControllerTest {
 
   @Test
   public void shouldReturnLoginPage() {
-    ModelAndView modelAndView = controller.showLogin(null, null);
+    ModelAndView modelAndView = controller.showLogin(null, null, null);
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
   }
 
   @Test
   public void shouldAddErrorToModelWhenLoginFails() {
-    ModelAndView modelAndView = controller.showLogin("true", null);
+    ModelAndView modelAndView = controller.showLogin("true", null, null);
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
     assertThat(
       (String) modelAndView.getModel().get("error"),
@@ -124,17 +125,45 @@ public class LoginControllerTest {
    */
   @Test
   public void shouldRedirectAwayFromTheLoginPageWhenAlreadySignedInAsAdmin() {
-    ModelAndView modelAndView = controller.showLogin(null, authenticationWithRoles("ROLE_ADMIN"));
+    ModelAndView modelAndView = controller.showLogin(
+      null,
+      null,
+      authenticationWithRoles("ROLE_ADMIN")
+    );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/home"));
   }
 
   @Test
   public void shouldRedirectACommonUserToTheLandingWhenAlreadySignedIn() {
-    ModelAndView modelAndView = controller.showLogin(null, authenticationWithRoles("ROLE_USER"));
+    ModelAndView modelAndView = controller.showLogin(
+      null,
+      null,
+      authenticationWithRoles("ROLE_USER")
+    );
     assertThat(
       modelAndView.getViewName(),
       equalToIgnoringCase("redirect:" + LoginRedirects.USER_LANDING)
     );
+  }
+
+  /** Con la sesión ya iniciada, el login lleva a donde habría llevado entrar. */
+  @Test
+  public void shouldFollowTheDestinationWhenAlreadySignedInAsAdmin() {
+    ModelAndView modelAndView = controller.showLogin(
+      null,
+      "/admin/plans",
+      authenticationWithRoles("ROLE_ADMIN")
+    );
+    assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/plans"));
+  }
+
+  @Test
+  public void shouldOnlyPassASafeDestinationToTheLoginForm() {
+    ModelAndView safe = controller.showLogin(null, "/admin/plans", null);
+    assertThat(safe.getModel().get("destination"), is("/admin/plans"));
+
+    ModelAndView external = controller.showLogin(null, "https://otro-sitio.com", null);
+    assertThat(external.getModel().containsKey("destination"), is(false));
   }
 
   private Authentication authenticationWithRoles(String... roles) {

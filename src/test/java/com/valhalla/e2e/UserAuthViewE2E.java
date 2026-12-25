@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the public auth flow. Scenario ids E-01..E-10 of docs/specs/08-AUT.md.
+ * Browser coverage of the public auth flow. Scenario ids E-01..E-11 of docs/specs/08-AUT.md.
  *
  * <p>E2eBase wipes the database before each test, so the single admin seed is all that exists
  * beforehand and a fixed email per test cannot collide with a previous run.
@@ -37,6 +37,7 @@ public class UserAuthViewE2E extends E2eBase {
   private static final String SHORT_PASSWORD = "123";
   private static final String UNKNOWN_EMAIL = "nadie@unlam.edu.ar";
   private static final String NEW_PASSWORD = "la-nueva-clave";
+  private static final String PROTECTED_PAGE = "/plans/calendar";
   private static final String RESET_PATH = "/auth/reset-password";
   private static final String TOKEN = "token-conocido-solo-por-el-e2e";
   private static final String EXPIRED_LINK = "Este link venció o ya se usó";
@@ -239,6 +240,30 @@ public class UserAuthViewE2E extends E2eBase {
     // target. That is what a user sees; asserting /auth/forgot-password here would encode a
     // redirect the app does not do.
     thenShouldBeOnPath("/auth/recover");
+  }
+
+  @Test
+  void shouldReturnToTheProtectedPageAfterSigningUpAndAfterSigningIn()
+    throws MalformedURLException {
+    open(PROTECTED_PAGE);
+    thenShouldBeOnPath("/auth/login");
+    page.click("main a:has-text('Registrate acá')");
+    page.waitForSelector("#btn-register");
+    page.fill("#firstName", FIRST_NAME);
+    page.fill("#lastName", LAST_NAME);
+    page.fill("#email", EMAIL);
+    page.fill("#password", PASSWORD);
+    page.fill("#confirmPassword", PASSWORD);
+    page.click("#btn-register");
+    thenShouldBeOnPath(PROTECTED_PAGE);
+
+    newContext();
+    open(PROTECTED_PAGE);
+    thenShouldBeOnPath("/auth/login");
+    page.fill("#email", EMAIL);
+    page.fill("#password", PASSWORD);
+    page.click("#btn-login");
+    thenShouldBeOnPath(PROTECTED_PAGE);
   }
 
   // --- steps ---

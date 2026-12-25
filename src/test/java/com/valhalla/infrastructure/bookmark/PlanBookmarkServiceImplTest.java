@@ -80,7 +80,7 @@ public class PlanBookmarkServiceImplTest {
   @Test
   public void T_MARK_001_save_guardaUnPlanPublicoConElUsuarioDeLaSesion() {
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(publicPlan(PLAN_ID)));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(publicPlan(PLAN_ID));
     when(this.planBookmarkRepositoryMock.findByUserIdAndPlanId(USER_ID, PLAN_ID))
       .thenReturn(Optional.empty());
 
@@ -100,7 +100,7 @@ public class PlanBookmarkServiceImplTest {
     plan.setEventTime(LocalTime.of(18, 30));
     plan.setAdministrator(user(AUTHOR_ID, "autor@test.com", "Ada", "Lovelace"));
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(plan);
     when(this.planBookmarkRepositoryMock.findByUserIdAndPlanId(USER_ID, PLAN_ID))
       .thenReturn(Optional.empty());
 
@@ -125,7 +125,7 @@ public class PlanBookmarkServiceImplTest {
       entry(place, "Primera parada", LocalDate.of(2026, 11, 7), LocalTime.of(9, 0), 1)
     );
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(plan);
     when(this.planBookmarkRepositoryMock.findByUserIdAndPlanId(USER_ID, PLAN_ID))
       .thenReturn(Optional.empty());
 
@@ -146,7 +146,7 @@ public class PlanBookmarkServiceImplTest {
   public void T_MARK_004_save_dosVecesNoDuplicaLaFila() {
     PlanBookmark existing = snapshot(publicPlan(PLAN_ID), user(USER_ID, EMAIL));
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(publicPlan(PLAN_ID)));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(publicPlan(PLAN_ID));
     when(this.planBookmarkRepositoryMock.findByUserIdAndPlanId(USER_ID, PLAN_ID))
       .thenReturn(Optional.of(existing));
 
@@ -160,7 +160,7 @@ public class PlanBookmarkServiceImplTest {
     Plan privatePlan = publicPlan(PLAN_ID);
     privatePlan.setIsPublic(false);
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(privatePlan));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(privatePlan);
 
     assertThrows(PlanNotFoundException.class, () -> this.bookmarkService.save(PLAN_ID, EMAIL));
     verify(this.planBookmarkRepositoryMock, never()).save(any(PlanBookmark.class));
@@ -169,7 +169,7 @@ public class PlanBookmarkServiceImplTest {
   @Test
   public void T_MARK_006_save_rechazaUnIdInexistente() {
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.empty());
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenThrow(new PlanNotFoundException());
 
     assertThrows(PlanNotFoundException.class, () -> this.bookmarkService.save(PLAN_ID, EMAIL));
     verify(this.planBookmarkRepositoryMock, never()).save(any(PlanBookmark.class));
@@ -273,6 +273,25 @@ public class PlanBookmarkServiceImplTest {
 
     assertThat(entry.status(), is(BookmarkStatus.PRIVATE));
     assertThat(entry.openable(), is(false));
+  }
+
+  /** [PABM] AC-14: para quien no es parte, desactivado se ve como borrado; para el resto, igual. */
+  @Test
+  public void T_MARK_013b_getBookmarks_deUnPlanDesactivado() {
+    Plan inactive = publicPlan(PLAN_ID);
+    inactive.setActive(false);
+    PlanBookmark bookmark = snapshot(publicPlan(PLAN_ID), user(USER_ID, EMAIL));
+    givenBookmark(bookmark, Optional.of(inactive));
+    assertThat(
+      this.bookmarkService.getBookmarks(EMAIL).get(0).status(),
+      is(BookmarkStatus.DELETED)
+    );
+
+    inactive.getParticipants().add(user(USER_ID, EMAIL));
+    assertThat(
+      this.bookmarkService.getBookmarks(EMAIL).get(0).status(),
+      is(BookmarkStatus.AVAILABLE)
+    );
   }
 
   @Test

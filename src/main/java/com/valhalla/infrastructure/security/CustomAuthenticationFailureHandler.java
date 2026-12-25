@@ -5,11 +5,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
-import org.springframework.stereotype.Component;
 
 /**
  * Vuelve a la página de login con el error, conservando el {@code redirect} de origen: si alguien
@@ -17,15 +14,15 @@ import org.springframework.stereotype.Component;
  * reintento tiene que volver a ese mismo plan, no perderse en la landing.
  *
  * <p>La URL de fallo se arma a mano en vez de usar el {@code failureUrl} fijo de la config, porque
- * ese destino estático se llevaría el parámetro. El valor se valida con
- * {@link LoginRedirects#isSafeInternalPath(String)} antes de reenviarlo (anti open-redirect).
+ * ese destino estático se llevaría el parámetro. Cada página de login tiene el suyo.
  */
-@Component
 public class CustomAuthenticationFailureHandler implements AuthenticationFailureHandler {
 
-  /** Mismo parámetro que reenvía el handler de éxito (ver CustomAuthenticationSuccessHandler). */
-  private static final String REDIRECT_PARAM = "redirect";
-  private static final String ERROR_URL = "/auth/login?error=true";
+  private final String errorUrl;
+
+  public CustomAuthenticationFailureHandler(String loginPage) {
+    this.errorUrl = loginPage + "?error=true";
+  }
 
   @Override
   public void onAuthenticationFailure(
@@ -33,11 +30,10 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
     HttpServletResponse response,
     AuthenticationException exception
   ) throws IOException, ServletException {
-    String target = ERROR_URL;
-    String redirect = request.getParameter(REDIRECT_PARAM);
-    if (LoginRedirects.isSafeInternalPath(redirect)) {
-      target += "&" + REDIRECT_PARAM + "=" + URLEncoder.encode(redirect, StandardCharsets.UTF_8);
-    }
+    String target = LoginRedirects.withDestination(
+      this.errorUrl,
+      request.getParameter(LoginRedirects.DESTINATION_PARAM)
+    );
     response.sendRedirect(request.getContextPath() + target);
   }
 }

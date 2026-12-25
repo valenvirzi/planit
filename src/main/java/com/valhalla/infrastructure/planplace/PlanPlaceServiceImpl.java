@@ -5,7 +5,6 @@ import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.PlanScheduler;
 import com.valhalla.domain.plan.PlanService;
@@ -26,18 +25,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class PlanPlaceServiceImpl implements PlanPlaceService {
 
   private final PlanPlaceRepository repository;
-  private final PlanRepository plans;
   private final PlanService planService;
   private final PlaceRepository places;
 
   public PlanPlaceServiceImpl(
     PlanPlaceRepository repository,
-    PlanRepository plans,
     PlanService planService,
     PlaceRepository places
   ) {
     this.repository = repository;
-    this.plans = plans;
     this.planService = planService;
     this.places = places;
   }
@@ -60,7 +56,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
   @Transactional(readOnly = true)
   @Override
   public List<PlanPlace> getItinerary(UUID planId, String ownerEmail) {
-    Plan plan = plans.findById(planId).orElseThrow(PlanNotFoundException::new);
+    Plan plan = planService.getSharedPlan(planId, ownerEmail);
     if (plan.isBanned(ownerEmail)) {
       throw new PlanBannedException();
     }

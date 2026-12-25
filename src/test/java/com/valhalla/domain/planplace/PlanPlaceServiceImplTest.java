@@ -24,7 +24,6 @@ class PlanPlaceServiceImplTest {
   static final UUID UNKNOWN_ENTRY_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000065");
 
   PlanPlaceRepository repository;
-  PlanRepository plans;
   PlanService ownership;
   PlaceRepository places;
   PlanPlaceServiceImpl service;
@@ -35,10 +34,9 @@ class PlanPlaceServiceImplTest {
   @BeforeEach
   void setup() {
     repository = mock(PlanPlaceRepository.class);
-    plans = mock(PlanRepository.class);
     ownership = mock(PlanService.class);
     places = mock(PlaceRepository.class);
-    service = new PlanPlaceServiceImpl(repository, plans, ownership, places);
+    service = new PlanPlaceServiceImpl(repository, ownership, places);
     plan = new Plan();
     plan.setId(PLAN_ID);
     place = new Place();
@@ -49,7 +47,9 @@ class PlanPlaceServiceImplTest {
     entry.setPlace(place);
     entry.setSortOrder(7);
     when(ownership.getEditablePlan(PLAN_ID, "owner")).thenReturn(plan);
-    when(plans.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    when(ownership.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
+    when(ownership.getSharedPlan(eq(UNKNOWN_PLAN_ID), any()))
+      .thenThrow(new PlanNotFoundException());
     when(places.findById(PLACE_ID)).thenReturn(Optional.of(place));
     when(repository.findByPlanId(PLAN_ID)).thenReturn(List.of(entry));
     when(repository.findById(ENTRY_ID)).thenReturn(Optional.of(entry));
@@ -324,7 +324,7 @@ class PlanPlaceServiceImplTest {
   void publicItineraryDoesNotRequireOwner() {
     plan.setIsPublic(true);
     assertEquals(List.of(entry), service.getItinerary(PLAN_ID, null));
-    verifyNoInteractions(ownership);
+    verify(ownership, never()).getEditablePlan(any(), any());
   }
 
   @Test
