@@ -77,6 +77,19 @@ body {
   font-family: var(--typeface-sans);
 }
 
+/* Tamaño de respaldo de los íconos. Un <svg> sin width ocupa todo el ancho disponible, y los de
+ * la app reciben el suyo de Tailwind (h-4 w-4, .star-glyph): si el compilador no corre, una
+ * estrella tapaba la pantalla. Es la única regla de este archivo que va en un @layer, y a
+ * propósito: brand.css carga antes que el CSS generado, así que esta capa se declara primero y
+ * cualquier utilidad de Tailwind le gana. Los que ya traen width en el HTML (lucide, Leaflet)
+ * quedan afuera. */
+@layer icon-fallback {
+  svg:not([width]) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
 /* ============================ MODO OSCURO ============================
  *
  * Se enciende con html[data-theme="dark"], que escribe el script temprano de
