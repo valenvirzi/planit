@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test;
  *   <li>La entrada "Guardados" del modal del navbar lo lleva al ancla del perfil propio (AC-17).
  *   <li>La card aparece en {@code #bookmarks} y "Clonar plan" cae en el detalle de la copia
  *       (AC-07, AC-08, AC-13).
- *   <li>"Quitar" pide confirmacion nativa y deja el estado vacio (AC-06).
+ *   <li>"Quitar" saca la card en el momento, "Deshacer" la devuelve, y al final queda el estado
+ *       vacio (AC-06).
  * </ol>
  */
 public class BookmarkE2E extends E2eBase {
@@ -62,13 +63,28 @@ public class BookmarkE2E extends E2eBase {
       "el clon tiene que aterrizar en la copia, no en el plan de origen"
     );
 
-    // --- quitar con la confirmacion nativa: la seccion vuelve al estado vacio
+    // --- quitar es inmediato y el foco pasa a "Deshacer", que devuelve la card
     page.navigate(plans.baseUrl() + "/profile");
     page.waitForURL(Pattern.compile(".*/profile/[0-9a-f-]{36}.*"));
     page.waitForSelector("#bookmarks button:has-text('Quitar')");
-    page.onDialog(dialog -> dialog.accept());
-    page.locator("#bookmarks button:has-text('Quitar')").click();
-    page.waitForSelector("[data-bookmarks-empty]");
+    Locator saved = page.locator("#bookmarks .plan-card");
+    Locator remove = saved.locator("button:has-text('Quitar')");
+    Locator undo = page.locator(".planit-toast-action");
+    Locator empty = page.locator("[data-bookmarks-empty]");
+    clickAndAwaitBookmark(remove);
+    assertThat(saved).isHidden();
+    assertThat(empty).isVisible();
+    assertThat(undo).isFocused();
+    page.waitForResponse("**/api/plans/*/bookmarks", () -> page.keyboard().press("Enter"));
+    assertThat(saved).isVisible();
+    assertThat(empty).isHidden();
+    assertThat(remove).isFocused();
+
+    // --- y sin deshacer, la seccion queda vacia tambien al recargar
+    clickAndAwaitBookmark(remove);
+    page.reload();
+    assertThat(empty).isVisible();
+    assertThat(saved).hasCount(0);
   }
 
   /**
@@ -76,8 +92,8 @@ public class BookmarkE2E extends E2eBase {
    * lugar. La vista publica del plan usa el mismo modulo y el token del input oculto, porque no
    * hereda los metas de CSRF.
    *
-   * <p>[SAVES] La cifra global de la card la pinta el servidor: aparece al recargar despues de
-   * guardar y desaparece al recargar despues de quitar.
+   * <p>[SAVES] La cifra global de la card acompaña en el lugar y coincide con la que pinta el
+   * servidor al recargar. Quitar no pregunta: el aviso ofrece "Deshacer".
    */
   @Test
   void E02_saveAndRemoveFromTheFeedAndThePublicViewWithoutReloading() {
@@ -96,6 +112,8 @@ public class BookmarkE2E extends E2eBase {
     assertThat(toggle).hasAttribute("aria-pressed", "true");
     assertThat(toggle.locator("[data-bookmark-icon='filled']")).isVisible();
     assertThat(toggle.locator("[data-bookmark-icon='outline']")).isHidden();
+    assertThat(toggle.locator("[data-bookmark-count]")).hasText("1");
+    assertThat(toggle).isFocused();
     assertTrue(
       Boolean.TRUE.equals(page.evaluate("window.__markNoReload === true")),
       "guardar no debe recargar la pagina"
@@ -107,11 +125,18 @@ public class BookmarkE2E extends E2eBase {
     assertThat(toggle).hasAttribute("data-bookmarked", "true");
     assertThat(feedCard().locator("[data-bookmark-count]")).hasText("1");
 
-    page.onDialog(dialog -> dialog.accept());
     page.evaluate("window.__markNoReload = true");
+    clickAndAwaitBookmark(toggle);
+    Locator undo = page.locator(".planit-toast-action");
+    clickAndAwaitBookmark(undo);
+    assertThat(toggle).hasAttribute("data-bookmarked", "true");
+    assertThat(toggle.locator("[data-bookmark-count]")).hasText("1");
+    assertThat(toggle).isFocused();
+
     clickAndAwaitBookmark(toggle);
     assertThat(toggle).hasAttribute("data-bookmarked", "false");
     assertThat(toggle).hasAttribute("aria-pressed", "false");
+    assertThat(toggle.locator("[data-bookmark-count]")).hasCount(0);
     assertThat(toggle.locator("[data-bookmark-icon='outline']")).isVisible();
     assertThat(toggle.locator("[data-bookmark-icon='filled']")).isHidden();
     assertTrue(
@@ -197,8 +222,10 @@ public class BookmarkE2E extends E2eBase {
     toggle = exploreCard().locator("[data-bookmark-toggle]");
     assertThat(toggle).hasAttribute("data-bookmarked", "true");
 
-    page.onDialog(dialog -> dialog.accept());
     page.evaluate("window.__markNoReload = true");
+    clickAndAwaitBookmark(toggle);
+    clickAndAwaitBookmark(page.locator(".planit-toast-action"));
+    assertThat(toggle).hasAttribute("data-bookmarked", "true");
     clickAndAwaitBookmark(toggle);
     assertThat(toggle).hasAttribute("data-bookmarked", "false");
     assertTrue(
