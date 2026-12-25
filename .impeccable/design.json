@@ -1,0 +1,832 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T23:58:33Z",
+  "title": "Design System: PlanIt",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Azul de Ruta",
+        "canonical": "#004aad",
+        "tonalRamp": [
+          "oklch(15% 0.064 259.2)",
+          "oklch(27% 0.115 259.2)",
+          "oklch(39% 0.167 259.2)",
+          "oklch(50% 0.171 259.2)",
+          "oklch(62% 0.171 259.2)",
+          "oklch(74% 0.148 259.2)",
+          "oklch(85% 0.085 259.2)",
+          "oklch(95% 0.028 259.2)"
+        ]
+      },
+      "primary-deep": {
+        "role": "primary",
+        "displayName": "Azul de Ruta Profundo",
+        "canonical": "color-mix(in srgb, var(--primary) 82%, black)",
+        "tonalRamp": [
+          "oklch(15% 0.055 258.7)",
+          "oklch(27% 0.098 258.7)",
+          "oklch(39% 0.142 258.7)",
+          "oklch(50% 0.146 258.7)",
+          "oklch(62% 0.146 258.7)",
+          "oklch(74% 0.126 258.7)",
+          "oklch(85% 0.073 258.7)",
+          "oklch(95% 0.024 258.7)"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Azul Señal",
+        "canonical": "#6681fc",
+        "tonalRamp": [
+          "oklch(15% 0.069 271.1)",
+          "oklch(27% 0.124 271.1)",
+          "oklch(39% 0.180 271.1)",
+          "oklch(50% 0.184 271.1)",
+          "oklch(62% 0.184 271.1)",
+          "oklch(74% 0.160 271.1)",
+          "oklch(85% 0.092 271.1)",
+          "oklch(95% 0.031 271.1)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta de Barra",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "oklch(15% 0.012 264.7)",
+          "oklch(27% 0.021 264.7)",
+          "oklch(39% 0.031 264.7)",
+          "oklch(50% 0.032 264.7)",
+          "oklch(62% 0.032 264.7)",
+          "oklch(74% 0.028 264.7)",
+          "oklch(85% 0.016 264.7)",
+          "oklch(95% 0.005 264.7)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(27% 0.000 89.9)",
+          "oklch(39% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Mesa",
+        "canonical": "oklch(96.7% 0.003 264.542)",
+        "tonalRamp": [
+          "oklch(15% 0.001 264.5)",
+          "oklch(27% 0.002 264.5)",
+          "oklch(39% 0.003 264.5)",
+          "oklch(50% 0.003 264.5)",
+          "oklch(62% 0.003 264.5)",
+          "oklch(74% 0.003 264.5)",
+          "oklch(85% 0.002 264.5)",
+          "oklch(95% 0.001 264.5)"
+        ]
+      },
+      "surface-inset": {
+        "role": "neutral",
+        "displayName": "Papel Interior",
+        "canonical": "oklch(98.5% 0.002 247.839)",
+        "tonalRamp": [
+          "oklch(15% 0.001 247.8)",
+          "oklch(27% 0.001 247.8)",
+          "oklch(39% 0.002 247.8)",
+          "oklch(50% 0.002 247.8)",
+          "oklch(62% 0.002 247.8)",
+          "oklch(74% 0.002 247.8)",
+          "oklch(85% 0.001 247.8)",
+          "oklch(95% 0.000 247.8)"
+        ]
+      },
+      "text-body": {
+        "role": "neutral",
+        "displayName": "Texto",
+        "canonical": "oklch(44.6% 0.03 256.802)",
+        "tonalRamp": [
+          "oklch(15% 0.011 256.8)",
+          "oklch(27% 0.020 256.8)",
+          "oklch(39% 0.029 256.8)",
+          "oklch(50% 0.030 256.8)",
+          "oklch(62% 0.030 256.8)",
+          "oklch(74% 0.026 256.8)",
+          "oklch(85% 0.015 256.8)",
+          "oklch(95% 0.005 256.8)"
+        ]
+      },
+      "text-label": {
+        "role": "neutral",
+        "displayName": "Etiqueta",
+        "canonical": "oklch(37.3% 0.034 259.733)",
+        "tonalRamp": [
+          "oklch(15% 0.013 259.7)",
+          "oklch(27% 0.023 259.7)",
+          "oklch(39% 0.033 259.7)",
+          "oklch(50% 0.034 259.7)",
+          "oklch(62% 0.034 259.7)",
+          "oklch(74% 0.029 259.7)",
+          "oklch(85% 0.017 259.7)",
+          "oklch(95% 0.006 259.7)"
+        ]
+      },
+      "text-meta": {
+        "role": "neutral",
+        "displayName": "Dato Menor",
+        "canonical": "oklch(55.1% 0.027 264.364)",
+        "tonalRamp": [
+          "oklch(15% 0.010 264.4)",
+          "oklch(27% 0.018 264.4)",
+          "oklch(39% 0.026 264.4)",
+          "oklch(50% 0.027 264.4)",
+          "oklch(62% 0.027 264.4)",
+          "oklch(74% 0.023 264.4)",
+          "oklch(85% 0.014 264.4)",
+          "oklch(95% 0.005 264.4)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Borde de Ficha",
+        "canonical": "#adb5bd",
+        "tonalRamp": [
+          "oklch(15% 0.005 248.0)",
+          "oklch(27% 0.010 248.0)",
+          "oklch(39% 0.014 248.0)",
+          "oklch(50% 0.015 248.0)",
+          "oklch(62% 0.015 248.0)",
+          "oklch(74% 0.013 248.0)",
+          "oklch(85% 0.007 248.0)",
+          "oklch(95% 0.002 248.0)"
+        ]
+      },
+      "border-interactive": {
+        "role": "neutral",
+        "displayName": "Borde Accionable",
+        "canonical": "#7c848c",
+        "tonalRamp": [
+          "oklch(15% 0.006 248.1)",
+          "oklch(27% 0.010 248.1)",
+          "oklch(39% 0.015 248.1)",
+          "oklch(50% 0.015 248.1)",
+          "oklch(62% 0.015 248.1)",
+          "oklch(74% 0.013 248.1)",
+          "oklch(85% 0.008 248.1)",
+          "oklch(95% 0.003 248.1)"
+        ]
+      },
+      "star": {
+        "role": "data",
+        "displayName": "Ámbar de Estrella",
+        "canonical": "#f59e0b",
+        "tonalRamp": [
+          "oklch(15% 0.062 70.1)",
+          "oklch(27% 0.111 70.1)",
+          "oklch(39% 0.161 70.1)",
+          "oklch(50% 0.165 70.1)",
+          "oklch(62% 0.165 70.1)",
+          "oklch(74% 0.143 70.1)",
+          "oklch(85% 0.082 70.1)",
+          "oklch(95% 0.027 70.1)"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Peligro",
+        "canonical": "oklch(50.5% 0.213 27.518)",
+        "tonalRamp": [
+          "oklch(15% 0.080 27.5)",
+          "oklch(27% 0.144 27.5)",
+          "oklch(39% 0.208 27.5)",
+          "oklch(50% 0.213 27.5)",
+          "oklch(62% 0.213 27.5)",
+          "oklch(74% 0.185 27.5)",
+          "oklch(85% 0.107 27.5)",
+          "oklch(95% 0.036 27.5)"
+        ]
+      },
+      "danger-surface": {
+        "role": "status",
+        "displayName": "Fondo de Peligro",
+        "canonical": "oklch(93.6% 0.032 17.717)",
+        "tonalRamp": [
+          "oklch(15% 0.012 17.7)",
+          "oklch(27% 0.022 17.7)",
+          "oklch(39% 0.031 17.7)",
+          "oklch(50% 0.032 17.7)",
+          "oklch(62% 0.032 17.7)",
+          "oklch(74% 0.028 17.7)",
+          "oklch(85% 0.016 17.7)",
+          "oklch(95% 0.005 17.7)"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Éxito",
+        "canonical": "oklch(52.7% 0.154 150.069)",
+        "tonalRamp": [
+          "oklch(15% 0.058 150.1)",
+          "oklch(27% 0.104 150.1)",
+          "oklch(39% 0.150 150.1)",
+          "oklch(50% 0.154 150.1)",
+          "oklch(62% 0.154 150.1)",
+          "oklch(74% 0.133 150.1)",
+          "oklch(85% 0.077 150.1)",
+          "oklch(95% 0.026 150.1)"
+        ]
+      },
+      "success-surface": {
+        "role": "status",
+        "displayName": "Fondo de Éxito",
+        "canonical": "oklch(96.2% 0.044 156.743)",
+        "tonalRamp": [
+          "oklch(15% 0.016 156.7)",
+          "oklch(27% 0.030 156.7)",
+          "oklch(39% 0.043 156.7)",
+          "oklch(50% 0.044 156.7)",
+          "oklch(62% 0.044 156.7)",
+          "oklch(74% 0.038 156.7)",
+          "oklch(85% 0.022 156.7)",
+          "oklch(95% 0.007 156.7)"
+        ]
+      },
+      "category-restaurant": {
+        "role": "category",
+        "displayName": "Restaurante",
+        "canonical": "#e74c3c",
+        "tonalRamp": [
+          "oklch(15% 0.073 29.4)",
+          "oklch(27% 0.131 29.4)",
+          "oklch(39% 0.189 29.4)",
+          "oklch(50% 0.194 29.4)",
+          "oklch(62% 0.194 29.4)",
+          "oklch(74% 0.168 29.4)",
+          "oklch(85% 0.097 29.4)",
+          "oklch(95% 0.032 29.4)"
+        ]
+      },
+      "category-bar": {
+        "role": "category",
+        "displayName": "Bar",
+        "canonical": "#9b59b6",
+        "tonalRamp": [
+          "oklch(15% 0.057 315.3)",
+          "oklch(27% 0.103 315.3)",
+          "oklch(39% 0.149 315.3)",
+          "oklch(50% 0.152 315.3)",
+          "oklch(62% 0.152 315.3)",
+          "oklch(74% 0.132 315.3)",
+          "oklch(85% 0.076 315.3)",
+          "oklch(95% 0.025 315.3)"
+        ]
+      },
+      "category-cafe": {
+        "role": "category",
+        "displayName": "Café",
+        "canonical": "#e67e22",
+        "tonalRamp": [
+          "oklch(15% 0.060 55.5)",
+          "oklch(27% 0.108 55.5)",
+          "oklch(39% 0.156 55.5)",
+          "oklch(50% 0.160 55.5)",
+          "oklch(62% 0.160 55.5)",
+          "oklch(74% 0.138 55.5)",
+          "oklch(85% 0.080 55.5)",
+          "oklch(95% 0.027 55.5)"
+        ]
+      },
+      "category-museum": {
+        "role": "category",
+        "displayName": "Museo",
+        "canonical": "#3498db",
+        "tonalRamp": [
+          "oklch(15% 0.051 242.7)",
+          "oklch(27% 0.091 242.7)",
+          "oklch(39% 0.131 242.7)",
+          "oklch(50% 0.135 242.7)",
+          "oklch(62% 0.135 242.7)",
+          "oklch(74% 0.117 242.7)",
+          "oklch(85% 0.067 242.7)",
+          "oklch(95% 0.022 242.7)"
+        ]
+      },
+      "category-park": {
+        "role": "category",
+        "displayName": "Parque",
+        "canonical": "#2ecc71",
+        "tonalRamp": [
+          "oklch(15% 0.068 152.3)",
+          "oklch(27% 0.122 152.3)",
+          "oklch(39% 0.177 152.3)",
+          "oklch(50% 0.181 152.3)",
+          "oklch(62% 0.181 152.3)",
+          "oklch(74% 0.157 152.3)",
+          "oklch(85% 0.091 152.3)",
+          "oklch(95% 0.030 152.3)"
+        ]
+      },
+      "category-shopping": {
+        "role": "category",
+        "displayName": "Compras",
+        "canonical": "#f39c12",
+        "tonalRamp": [
+          "oklch(15% 0.061 69.4)",
+          "oklch(27% 0.110 69.4)",
+          "oklch(39% 0.159 69.4)",
+          "oklch(50% 0.163 69.4)",
+          "oklch(62% 0.163 69.4)",
+          "oklch(74% 0.141 69.4)",
+          "oklch(85% 0.081 69.4)",
+          "oklch(95% 0.027 69.4)"
+        ]
+      },
+      "category-nightlife": {
+        "role": "category",
+        "displayName": "Noche",
+        "canonical": "#1abc9c",
+        "tonalRamp": [
+          "oklch(15% 0.049 174.2)",
+          "oklch(27% 0.088 174.2)",
+          "oklch(39% 0.128 174.2)",
+          "oklch(50% 0.131 174.2)",
+          "oklch(62% 0.131 174.2)",
+          "oklch(74% 0.114 174.2)",
+          "oklch(85% 0.066 174.2)",
+          "oklch(95% 0.022 174.2)"
+        ]
+      },
+      "category-culture": {
+        "role": "category",
+        "displayName": "Cultura",
+        "canonical": "#34495e",
+        "tonalRamp": [
+          "oklch(15% 0.017 249.0)",
+          "oklch(27% 0.030 249.0)",
+          "oklch(39% 0.043 249.0)",
+          "oklch(50% 0.044 249.0)",
+          "oklch(62% 0.044 249.0)",
+          "oklch(74% 0.038 249.0)",
+          "oklch(85% 0.022 249.0)",
+          "oklch(95% 0.007 249.0)"
+        ]
+      },
+      "category-sport": {
+        "role": "category",
+        "displayName": "Deporte",
+        "canonical": "#e91e63",
+        "tonalRamp": [
+          "oklch(15% 0.086 9.6)",
+          "oklch(27% 0.155 9.6)",
+          "oklch(39% 0.224 9.6)",
+          "oklch(50% 0.230 9.6)",
+          "oklch(62% 0.230 9.6)",
+          "oklch(74% 0.199 9.6)",
+          "oklch(85% 0.115 9.6)",
+          "oklch(95% 0.038 9.6)"
+        ]
+      },
+      "category-other": {
+        "role": "category",
+        "displayName": "Otros",
+        "canonical": "#95a5a6",
+        "tonalRamp": [
+          "oklch(15% 0.007 201.3)",
+          "oklch(27% 0.012 201.3)",
+          "oklch(39% 0.018 201.3)",
+          "oklch(50% 0.018 201.3)",
+          "oklch(62% 0.018 201.3)",
+          "oklch(74% 0.016 201.3)",
+          "oklch(85% 0.009 201.3)",
+          "oklch(95% 0.003 201.3)"
+        ]
+      },
+      "dark-page": {
+        "role": "dark",
+        "displayName": "Mesa, oscuro",
+        "canonical": "#030712",
+        "tonalRamp": [
+          "oklch(15% 0.010 261.7)",
+          "oklch(27% 0.018 261.7)",
+          "oklch(39% 0.027 261.7)",
+          "oklch(50% 0.027 261.7)",
+          "oklch(62% 0.027 261.7)",
+          "oklch(74% 0.024 261.7)",
+          "oklch(85% 0.014 261.7)",
+          "oklch(95% 0.005 261.7)"
+        ]
+      },
+      "dark-surface": {
+        "role": "dark",
+        "displayName": "Papel Interior, oscuro",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "oklch(15% 0.012 264.7)",
+          "oklch(27% 0.021 264.7)",
+          "oklch(39% 0.031 264.7)",
+          "oklch(50% 0.032 264.7)",
+          "oklch(62% 0.032 264.7)",
+          "oklch(74% 0.028 264.7)",
+          "oklch(85% 0.016 264.7)",
+          "oklch(95% 0.005 264.7)"
+        ]
+      },
+      "dark-card": {
+        "role": "dark",
+        "displayName": "Papel, oscuro",
+        "canonical": "#1f2937",
+        "tonalRamp": [
+          "oklch(15% 0.011 256.8)",
+          "oklch(27% 0.020 256.8)",
+          "oklch(39% 0.029 256.8)",
+          "oklch(50% 0.030 256.8)",
+          "oklch(62% 0.030 256.8)",
+          "oklch(74% 0.026 256.8)",
+          "oklch(85% 0.015 256.8)",
+          "oklch(95% 0.005 256.8)"
+        ]
+      },
+      "dark-control": {
+        "role": "dark",
+        "displayName": "Control, oscuro",
+        "canonical": "#374151",
+        "tonalRamp": [
+          "oklch(15% 0.011 259.7)",
+          "oklch(27% 0.021 259.7)",
+          "oklch(39% 0.030 259.7)",
+          "oklch(50% 0.031 259.7)",
+          "oklch(62% 0.031 259.7)",
+          "oklch(74% 0.027 259.7)",
+          "oklch(85% 0.015 259.7)",
+          "oklch(95% 0.005 259.7)"
+        ]
+      },
+      "dark-border": {
+        "role": "dark",
+        "displayName": "Borde, oscuro",
+        "canonical": "#374151",
+        "tonalRamp": [
+          "oklch(15% 0.011 259.7)",
+          "oklch(27% 0.021 259.7)",
+          "oklch(39% 0.030 259.7)",
+          "oklch(50% 0.031 259.7)",
+          "oklch(62% 0.031 259.7)",
+          "oklch(74% 0.027 259.7)",
+          "oklch(85% 0.015 259.7)",
+          "oklch(95% 0.005 259.7)"
+        ]
+      },
+      "dark-text": {
+        "role": "dark",
+        "displayName": "Texto principal, oscuro",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "oklch(15% 0.001 247.8)",
+          "oklch(27% 0.001 247.8)",
+          "oklch(39% 0.002 247.8)",
+          "oklch(50% 0.002 247.8)",
+          "oklch(62% 0.002 247.8)",
+          "oklch(74% 0.001 247.8)",
+          "oklch(85% 0.001 247.8)",
+          "oklch(95% 0.000 247.8)"
+        ]
+      },
+      "dark-text-muted": {
+        "role": "dark",
+        "displayName": "Texto, oscuro",
+        "canonical": "#d1d5db",
+        "tonalRamp": [
+          "oklch(15% 0.004 258.3)",
+          "oklch(27% 0.006 258.3)",
+          "oklch(39% 0.009 258.3)",
+          "oklch(50% 0.009 258.3)",
+          "oklch(62% 0.009 258.3)",
+          "oklch(74% 0.008 258.3)",
+          "oklch(85% 0.005 258.3)",
+          "oklch(95% 0.002 258.3)"
+        ]
+      },
+      "dark-text-faint": {
+        "role": "dark",
+        "displayName": "Dato Menor, oscuro",
+        "canonical": "#9ca3af",
+        "tonalRamp": [
+          "oklch(15% 0.007 261.3)",
+          "oklch(27% 0.013 261.3)",
+          "oklch(39% 0.019 261.3)",
+          "oklch(50% 0.019 261.3)",
+          "oklch(62% 0.019 261.3)",
+          "oklch(74% 0.017 261.3)",
+          "oklch(85% 0.010 261.3)",
+          "oklch(95% 0.003 261.3)"
+        ]
+      },
+      "dark-link": {
+        "role": "dark",
+        "displayName": "Link, oscuro",
+        "canonical": "#60a5fa",
+        "tonalRamp": [
+          "oklch(15% 0.054 254.6)",
+          "oklch(27% 0.097 254.6)",
+          "oklch(39% 0.140 254.6)",
+          "oklch(50% 0.143 254.6)",
+          "oklch(62% 0.143 254.6)",
+          "oklch(74% 0.124 254.6)",
+          "oklch(85% 0.072 254.6)",
+          "oklch(95% 0.024 254.6)"
+        ]
+      },
+      "dark-danger": {
+        "role": "dark",
+        "displayName": "Peligro, oscuro",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "oklch(15% 0.062 22.2)",
+          "oklch(27% 0.112 22.2)",
+          "oklch(39% 0.162 22.2)",
+          "oklch(50% 0.166 22.2)",
+          "oklch(62% 0.166 22.2)",
+          "oklch(74% 0.144 22.2)",
+          "oklch(85% 0.083 22.2)",
+          "oklch(95% 0.028 22.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "el titular del hero. Baja a 3rem desde 640px y a 2.25rem en celular, con un máximo de 18 caracteres por línea."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "los titulares de sección del landing, 1.5rem en celular. El cierre de la página sube a 3rem."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "\"PlanIt\" en la barra. No achicarlo."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "el título de las vistas de la app, en sans."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "el nombre de un plan en su tarjeta y los subtítulos."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "lectura, con un máximo de 60 caracteres por línea en el landing. La bajada del hero usa 1.125rem."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "direcciones, descripciones y texto de apoyo."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "rótulos de campo, filtros y botones compactos."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "fecha, cantidad de lugares y autor."
+      },
+      "time": {
+        "displayName": "Time",
+        "purpose": "la hora de una parada en el hero del landing."
+      }
+    },
+    "shadows": [
+      {
+        "name": "respuesta",
+        "value": "0 3px 10px rgb(0 0 0 / 0.06)",
+        "purpose": "hover de una fila de parada que es link, con 2px de elevación."
+      },
+      {
+        "name": "flotante",
+        "value": "0 8px 30px rgb(0 0 0 / 0.2)",
+        "purpose": "avisos temporales."
+      },
+      {
+        "name": "diálogo",
+        "value": "0 18px 44px rgb(0 0 0 / 0.35)",
+        "purpose": "modales del detalle del plan, sobre un fondo negro al 45%."
+      },
+      {
+        "name": "arrastre",
+        "value": "0 14px 30px rgb(0 0 0 / 0.18)",
+        "purpose": "la parada levantada, con contorno de 2px."
+      },
+      {
+        "name": "pin",
+        "value": "0 2px 6px rgb(0 0 0 / 0.3)",
+        "purpose": "marcadores del mapa, para despegarlos de la cartografía."
+      }
+    ],
+    "motion": [
+      {
+        "name": "reveal",
+        "value": "900ms cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Entrada de los bloques del landing."
+      },
+      {
+        "name": "hover",
+        "value": "200ms ease",
+        "purpose": "Cambio de fondo en botones."
+      },
+      {
+        "name": "lift",
+        "value": "180ms ease",
+        "purpose": "Elevación de una fila de parada que es link."
+      },
+      {
+        "name": "press",
+        "value": "100ms ease",
+        "purpose": "Escala al 98% al presionar la llamada a la acción."
+      },
+      {
+        "name": "drag-dim",
+        "value": "120ms ease",
+        "purpose": "Atenuación de las demás paradas al arrastrar."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "plan-sm",
+        "value": "576px"
+      },
+      {
+        "name": "plan-lg",
+        "value": "992px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Llamada a la acción",
+      "kind": "button",
+      "refersTo": "button-cta",
+      "description": "La única acción rellena de una zona del landing.",
+      "html": "<button class=\"ds-cta\">Crear cuenta gratis</button>",
+      "css": ".ds-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 20px; border: 0; border-radius: 8px; background: var(--primary); color: var(--white); font-family: var(--typeface-sans); font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.2s ease, transform 0.1s ease; } .ds-cta:hover { background: color-mix(in srgb, var(--primary) 82%, black); } .ds-cta:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; } .ds-cta:active { transform: scale(0.98); }"
+    },
+    {
+      "name": "Acción de app",
+      "kind": "button",
+      "refersTo": "button-app",
+      "description": "Acción principal de formularios, tarjetas y listas.",
+      "html": "<button class=\"ds-app\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg>Clonar plan</button>",
+      "css": ".ds-app { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 6px; background: var(--primary); color: var(--white); font-family: var(--typeface-sans); font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease; } .ds-app:hover { background: color-mix(in srgb, var(--primary) 82%, black); } .ds-app:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; } .ds-app:active { background: color-mix(in srgb, var(--primary) 82%, black); }"
+    },
+    {
+      "name": "Botón ghost",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Acción secundaria sobre la barra oscura.",
+      "html": "<div class=\"ds-ghost-bar\"><button class=\"ds-ghost\">Crear cuenta gratis</button></div>",
+      "css": ".ds-ghost-bar { display: inline-flex; padding: 14px 16px; background: var(--black); } .ds-ghost { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--secondary); border-radius: 8px; background: transparent; color: var(--secondary); font-family: var(--typeface-sans); font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 0.2s ease; } .ds-ghost:hover, .ds-ghost:active { background: color-mix(in srgb, var(--secondary) 18%, transparent); } .ds-ghost:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botón neutro",
+      "kind": "button",
+      "refersTo": "button-neutral",
+      "description": "Compartir, imprimir o limpiar filtros.",
+      "html": "<button class=\"ds-neutral\">Compartir</button>",
+      "css": ".ds-neutral { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #adb5bd; border-radius: 6px; background: var(--white); color: oklch(37.3% 0.034 259.733); font-family: var(--typeface-sans); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; } .ds-neutral:hover, .ds-neutral:active { background: oklch(98.5% 0.002 247.839); } .ds-neutral:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }"
+    },
+    {
+      "name": "Link de acción",
+      "kind": "button",
+      "refersTo": "link",
+      "description": "Destino secundario junto a una llamada a la acción.",
+      "html": "<a class=\"ds-link\" href=\"#\">Ver planes públicos</a>",
+      "css": ".ds-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; color: var(--primary); font-family: var(--typeface-sans); font-size: 16px; font-weight: 500; text-decoration-line: underline; text-decoration-color: color-mix(in srgb, var(--primary) 70%, transparent); text-underline-offset: 4px; transition: text-decoration-color 0.2s ease; } .ds-link:hover, .ds-link:active { text-decoration-color: var(--primary); } .ds-link:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }"
+    },
+    {
+      "name": "Campo de texto",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo con rótulo siempre visible.",
+      "html": "<label class=\"ds-field\">Correo electrónico<input class=\"ds-input\" type=\"email\" placeholder=\"nombre@correo.com\"></label>",
+      "css": ".ds-field { display: grid; gap: 4px; max-width: 320px; color: oklch(37.3% 0.034 259.733); font-family: var(--typeface-sans); font-size: 14px; font-weight: 500; } .ds-input { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid #adb5bd; border-radius: 6px; background: var(--white); color: var(--black); font-family: var(--typeface-sans); font-size: 16px; line-height: 24px; } .ds-input::placeholder { color: oklch(55.1% 0.027 264.364); } .ds-input:hover { border-color: #7c848c; } .ds-input:active { border-color: var(--primary); } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--secondary); outline-offset: 2px; }"
+    },
+    {
+      "name": "Barra de navegación",
+      "kind": "nav",
+      "refersTo": "navbar",
+      "description": "Barra oscura en ambos temas, con la sección vigente subrayada.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Ejemplo\"><span class=\"ds-nav-brand\">PlanIt</span><span class=\"ds-nav-links\"><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\">Planes públicos</a><a class=\"ds-nav-link\" href=\"#\">Iniciar sesión</a></span></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; padding: 0 16px; background: var(--black); font-family: var(--typeface-sans); } .ds-nav-brand { color: var(--secondary); font-family: var(--typeface-serif); font-size: 20px; font-weight: 700; } .ds-nav-links { display: flex; gap: 8px; } .ds-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; border-radius: 6px; color: rgb(255 255 255 / 0.9); font-size: 14px; font-weight: 500; text-decoration: none; text-underline-offset: 4px; white-space: nowrap; } .ds-nav-link:hover, .ds-nav-link:active { color: var(--white); text-decoration: underline; } .ds-nav-link[aria-current=\"page\"] { color: var(--secondary); text-decoration: underline 2px; text-underline-offset: 6px; } .ds-nav-link:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }"
+    },
+    {
+      "name": "Fila de parada",
+      "kind": "custom",
+      "refersTo": "place-card",
+      "description": "La unidad del sistema: hora, lugar, dirección y categoría.",
+      "html": "<div class=\"ds-stop\"><span class=\"ds-stop-time\">10:00</span><span class=\"ds-stop-body\"><span class=\"ds-stop-name\">MALBA</span><span class=\"ds-stop-address\">Av. Figueroa Alcorta 3415</span></span><span class=\"ds-stop-chip\">Museo</span></div>",
+      "css": ".ds-stop { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid #adb5bd; border-radius: 8px; background: var(--white); font-family: var(--typeface-sans); } .ds-stop-time { color: var(--primary); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 16px; font-weight: 600; } .ds-stop-body { flex: 1; min-width: 0; } .ds-stop-name { display: block; color: var(--black); font-size: 16px; line-height: 24px; font-weight: 600; } .ds-stop-address { display: block; color: oklch(55.1% 0.027 264.364); font-size: 14px; line-height: 20px; } .ds-stop-chip { flex-shrink: 0; padding: 4px 10px; border-radius: 9999px; background: oklch(96.7% 0.003 264.542); color: oklch(44.6% 0.03 256.802); font-size: 14px; line-height: 20px; }"
+    },
+    {
+      "name": "Tarjeta de plan",
+      "kind": "card",
+      "refersTo": "plan-card",
+      "description": "Plan público en el feed. Toda la tarjeta es un link.",
+      "html": "<a class=\"ds-plan\" href=\"#\"><span class=\"ds-plan-cover\" aria-hidden=\"true\"></span><span class=\"ds-plan-body\"><span class=\"ds-plan-name\">Finde en Palermo</span><span class=\"ds-plan-text\">Seis paradas para recorrer a pie, con pausa para el café.</span><span class=\"ds-plan-meta\">15/11/2026 · 6 lugares</span></span></a>",
+      "css": ".ds-plan { display: block; max-width: 340px; overflow: hidden; border: 1px solid #adb5bd; border-radius: 8px; background: var(--white); color: var(--black); font-family: var(--typeface-sans); text-decoration: none; transition: transform 0.2s ease, box-shadow 0.2s ease; } .ds-plan:hover { transform: translateY(-4px); box-shadow: 0 3px 10px rgb(0 0 0 / 0.06); } .ds-plan:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; } .ds-plan:active { transform: none; } .ds-plan-cover { display: block; height: 160px; background: #dbe7fb; border-bottom: 1px solid oklch(96.7% 0.003 264.542); } .ds-plan-body { display: grid; gap: 4px; padding: 20px; } .ds-plan-name { font-size: 18px; line-height: 28px; font-weight: 600; } .ds-plan-text { color: oklch(44.6% 0.03 256.802); font-size: 14px; line-height: 20px; } .ds-plan-meta { padding-top: 8px; color: oklch(55.1% 0.027 264.364); font-size: 12px; line-height: 16px; } @media (prefers-reduced-motion: reduce) { .ds-plan { transition: none; } .ds-plan:hover { transform: none; } }"
+    },
+    {
+      "name": "Badge de estado",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Estado en listas: fondo pastel y texto oscuro del mismo tono.",
+      "html": "<span class=\"ds-badge\">Público</span>",
+      "css": ".ds-badge { display: inline-block; padding: 2px 8px; border-radius: 9999px; background: oklch(96.2% 0.044 156.743); color: oklch(52.7% 0.154 150.069); font-family: var(--typeface-sans); font-size: 12px; line-height: 16px; font-weight: 500; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La Hoja de Ruta",
+    "overview": "PlanIt se ve como la hoja que alguien arma para que el grupo la siga: una lista de paradas, cada una con su hora adelante, su nombre y su dirección. La fila de parada es la unidad del sistema. El hero del landing la muestra en su forma más limpia, el detalle del plan le suma las herramientas de edición y la hoja impresa es su versión literal.\n\nEl carácter es claro, práctico y cercano. Una barra casi negra encabeza páginas blancas y grises. La slab robusta de los titulares y la sans geométrica del resto dan una voz reconocible sin adornos. El azul de marca aparece donde hay algo para hacer. El color abundante queda para las categorías de lugar y las portadas ilustradas de los planes, donde sirve para distinguir.\n\nEl sistema rechaza dos parecidos. No es una landing SaaS genérica: nada de degradados violetas, vidrio esmerilado, tarjetas flotantes ni métricas gigantes. Tampoco es un panel administrativo: las tablas densas y el gris sobre gris no salen del área de admin.",
+    "keyCharacteristics": [
+      "Paradas en filas numeradas o con hora, siempre en el orden del recorrido.",
+      "Barra casi negra, idéntica en tema claro y oscuro.",
+      "Azul pleno solo en la acción principal.",
+      "Slab en la marca y los titulares del landing, sans en todo lo demás.",
+      "Superficies planas definidas por un borde de 1px.",
+      "Color de categoría como dato, nunca como decoración."
+    ],
+    "rules": [
+      {
+        "name": "Regla del azul único",
+        "body": "Toda acción principal usa el Azul de Ruta. `blue-600` no es un color de PlanIt.",
+        "section": "colors"
+      },
+      {
+        "name": "Regla de la acción sola",
+        "body": "Una vista muestra una sola acción rellena por zona. Los demás destinos son links de texto, ghost o botones neutros.",
+        "section": "colors"
+      },
+      {
+        "name": "Regla de la leyenda",
+        "body": "Una categoría tiene el mismo color en toda la app, y siempre viene acompañada de su ícono o su nombre.",
+        "section": "colors"
+      },
+      {
+        "name": "Regla de la voz de marca",
+        "body": "Bree Serif se reserva para la marca, los titulares del landing y las iniciales de los avatares. Los títulos de vistas, formularios y tablas van en Josefin Sans.",
+        "section": "typography"
+      },
+      {
+        "name": "Regla de las cifras alineadas",
+        "body": "Lo que se compara en columna alinea sus números: la hora que encabeza una fila va en monoespaciada, y los importes y contadores, en cifras tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "Regla del borde primero",
+        "body": "Una tarjeta en reposo se reconoce por su borde. Si necesita sombra para existir, le falta borde.",
+        "section": "elevation"
+      },
+      {
+        "name": "Regla de la respuesta honesta",
+        "body": "Solo se levanta lo que lleva a otro lado. Una fila de lectura no reacciona al cursor.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar el Azul de Ruta (#004aad) para la acción principal y oscurecerlo en hover (#003d8e).",
+      "Do partir de `.place-card` para mostrar una parada, con su orden y su horario visibles.",
+      "Do leer los colores de categoría desde los tokens `--category-*`, junto con su ícono o su nombre.",
+      "Do definir las tarjetas con un borde de 1px y reservar la sombra para lo que flota, reacciona o se arrastra.",
+      "Do usar el anillo `.focus-ring` (2px, #6681fc, separado 2px) en todo control interactivo.",
+      "Do mantener 44px de alto mínimo en los controles de navegación y las acciones principales.",
+      "Do resolver el tema oscuro con los tokens `--dark-*` y comprobar AA en los dos temas."
+    ],
+    "donts": [
+      "Don't usar `blue-600`, `gray-900` ni los botones de Bootstrap como acción principal en piezas nuevas.",
+      "Don't poner texto blanco sobre Azul Señal (#6681fc): mide 3.44:1. Lleva Tinta de Barra.",
+      "Don't usar el Azul de Ruta como texto sobre superficies oscuras: mide 1.81:1. Ahí va #60a5fa.",
+      "Don't componer formularios, tablas ni títulos de la app en Bree Serif.",
+      "Don't sumar degradados. El único es el del titular del hero, de negro a gris.",
+      "Don't armar pantallas que parezcan una landing SaaS genérica, con violetas, vidrio esmerilado, tarjetas flotantes o métricas gigantes.",
+      "Don't llevar las tablas densas y el gris sobre gris del admin a las vistas de usuario.",
+      "Don't dar relleno pleno de Azul de Ruta a un chip de estado, porque se lee como un botón."
+    ]
+  }
+}
