@@ -1343,9 +1343,11 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
 
 /* En una tableta las celdas se ajustan y las acciones bajan de renglon: si no, la ultima columna
  * queda fuera de la vista. */
-@media (max-width: 1023px) {
+@media (max-width: 1151px) {
   .table-app--cards th,
   .table-app--cards td { padding-inline: 0.5rem; }
+}
+@media (max-width: 1023px) {
   .table-app--cards .cell-actions,
   .table-app--cards .cell-actions form { flex-wrap: wrap; }
 }
