@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -19,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanPermission;
@@ -28,9 +30,11 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
 import com.valhalla.domain.user.User;
+import com.valhalla.presentation.shared.AdminList;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -78,14 +82,65 @@ public class PlanAdminControllerTest {
   // --- U-01 ---
 
   @Test
-  public void listPlansRendersTheListWithEveryPlan() {
-    List<Plan> plans = List.of(plan(PLAN_ID, "Uno"));
-    when(planServiceMock.getAllPlans()).thenReturn(plans);
+  public void listPlansPassesTheFiltersAndCountsTheOwnerAsParticipant() {
+    Plan withOwner = plan(PLAN_ID, "Sábado de museos");
+    withOwner.setAdministrator(owner(APP_EMAIL));
+    withOwner.getParticipants().add(owner("mateo@test.com"));
+    Plan withoutOwner = plan(PLACE_A, "Sin dueño");
+    withoutOwner.setAdministrator(null);
+    when(planServiceMock.search("sabado", true, false, 2, AdminList.PAGE_SIZE))
+      .thenReturn(new ResultPage<>(List.of(withOwner, withoutOwner), 2, 25, 27, 40));
 
-    ModelAndView view = controller.listPlans();
+    ModelAndView view = controller.listPlans("sabado", "public", "inactive", "2");
 
     assertThat(view.getViewName(), is(equalTo("pages/admin/plans")));
-    assertThat(view.getModel().get("plans"), is(equalTo(plans)));
+    AdminList<?> list = (AdminList<?>) view.getModel().get("list");
+    assertThat(list.items(), is(equalTo(List.of(withOwner, withoutOwner))));
+    assertThat(
+      view.getModel().get("from"),
+      is(equalTo("q=sabado&visibility=public&status=inactive&page=2"))
+    );
+    assertThat(
+      view.getModel().get("participantCounts"),
+      is(equalTo(Map.of(PLAN_ID, 2L, PLACE_A, 0L)))
+    );
+  }
+
+  @Test
+  public void listPlansIgnoresUnknownFilters() {
+    when(planServiceMock.search(null, null, null, 1, AdminList.PAGE_SIZE))
+      .thenReturn(new ResultPage<>(List.of(), 1, 25, 0, 0));
+
+    ModelAndView view = controller.listPlans(null, "todos", "todos", "x");
+
+    assertThat(((AdminList<?>) view.getModel().get("list")).filtered(), is(false));
+    assertThat(view.getModel().get("from"), is(nullValue()));
+  }
+
+  /** Todas las paradas menos la última tienen un tramo: el fijado a mano o el estimado. */
+  @Test
+  public void showPlanDetailGivesTheMinutesOfEachLeg() {
+    Plan plan = plan(PLAN_ID, "Recorrido");
+    plan.setTransportMode(TransportMode.BUS);
+    PlanPlace first = stop(PLACE_A, 1);
+    first.setTravelMinutesToNext(45);
+    PlanPlace second = stop(PLACE_B, 2);
+    PlanPlace third = stop(PLACE_C, 3);
+    List.of(first, second, third).forEach(plan::addPlanPlace);
+    when(planServiceMock.getAnyPlan(PLAN_ID)).thenReturn(plan);
+
+    ModelAndView view = controller.showPlanDetail(PLAN_ID);
+
+    // Sin coordenadas el planificador supone 15 minutos.
+    assertThat(view.getModel().get("legMinutes"), is(equalTo(Map.of(PLACE_A, 45, PLACE_B, 15))));
+  }
+
+  private static PlanPlace stop(UUID id, int sortOrder) {
+    PlanPlace stop = new PlanPlace();
+    stop.setId(id);
+    stop.setPlace(new Place());
+    stop.setSortOrder(sortOrder);
+    return stop;
   }
 
   // --- U-02 ---
@@ -283,6 +338,8 @@ public class PlanAdminControllerTest {
       redirect.getFlashAttributes().get("invitationError"),
       is(equalTo("Ya es participante"))
     );
+    assertThat(redirect.getFlashAttributes().get("invitedEmail"), is(equalTo("x@test.com")));
+    assertThat(redirect.getFlashAttributes().get("invitedRole"), is(equalTo("guest")));
   }
 
   @Test

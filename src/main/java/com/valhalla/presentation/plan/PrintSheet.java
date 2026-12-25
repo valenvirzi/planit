@@ -156,14 +156,20 @@ public record PrintSheet(List<Day> days) {
     TransportMode mode = entry.getTransportModeToNext() == null
       ? plan.getTransportMode()
       : entry.getTransportModeToNext();
-    int minutes;
-    if (entry.getTravelMinutesToNext() != null) {
-      minutes = Math.max(1, entry.getTravelMinutesToNext());
-    } else {
-      minutes =
-        PlanScheduleCalculator.travelMinutes(calculatorStop(entry), calculatorStop(next), mode);
-    }
-    return minutes + " min " + MODE_LABELS.getOrDefault(mode, MODE_LABELS.get(TransportMode.WALK));
+    return (
+      legMinutes(plan, entry, next) +
+      " min " +
+      MODE_LABELS.getOrDefault(mode, MODE_LABELS.get(TransportMode.WALK))
+    );
+  }
+
+  /** Minutos del tramo entre dos paradas seguidas, con los fijados a mano por delante. */
+  static int legMinutes(Plan plan, PlanPlace entry, PlanPlace next) {
+    return PlanScheduleCalculator.travelMinutes(
+      calculatorStop(entry),
+      calculatorStop(next),
+      plan.getTransportMode()
+    );
   }
 
   private static PlanScheduleCalculator.Stop calculatorStop(PlanPlace entry) {

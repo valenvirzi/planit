@@ -31,6 +31,9 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-12 | Endpoints /api/** no requieren CSRF |
 | AC-13 | Solo hay 1 sesión activa por usuario (la última prevalece) |
 | AC-14 | En `/admin/users`, rotar una contraseña y eliminar una cuenta piden confirmación: dice a quién (nombre y correo) y qué cambia, y "Cancelar" tiene el foco |
+| AC-15 | `/admin/users` busca por "nombre apellido" o correo sin distinguir acentos ni mayúsculas, filtra por rol y estado, dice cuántos hay y muestra 25 por página. Editar, activar, desactivar, rotar la contraseña y eliminar vuelven a la misma página de resultados |
+| AC-16 | Crear, editar, activar, desactivar y eliminar un usuario lo confirman con un aviso. La contraseña generada, al crear o al rotar, dice de quién es ("Contraseña nueva de {correo}") y se muestra una sola vez; nunca viaja en la URL. Un usuario que no existe vuelve al listado con "No encontramos ese usuario." |
+| AC-17 | El form de usuario marca cada campo rechazado con su motivo, pone el foco en el primero y conserva lo demás |
 
 ## Escenarios de Test
 
@@ -70,6 +73,18 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | I-16 | `GET /admin/login` sin sesión → 200 con link de login en la navbar | AC-10 |
 | I-17 | Login 2 veces con el mismo usuario → solo 1 sesión activa (la última prevalece, la primera queda expirada) | AC-13 |
 
+### Listado y form de usuarios (`integration/AdminListsIntegrationTest.java`, `integration/UserControllerTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-18 | `usersAreFoundByFullNameOrEmailWithoutAccents`: "jose nandubay" encuentra a José Ñandúbay, y un comodín es un carácter más | AC-15 |
+| I-19 | `deactivatedAndNamelessUsersStayInTheList` | AC-15 |
+| I-20 | `aPagePastTheEndIsTheLastOne` | AC-15 |
+| I-21 | `theUsersListShowsWhatIsAppliedAndOffersToClearIt` | AC-15 |
+| I-22 | `aUserActionReturnsToTheSameResults` | AC-15 |
+| I-23 | `shouldSendSuccessToastsAndEmailFlashOnUserMutations` | AC-16 |
+| I-24 | `shouldShowPerFieldErrorsWhenSubmittingEmptyUserForm` | AC-17 |
+
 ### Tests de Seguridad (`integration/SecurityConfigTest.java`)
 
 | # | Test | AC que cubre |
@@ -88,7 +103,10 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | E-03 | — | *borrado*: `shouldNavigateToHomeWhenUserExists` era subconjunto de E-05 (mismas 3 aserciones y nada más). Sus AC quedaron en E-05. | AC-04, AC-09 → E-05 |
 | E-04 | `shouldRegisterAUserAndSignInSuccessfully` | Admin crea usuario → se loguea con la password generada → home | AC-01, AC-04 |
 | E-05 | `shouldLogoutAndReturnToLoginPage` | Login → Home → Logout → vuelve a `/admin/login` con el aviso de sesión cerrada | AC-04, AC-06, AC-09 |
-| E-06 | `UserViewABME2E.shouldRotateAPasswordOnlyAfterConfirmingWhoseItIs` | Enter o Escape en la pregunta cancelan y la contraseña sigue sirviendo; al aceptar se muestra la nueva | AC-14 |
+| E-06 | `UserViewABME2E.shouldRotateAPasswordOnlyAfterConfirmingWhoseItIs` | Enter o Escape en la pregunta cancelan y la contraseña sigue sirviendo; al aceptar se muestra la nueva, con el correo de su dueño | AC-14, AC-16 |
+| E-07 | `UserViewABME2E.shouldKeepTheSearchWhileEditingAndDeactivating` | Busca y filtra, edita y desactiva: cada acción vuelve a la búsqueda con su aviso; "Limpiar" muestra a todos | AC-15, AC-16 |
+| E-08 | `UserViewABME2E.shouldPointAtTheRejectedFieldAndKeepTheRest` | Un correo ya registrado vuelve marcado y con el foco, sin perder el resto | AC-17 |
+| E-09 | `UserViewABME2E.shouldSayWhenTheUserDoesNotExist` | Editar un usuario inexistente → listado con el mensaje | AC-16 |
 
 ## Notas de implementación (desviaciones acordadas vs este spec)
 

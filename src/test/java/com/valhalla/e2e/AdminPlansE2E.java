@@ -145,6 +145,69 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(1, questions.size(), "saving one part never asks");
   }
 
+  /** AC-20: un correo rechazado vuelve escrito, con el motivo al lado y el foco puesto. */
+  @Test
+  void E06_aRejectedInvitationReturnsToItsField() {
+    openEditOfANewPlan("Plan admin E2E invitar");
+    page.fill("#invite-email", "nadie.e2e@unlam.edu.ar");
+    page.selectOption("#invite-role", "editor");
+    page.click("#plan-invite button");
+
+    page.locator("#invite-error").waitFor();
+    awaitStyles();
+    page.waitForFunction("() => document.activeElement.id === 'invite-email'");
+    assertEquals("nadie.e2e@unlam.edu.ar", page.inputValue("#invite-email"));
+    assertEquals("editor", page.inputValue("#invite-role"));
+    assertTrue(page.locator("#plan-invite [data-draft-badge]").isVisible());
+  }
+
+  /** AC-19: el picker distingue "ya lo agregaste" de "no hay", y cada campo de la parada tiene rotulo. */
+  @Test
+  void E07_theWizardNamesEveryStopFieldAndSaysWhenEveryMatchIsAdded() {
+    arrange().signInAsAdmin();
+    open("/admin/plans/new");
+    page.fill("#name", "Plan admin E2E rotulos");
+    page.fill("#eventDate", isoDateIn(30));
+    page.click("#plan-next");
+    Locator matches = page.locator("ul[aria-label='Lugares de la zona visible'] button");
+    matches.first().waitFor();
+    // Un lugar del seeder con un nombre que no repite ningun otro.
+    page.fill("#plan-places-picker input[type=search]", "Don Julio");
+    page.waitForCondition(() -> matches.count() == 1);
+    matches.first().click();
+    page.click("#plan-places-add");
+
+    page.getByText("Ya agregaste los lugares que coinciden.").waitFor();
+    assertTrue(page.getByLabel("Traslado a la siguiente").first().isVisible());
+    assertTrue(page.getByLabel("Minutos de traslado").first().isVisible());
+    assertEquals("255", page.getByLabel("Nota (opcional)").first().getAttribute("maxlength"));
+  }
+
+  /** AC-01: la busqueda llega hasta la edicion y vuelve de ella. */
+  @Test
+  void E08_theSearchSurvivesTheDetailTheEditAndTheRowActions() {
+    arrange().signInAsAdmin();
+    String name = "Plan admin E2E búsqueda";
+    arrange().createPlan(PlanDraft.named(name).withStops(2));
+    arrange().createPlan(PlanDraft.named("Plan admin E2E ajeno"));
+    open("/admin/plans");
+    page.fill("input[name=q]", "e2e busqueda");
+    page.keyboard().press("Enter");
+    page.waitForURL("**/admin/plans?q=*");
+    assertEquals(1, page.locator("tbody tr").count());
+
+    page.click("tbody a.link");
+    page.click("main a:has-text('Editar')");
+    submitAndWaitFor(saveStop(1), "Parada actualizada.");
+    page.locator("#plan-data a:has-text('Volver al listado')").click();
+    page.waitForURL("**/admin/plans?q=e2e+busqueda");
+
+    toggleActiveFor(name);
+    page.locator(".planit-toast").waitFor();
+    assertEquals(url("/admin/plans?q=e2e+busqueda"), page.url());
+    assertEquals(1, page.locator("tbody tr").count());
+  }
+
   private void leaveForTheList() {
     page.locator("#plan-data a:has-text('Volver al listado')").click();
     page.waitForURL(url("/admin/plans"));

@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import com.valhalla.domain.bookmark.PlanBookmarkRepository;
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.exception.UserNotFoundException;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.user.User;
@@ -64,22 +65,13 @@ public class UserServiceTest {
   }
 
   @Test
-  public void shouldReturnAllUsersWhenFindAll() {
-    // given
-    User user1 = new User();
-    user1.setId(USER_ID);
-    user1.setEmail("a@test.com");
-    User user2 = new User();
-    user2.setId(OTHER_USER_ID);
-    user2.setEmail("b@test.com");
-    when(this.userRepositoryMock.findAll()).thenReturn(List.of(user1, user2));
+  public void searchFoldsTheTextAndPassesTheFiltersThrough() {
+    User user = new User();
+    user.setId(USER_ID);
+    ResultPage<User> found = new ResultPage<>(List.of(user), 1, 25, 1, 9);
+    when(this.userRepositoryMock.search("jose!_", "ADMIN", true, 1, 25)).thenReturn(found);
 
-    // when
-    List<User> users = this.userService.findAll();
-
-    // then
-    assertThat(users.size(), is(equalTo(2)));
-    verify(this.userRepositoryMock, times(1)).findAll();
+    assertThat(this.userService.search(" JOSÉ_ ", "ADMIN", true, 1, 25), is(equalTo(found)));
   }
 
   // --- T-USEARCH-001 ---

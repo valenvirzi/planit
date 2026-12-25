@@ -1,7 +1,9 @@
 package com.valhalla.infrastructure.user;
 
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.infrastructure.paging.ResultPages;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +28,22 @@ public class UserRepositoryImpl implements UserRepository {
   @Override
   public List<User> searchByName(String normalizedQuery, UUID excludeUserId) {
     return jpaUserRepository.searchByName(normalizedQuery, excludeUserId);
+  }
+
+  @Override
+  public ResultPage<User> search(
+    String normalizedText,
+    String role,
+    Boolean active,
+    int page,
+    int size
+  ) {
+    return ResultPages.load(
+      page,
+      size,
+      jpaUserRepository.count(),
+      request -> jpaUserRepository.search(normalizedText, role, active, request)
+    );
   }
 
   @Override

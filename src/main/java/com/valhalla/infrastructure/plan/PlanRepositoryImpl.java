@@ -1,8 +1,10 @@
 package com.valhalla.infrastructure.plan;
 
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanParticipantCount;
 import com.valhalla.domain.plan.PlanRepository;
+import com.valhalla.infrastructure.paging.ResultPages;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +25,22 @@ public class PlanRepositoryImpl implements PlanRepository {
   @Override
   public List<Plan> findAll() {
     return jpaPlanRepository.findAll();
+  }
+
+  @Override
+  public ResultPage<Plan> search(
+    String normalizedText,
+    Boolean isPublic,
+    Boolean active,
+    int page,
+    int size
+  ) {
+    return ResultPages.load(
+      page,
+      size,
+      jpaPlanRepository.count(),
+      request -> jpaPlanRepository.search(normalizedText, isPublic, active, request)
+    );
   }
 
   @Override

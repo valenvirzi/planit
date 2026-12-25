@@ -1,5 +1,6 @@
 package com.valhalla.domain.plan;
 
+import com.valhalla.domain.paging.ResultPage;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Collection;
@@ -128,7 +129,11 @@ public interface PlanService {
 
   // [PABM] Operaciones del ABM de admin (AC-01 a AC-11): sin chequeo de ownership, el admin de
   // la plataforma gestiona cualquier plan, incluidos participantes y settings.
-  List<Plan> getAllPlans();
+  /**
+   * Una página de todos los planes, filtrada por nombre del plan o por dueño (nombre, apellido o
+   * correo) sin importar mayúsculas ni acentos. {@code isPublic} y {@code active} nulos no filtran.
+   */
+  ResultPage<Plan> search(String query, Boolean isPublic, Boolean active, int page, int size);
   Plan getAnyPlan(UUID id);
   Plan createAdminPlan(Plan plan);
   Plan updateAnyPlan(UUID id, Plan changes);

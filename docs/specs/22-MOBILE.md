@@ -26,8 +26,9 @@ escritorio.
   horizontal, y su alto es siempre el que publica `--nav-h` (48 px; 72 px desde 768). Si no entra
   todo, se recorta el nombre de la marca y queda el logo: la barra nunca envuelve.
 - **AC-02:** ninguna vista tiene scroll **horizontal** del documento a ≥320 px; las tablas
-  anchas (`/plans`, `/admin/users`, `/admin/places`) scrollean **en su propio contenedor**
-  (`overflow-x-auto`) sin romper el layout.
+  del admin (usuarios, lugares, planes y participantes) muestran **cada fila como tarjeta** debajo
+  de 640 px, con todas sus acciones a la vista y de ≥44 px de alto. Desde 640 px son tablas y, si
+  no entran, scrollean **en su propio contenedor** (`overflow-x-auto`).
 - **AC-03:** `/explore` en mobile es **mapa a pantalla completa** con una barra de pestañas
   Places/Plans abajo que despliega cada panel; `/admin/place-import` pasa a columna única.
 - **AC-04:** el detalle del plan es legible a **320 px** (ancho de los modelos viejos): el título
@@ -70,8 +71,9 @@ al medir boxes.
   tabs) y la tab Plans intercambia el panel (≤35 vh) —mutuamente excluyentes—; las cruzes
   cierran cualquiera de los dos; el detalle abre como card centrada con márgenes; en desktop
   los paneles vuelven visibles sin tocar ninguna tab.
-- **T-MOB-005 — tablas del admin en phone:** scrolleable en su contenedor; el resto de la vista
-  sin desborde; una fila de datos visible.
+- **T-MOB-005 — tablas del admin:** a 320 y 390 px las filas de usuarios, lugares y planes son
+  tarjetas: la vista no desborda y cada acción entra entera y mide ≥44 px. A 640 px vuelve la tabla
+  con sus títulos.
 - **T-MOB-006 — navbar:** anónimo **no** tiene hamburguesa ni control de tema (pinned por
   `PublicPlansListE2E`, que además pinea el orden de texto `PlanIt, Para vos, Register, Login`);
   autenticado la tiene con ≥44 px, el menú se abre con los mismos destinos, y el toggle de tema
@@ -149,7 +151,9 @@ Users/Places si admin).
 ### 2. Tablas con scroll propio
 
 `plans/list.html`, `admin/users.html`, `admin/places.html`: la `<table>` envuelta en un div
-`overflow-x-auto`; la vista no se desborda a 320 px.
+`overflow-x-auto`; la vista no se desborda a 320 px. Las del admin llevan además
+`table-app--cards` (`brand.css`): debajo de 640 px cada fila se apila y cada celda muestra el
+nombre de su columna, que sale de `data-label`.
 
 ### 3. Explorador con pestañas + place-import apilado
 
@@ -189,8 +193,8 @@ verificación en `target/`: `navbar-anon-mobile.png`, `detail-mobile-320.png`,
 - `src/main/webapp/WEB-INF/templates/pages/plans/list.html` — tabla con `overflow-x-auto`.
 - `src/main/webapp/WEB-INF/templates/pages/places/list.html` — explorador apilado +
   bottom-sheets + guard de `panBy`.
-- `src/main/webapp/WEB-INF/templates/pages/admin/users.html` — tabla con `overflow-x-auto`.
-- `src/main/webapp/WEB-INF/templates/pages/admin/places.html` — tabla con `overflow-x-auto`.
+- `src/main/webapp/WEB-INF/templates/pages/admin/users.html` — tabla con `overflow-x-auto`, tarjetas en mobile.
+- `src/main/webapp/WEB-INF/templates/pages/admin/places.html` — tabla con `overflow-x-auto`, tarjetas en mobile.
 - `src/main/webapp/WEB-INF/templates/pages/admin/place-import.html` — apilado en mobile.
 - `src/test/java/com/valhalla/presentation/mobile/MobileTemplatesTest.java` — T-MOB-001 (nuevo).
 - `src/test/java/com/valhalla/e2e/MobileLayoutE2E.java` — T-MOB-002…006, 008 (nuevo).

@@ -133,8 +133,8 @@ de admin está en español: **Usuarios / Lugares / Planes**. Avisá el cambio de
 de que ocurra, para que el salto no quede en silencio.
 
 1. **`/admin/home`** como punto de partida.
-2. **`/admin/users`**: muestra que `inactivo@planit.demo` está desactivado; lo activa y lo
-   desactiva de nuevo. No usa esa cuenta para nada más.
+2. **`/admin/users`**: busca `inactivo` y muestra que `inactivo@planit.demo` está desactivado; lo
+   activa y lo desactiva de nuevo, sin salir de la búsqueda. No usa esa cuenta para nada más.
 3. **`/admin/places`**: el ABM de lugares. Edita uno para mostrar el formulario.
 4. **`/admin/places/import`**: el mapa de Palermo ya tiene los **751 POIs** cargados (238
    restaurantes, 178 de ropa, 164 cafés, 109 bares, 31 farmacias, 21 de noche, 10

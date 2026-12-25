@@ -6,7 +6,7 @@
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
-    <div class="mx-auto max-w-6xl">
+    <div class="mx-auto max-w-6xl" th:with="back=${from == null ? '' : '?from=' + #uris.escapeQueryParam(from)}">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-2xl font-semibold text-gray-900">Planes</h1>
         <a th:href="@{/admin/plans/new}" class="btn-app">
@@ -17,9 +17,48 @@
 
       <p th:if="${error}" role="alert" class="mb-4 notice notice--danger" th:text="${error}">error</p>
 
-      <!-- [MOBILE] Scroll horizontal propio de la tabla; la pagina no se desborda. -->
-      <div th:unless="${#lists.isEmpty(plans)}" class="panel overflow-x-auto">
-        <table class="table-app">
+      <form method="get" th:action="@{/admin/plans}"
+        class="mb-4 grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
+        <label class="field-label col-span-2 mb-0! md:min-w-52 md:flex-1">
+          Buscar
+          <input type="search" name="q" th:value="${list.filters()['q']}" maxlength="100"
+            placeholder="Plan o dueño"
+            class="field mt-1" />
+        </label>
+
+        <label class="field-label mb-0!">
+          Visibilidad
+          <select name="visibility" class="field mt-1">
+            <option value="">Todas</option>
+            <option value="public" th:selected="${list.filters()['visibility'] == 'public'}">Público</option>
+            <option value="private" th:selected="${list.filters()['visibility'] == 'private'}">Privado</option>
+          </select>
+        </label>
+
+        <label class="field-label mb-0!">
+          Estado
+          <select name="status" class="field mt-1">
+            <option value="">Todos</option>
+            <option value="active" th:selected="${list.filters()['status'] == 'active'}">Activo</option>
+            <option value="inactive" th:selected="${list.filters()['status'] == 'inactive'}">Inactivo</option>
+          </select>
+        </label>
+
+        <button type="submit" class="btn-app btn-app--neutral col-span-2 md:col-span-1">
+          Buscar
+        </button>
+
+        <a th:if="${list.filtered()}" th:href="@{/admin/plans}"
+          class="btn-link col-span-2 justify-self-center md:col-span-1">
+          Limpiar
+        </a>
+      </form>
+
+      <p th:replace="~{components/admin-list :: count('plan', 'planes')}"></p>
+
+      <!-- [MOBILE] En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
+      <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
+        <table class="table-app table-app--cards">
         <thead>
           <tr>
             <th>Plan</th>
@@ -31,24 +70,25 @@
           </tr>
         </thead>
         <tbody>
-          <tr th:each="p : ${plans}">
-            <td class="min-w-44">
-              <a th:href="@{/admin/plans/{id}(id=${p.id})}" class="link font-medium" th:text="${p.name}">name</a>
+          <tr th:each="p : ${list.items()}">
+            <td class="table-app-primary lg:min-w-44">
+              <a th:href="@{/admin/plans/{id}(id=${p.id})} + ${back}" class="link font-medium" th:text="${p.name}">name</a>
             </td>
-            <td class="whitespace-nowrap text-gray-700" th:with="owner=${p.administrator}"
-              th:text="${owner == null ? '' : #strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}">owner</td>
-            <td>
+            <td data-label="Dueño" class="text-gray-700" th:with="owner=${p.administrator}"
+              th:text="${owner == null ? '—' : #strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}">owner</td>
+            <td data-label="Visibilidad">
               <span th:if="${p.isPublic}" class="badge-app badge-app--ok">Público</span>
               <span th:unless="${p.isPublic}" class="badge-app">Privado</span>
             </td>
-            <td>
+            <td data-label="Estado">
               <span th:if="${p.active}" class="badge-app badge-app--ok">Activo</span>
               <span th:unless="${p.active}" class="badge-app">Inactivo</span>
             </td>
-            <td class="text-right tabular-nums text-gray-700" th:text="${#lists.size(p.participants)}">0</td>
-            <td>
+            <td data-label="Participantes" class="text-right tabular-nums text-gray-700"
+              th:text="${participantCounts[p.id]}">0</td>
+            <td class="table-app-actions">
               <div class="cell-actions">
-                <a th:href="@{/admin/plans/{id}/edit(id=${p.id})}" th:attr="aria-label=|Editar ${p.name}|"
+                <a th:href="@{/admin/plans/{id}/edit(id=${p.id})} + ${back}" th:attr="aria-label=|Editar ${p.name}|"
                   class="btn-app btn-app--neutral btn-app--sm">
                   Editar
                 </a>
@@ -56,6 +96,7 @@
                      direcciones. El color del estado lo lleva el badge, no el boton. -->
                 <form th:action="@{/admin/plans/{id}/toggle-active(id=${p.id})}" method="POST">
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                   <input type="hidden" name="active" th:value="${!p.active}" />
                   <button type="submit" class="btn-app btn-app--quiet btn-app--sm min-w-26"
                     th:attr="aria-label=|${p.active ? 'Desactivar' : 'Activar'} ${p.name}|"
@@ -67,6 +108,7 @@
                   data-confirm-action="Eliminar" onsubmit="return false">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                   <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
                     class="btn-app btn-app--danger btn-app--sm">
                     Eliminar
@@ -79,7 +121,9 @@
         </table>
       </div>
 
-      <p th:if="${#lists.isEmpty(plans)}" class="panel px-6 py-10 text-center text-gray-700">Todavía no hay planes.</p>
+      <nav th:replace="~{components/admin-list :: pages}"></nav>
+
+      <div th:replace="~{components/admin-list :: empty('Todavía no hay planes.', 'No encontramos planes con esos filtros.')}"></div>
     </div>
 
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>

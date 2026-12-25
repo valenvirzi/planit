@@ -6,55 +6,57 @@
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 flex items-center justify-center p-4">
-    <div id="user-form-app" v-cloak class="w-full max-w-md panel p-6 sm:p-8"
-      th:attr="data-first-name=${userForm.firstName},data-last-name=${userForm.lastName},data-email=${userForm.email},data-role=${userForm.role},data-error=${error}">
-      <h1 v-pre class="mb-6 text-2xl font-semibold text-gray-900"
+    <div class="w-full max-w-md panel p-6 sm:p-8">
+      <h1 class="mb-6 text-2xl font-semibold text-gray-900"
         th:text="${isEdit} ? 'Editar usuario' : 'Nuevo usuario'">Usuario</h1>
 
-      <p v-if="error" id="form-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
-
-      <form ref="form" @submit.prevent="submit"
-        th:action="${isEdit} ? @{/admin/users/{id}(id=${userId})} : @{/admin/users}"
-        th:method="${isEdit} ? 'POST' : 'POST'">
+      <!-- Los errores van en cada campo, y el foco al primero por corregir (layouts/base). -->
+      <form id="user-form" th:object="${userForm}"
+        th:action="${isEdit} ? @{/admin/users/{id}(id=${userId})} : @{/admin/users}" method="POST">
         <input th:if="${isEdit}" type="hidden" name="_method" value="PUT" />
+        <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
 
         <div class="flex gap-4">
           <div class="min-w-0 flex-1">
             <label for="firstName" class="field-label">Nombre</label>
-            <input v-model="firstName" id="firstName" name="firstName" type="text" required
+            <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error'" th:field="*{firstName}" autocomplete="off" required autofocus
               class="field" />
+            <span id="firstName-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"
+              class="mt-1 block text-sm text-red-600"></span>
           </div>
           <div class="min-w-0 flex-1">
             <label for="lastName" class="field-label">Apellido</label>
-            <input v-model="lastName" id="lastName" name="lastName" type="text" required
+            <input type="text" id="lastName" th:attr="aria-invalid=${#fields.hasErrors('lastName')}, aria-describedby=${#fields.hasErrors('lastName')} ? 'lastName-error'" th:field="*{lastName}" autocomplete="off" required
               class="field" />
+            <span id="lastName-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"
+              class="mt-1 block text-sm text-red-600"></span>
           </div>
         </div>
 
         <div class="mt-4">
           <label for="email" class="field-label">Correo</label>
-          <input v-model="email" id="email" name="email" type="email" required
-            :aria-invalid="emailTaken ? 'true' : null" :aria-describedby="emailTaken ? 'form-error' : null"
+          <input type="email" id="email" th:attr="aria-invalid=${#fields.hasErrors('email')}, aria-describedby=${#fields.hasErrors('email')} ? 'email-error'" th:field="*{email}" autocomplete="off" required
             class="field" />
+          <span id="email-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
+            class="mt-1 block text-sm text-red-600"></span>
         </div>
 
         <div class="mt-4">
           <label for="role" class="field-label">Rol</label>
-          <select v-model="role" id="role" name="role" required
+          <select id="role" th:attr="aria-invalid=${#fields.hasErrors('role')}, aria-describedby=${#fields.hasErrors('role')} ? 'role-error'" th:field="*{role}" required
             class="field">
-            <option value="" disabled>Elegí un rol</option>
+            <option value="">Elegí un rol</option>
             <option value="USER">Usuario</option>
             <option value="ADMIN">Administrador</option>
           </select>
+          <span id="role-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"
+            class="mt-1 block text-sm text-red-600"></span>
         </div>
 
         <div class="mt-6 flex gap-3">
-          <button type="submit" id="btn-create" :disabled="loading"
-            class="btn-app flex-1">
-            <span v-if="loading">Guardando…</span>
-            <span v-else><span v-pre th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</span></span>
-          </button>
-          <a th:href="@{/admin/users}"
+          <button type="submit" id="btn-create" class="btn-app flex-1"
+            th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</button>
+          <a th:href="@{/admin/users} + ${from == null ? '' : '?' + from}"
             class="btn-app btn-app--neutral flex-1">
             Cancelar
           </a>
@@ -63,23 +65,17 @@
     </div>
 
     <script>
-      const { createApp, ref } = Vue;
-
-      createApp({
-        setup() {
-          const data = document.getElementById('user-form-app').dataset;
-          const field = (key) => ref(data[key] || '');
-          const loading = ref(false);
-          const form = ref(null);
-          const submit = () => { if (loading.value) return; loading.value = true; form.value.submit(); };
-          return {
-            firstName: field('firstName'), lastName: field('lastName'), email: field('email'),
-            role: field('role'), error: field('error'), loading, form, submit,
-            // El unico rechazo que nombra un campo: el resto llega como mensaje general.
-            emailTaken: (data.error || '').startsWith('Ese correo')
-          };
-        }
-      }).mount('#user-form-app');
+      // Un segundo envío del alta chocaría con el correo recién creado y taparía la contraseña.
+      (function () {
+        const button = document.getElementById('btn-create');
+        const label = button.textContent;
+        const setSending = function (sending) {
+          button.disabled = sending;
+          button.textContent = sending ? 'Guardando…' : label;
+        };
+        document.getElementById('user-form').addEventListener('submit', function () { setSending(true); });
+        window.addEventListener('pageshow', function () { setSending(false); });
+      })();
     </script>
   </main>
 
