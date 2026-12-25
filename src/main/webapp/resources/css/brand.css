@@ -918,6 +918,36 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
   background: rgb(17 24 39 / 0.12);
 }
 
+/* [FOLLOW] "Siguiendo" pasa a "Dejar de seguir" con el mouse o el foco del teclado encima. Los dos
+ * textos comparten la celda: el botón ya mide lo que el más largo y no salta. En una pantalla sin
+ * hover queda solo "Siguiendo", con su ancho. El nombre accesible del botón dice las dos cosas. */
+.follow-label > :last-child {
+  display: none;
+}
+
+@media (hover: hover) {
+  .follow-label {
+    display: grid;
+  }
+
+  .follow-label > * {
+    grid-area: 1 / 1;
+  }
+
+  .follow-label > :last-child {
+    display: block;
+    visibility: hidden;
+  }
+
+  .btn-app:is(:hover, :focus-visible) > .follow-label > :first-child {
+    visibility: hidden;
+  }
+
+  .btn-app:is(:hover, :focus-visible) > .follow-label > :last-child {
+    visibility: visible;
+  }
+}
+
 .btn-app:disabled,
 .btn-app[aria-disabled="true"] {
   opacity: 0.55;

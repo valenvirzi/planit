@@ -138,6 +138,14 @@ public class UserSearchIntegrationTest {
     assertThat(html, containsString("/users/" + this.josefinaId + "/follow"));
     assertThat(html, containsString("data-following=\"false\""));
     assertThat(html, containsString("Seguir"));
+    // El nombre accesible dice a quien, y las dos acciones son neutras en un listado.
+    assertThat(html, containsString("aria-label=\"Siguiendo a José Álvarez. Dejar de seguir\""));
+    assertThat(html, containsString("aria-label=\"Seguir a Josefina Pérez\""));
+    assertThat(html, containsString("data-confirm-title=\"¿Dejar de seguir a José Álvarez?\""));
+    assertThat(html, not(containsString("data-confirm-title=\"¿Dejar de seguir a Josefina")));
+    assertThat(html, containsString("id=\"confirm-dialog\""));
+    String results = html.substring(html.indexOf("data-user-result"));
+    assertThat(results.split("btn-app--neutral", -1).length - 1, is(2));
   }
 
   // --- T-USEARCH-004 ---
@@ -220,6 +228,51 @@ public class UserSearchIntegrationTest {
 
     assertThat(html, containsString("data-search-empty"));
     assertThat(html, not(containsString("José Álvarez")));
+  }
+
+  // --- [FOLLOW] AC-16: una cuenta desactivada no se encuentra ni se sigue ---
+
+  @Test
+  public void I08_aDeactivatedAccountIsNotInTheResults() throws Exception {
+    // given
+    deactivate(this.joseId);
+
+    // when: el texto encuentra a los dos
+    MvcResult result =
+      this.mockMvc.perform(get("/users").param("q", "jose").with(user(VIEWER_EMAIL)))
+        .andExpect(status().isOk())
+        .andReturn();
+
+    // then
+    @SuppressWarnings("unchecked")
+    List<UserSearchResult> results = (List<UserSearchResult>) result
+      .getModelAndView()
+      .getModel()
+      .get("results");
+    assertThat(results.stream().map(UserSearchResult::id).toList(), is(List.of(this.josefinaId)));
+  }
+
+  @Test
+  public void I09_followingAnAccountDeactivatedMeanwhileReturnsToTheSearch() throws Exception {
+    // given: el listado ya estaba en pantalla cuando se desactivo la cuenta
+    deactivate(this.joseId);
+
+    // when / then
+    this.mockMvc.perform(
+        post("/users/" + this.joseId + "/follow")
+          .param("q", "Jose")
+          .with(user(VIEWER_EMAIL))
+          .with(csrf())
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/users?q=Jose"));
+    assertThat(this.followService.isFollowing(this.viewerId, this.joseId), is(false));
+  }
+
+  private void deactivate(UUID id) {
+    User account = this.userRepository.findById(id).orElseThrow();
+    account.setActive(false);
+    this.userRepository.save(account);
   }
 
   private static UserSearchResult resultFor(List<UserSearchResult> results, UUID id) {
