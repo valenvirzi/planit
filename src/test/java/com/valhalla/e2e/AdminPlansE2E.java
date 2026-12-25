@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.LoadState;
 import com.valhalla.e2e.views.WebPage;
 import java.util.ArrayList;
 import java.util.List;
@@ -200,10 +201,14 @@ public class AdminPlansE2E extends E2eBase {
     return path;
   }
 
-  /** Envia un form de la edicion y espera la pagina que vuelve, con su aviso. */
+  /**
+   * Envia un form de la edicion y espera la pagina que vuelve, con su aviso. El aviso solo no
+   * alcanza: lo dibuja un script anterior al modulo que repone lo que quedo sin guardar.
+   */
   private void submitAndWaitFor(Locator button, String toast) {
     button.click();
     page.locator(".planit-toast", new Page.LocatorOptions().setHasText(toast)).waitFor();
+    page.waitForLoadState(LoadState.DOMCONTENTLOADED);
   }
 
   private Locator durationOfStop(int number) {
