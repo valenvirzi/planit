@@ -447,7 +447,9 @@ public class NotificationIntegrationTest {
     assertThat(countOccurrences(html, "data-testid=\"notification-group-member-delete\""), is(3));
     assertThat(countOccurrences(html, "data-testid=\"notification-group-member-read\""), is(0));
     // [NGRP-004] El badge sigue contando las tres filas, no el grupo.
-    assertThat(html, containsString("data-notifications-count=\"3\""));
+    assertThat(countOccurrences(html, "data-notifications-count=\"3\""), is(2));
+    // AC-05: en el celular la campana no esta a la vista; lo dice la hamburguesa.
+    assertThat(html, containsString("aria-label=\"Abrir menú, 3 notificaciones sin leer\""));
     assertThat(this.notificationService.unreadCount(this.recipientId), is(3L));
   }
 
@@ -490,7 +492,8 @@ public class NotificationIntegrationTest {
     assertThat(countOccurrences(html, "data-testid=\"notification-group\""), is(1));
     assertThat(countOccurrences(html, "data-testid=\"notification-group-member\""), is(3));
     assertThat(countOccurrences(html, "data-testid=\"notification-group-member-read\""), is(0));
-    assertThat(html, containsString("data-notifications-count=\"0\""));
+    assertThat(countOccurrences(html, "data-notifications-count=\"0\""), is(2));
+    assertThat(html, containsString("aria-label=\"Abrir menú\""));
     assertThat(html, containsString("<details class=\"notification-group\" open=\"open\""));
     assertThat(html, containsString("data-read=\"true\""));
   }

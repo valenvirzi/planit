@@ -51,7 +51,7 @@ public class ProfileControllerTest {
   private static final String VIEW_PUBLIC = "pages/profile/view";
   private static final String VIEW_EDIT = "pages/profile/edit";
   private static final String VIEW_ERROR = "pages/error";
-  private static final String ERROR_NOT_FOUND = "No encontramos ese usuario.";
+  private static final String ERROR_NOT_FOUND = "La cuenta no existe o está desactivada.";
 
   private ProfileController controller;
   private UserService userServiceMock;
@@ -280,6 +280,7 @@ public class ProfileControllerTest {
     user.setEmail(email);
     user.setFirstName(firstName);
     user.setLastName(lastName);
+    user.activate();
     return user;
   }
 

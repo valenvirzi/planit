@@ -358,7 +358,8 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 
 - **Barra:** Tinta de Barra en ambos temas. A la izquierda, logo y "PlanIt" en Azul Señal. A la derecha, links blancos al 90% en 500, de 44px de alto.
 - **Sección vigente:** texto Azul Señal y subrayado de 2px permanente, señalada con `aria-current`.
-- **Con sesión:** suma buscador de personas, campana con contador rojo, avatar y cambio de tema. Debajo de 1024px esos destinos pasan al menú; en la variante de admin, debajo de 768px.
+- **Con sesión:** suma buscador de personas, campana con contador rojo, avatar y cambio de tema. Debajo de 1024px esos destinos pasan al menú y el contador, al botón que lo abre; en la variante de admin, debajo de 768px. El menú le suma a un admin el paso entre el sitio y el panel.
+- **Barra angosta sin sesión:** una sola fila desde 320px. Debajo de 360px la marca deja solo el logo y los dos links quedan.
 - **Pestañas del feed** (`.pill`): píldoras. La activa va en Azul de Ruta y la inactiva en Papel.
 
 ### Fila de parada

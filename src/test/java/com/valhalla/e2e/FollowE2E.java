@@ -1,8 +1,10 @@
 package com.valhalla.e2e;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.Test;
@@ -38,10 +40,10 @@ public class FollowE2E extends E2eBase {
 
     // --- AC-01: seguir desde el perfil publico del autor ---
     web.navigate(web.baseUrl() + authorPath);
-    page.waitForSelector("#btn-follow:text-is('Seguir')");
+    page.waitForSelector("#btn-follow[data-following='false']");
     page.locator("#btn-follow").click();
     // El POST redirige al mismo perfil ya como seguidor: la espera es el boton re-renderizado.
-    page.waitForSelector("#btn-follow:text-is('Dejar de seguir')");
+    page.waitForSelector("#btn-follow[data-following='true']");
     assertTrue(page.textContent("#follow").contains("1 seguidores"));
 
     // --- AC-07/AC-08: el scope Siguiendo trae el plan publico del autor seguido ---
@@ -51,13 +53,79 @@ public class FollowE2E extends E2eBase {
 
     // --- AC-02: dejar de seguir deja el plan fuera del scope ---
     web.navigate(web.baseUrl() + authorPath);
-    page.waitForSelector("#btn-follow:text-is('Dejar de seguir')");
+    page.waitForSelector("#btn-follow[data-following='true']");
     page.locator("#btn-follow").click();
-    page.waitForSelector("#btn-follow:text-is('Seguir')");
+    web.acceptConfirmation();
+    page.waitForSelector("#btn-follow[data-following='false']");
 
     web.navigate(web.baseUrl() + "/for-you?scope=following");
     assertEquals(0, cardsWithPlan().count());
     assertTrue(page.locator("[data-testid='following-empty']").isVisible());
+  }
+
+  /**
+   * AC-17: quien ya se sigue se lee "Siguiendo" y el boton pasa a "Dejar de seguir" con el mouse o
+   * el foco del teclado encima, sin cambiar de ancho.
+   */
+  @Test
+  void E03_siguiendoPasaADejarDeSeguirConHoverYConFoco() {
+    openAuthorProfileFollowing(new Browser.NewContextOptions());
+    Locator button = page.locator("#btn-follow");
+    page.mouse().move(0, 0);
+    page.evaluate("() => document.activeElement.blur()");
+    assertThat(button.getByText("Siguiendo")).isVisible();
+    assertThat(button.getByText("Dejar de seguir")).isHidden();
+    assertThat(button).hasAccessibleName("Siguiendo a Admin Test. Dejar de seguir");
+    double width = button.boundingBox().width;
+
+    button.hover();
+    assertThat(button.getByText("Dejar de seguir")).isVisible();
+    assertThat(button.getByText("Siguiendo")).isHidden();
+    assertEquals(width, button.boundingBox().width);
+
+    page.mouse().move(0, 0);
+    assertThat(button.getByText("Siguiendo")).isVisible();
+    page.keyboard().press("Tab");
+    button.focus();
+    assertThat(button.getByText("Dejar de seguir")).isVisible();
+    assertEquals(width, button.boundingBox().width);
+  }
+
+  /** AC-17: en el celular no hay hover que avise, asi que un toque pregunta y no deja de seguir. */
+  @Test
+  void E04_enElCelularUnToquePreguntaAntesDeDejarDeSeguir() {
+    openAuthorProfileFollowing(
+      new Browser.NewContextOptions().setViewportSize(390, 844).setIsMobile(true).setHasTouch(true)
+    );
+    Locator button = page.locator("#btn-follow");
+    assertEquals("Siguiendo", button.innerText().trim());
+
+    button.tap();
+    Locator question = page.locator("#confirm-dialog");
+    assertThat(question).containsText("¿Dejar de seguir a Admin Test?");
+    page.locator("#confirm-dialog-cancel").tap();
+    assertThat(question).isHidden();
+    page.reload();
+    assertThat(button).hasAttribute("data-following", "true");
+
+    button.tap();
+    page.locator("#confirm-dialog-accept").tap();
+    assertThat(button).hasAttribute("data-following", "false");
+    assertThat(button).hasAccessibleName("Seguir a Admin Test");
+  }
+
+  /** Una usuaria nueva abre el perfil del admin y ya lo sigue. */
+  private void openAuthorProfileFollowing(Browser.NewContextOptions device) {
+    arrange().signInAsAdmin();
+    arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
+    newContext(device);
+    arrange().registerUser("Rosa", "Seguidora", "rosa.seguidora@unlam.edu.ar");
+    open("/for-you");
+    open(authorPathFromFeed());
+    awaitStyles();
+    page.locator("#btn-follow").click();
+    page.waitForSelector("#btn-follow[data-following='true']");
+    awaitStyles();
   }
 
   /**

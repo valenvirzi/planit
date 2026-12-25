@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.follow;
 
+import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.follow.Follow;
 import com.valhalla.domain.follow.FollowRepository;
 import com.valhalla.domain.follow.FollowService;
@@ -19,7 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
  * escribe nada (AC-02).
  *
  * <p>Los dos usuarios se resuelven con {@link UserService#findById(UUID)} para que un id
- * inexistente salga como {@code UserNotFoundException} y el perfil responda 404 (AC-01).
+ * inexistente salga como {@code UserNotFoundException} y el perfil responda 404 (AC-01). Una cuenta
+ * desactivada responde igual (AC-16); dejar de seguirla si se puede.
  */
 @Service
 public class FollowServiceImpl implements FollowService {
@@ -47,6 +49,9 @@ public class FollowServiceImpl implements FollowService {
     }
     User follower = userService.findById(followerId);
     User followed = userService.findById(followedId);
+    if (!Boolean.TRUE.equals(followed.getActive())) {
+      throw new UserNotFoundException();
+    }
     if (followRepository.existsByFollowerIdAndFollowedId(followerId, followedId)) {
       return;
     }

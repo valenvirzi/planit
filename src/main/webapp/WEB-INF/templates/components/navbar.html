@@ -8,10 +8,13 @@
      [MOBILE] La fijeza arranca en md: en un teléfono la barra ocupa una franja de los ~844px
      de viewport y, fija, se comía esa franja para siempre. Debajo de md scrollea con la página.
      [MOBILE] Alto de una fila: la marca baja a py-1.5 con el logo a 36px (md vuelve a py-3 y
-     48px) y el cluster anónimo no envuelve (flex-nowrap, gap-x-2), así que la barra mide lo
-     que mide su hijo más alto (44px de los links + 12px de aire de la marca = ~52px) en vez
-     de las tres filas que armaba el wrap. El ghost de registro se esconde debajo de md: caía
-     solo a una segunda línea, huérfano contra el canto derecho, y duplicaba el CTA del hero,
+     48px) y el la barra no envuelve (flex-nowrap), así que mide siempre lo mismo. Debajo de 384px se
+     achican los huecos. Lo que cede cuando no entra todo es el nombre de la marca: el link es
+     un flex que envuelve con alto fijo y overflow-hidden, así que sin lugar "PlanIt" baja a una
+     segunda línea recortada y queda el logo solo (el nombre sigue para el lector de pantalla).
+     Depende del ancho real del texto y no de un breakpoint: con la tipografía de respaldo, más
+     ancha, cede antes. El ghost de registro se esconde debajo de
+     md: caía solo a una segunda línea, huérfano contra el canto derecho, y duplicaba el CTA del hero,
      que 400px más abajo lleva al mismo /auth/register. El aire que ahorra la barra es el que
      dejan el titular y el CTA dentro del primer viewport.
      [NAV] El landing anónimo es la referencia de toda la barra: una sola acción con énfasis
@@ -23,7 +26,7 @@
      columna de alto fijo y, sin él, la barra se aplastaba antes que el mapa. -->
 <nav th:fragment="navbar" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-  class="z-50 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-black px-4 text-white shadow md:sticky md:top-0">
+  class="z-50 flex shrink-0 flex-nowrap items-center justify-between gap-x-2 bg-black px-3 text-white shadow min-[24rem]:gap-x-4 min-[24rem]:px-4 md:sticky md:top-0">
 
   <!-- Logo principal: a /admin/home cuando el navbar rinde la variante admin (rol ADMIN
        dentro de /admin/**), a / en el resto. La variante se decide por rol Y por el área que se
@@ -33,7 +36,7 @@
        se conserva porque es el hook que leen los tests del navbar. El anillo de foco lo pone
        .focus-ring (--secondary, 4.25:1 sobre el negro de la barra) y no el del navegador, que
        ahí mide 1.07:1: la marca es el segundo tab stop y se enfocaba sin señal. -->
-  <a class="navbar-brand inline-flex items-center gap-1.5 py-1.5 font-serif text-xl font-bold text-secondary hover:text-white md:gap-2 md:py-3 focus-ring rounded"
+  <a class="navbar-brand flex h-12 min-w-9 flex-wrap content-start items-center gap-x-1.5 gap-y-3 overflow-hidden py-1.5 font-serif text-xl font-bold text-secondary hover:text-white md:h-18 md:min-w-12 md:gap-x-2 md:py-3 focus-ring rounded"
     th:if="${showAdminNav}" th:href="@{/admin/home}">
     <!-- [FLASH] width/height fijos: logo.svg declara 1366x768 y sin width/height el browser
          lo pinta a su tamano intrínseco hasta que Tailwind aplica las clases. Los atributos
@@ -46,7 +49,7 @@
       class="navbar-logo h-9 w-9 object-contain md:h-12 md:w-12" />
     <span>PlanIt</span>
   </a>
-  <a class="navbar-brand inline-flex items-center gap-1.5 py-1.5 font-serif text-xl font-bold text-secondary hover:text-white md:gap-2 md:py-3 focus-ring rounded"
+  <a class="navbar-brand flex h-12 min-w-9 flex-wrap content-start items-center gap-x-1.5 gap-y-3 overflow-hidden py-1.5 font-serif text-xl font-bold text-secondary hover:text-white md:h-18 md:min-w-12 md:gap-x-2 md:py-3 focus-ring rounded"
     th:unless="${showAdminNav}" th:href="@{/}">
     <img th:src="@{/images/logo.svg}" alt="" width="48" height="48"
       class="navbar-logo h-9 w-9 object-contain md:h-12 md:w-12" />
@@ -62,6 +65,8 @@
        tiene) y solo por debajo de md. Abre el mismo modal del avatar via data-menu-toggle, asi
        que no hay JS nuevo: los destinos viajan dentro de #navbar-menu (bloque md:hidden).
        Sin texto en el contenido (aria-label) para que getNavbarItems no la cuente en desktop.
+       [NOTIF] La campana recién aparece con el cluster: hasta ese ancho las no leídas se avisan
+       acá, con el mismo badge, y se dicen en el nombre del botón.
        ml-auto empuja el par [hamburguesa][toggle] contra el canto derecho en mobile, ahora
        que el toggle es el ultimo hijo del nav.
        [NAV] Con sesión de usuario la hamburguesa sigue hasta lg, no md: entre 768 y 1023px el
@@ -71,9 +76,11 @@
        relleno de primario competía con la única acción con énfasis que admite la barra. -->
   <button type="button" id="navbar-menu-btn" data-menu-toggle="navbar-menu"
     sec:authorize="isAuthenticated()"
-    class="navbar-menu-btn ml-auto inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10 focus-ring"
+    th:with="unread=${unreadNotificationCount ?: 0}"
+    class="navbar-menu-btn relative ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-white/10 focus-ring"
     th:classappend="${showAdminNav} ? 'md:hidden' : 'lg:hidden'"
-    aria-label="Abrir menú" aria-haspopup="true" aria-expanded="false" aria-controls="navbar-menu">
+    th:attr="data-notifications-count=${unread}, aria-label=${unread > 0 ? 'Abrir menú, ' + unread + (unread == 1 ? ' notificación' : ' notificaciones') + ' sin leer' : 'Abrir menú'}"
+    aria-expanded="false" aria-controls="navbar-menu">
     <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round">
       <path d="M4 6h16M4 12h16M4 18h16" />
@@ -86,7 +93,7 @@
        [NAV] El corte es lg para el usuario y md para el admin (ver la hamburguesa). gap-2 y
        los links con su propio padding repiten el ritmo del cluster anónimo. navbar-actions es
        el hook estable de los tests: la clase de breakpoint cambia según la variante. -->
-  <div sec:authorize="isAuthenticated()" class="navbar-actions hidden items-center gap-2 text-sm"
+  <div sec:authorize="isAuthenticated()" class="navbar-actions hidden shrink-0 items-center gap-2 text-sm"
     th:classappend="${showAdminNav} ? 'md:flex md:ml-auto' : 'lg:flex lg:ml-auto'">
     <!-- Front door to the admin panel; the only destination an admin needs, and only while
          inside /admin/**. Outside that area the admin gets the user menu instead. -->
@@ -111,15 +118,14 @@
       Planes
     </a>
 
-    <!-- [USEARCH] Buscador de personas con debounce: el script del final del fragment navega a
-         /users?q= 300 ms despues de la ultima tecla. Sin boton, para no sumar un item al set que
-         pinnean los E2E del navbar; Enter sigue enviando el form nativo. Va antes de "Planes
+    <!-- [USEARCH] Buscador de personas: un form GET a /users que se envía con Enter. Sin boton,
+         para no sumar un item al set que pinnean los E2E del navbar. Va antes de "Planes
          públicos" para que el acceso a personas quede a la izquierda del feed. -->
     <form th:action="@{/users}" method="get" role="search" th:unless="${showAdminNav}"
       class="mr-2">
       <label for="navbar-user-search" class="sr-only">Buscar usuarios</label>
       <input id="navbar-user-search" data-user-search name="q" type="search"
-        placeholder="Buscar usuarios" autocomplete="off"
+        placeholder="Buscar usuarios" autocomplete="off" enterkeyhint="search"
         class="w-44 rounded-md border border-gray-500 bg-black px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-secondary" />
     </form>
 
@@ -184,7 +190,7 @@
       class="navbar-avatar inline-flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif font-bold text-black hover:ring-2 hover:ring-white/60"
       th:if="${userInitial != null}"
       th:attr="aria-label=${userDisplayName}, title=${userDisplayName}"
-      aria-haspopup="true" aria-expanded="false" aria-controls="navbar-menu">
+      aria-expanded="false" aria-controls="navbar-menu">
       <span class="relative inline-flex h-full w-full items-center justify-center">
         <!-- La inicial va siempre: si la foto no responde, el onerror se borra a si mismo y el
              disco ya tiene su pareja dibujada underneath. Evita el icono roto en el navbar. -->
@@ -217,7 +223,7 @@
        (AuthController). -->
   <div sec:authorize="!isAuthenticated()"
     th:with="returnPath=${#strings.isEmpty(currentPath) ? destination : currentPath}"
-    class="ml-auto flex flex-nowrap items-center justify-end gap-x-2 text-sm">
+    class="ml-auto flex shrink-0 flex-nowrap items-center justify-end text-sm min-[24rem]:gap-x-2">
     <a th:href="@{/for-you}"
       th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
       class="navbar-link focus-ring">
@@ -236,9 +242,8 @@
 
   </div>
 
-  <!-- [USEARCH] El debounce vive en /js/user-search.js: comparte el input de escritorio y el del
-       menú mobile, que es un hermano posterior del nav, así que el script carga con defer y
-       consulta el DOM cuando ya están los dos. -->
+  <!-- [USEARCH] /js/user-search.js repone la consulta vigente en el input de escritorio y en el
+       del menú mobile, que es un hermano posterior del nav: por eso carga con defer. -->
   <script th:src="@{/js/user-search.js}" defer></script>
   <!-- [PROF+THEME] Toggle de tema: solo con sesion iniciada. Es un form POST a
        /profile/theme (CSRF incluido) porque la preferencia manda sobre localStorage: un
@@ -252,7 +257,7 @@
        [NAV] El corte del order sigue al del cluster (lg usuario, md admin). El botón es un
        ícono de 44px sin relleno, gemelo de la campana: el relleno de primario lo volvía un CTA. -->
   <form th:action="@{/profile/theme}" method="POST" id="navbar-theme-form"
-    sec:authorize="isAuthenticated()" class="order-last"
+    sec:authorize="isAuthenticated()" class="order-last shrink-0"
     th:classappend="${showAdminNav} ? 'md:order-none' : 'lg:order-none'">
     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
     <input type="hidden" name="theme" id="navbar-theme-value"

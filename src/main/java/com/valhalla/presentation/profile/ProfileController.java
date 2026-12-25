@@ -52,7 +52,8 @@ public class ProfileController {
   private static final String VIEW_ERROR = "pages/error";
   private static final String REDIRECT_PROFILE = "redirect:/profile/";
 
-  private static final String ERROR_NOT_FOUND = "No encontramos ese usuario.";
+  private static final String UNAVAILABLE_TITLE = "Este perfil no está disponible";
+  private static final String UNAVAILABLE_MESSAGE = "La cuenta no existe o está desactivada.";
 
   private final UserService userService;
   private final PlanService planService;
@@ -99,7 +100,7 @@ public class ProfileController {
     } catch (UserNotFoundException e) {
       // AC-20: un perfil inexistente responde 404 real, no el redirect /admin/users del
       // GlobalExceptionHandler (esa pagina es del ABM admin, no del area de perfil).
-      return notFound();
+      return unavailable();
     }
 
     if (isSelf(authentication, owner)) {
@@ -109,14 +110,18 @@ public class ProfileController {
       );
       return new ModelAndView(VIEW_EDIT, model);
     }
+    // AC-26: una cuenta desactivada no muestra sus datos a nadie. El admin la gestiona en /admin.
+    if (!Boolean.TRUE.equals(owner.getActive())) {
+      return unavailable();
+    }
     return new ModelAndView(VIEW_PUBLIC, publicModel(owner, authentication));
   }
 
   /**
    * [FOLLOW] Seguir al dueno del perfil: el path solo nombra al SEGUIDO, la identidad del
    * seguidor sale de la sesion (AC-13). Seguirse a si mismo es un no-op (AC-03): el perfil propio
-   * no ofrece el boton y un POST directo no crea nada. Un id inexistente responde el mismo 404
-   * que la vista (AC-01).
+   * no ofrece el boton y un POST directo no crea nada. Un id inexistente o de una cuenta
+   * desactivada responde el mismo 404 que la vista (AC-01, AC-16).
    */
   @PostMapping("/{id}/follow")
   public ModelAndView follow(@PathVariable UUID id, Authentication authentication) {
@@ -125,7 +130,7 @@ public class ProfileController {
       try {
         followService.follow(myId, id);
       } catch (UserNotFoundException e) {
-        return notFound();
+        return unavailable();
       }
     }
     return new ModelAndView(REDIRECT_PROFILE + id);
@@ -381,9 +386,13 @@ public class ProfileController {
     return userService.getByEmail(authentication.getName()).getId();
   }
 
-  /** Mismo 404 que la vista del perfil: un id inexistente no es un error del servidor. */
-  private static ModelAndView notFound() {
-    return new ModelAndView(VIEW_ERROR, Map.of("error", ERROR_NOT_FOUND), HttpStatus.NOT_FOUND);
+  /** Una sola respuesta para la cuenta que no existe y la desactivada: no dice cual de las dos es. */
+  private static ModelAndView unavailable() {
+    return new ModelAndView(
+      VIEW_ERROR,
+      Map.of("errorTitle", UNAVAILABLE_TITLE, "error", UNAVAILABLE_MESSAGE),
+      HttpStatus.NOT_FOUND
+    );
   }
 
   /** Solo planes PUBLICOS del dueño (AC-15): los privados no aparecen en ninguna vista. */

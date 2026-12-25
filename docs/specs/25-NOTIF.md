@@ -115,7 +115,7 @@ quedan como card separada.
 | AC-02 | Cuando un usuario pasa a ser participante de un plan ajeno (unirse por short code, solicitud aceptada o invitacion aceptada), el dueño recibe "X se unió a tu plan Y" |
 | AC-03 | Crear un plan publico, o pasar un plan de privado a publico, crea "X publicó un plan nuevo Y" para cada seguidor del autor; editar un plan ya publico no notifica |
 | AC-04 | `GET /notifications` lista las notificaciones del usuario de la sesion, mas nuevas primero, 10 por pagina, con paginacion previa/siguiente por `?page=N` |
-| AC-05 | La navbar autenticada muestra una campana a `/notifications` con el numero de no-leidas; el numero desaparece en 0 |
+| AC-05 | La navbar autenticada muestra una campana a `/notifications` con el numero de no-leidas; el numero desaparece en 0, y el nombre accesible de la campana lo incluye. Donde la campana queda dentro del menu (debajo de 1024px, o de 768px en admin), la hamburguesa lleva el mismo numero y lo dice en su nombre accesible |
 | AC-06 | Marcar una leida (individual, grupo o "Marcar todas") baja el badge y es idempotente. Con JavaScript la fila, el resumen y todos los badges cambian sin recargar, y el foco queda en la fila; sin JavaScript, en el render siguiente |
 | AC-07 | La notificacion linkia al lugar donde se resuelve: actor → `/profile/{id}`, plan propio → `/plans/{id}`, plan ajeno → `/plans/{id}/public`; cuando la accion vive en una seccion de la pagina, el link lleva su ancla (`/plans/{id}#join-requests-heading`, `/plans#pending-invitations-heading`) |
 | AC-08 | Sin sesion, `/notifications` redirige al login; los POST de marcado exigen CSRF |

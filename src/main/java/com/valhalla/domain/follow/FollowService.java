@@ -8,7 +8,8 @@ import java.util.UUID;
  * [FOLLOW] Seguir y dejar de seguir usuarios, y las lecturas que alimentan el perfil y el feed.
  *
  * <p>Seguir es idempotente y no permite seguirse a uno mismo; dejar de seguir a quien no se sigue
- * es un no-op. Ninguna de las dos operaciones rompe la vista (AC-01..AC-03).
+ * es un no-op. Ninguna de las dos operaciones rompe la vista (AC-01..AC-03). Una cuenta desactivada
+ * no se puede seguir: responde como una que no existe (AC-16).
  */
 public interface FollowService {
   void follow(UUID followerId, UUID followedId);
