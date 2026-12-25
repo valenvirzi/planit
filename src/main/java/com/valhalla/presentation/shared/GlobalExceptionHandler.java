@@ -10,6 +10,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.ModelMap;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -46,11 +47,13 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(PlanBannedException.class)
-  public ModelAndView handlePlanBanned() {
-    return new ModelAndView(
-      ERROR_VIEW,
-      Map.of(ERROR_KEY, "Fuiste baneado de este plan. No podés acceder ni volver a unirte."),
-      HttpStatus.FORBIDDEN
+  public ModelAndView handlePlanBanned(Authentication authentication, HttpServletRequest request) {
+    return errorPage(
+      HttpStatus.FORBIDDEN,
+      "No tenés acceso a este plan",
+      "Fuiste baneado de este plan. No podés acceder ni volver a unirte.",
+      authentication,
+      request
     );
   }
 
@@ -121,10 +124,17 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-  public ModelAndView handleMethodNotAllowed() {
-    Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "Esta página no admite esa acción.");
-    return new ModelAndView(ERROR_VIEW, model, HttpStatus.METHOD_NOT_ALLOWED);
+  public ModelAndView handleMethodNotAllowed(
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
+    return errorPage(
+      HttpStatus.METHOD_NOT_ALLOWED,
+      "Esta acción no está disponible",
+      "Esta página no admite esa acción.",
+      authentication,
+      request
+    );
   }
 
   /**
@@ -133,21 +143,34 @@ public class GlobalExceptionHandler {
    * el cliente no puede distinguir un pedido mal formado de una falla del servidor.
    */
   @ExceptionHandler(ResponseStatusException.class)
-  public ModelAndView handleResponseStatus(ResponseStatusException ex) {
-    Map<String, Object> model = new ModelMap();
-    model.put(
-      ERROR_KEY,
-      ex.getReason() == null ? "No pudimos procesar el pedido." : ex.getReason()
+  public ModelAndView handleResponseStatus(
+    ResponseStatusException ex,
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
+    return errorPage(
+      ex.getStatusCode(),
+      "No pudimos procesar el pedido",
+      ex.getReason() == null ? "Volvé atrás y probá de nuevo." : ex.getReason(),
+      authentication,
+      request
     );
-    return new ModelAndView(ERROR_VIEW, model, ex.getStatusCode());
   }
 
   @ExceptionHandler(Exception.class)
-  public ModelAndView handleUnexpectedError(Exception ex) {
+  public ModelAndView handleUnexpectedError(
+    Exception ex,
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
-    Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "Algo falló de nuestro lado. Probá de nuevo en un rato.");
-    return new ModelAndView(ERROR_VIEW, model, HttpStatus.INTERNAL_SERVER_ERROR);
+    return errorPage(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      "Algo falló de nuestro lado",
+      "Probá de nuevo en un rato.",
+      authentication,
+      request
+    );
   }
 
   private ModelAndView notFound(
@@ -156,10 +179,26 @@ public class GlobalExceptionHandler {
     Authentication authentication,
     HttpServletRequest request
   ) {
+    return errorPage(HttpStatus.NOT_FOUND, title, message, authentication, request);
+  }
+
+  private ModelAndView errorPage(
+    HttpStatusCode status,
+    String title,
+    String message,
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
     Map<String, Object> model = new ModelMap();
-    model.putAll(navbarModel.of(authentication, request));
+    if (request != null) {
+      try {
+        model.putAll(navbarModel.of(authentication, request));
+      } catch (RuntimeException ex) {
+        LOGGER.log(Level.WARNING, "Could not populate navbar model on error page", ex);
+      }
+    }
     model.put(ERROR_TITLE_KEY, title);
     model.put(ERROR_KEY, message);
-    return new ModelAndView(ERROR_VIEW, model, HttpStatus.NOT_FOUND);
+    return new ModelAndView(ERROR_VIEW, model, status);
   }
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{layouts/base :: head(${errorTitle})}"></head>
+<head th:replace="~{layouts/base :: head(${errorTitle != null ? errorTitle + ' - PlanIt' : 'No pudimos mostrar esta página - PlanIt'})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 

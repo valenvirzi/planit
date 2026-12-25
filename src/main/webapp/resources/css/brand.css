@@ -290,6 +290,16 @@ html[data-theme="dark"] #landing .landing-divide > * + * {
   }
 }
 
+@media (min-width: 48rem) {
+  #landing .landing-divide-cols > * + * {
+    border-left: 1px solid var(--bs-border-color);
+  }
+
+  html[data-theme="dark"] #landing .landing-divide-cols > * + * {
+    border-left-color: var(--dark-border);
+  }
+}
+
 /* --- Filas del FAQ: el borde es su unica forma --------------------------------
  * Las filas del <details> se dibujan con border-gray-200, que el sistema de bordes de
  * arriba lleva a #adb5bd y mide 2.07:1 en claro y 1.42:1 en oscuro. El borde no es
