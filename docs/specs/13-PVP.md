@@ -160,6 +160,7 @@ sesion a `/auth/login`.
 - **El mapa se mueve con dos dedos.** Con uno, el gesto de leer quedaba atrapado en 320px de mapa. Se
   decide por gesto (`pointerType`) y no por dispositivo, porque una notebook puede tener mouse y
   pantalla tactil. Sin dos dedos, los botones de zoom y el doble toque llegan a cualquier punto.
+  El gesto vive en `lib/map-gestures.js`, compartido con el detalle del plan (25-STD AC-15).
 - **Mapa read-only, sin el catalogo.** A diferencia de `pages/plans/detail.html` (que muestra
   todos los lugares y los del plan resaltados), aca solo se marcan las paradas del plan,
   numeradas en orden de visita: la vista es para mirar, no para editar. El JSON de paradas sale

@@ -240,6 +240,7 @@ Día 2 · dom 25/10
 | AC-23 | Un plan sin paradas no muestra el chip; un tramo sin coordenadas en algún extremo omite la distancia sin ocultar el chip |
 | AC-24 | La hora de inicio es opcional al crear: sin ella las paradas se ven, conservan orden y notas y se guardan, con "Horario por definir" en lugar del rango |
 | AC-25 | El resumen que recalcula el detalle es idéntico al de la vista compartida, también durante el arrastre y con traslados fijados a mano |
+| AC-26 | En la ficha de una parada los campos siguen habilitados mientras se guarda: cada cambio espera su turno y sale con lo que dejó el anterior, también si ese falló; la respuesta no pisa lo que se está escribiendo. Un cambio rechazado vuelve al valor guardado con el aviso a la vista. Reabrir la ficha espera a que termine el guardado. El nombre de un plan sorpresa se comporta igual |
 
 ## Escenarios de Test
 
@@ -306,6 +307,7 @@ Día 2 · dom 25/10
 | E-02 | `PlanWizardE2E` (E01 a E03) | Crear sin hora de inicio y llegar al detalle con las paradas; hora inválida marcada en su paso; borrar la hora con paradas ya cargadas | AC-14, AC-24 |
 | E-03 | `PlanDetailMapE2E.elResumenDelDetalleDiceLoMismoQueLaVistaCompartida` | Fijar un traslado, arrastrar una parada y soltarla: el resumen del detalle es el de la vista compartida en cada paso | AC-25 |
 | E-04 | `PlanPlaceDetailE2E.anImpossibleVisitDurationIsExplainedAndNotSaved` | Cargar -20, 3000, 4 y 1441: el campo explica el límite, conserva lo escrito y nada viaja al servidor; 47 se guarda | AC-05 |
+| E-05 | `PlanSavingE2E` (ficha y nombre) | Con las respuestas retenidas: editar dos campos seguidos, que falle el primero, reabrir la ficha y cambiar el nombre; todo lo confirmado queda guardado y nunca hay dos escrituras a la vez | AC-26 |
 
 ## Plan de entrega
 

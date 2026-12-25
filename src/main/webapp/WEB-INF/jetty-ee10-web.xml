@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
+<!-- Las respuestas de texto viajan comprimidas cuando el navegador lo acepta. Jetty lee este
+     archivo desde el WAR, así que vale igual para `mvn jetty:run` y para un Jetty EE10 aparte.
+     Otro contenedor lo ignora y comprime con su propia configuración (docs/setup.md). -->
+<Configure class="org.eclipse.jetty.ee10.webapp.WebAppContext">
+  <Call name="insertHandler">
+    <Arg>
+      <New class="org.eclipse.jetty.server.handler.gzip.GzipHandler">
+        <!-- Lista cerrada: imágenes y fuentes ya vienen comprimidas y pasan intactas. -->
+        <Set name="includedMimeTypesList">text/html,text/css,text/javascript,application/json,application/xml,image/svg+xml</Set>
+        <!-- HEAD contesta con los mismos encabezados que el GET de la página. -->
+        <Set name="includedMethodList">GET,POST,HEAD</Set>
+        <!-- Por debajo de 1 KB la respuesta ya entra en un paquete: comprimirla no adelanta nada. -->
+        <Set name="minGzipSize">1024</Set>
+        <!-- Cada tramo que escribe la app sale en el momento. Sin esto el compresor retiene el
+             head hasta terminar la página y el navegador pide más tarde los scripts. -->
+        <Set name="syncFlush">true</Set>
+      </New>
+    </Arg>
+  </Call>
+</Configure>
