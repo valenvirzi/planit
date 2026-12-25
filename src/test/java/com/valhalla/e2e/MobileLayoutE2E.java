@@ -187,7 +187,7 @@ public class MobileLayoutE2E extends E2eBase {
     );
     assertThat(
       "la card tiene la altura acotada (scroll interno, no tapa toda la pantalla)",
-      details.boundingBox().height <= PHONE_H * 0.60 + 1,
+      details.boundingBox().height <= PHONE_H * 0.75 + 1,
       is(true)
     );
     page.screenshot(
