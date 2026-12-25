@@ -491,6 +491,7 @@ public class PlanBanSecurityTest {
     user.setEmail(email);
     user.setPassword("password123");
     user.setRole("USER");
+    user.activate();
     users.save(user);
     return user;
   }

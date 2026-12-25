@@ -14,14 +14,16 @@ public interface JpaUserRepository extends JpaRepository<User, UUID> {
 
   /**
    * [USEARCH] LIKE case-insensitive y sin acentos sobre nombre y apellido, con el usuario de la
-   * sesion excluido. {@code translate} baja los acentos a ASCII (HSQLDB y PostgreSQL lo soportan)
-   * y {@code lower} iguala mayusculas. El {@code escape '!'} hace que {@code %} y {@code _} se
-   * busquen como texto: una consulta de solo comodines no puede listar a todos.
+   * sesion y las cuentas desactivadas excluidos. {@code translate} baja los acentos a ASCII
+   * (HSQLDB y PostgreSQL lo soportan) y {@code lower} iguala mayusculas. El {@code escape '!'}
+   * hace que {@code %} y {@code _} se busquen como texto: una consulta de solo comodines no puede
+   * listar a todos.
    */
   @Query(
     """
     select u from User u
     where u.id <> :excludeUserId
+      and u.active = true
       and (
         lower(function('translate', coalesce(u.firstName, ''),
           'áàäâãéèêëíìîïóòôöõúùûüñçÁÀÄÂÃÉÈÊËÍÌÎÏÓÒÔÕÚÙÛÜÑÇ',
