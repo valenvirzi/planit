@@ -76,7 +76,7 @@ Decisiones (2026-10-17, con equipo):
 | AC-08 | Plan privado: la landing **siempre** muestra el resumen y el formulario de solicitud; no existe un modo configurable de "sin acceso". La visibilidad del plan es la unica regla de acceso por link (card #49) |
 | AC-09 | Plan privado + ya participante/editor/dueño: la landing redirige al detalle del plan (no ven la landing) |
 | AC-10 | Plan privado + solicitud pendiente: la landing muestra "ya enviaste tu solicitud" y no permite duplicar; un usuario ya banneado ve "no podes unirte a este plan" y tampoco el form |
-| AC-11 | `POST /plans/{id}/join-requests` (boton "Solicitar participacion") crea la solicitud con sesion; sin sesion redirige a login y no crea nada |
+| AC-11 | `POST /plans/{id}/join-requests` (boton "Solicitar participacion") crea la solicitud con sesion; sin sesion redirige a login y no crea nada. Si el plan ya paso (13-PVP AC-20), la landing lo dice, no muestra el boton y el `POST` no crea nada |
 | AC-12 | Plan publico: `GET /plans/{id}/public` se comporta igual que hoy (vista publica read-only, sin landing) |
 | AC-13 | Seccion "Solicitudes" en el detalle: visible para el dueño, y para los editores solo si `handleRequests = EDITORS`; cada solicitud muestra el usuario con link a su perfil y las tres acciones (aceptar/rechazar/banear) |
 | AC-14 | `POST /plans/{id}/join-requests/{requestId}/respond?action=accept|reject|ban`: **accept** agrega al requester como participant y elimina la solicitud; **reject** la elimina sin mas; **ban** la elimina, lo agrega a `bannedUsers` y, si ya participaba o era editor, lo remueve y pierde el rol |

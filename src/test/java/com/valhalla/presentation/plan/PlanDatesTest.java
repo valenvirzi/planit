@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 /** Unit tests of {@link PlanDates}: la fecha de un plan en palabras (docs/specs/13-PVP.md, AC-01). */
 public class PlanDatesTest {
 
+  private static final ZoneId BUENOS_AIRES = ZoneId.of("America/Argentina/Buenos_Aires");
+
   @Test
   public void escribeElDiaDeLaSemanaYOmiteElAnioCorriente() {
     PlanDates dates = datesOn(LocalDate.of(2027, 6, 1));
@@ -32,10 +34,10 @@ public class PlanDatesTest {
     assertThat(dates.day("2027-01-04"), is(equalTo("Lunes 4 de enero")));
   }
 
-  /** El reloj de la app es UTC: el ultimo instante del año, donde sea que corra, sigue siendo ese. */
+  /** El reloj de la app es UTC: a la noche del 31 ya marca otro año, y acá sigue siendo este. */
   @Test
   public void elAnioCorrienteEsElDelLugarYNoElDeUtc() {
-    ZoneId here = ZoneId.systemDefault();
+    ZoneId here = BUENOS_AIRES;
     PlanDates lastSecond = new PlanDates(
       Clock.fixed(
         LocalDate.of(2027, 1, 1).atStartOfDay(here).minusSeconds(1).toInstant(),
@@ -52,7 +54,7 @@ public class PlanDatesTest {
 
   private static PlanDates datesOn(LocalDate today) {
     return new PlanDates(
-      Clock.fixed(today.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneOffset.UTC)
+      Clock.fixed(today.atTime(12, 0).atZone(BUENOS_AIRES).toInstant(), ZoneOffset.UTC)
     );
   }
 }

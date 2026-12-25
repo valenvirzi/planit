@@ -56,7 +56,7 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | AC-01 | `q` filtra por substring case-insensitive sobre el nombre o la descripcion del plan |
 | AC-02 | `q` vacio o compuesto solo por espacios no filtra nada |
 | AC-03 | `category` filtra los planes que contienen al menos un lugar de esa categoria en su itinerario; vacio no filtra |
-| AC-04 | `when=upcoming` incluye los planes con `eventDate >= hoy`; `when=past` los de `eventDate < hoy`; `when=all` o vacio no filtra; un plan sin fecha no aparece con `upcoming` ni con `past` |
+| AC-04 | `when=upcoming` incluye los planes con fecha que todavia no pasaron, tambien el que empezo y sigue por varios dias; `when=past` los que ya pasaron (13-PVP AC-20); `when=all` o vacio no filtra; un plan sin fecha no aparece con `upcoming` ni con `past` |
 | AC-05 | `sort=popular` (default) usa el orden de [TOP]; `sort=date` ordena por fecha ascendente con nulos al final; `sort=name` por nombre case-insensitive, sin destacar ningun plan en estos dos; un valor desconocido cae a `popular` sin error |
 | AC-06 | Los filtros se combinan con AND: texto, categoria y fecha se aplican todos a la vez |
 | AC-07 | Ningun filtro agrega planes: el conjunto visible sigue siendo solo publico y nunca incluye los planes propios del logueado |

@@ -17,7 +17,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.hibernate.annotations.UuidGenerator;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -152,6 +154,21 @@ public class Plan {
   /** [PABM] AC-13/AC-14: desactivado, el plan sigue abierto solo para quienes ya son parte. */
   public boolean isOpenTo(String email) {
     return getActive() || isAdministrator(email) || isParticipant(email);
+  }
+
+  /**
+   * El plan ya pasó cuando terminó su último día: el del plan o el de su última parada, si el
+   * recorrido lleva varios. Sin ninguna fecha no pasó.
+   */
+  public boolean isPast(LocalDate today) {
+    List<LocalDate> days = Stream
+      .concat(
+        Stream.of(this).map(Plan::getEventDate),
+        planPlaces.stream().map(PlanPlace::getVisitDate)
+      )
+      .filter(Objects::nonNull)
+      .toList();
+    return !days.isEmpty() && days.stream().allMatch(day -> day.isBefore(today));
   }
 
   @OneToMany(mappedBy = "plan", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
