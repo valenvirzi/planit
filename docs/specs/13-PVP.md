@@ -29,20 +29,23 @@ sesion a `/auth/login`.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento |
+| AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento. La fecha se escribe con el dia y el mes en palabras ("Lunes 4 de enero · 11:00"), y con el año solo cuando no es el corriente |
 | AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre y categoria del lugar, descripcion de la parada y fecha/hora de visita |
 | AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes; nunca la lista de participantes ni sus emails |
 | AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente o un link cortado responde 404 con "Este plan ya no existe o el link está incompleto" y una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
-| AC-06 | Los CTAs "Unirse al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) estan siempre visibles bajo el titulo, arriba del contenido |
+| AC-06 | Los CTAs "Unirme al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) son lo ultimo de la pagina y quedan pegados al borde de abajo mientras no entren en pantalla, sin tapar el final. No se fijan con el aviso de vuelta a la vista (AC-14) ni en pantallas de menos de 30rem de alto |
 | AC-07 | Sin sesion se ven los **mismos** CTAs ("Unirse al plan" y "Clonar plan"), pero como links a `/auth/login` conservando a donde volver y que accion se eligio (AC-14); no ejecutan join/clone |
 | AC-08 | Si el usuario logueado ya es administrator o participant, no se muestra "Unirse"; se muestra el link "Ver mi plan" a `/plans/{id}` |
 | AC-09 | `GET /plans/{id}/public` es `permitAll`: responde 200 sin sesion y sin redirigir a login |
 | AC-10 | El detalle `GET /plans/{id}` es solo de quien creo el plan o participa. A cualquier otra persona, con sesion o sin ella, la lleva a `/plans/{id}/public`; un plan desactivado le responde 404. El resto de `/plans/**` sigue protegido: `POST /plans/{id}/clone` sin sesion redirige a `/auth/login` |
 | AC-11 | El link es copiable y compartible: no lleva tokens, ni shortCode en la URL, ni parametros de sesion |
-| AC-12 | Muestra un mapa (Leaflet) sobre el itinerario con un marcador numerado por parada (mismo estilo de circulo por categoria que el detalle del plan), usando las coordenadas de cada lugar del plan, y una linea que une las paradas en orden cuando hay 2 o mas |
+| AC-12 | Muestra un mapa (Leaflet) junto al itinerario (debajo de las paradas en celular, al costado desde 1024px) con un marcador numerado por parada (mismo estilo de circulo por categoria que el detalle del plan), usando las coordenadas de cada lugar del plan, y una linea que une las paradas en orden cuando hay 2 o mas |
 | AC-13 | Sin sesion el mapa y el itinerario se ven igual: la lectura no depende de la sesion |
 | AC-14 | Quien eligio unirse o clonar sin sesion vuelve del login o del registro a `/plans/{id}/public?intent=join` o `?intent=clone`, y la vista le ofrece terminar: un aviso arriba del titulo ("Ya entraste. ¿Te sumás a este plan?" o "Ya entraste. ¿Querés clonar este plan?") con el boton de esa accion, que mientras tanto no se repite entre los CTAs. El GET nunca ejecuta la accion. Sin aviso para el anonimo, para quien ya participa o administra el plan y para cualquier otro valor de `intent` |
+| AC-15 | El recorrido va primero: titulo, fecha y hora, resumen, paradas, mapa, el resto (descripcion, autoria, presupuesto, calificacion, compartir/imprimir/guardar) y las acciones. En un celular de 390x844 la primera parada se ve entera sin desplazarse, sin sesion, con sesion y con el aviso de vuelta, sin importar el largo de la descripcion. El orden del HTML, el que se ve y el del Tab son el mismo en todos los anchos |
+| AC-16 | En pantalla tactil, un dedo sobre el mapa desplaza la pagina y dos dedos mueven y acercan el mapa; un texto debajo lo dice. El arrastre con mouse, los botones de zoom, el teclado y los popups no cambian |
+| AC-17 | Despues de votar, la pagina vuelve a la calificacion en lugar de quedar arriba |
 
 ## Escenarios de Test
 
@@ -86,6 +89,8 @@ sesion a `/auth/login`.
 | I-11 | Los CTAs sin sesion llevan la accion elegida dentro del `redirect` (`SharedPlanLoginTest`) | AC-07, AC-14 |
 | I-12 | `?intent=join` y `?intent=clone` con sesion muestran el aviso con un unico form de esa accion, sin unir ni clonar (`SharedPlanLoginTest`) | AC-14 |
 | I-13 | `intent` no muestra aviso al anonimo, al dueño, a un participante ni con otro valor (`SharedPlanLoginTest`) | AC-14 |
+| I-14 | El HTML ordena titulo, fecha, resumen, paradas, mapa, descripcion, autoria, presupuesto, calificacion, compartir y acciones | AC-15 |
+| I-15 | La fecha dice el dia y el mes en palabras, y el año solo si no es el corriente | AC-01 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -111,6 +116,11 @@ sesion a `/auth/login`.
 |---|------|-------|-------------|
 | E-01 | `PublicPlanViewE2E` | Sin sesion, abrir el link publico → ver nombre, fecha, itinerario, mapa con marcadores y los CTAs al login; el CTA anonimo te lleva al login y te devuelve al plan | AC-01, AC-02, AC-07, AC-09, AC-12, AC-13 |
 | E-02 | `PublicPlanViewE2E` | En celular y sin cuenta: "Unirme al plan" → "Registrate acá" → un error de validacion → cuenta creada → vuelve al plan con el aviso enfocado → se suma con el teclado | AC-07, AC-14 |
+| E-04 | `PublicPlanViewE2E` | En celular, con titulo y descripcion largos: la primera parada entra en la primera pantalla sin sesion, con sesion y con el aviso de vuelta | AC-06, AC-15 |
+| E-05 | `PublicPlanViewE2E` | En 320px: orden de los bloques, el Tab pasa de Imprimir a "Unirme al plan", la barra no tapa el final y en apaisado no se fija | AC-06, AC-15 |
+| E-06 | `PublicPlanViewE2E` | Un dedo sobre el mapa desplaza la pagina; dos dedos mueven el mapa | AC-16 |
+| E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues ofrece "Ver mi plan" | AC-06, AC-08 |
+| E-08 | `PublicPlanViewE2E` | En celular, votar vuelve a la calificacion | AC-17 |
 | E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
 
 ## Notas / decisiones de diseño
@@ -138,6 +148,17 @@ sesion a `/auth/login`.
   puede armarla: por eso solo decide que boton se ofrece, y unirse o clonar sigue siendo un POST
   con CSRF. El foco arranca en el aviso (no en el boton) para que un lector de pantalla lo anuncie
   y un Enter de mas no sume a nadie. "Compartir" copia la URL sin `intent`.
+- **El recorrido primero (reemplaza a los CTAs bajo el titulo).** Quien abre el link pregunta que
+  hacemos y a que hora. La descripcion va despues del mapa: la escribe otra persona, no tiene tope
+  y arriba podia empujar la primera parada fuera de la pantalla; desde 1024px se ve igual sin
+  desplazarse, en la columna del costado. Los botones estan escritos una sola vez, al final del HTML, y
+  `position: sticky` los deja a mano: asi ocupan su lugar en vez de tapar contenido, y no hay copias
+  para el lector de pantalla.
+- **Con el aviso de vuelta la barra no se fija.** La accion elegida ya esta arriba con su boton; la
+  otra espera al final y el recorrido gana ese alto.
+- **El mapa se mueve con dos dedos.** Con uno, el gesto de leer quedaba atrapado en 320px de mapa. Se
+  decide por gesto (`pointerType`) y no por dispositivo, porque una notebook puede tener mouse y
+  pantalla tactil. Sin dos dedos, los botones de zoom y el doble toque llegan a cualquier punto.
 - **Mapa read-only, sin el catalogo.** A diferencia de `pages/plans/detail.html` (que muestra
   todos los lugares y los del plan resaltados), aca solo se marcan las paradas del plan,
   numeradas en orden de visita: la vista es para mirar, no para editar. El JSON de paradas sale
