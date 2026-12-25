@@ -63,6 +63,8 @@ imprimir.
 - **La agrupación por día copia la del JS:** fechas consecutivas iguales forman un grupo, y una
   fecha que reaparece después de otra arranca un día nuevo (`1 → 2 → 1`). El número de parada es
   global, el mismo de los marcadores del mapa.
+- **La vista pública dibuja el recorrido en pantalla con el mismo modelo** (`printDays`): sus títulos
+  de día, horarios y traslados no pueden diferir del papel (13-PVP AC-02).
 - **La hoja no reemplaza la vista del tablero.** En pantalla sigue mandando el tablero de [STD]; la
   hoja solo aparece en el medio impreso.
 - **La vista pública no imprime el código corto.** El código sirve para unirse al plan, y PVP AC-04

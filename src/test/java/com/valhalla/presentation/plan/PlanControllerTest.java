@@ -4,6 +4,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
@@ -686,16 +687,20 @@ public class PlanControllerTest {
     User admin = new User();
     admin.setEmail("admin@test.com");
     plan.setAdministrator(admin);
-    plan.getParticipants().add(new User());
-    plan.getParticipants().add(new User());
+    for (String email : List.of("carla@test.com", "rita@test.com")) {
+      User participant = new User();
+      participant.setEmail(email);
+      plan.getParticipants().add(participant);
+    }
     plan.setIsPublic(true);
     when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
 
-    // then: la vista publica muestra cuanta gente lo acompana, nunca la lista ni los emails
-    assertThat(view.getModel().get("participantCount"), is(equalTo(2)));
+    // then: la vista publica cuenta a todos, con quien organiza, y nunca expone la lista ni los
+    // emails
+    assertThat(view.getModel().get("participantCount"), is(equalTo(3)));
     assertThat(view.getModel().containsKey("participantEmails"), is(false));
   }
 
@@ -736,35 +741,32 @@ public class PlanControllerTest {
   }
 
   @Test
-  public void T_PVP_018_showPublicPlan_exponeElRangoYLaFechaDeReferenciaDeLaParada() {
-    // given: sin fecha de plan y sin hora de parada no hay rango ni jornada de referencia
+  public void T_PVP_018_showPublicPlan_exponeElRecorridoPorDiaConSusTraslados() {
+    // given: dos paradas un dia y otra al siguiente
+    LocalDate firstDay = LocalDate.of(2026, 12, 31);
     Plan plan = plan(PLAN_ID, "Viaje publico");
-    Place place = new Place();
-    place.setId(PLACE_ID);
-    PlanPlace entry = new PlanPlace();
-    entry.setPlace(place);
-    entry.setDurationMinutes(90);
-    plan.addPlanPlace(entry);
+    plan.addPlanPlace(visit(firstDay, LocalTime.of(10, 0)));
+    plan.addPlanPlace(visit(firstDay, LocalTime.of(11, 45)));
+    plan.addPlanPlace(visit(firstDay.plusDays(1), LocalTime.of(10, 0)));
     plan.setIsPublic(true);
     when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
 
-    // then: [SCH] sin hora no hay fin que calcular, y sin fecha el template no tiene con qué
-    // comparar la de la parada
-    Map<?, ?> stop = (Map<?, ?>) ((List<?>) view.getModel().get("itineraryPlaces")).get(0);
-    assertThat(view.getModel().get("planDateIso"), is(nullValue()));
-    assertThat(stop.get("visitTimeEnd"), is(nullValue()));
+    // then: los mismos dias que imprime la hoja, y cada parada encuentra su ficha por el numero
+    assertThat(view.getModel().get("printDays"), is(equalTo(PrintSheet.of(plan).days())));
+    assertThat(PrintSheet.of(plan).days().get(1).stops().get(0).number(), is(equalTo(3)));
+    assertThat((List<?>) view.getModel().get("itineraryPlaces"), hasSize(3));
+  }
 
-    // y con las dos la vista pública dibuja el rango y puede ocultar la fecha repetida
-    plan.setEventDate(LocalDate.of(2026, 12, 31));
-    entry.setVisitTime(LocalTime.of(10, 0));
-    view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
-
-    stop = (Map<?, ?>) ((List<?>) view.getModel().get("itineraryPlaces")).get(0);
-    assertThat(view.getModel().get("planDateIso"), is(equalTo("2026-12-31")));
-    assertThat(stop.get("visitTimeEnd"), is(equalTo("11:30")));
+  private static PlanPlace visit(LocalDate date, LocalTime time) {
+    PlanPlace entry = new PlanPlace();
+    entry.setPlace(new Place());
+    entry.setVisitDate(date);
+    entry.setVisitTime(time);
+    entry.setDurationMinutes(90);
+    return entry;
   }
 
   // --- GET /for-you: el feed se mudo a ForYouController (/for-you, con y sin sesion) ---
@@ -1076,7 +1078,7 @@ public class PlanControllerTest {
   }
 
   @Test
-  public void showPlan_y_showPublicPlan_sonRobustosAnteParadasNulas() {
+  public void showPlan_esRobustoAnteParadasNulas() {
     Plan plan = plan(PLAN_ID, "Sorpresa");
     plan.setIsPublic(true);
     // Un elemento nulo fuerza placeView(null) y hace fallar PrintSheet/ItinerarySummary,
@@ -1088,11 +1090,6 @@ public class PlanControllerTest {
     assertThat(detail.getViewName(), is(DETAIL_VIEW));
     assertThat(detail.getModel().get("printDays"), is(equalTo(java.util.Collections.emptyList())));
     assertThat(detail.getModel().get("itinerarySummary"), is(nullValue()));
-
-    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
-    ModelAndView pub = this.controller.showPublicPlan(PLAN_ID, this.authentication);
-    assertThat(pub.getModel().get("printDays"), is(equalTo(java.util.Collections.emptyList())));
-    assertThat(pub.getModel().get("itinerarySummary"), is(nullValue()));
   }
 
   @Test

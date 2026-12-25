@@ -10,14 +10,10 @@
       th:with="inviter=${#strings.isEmpty(invitation.inviterName) ? invitation.inviterEmail : invitation.inviterName}"
       th:text="|${inviter} te invita a “${invitation.planName}”|">Lucía te invita a “Noche de cine”</h1>
     <dl class="mt-5 space-y-4">
-      <!-- El año solo se escribe cuando no es el corriente. -->
-      <div th:if="${invitation.eventDate != null}"
-        th:with="es=${T(java.util.Locale).forLanguageTag('es-AR')},
-          datePattern=${invitation.eventDate.year == #temporals.createToday().year
-            ? 'EEEE d ''de'' MMMM' : 'EEEE d ''de'' MMMM ''de'' yyyy'}">
+      <div th:if="${invitation.eventDate != null}">
         <dt class="text-sm font-medium text-gray-700">Cuándo</dt>
         <dd class="mt-1 text-gray-900 tabular-nums"><time th:datetime="${invitation.eventDate}"
-            th:text="${#strings.capitalize(#temporals.format(invitation.eventDate, datePattern, es))}">Lunes 4 de enero</time><th:block
+            th:text="${@planDates.day(invitation.eventDate)}">Lunes 4 de enero</time><th:block
             th:if="${invitation.eventTime != null}"> · <time
               th:text="${#temporals.format(invitation.eventTime, 'HH:mm')}">11:00</time></th:block></dd>
       </div>

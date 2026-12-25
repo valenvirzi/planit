@@ -56,12 +56,9 @@
                   Descripción
                 </p>
                 <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
-                  <!-- [DIS] El payload de la card viaja con la fecha como string ISO (comparte el
-                       record con la API de /explore): se parsea aca para mostrarla dd/MM/yyyy,
-                       igual que en la vista publica y el detalle del plan. -->
-                  <p th:if="${plan.eventDate != null}">
-                    Fecha: <span th:text="${#temporals.format(T(java.time.LocalDate).parse(plan.eventDate), 'dd/MM/yyyy')}">15/11/2026</span>
-                  </p>
+                  <!-- [PVP] La fecha en palabras y con el dia de la semana, igual que en la vista
+                       publica del plan. -->
+                  <p th:if="${plan.eventDate != null}" th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</p>
                   <p>
                     <span th:text="${plan.placeCount}">0</span> <span th:text="${plan.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario
                   </p>

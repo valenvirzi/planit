@@ -78,10 +78,8 @@
           <a th:href="@{/plans/{id}/public(id=${plan.id})}" class="place-card w-full flex-col items-start! gap-1!">
             <h3 class="max-w-full break-words font-semibold text-gray-900" th:text="${plan.name}">Plan</h3>
             <p class="line-clamp-2 text-sm text-gray-600" th:text="${plan.description}">Descripción</p>
-            <p class="text-xs text-gray-500" th:if="${plan.eventDate != null}">
-              Fecha:
-              <span th:text="${#temporals.format(plan.eventDate, 'dd/MM/yyyy')}">00/00/0000</span>
-            </p>
+            <p class="text-xs text-gray-500" th:if="${plan.eventDate != null}"
+              th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</p>
           </a>
         </li>
       </ul>
