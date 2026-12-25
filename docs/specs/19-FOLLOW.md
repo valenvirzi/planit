@@ -28,7 +28,8 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 
 - **Entidad propia, sin coleccion inversa.** `Follow` (`follows`, unique `follower_id`/`followed_id`)
   sigue el patron de `PlanRating`: `User` no gana `@ManyToMany` ni `Set<User>` que se pueda recorrer.
-  Los conteos y las listas son consultas agregadas, no un `size()` sobre una coleccion LAZY.
+  Las listas son consultas propias, no el recorrido de una coleccion LAZY, y cada contador es el
+  largo de la lista que se muestra: no pueden decir cosas distintas (AC-19).
 - **El feed no es una pagina nueva.** `CONTEXT.md` define *Feed* como `/for-you`; el scope viaja en
   `scope=following` y reusa cards, filtros, orden y estados vacios existentes. Una ruta `/following`
   duplicaria `public-list.html` y partiria el glosario.
@@ -69,8 +70,8 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | AC-01 | Un usuario autenticado puede seguir a otro que exista desde `/profile/{id}`; se crea una unica relacion por par `(follower, followed)` y el boton pasa a "Siguiendo" (AC-17) |
 | AC-02 | Dejar de seguir elimina la relacion; repetir seguir o dejar de seguir no duplica ni rompe (idempotencia) |
 | AC-03 | No se puede seguir a uno mismo: el perfil propio no muestra el boton y un POST directo al propio id no crea relacion ni responde 500 |
-| AC-04 | La vista publica del perfil muestra el contador real de seguidores y de seguidos, en lugar del placeholder `followerCount = 0` |
-| AC-05 | El perfil tiene una seccion `#follow` con las listas de Seguidores y Seguidos, cada entrada con nombre/avatar y link a `/profile/{id}`; una lista vacia muestra su propio mensaje y la seccion existe tanto en `view.html` como en `edit.html` |
+| AC-04 | El perfil muestra el contador real de seguidores y de seguidos, en singular cuando es uno ("1 seguidor · 1 seguido") |
+| AC-05 | El perfil tiene una seccion `#follow` con las listas de Seguidores y Seguidos, cada entrada con nombre/avatar y link a `/profile/{id}`; una lista vacia muestra su propio mensaje y la seccion existe tanto en `view.html` como en `edit.html`. En el perfil propio, quien no sigue a nadie llega desde ahi a `/users` |
 | AC-06 | En la variante autenticada del modal del navbar, la entrada "Siguiendo" es navegable y lleva a `/profile#follow`; deja de ser un span con "Pronto". La variante anonima no cambia |
 | AC-07 | `GET /for-you` expone dos scopes: "Todos" (default, comportamiento actual) y "Siguiendo"; las pestañas se muestran solo con sesion; el scope viaja como `scope=following` y la URL resultante es compartible |
 | AC-08 | El scope Siguiendo muestra solo planes publicos cuyo administrador es un usuario seguido, aplicando los mismos `q`/`category`/`when`/`sort` de [SEARCH] y el mismo orden de [TOP], y nunca incluye planes propios |
@@ -80,10 +81,11 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | AC-12 | El perfil publico y la seccion `#follow` no exponen email ni rol: solo nombre, avatar y link al perfil |
 | AC-13 | La relacion solo se crea o elimina desde un POST autenticado con CSRF y la identidad sale de la sesion: no hay parametro que permita operar en nombre de otro usuario |
 | AC-14 | Los datos demo incluyen relaciones de follow idempotentes para que el scope Siguiendo tenga contenido en demo y en E2E |
-| AC-15 | El scope Siguiendo no agrega una query por plan: los autores se resuelven en una sola consulta y los conteos del perfil son agregados |
+| AC-15 | El scope Siguiendo no agrega una query por plan: los autores se resuelven en una sola consulta. Las listas del perfil salen de una consulta cada una y sus contadores, del largo de la lista |
 | AC-16 | Una cuenta desactivada no aparece en el buscador de personas (`GET /users`) ni se puede seguir, tampoco con un POST directo: responde como una que no existe. Dejar de seguirla si se puede |
 | AC-17 | En el perfil y en el buscador, a quien ya se sigue el boton dice "Siguiendo" y pasa a "Dejar de seguir" con el mouse o el foco del teclado encima, sin cambiar de ancho; su nombre accesible incluye a la persona. Dejar de seguir pregunta antes (`components/confirm-dialog.html`), porque en una pantalla tactil no hay hover que avise. En el buscador "Seguir" es un boton neutro; en el perfil es la accion principal |
 | AC-18 | El buscador de personas del navbar busca al apretar Enter: escribir no cambia de pagina |
+| AC-19 | Una cuenta desactivada no aparece entre los seguidores de nadie ni en los seguidos de un perfil ajeno. En la lista propia de seguidos queda con su nombre, marcada "Cuenta desactivada", sin link a un perfil que no abre y con "Dejar de seguir", que pregunta antes y vuelve a la lista. Cada contador coincide con lo que su lista muestra |
 
 ## Escenarios de Test
 
@@ -97,7 +99,7 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | U-04 | Seguirse a si mismo lanza y no persiste nada | AC-03 |
 | U-05 | Seguir a un usuario inexistente lanza `UserNotFoundException` | AC-01 |
 | U-06 | `isFollowing` es falso sin relacion y verdadero con relacion | AC-01 |
-| U-07 | Los conteos de seguidores y seguidos cuentan solo las relaciones del usuario | AC-04 |
+| U-07 | Las listas de seguidores y de seguidos ajenos dejan afuera las cuentas desactivadas; la propia de seguidos las conserva | AC-19 |
 | U-08 | Las listas de seguidores y seguidos llegan ordenadas por nombre y sin duplicados | AC-05 |
 | U-13 | Seguir a una cuenta desactivada lanza `UserNotFoundException` y no persiste ni notifica | AC-16 |
 
@@ -105,8 +107,9 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| U-09 | La vista publica expone conteos reales, `isFollowing` y las dos listas | AC-04, AC-05 |
+| U-09 | La vista publica expone las dos listas de cuentas activas, sus conteos e `isFollowing` | AC-04, AC-05, AC-19 |
 | U-10 | El perfil propio no expone el boton de seguir y muestra la seccion `#follow` con las listas | AC-03, AC-05 |
+| U-14 | Dejar de seguir desde la lista propia vuelve a ella; un `returnTo` externo se ignora | AC-19 |
 
 ### Tests Unitarios (`presentation/plan/ForYouControllerTest.java`)
 
@@ -127,6 +130,9 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | I-06 | Tras seguir, el HTML del perfil muestra el nuevo seguidor en `#follow` y el contador actualizado | AC-04, AC-05 |
 | I-11 | El perfil de una cuenta desactivada responde lo mismo que uno que no existe, tambien para un admin y sin sesion, sin nombre ni boton (11-PROF, AC-26) | AC-16 |
 | I-12 | `POST /profile/{id}/follow` a una cuenta desactivada responde 404 y no crea la relacion; `unfollow` si la borra | AC-16 |
+| I-14 | Los contadores con 0, 1 y 2, en el perfil propio y en el ajeno | AC-04 |
+| I-15 | La lista propia marca la cuenta desactivada, sin link y con el boton; dejar de seguirla vuelve a la lista, y la lista vacia lleva a `/users` | AC-05, AC-19 |
+| I-16 | Una cuenta desactivada no esta entre los seguidores ni en los seguidos de un perfil ajeno, y los contadores coinciden | AC-19 |
 
 ### Tests de Integracion (`integration/UserSearchIntegrationTest.java`)
 
@@ -238,8 +244,6 @@ public interface FollowRepository {
   void save(Follow follow);
   boolean existsByFollowerIdAndFollowedId(Long followerId, Long followedId);
   void deleteByFollowerIdAndFollowedId(Long followerId, Long followedId);
-  long countByFollowedId(Long followedId);
-  long countByFollowerId(Long followerId);
   List<User> findFollowers(Long followedId);
   List<User> findFollowing(Long followerId);
   List<Long> findFollowedIds(Long followerId);
@@ -251,8 +255,6 @@ File: `src/main/java/com/valhalla/infrastructure/follow/JpaFollowRepository.java
 ```java
 public interface JpaFollowRepository extends JpaRepository<Follow, Long> {
   boolean existsByFollowerIdAndFollowedId(Long followerId, Long followedId);
-  long countByFollowedId(Long followedId);
-  long countByFollowerId(Long followerId);
   void deleteByFollowerIdAndFollowedId(Long followerId, Long followedId);
 
   @Query(
@@ -284,9 +286,8 @@ public interface FollowService {
   void follow(Long followerId, Long followedId);
   void unfollow(Long followerId, Long followedId);
   boolean isFollowing(Long followerId, Long followedId);
-  long countFollowers(Long userId);
-  long countFollowing(Long userId);
-  List<User> followers(Long userId);
+  List<User> followers(Long userId);        // solo cuentas activas (AC-19)
+  List<User> activeFollowing(Long userId);  // la lista que ven los demas
   List<User> following(Long userId);
   List<Long> followedIds(Long followerId);
 }
@@ -359,10 +360,10 @@ public ModelAndView unfollow(@PathVariable Long id, Authentication authenticatio
 `publicModel(owner, authentication)` suma:
 
 ```java
-model.put("followerCount", followService.countFollowers(owner.getId()));
-model.put("followingCount", followService.countFollowing(owner.getId()));
-model.put("followers", followService.followers(owner.getId()));
-model.put("following", followService.following(owner.getId()));
+model.put("followerCount", followers.size());
+model.put("followingCount", following.size());
+model.put("followers", followers);  // followService.followers(owner.getId())
+model.put("following", following);  // activeFollowing(...); en editModel, following(...)
 model.put("isFollowing", authenticated
   ? followService.isFollowing(sessionUser(authentication).getId(), owner.getId())
   : false);
@@ -412,10 +413,7 @@ File: `templates/pages/profile/view.html` (actualizar): boton de seguir + seccio
 
 <section id="follow" class="space-y-4">
   <h2 class="text-lg font-semibold text-gray-900">Seguidores y seguidos</h2>
-  <p class="text-sm text-gray-500">
-    <span th:text="${followerCount}">0</span> seguidores ·
-    <span th:text="${followingCount}">0</span> seguidos
-  </p>
+  <p class="text-sm text-gray-500"><!-- "1 seguidor · 2 seguidos" --></p>
   <!-- dos listas: followers / following, cada item link a /profile/{id} con nombre o inicial.
        Empty state propio por lista. Sin email ni rol (AC-12). -->
 </section>
@@ -508,5 +506,5 @@ Registrados durante la implementacion, sin cambio de alcance ni de criterios de 
 3. **Sin DTO \PublicProfileView\.** El modelo del perfil lo arma \ProfileController\
    (\publicModel\ / \editModel\ / \putFollowData\) sobre un \Map\, tal como ya estaba en 11-PROF. La
    referencia stale a ese DTO se corrigio en 11-PROF v2.5.
-4. **Los conteos y las listas se resuelven en el controller con cuatro consultas agregadas**, no en
+4. **Las listas se resuelven con una consulta cada una y los conteos son su largo**, no en
    la entidad: \Follow\ no expone colecciones inversas ni \User\ las gana (AC-15).

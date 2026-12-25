@@ -191,21 +191,23 @@ public class FollowServiceImplTest {
     assertThat(this.followService.isFollowing(FOLLOWER_ID, FOLLOWED_ID), is(true));
   }
 
-  // --- conteos [AC-04] ---
+  // --- cuentas desactivadas [AC-19] ---
 
   @Test
-  public void U07_counts_cuentanSoloLasRelacionesDelUsuario() {
-    // given: los agregados los resuelve la base para el id pedido
-    when(this.followRepositoryMock.countByFollowedId(FOLLOWED_ID)).thenReturn(3L);
-    when(this.followRepositoryMock.countByFollowerId(FOLLOWER_ID)).thenReturn(2L);
-    when(this.followRepositoryMock.countByFollowedId(OTHER_ID)).thenReturn(0L);
+  public void U07_listas_soloLaDeSeguidosPropiaConservaLasCuentasDesactivadas() {
+    // given
+    User active = user(OTHER_ID, "Ana", "Perez");
+    User inactive = user(MISSING_ID, "Bruno", "Diaz");
+    inactive.setActive(false);
+    when(this.followRepositoryMock.findFollowers(FOLLOWED_ID))
+      .thenReturn(List.of(active, inactive));
+    when(this.followRepositoryMock.findFollowing(FOLLOWED_ID))
+      .thenReturn(List.of(active, inactive));
 
     // when / then
-    assertThat(this.followService.countFollowers(FOLLOWED_ID), is(3L));
-    assertThat(this.followService.countFollowing(FOLLOWER_ID), is(2L));
-    assertThat(this.followService.countFollowers(OTHER_ID), is(0L));
-    verify(this.followRepositoryMock, times(1)).countByFollowedId(FOLLOWED_ID);
-    verify(this.followRepositoryMock, times(1)).countByFollowerId(FOLLOWER_ID);
+    assertThat(this.followService.followers(FOLLOWED_ID), is(equalTo(List.of(active))));
+    assertThat(this.followService.activeFollowing(FOLLOWED_ID), is(equalTo(List.of(active))));
+    assertThat(this.followService.following(FOLLOWED_ID), is(equalTo(List.of(active, inactive))));
   }
 
   // --- listas [AC-05] y autores del feed [AC-15] ---

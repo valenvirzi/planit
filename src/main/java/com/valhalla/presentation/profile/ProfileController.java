@@ -138,12 +138,19 @@ public class ProfileController {
 
   /**
    * [FOLLOW] Dejar de seguir: misma regla de identidad que el follow (AC-13) y no-op si la
-   * relacion no existia (AC-02).
+   * relacion no existia (AC-02). {@code returnTo} es la pantalla desde la que se apreto: la lista
+   * propia vuelve a si misma, porque el perfil de una cuenta desactivada no abre (AC-19).
    */
   @PostMapping("/{id}/unfollow")
-  public ModelAndView unfollow(@PathVariable UUID id, Authentication authentication) {
+  public ModelAndView unfollow(
+    @PathVariable UUID id,
+    @RequestParam(required = false) String returnTo,
+    Authentication authentication
+  ) {
     followService.unfollow(sessionUser(authentication).getId(), id);
-    return new ModelAndView(REDIRECT_PROFILE + id);
+    return new ModelAndView(
+      LoginRedirects.isSafeInternalPath(returnTo) ? "redirect:" + returnTo : REDIRECT_PROFILE + id
+    );
   }
 
   /**
@@ -158,14 +165,13 @@ public class ProfileController {
     Authentication authentication
   ) {
     User me = sessionUser(authentication);
-    if (bindingResult.hasErrors()) {
-      // Re-rende el editor con los errores de campo (AC-03): el form ya trae lo tipeado,
-      // el owner viaja para que el header del edit.html siga completo.
-      return new ModelAndView(VIEW_EDIT, editModel(me, form));
-    }
     if (!AvatarUrlPolicy.isValid(form.getAvatarUrl())) {
       // AC-25: solo https:// o la galeria /images/avatars — corta javascript:/data:/http.
       bindingResult.rejectValue("avatarUrl", null, AvatarUrlPolicy.REJECT_MESSAGE);
+    }
+    if (bindingResult.hasErrors()) {
+      // Re-rende el editor con todos los errores de campo juntos (AC-03): el form ya trae lo
+      // tipeado, el owner viaja para que el header del edit.html siga completo.
       return new ModelAndView(VIEW_EDIT, editModel(me, form));
     }
     userService.updateProfile(
@@ -261,7 +267,8 @@ public class ProfileController {
   /**
    * Modelo del editor (AC-01): datos del dueno + form pre-cargado. El email y el rol viajan
    * read-only: nadie los edita por este lado. [FOLLOW] suma los conteos y las listas del usuario
-   * en sesion para su seccion {@code #follow} (AC-05).
+   * en sesion para su seccion {@code #follow} (AC-05), con los seguidos de cuenta desactivada: es
+   * el unico lugar desde donde dejar de seguirlos (AC-19).
    */
   private Map<String, Object> editModel(User owner, ProfileForm form) {
     Map<String, Object> model = new LinkedHashMap<>();
@@ -280,7 +287,7 @@ public class ProfileController {
     // [MYRAT] "Mis calificaciones" tambien es privada del dueno: solo esta seccion la pinta
     // (AC-09). El agregado global de cada plan sale de un solo lookup por request.
     model.put("myRatings", myRatingsOf(owner));
-    putFollowData(model, owner);
+    putFollowData(model, owner, followService.following(owner.getId()));
     return model;
   }
 
@@ -321,7 +328,7 @@ public class ProfileController {
     model.put("profileName", displayName(owner));
     model.put("profileAvatarUrl", owner.getAvatarUrl());
     model.put("canBookmark", viewer != null);
-    putFollowData(model, owner);
+    putFollowData(model, owner, followService.activeFollowing(owner.getId()));
     UUID viewerId = sessionUserId(authentication);
     // El anonimo nunca sigue a nadie: false sin tocar la tabla (AC-10).
     model.put(
@@ -346,19 +353,23 @@ public class ProfileController {
   }
 
   /**
-   * [SAVES] Cards del perfil publico con el contador global: un solo agregado para toda la pagina,
-   * igual que el feed. El detalle del plan no pasa por aca y conserva el fragmento sin cifra.
+   * Cards del perfil publico con la calificacion ([CAL]) y el contador de guardados ([SAVES]): un
+   * agregado de cada uno, solo para los planes que se muestran, igual que el feed. El detalle del
+   * plan no pasa por aca y conserva el fragmento sin cifra.
    */
   private List<Map<String, Object>> publicPlanCards(List<Plan> plans, Set<UUID> bookmarkedPlanIds) {
-    Map<UUID, Long> bookmarkCounts = plans.isEmpty()
-      ? Map.of()
-      : this.planBookmarkService.getBookmarkCounts(plans.stream().map(Plan::getId).toList());
+    if (plans.isEmpty()) {
+      return List.of();
+    }
+    List<UUID> planIds = plans.stream().map(Plan::getId).toList();
+    Map<UUID, RatingSummary> summaries = this.planRatingService.getSummariesByPlanId(planIds);
+    Map<UUID, Long> bookmarkCounts = this.planBookmarkService.getBookmarkCounts(planIds);
     return plans
       .stream()
       .map(plan ->
         PlanFeedCards.planCard(
           plan,
-          Map.of(),
+          summaries,
           bookmarkedPlanIds.contains(plan.getId()),
           bookmarkCounts.getOrDefault(plan.getId(), 0L)
         )
@@ -367,14 +378,16 @@ public class ProfileController {
   }
 
   /**
-   * [FOLLOW] Conteos agregados y listas ordenadas del perfil (AC-04, AC-05, AC-15). Al template
-   * solo llegan nombre, avatar y link al perfil: ni email ni rol (AC-12).
+   * [FOLLOW] Listas ordenadas del perfil y sus conteos (AC-04, AC-05). Las listas se muestran
+   * completas, asi que cada conteo es el largo de la suya y siempre coinciden (AC-19). El template
+   * solo pinta nombre, avatar y link al perfil: ni email ni rol (AC-12).
    */
-  private void putFollowData(Map<String, Object> model, User owner) {
-    model.put("followerCount", followService.countFollowers(owner.getId()));
-    model.put("followingCount", followService.countFollowing(owner.getId()));
-    model.put("followers", followService.followers(owner.getId()));
-    model.put("following", followService.following(owner.getId()));
+  private void putFollowData(Map<String, Object> model, User owner, List<User> following) {
+    List<User> followers = followService.followers(owner.getId());
+    model.put("followerCount", followers.size());
+    model.put("followingCount", following.size());
+    model.put("followers", followers);
+    model.put("following", following);
   }
 
   /** Id del visitante con sesion; {@code null} para el anonimo, que no tiene fila en users. */

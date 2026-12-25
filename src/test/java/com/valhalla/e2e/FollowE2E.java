@@ -44,7 +44,7 @@ public class FollowE2E extends E2eBase {
     page.locator("#btn-follow").click();
     // El POST redirige al mismo perfil ya como seguidor: la espera es el boton re-renderizado.
     page.waitForSelector("#btn-follow[data-following='true']");
-    assertTrue(page.textContent("#follow").contains("1 seguidores"));
+    assertTrue(page.textContent("#follow").contains("1 seguidor ·"));
 
     // --- AC-07/AC-08: el scope Siguiendo trae el plan publico del autor seguido ---
     web.navigate(web.baseUrl() + "/for-you?scope=following");

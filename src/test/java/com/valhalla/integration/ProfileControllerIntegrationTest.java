@@ -507,6 +507,70 @@ public class ProfileControllerIntegrationTest {
     assertThat(reloaded.getFirstName(), is(equalTo("Ada")));
   }
 
+  // --- I-32 (AC-30): lo rechazado queda escrito, enlazado con su error y con el resto del form ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void aRejectedAvatarStaysInTheFieldNextToItsError() throws Exception {
+    String html =
+      this.mockMvc.perform(
+          post("/profile")
+            .with(csrf())
+            .param("firstName", "  ")
+            .param("lastName", "Byron")
+            .param("avatarUrl", "foto.jpg")
+        )
+        .andExpect(status().isOk())
+        // Los dos errores salen juntos, no uno por intento.
+        .andExpect(model().attributeHasFieldErrors("profileForm", "firstName", "avatarUrl"))
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    String field = tagWithId(html, "avatarUrlText");
+    assertThat(field, containsString("value=\"foto.jpg\""));
+    assertThat(field, containsString("aria-invalid=\"true\""));
+    assertThat(field, containsString("aria-describedby=\"avatarUrl-error\""));
+    assertThat(html, containsString("id=\"avatarUrl-error\""));
+    assertThat(tagWithId(html, "avatarUrl"), containsString("value=\"foto.jpg\""));
+    assertThat(tagWithId(html, "lastName"), containsString("value=\"Byron\""));
+    // Lo guardado viaja aparte: es contra lo que se decide si hay cambios sin guardar.
+    assertThat(tagWithId(html, "lastName"), containsString("data-saved=\"Lovelace\""));
+    // Lo que no es una imagen no llega al preview.
+    assertThat(tagWithId(html, "avatar-preview-img"), not(containsString("foto.jpg")));
+    assertThat(tagWithId(html, "firstName"), containsString("autofocus"));
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void aBlankNameKeepsTheChosenGalleryAvatar() throws Exception {
+    String html =
+      this.mockMvc.perform(
+          post("/profile")
+            .with(csrf())
+            .param("firstName", " ")
+            .param("lastName", "Lovelace")
+            .param("avatarUrl", "/images/avatars/avatar-2.svg")
+        )
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    assertThat(
+      tagWithId(html, "avatar-preview-img"),
+      containsString("src=\"/images/avatars/avatar-2.svg\"")
+    );
+    assertThat(tagWithId(html, "avatarUrlText"), not(containsString("value=")));
+    assertThat(tagWithId(html, "avatarUrlText"), not(containsString("aria-invalid")));
+  }
+
+  private static String tagWithId(String html, String id) {
+    int at = html.indexOf("id=\"" + id + "\"");
+    assertThat("la vista tiene #" + id, at >= 0, is(true));
+    return html.substring(html.lastIndexOf('<', at), html.indexOf('>', at));
+  }
+
   // --- I-13 / AC-20: un perfil inexistente responde como recurso no disponible, no como redirect ---
 
   @Test

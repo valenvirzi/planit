@@ -16,8 +16,8 @@ import org.hibernate.annotations.UuidGenerator;
  * [FOLLOW] Arista dirigida follower -> followed: un usuario sigue a otro.
  *
  * <p>Tabla propia con unique (follower_id, followed_id), mismo patron que {@code PlanRating}:
- * {@link User} no gana la coleccion inversa. Los conteos y las listas se leen por consultas
- * agregadas sobre esta tabla, nunca con un {@code size()} sobre una coleccion LAZY (AC-15).
+ * {@link User} no gana la coleccion inversa. Las listas se leen por consultas sobre esta
+ * tabla, nunca recorriendo una coleccion LAZY (AC-15).
  */
 @Entity
 @Table(
