@@ -2513,6 +2513,21 @@ public class PlanControllerIntegrationTest {
     assertThat(html, containsString("action=\"/plans/" + planId + "/ratings\""));
     assertThat(occurrences(html, "name=\"score\""), is(5));
     assertThat(html, containsString("checked=\"checked\""));
+
+    // AC-14: cada radio con su nombre, en el orden en que se ven, y el boton que confirma
+    int last = -1;
+    for (String star : List.of(
+      "1 estrella",
+      "2 estrellas",
+      "3 estrellas",
+      "4 estrellas",
+      "5 estrellas"
+    )) {
+      int at = html.indexOf("aria-label=\"" + star + "\"");
+      assertThat(star, at > last, is(true));
+      last = at;
+    }
+    assertThat(html.indexOf("data-rating-submit") > last, is(true));
   }
 
   // --- fixtures ---

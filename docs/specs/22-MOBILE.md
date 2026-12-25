@@ -42,6 +42,8 @@ escritorio.
   mapa conserva siempre su franja visible detrás; sin tab activo, el mapa queda limpio.
 - **AC-08:** **cero JS nuevo**: se reutiliza `data-menu-toggle`; las ediciones mínimas a JS
   existente se limitan a guards defensivos (ver "Notas / decisiones de diseño").
+- **AC-09:** el menú del navbar nunca es más alto que la pantalla debajo de la barra: cuando sus
+  entradas no entran, scrollea por dentro y todas se alcanzan con el dedo y con el teclado.
 
 ## Escenarios de Test
 
@@ -78,6 +80,9 @@ al medir boxes.
   ≥60 px de ancho (catch del bug de letras-sueltas por `overflow-wrap: anywhere` + paddings
   encadenados), acciones y datos del itinerario visibles. (La numeración salta el 007: esa
   verificación quedó cubierta por T-MOB-001 y T-MOB-006.)
+- **T-MOB-010 — menú en pantallas bajas:** a 320×568, 390×664 y 844×390 (acostado) el panel
+  queda dentro de la pantalla y scrollea por dentro hasta "Cerrar sesión" sin mover la página de
+  atrás; con Tab, la entrada enfocada entra sola en la vista (AC-09).
 
 ## Notas / decisiones de diseño
 

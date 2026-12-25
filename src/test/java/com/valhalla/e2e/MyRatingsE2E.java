@@ -58,12 +58,11 @@ public class MyRatingsE2E extends E2eBase {
   }
 
   /**
-   * Vota con un solo click: el DOM del radio-group esta invertido (5..1, el combinator ~ rellena
-   * hasta la elegida) y el change del radio ya envia el form por el auto-submit del widget. La
-   * espera es el radio re-renderizado marcado en la respuesta del POST (mismo helper que [CAL]).
+   * Vota con un solo click en la estrella, que ya envia el form. La espera es el radio
+   * re-renderizado marcado en la respuesta del POST (mismo helper que [CAL]).
    */
   private void rateFromThisPage(int stars) {
-    page.locator(".rating-star-option").nth(5 - stars).click();
+    page.locator(".rating-star-option").nth(stars - 1).click();
     page.waitForSelector("input[name='score'][value='" + stars + "']:checked");
   }
 

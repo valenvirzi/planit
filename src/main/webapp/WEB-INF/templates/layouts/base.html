@@ -232,11 +232,10 @@
     }
 
     /* [CAL] Widget de voto (components/rating :: widget). Los radios van escondidos y el DOM
-       en orden inverso (5..1) con flex-row-reverse: la fila se ve 1..5, pero el combinator ~
-       pinta cada estrella junto con las DOM-previas a ella, que son las de valor menor: asi
-       hover y checked rellenan hasta esa estrella incluida. El hover avisa la interactividad
-       (AC-09) y, cuando la capa amarilla esta mostrando el promedio, hover sobre el widget
-       la esconde para que el preview de radios tome el control. */
+       en orden 1..5: :has(~ ...) alcanza a las estrellas anteriores a la elegida o a la que
+       esta bajo el mouse, asi hover y checked rellenan hasta esa estrella incluida. El hover
+       avisa la interactividad (AC-09). La capa amarilla del promedio se esconde con el hover y
+       con una estrella elegida, para que se vean las de los radios. */
     .rating-star {
       color: #d1d5db;
       transition:
@@ -245,12 +244,12 @@
     }
 
     .rating-star-option:has(input:checked) .rating-star,
-    .rating-star-option:has(input:checked) ~ .rating-star-option .rating-star {
+    .rating-star-option:has(~ .rating-star-option input:checked) .rating-star {
       color: #f59e0b;
     }
 
     .rating-star-option:hover .rating-star,
-    .rating-star-option:hover ~ .rating-star-option .rating-star {
+    .rating-star-option:has(~ .rating-star-option:hover) .rating-star {
       color: #f59e0b;
       opacity: 0.7;
     }
@@ -261,7 +260,8 @@
       border-radius: 9999px;
     }
 
-    .rating-widget:hover .rating-stars-fill {
+    .rating-widget:hover .rating-stars-fill,
+    .rating-widget:has(input:checked) .rating-stars-fill {
       visibility: hidden;
     }
 

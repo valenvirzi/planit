@@ -308,17 +308,49 @@ public class PublicPlanViewE2E extends E2eBase {
     open(planPath);
     awaitStyles();
 
-    page.locator(".rating-star-option").first().click();
+    page.locator(".rating-star-option").last().click();
     page.waitForSelector("input[name='score'][value='5']:checked");
-    page.waitForFunction(
-      "() => { const box = document.querySelector('[data-plan-rating]').getBoundingClientRect();" +
-      " return box.top > 0 && box.bottom < window.innerHeight; }"
-    );
+    waitForRatingInView();
 
     open(planPath);
     awaitStyles();
     awaitLayout();
     assertThat("solo al volver de votar", scrollY(), is(0.0));
+  }
+
+  /** Con el teclado, elegir estrellas todavia no es votar: recien al confirmar se vuelve a ellas. */
+  @Test
+  void T_PVP_027_elegirConElTecladoSinConfirmarNoMueveLaPagina() {
+    String planPath = givenAPublicPlan();
+    newPhone(390, PHONE_HEIGHT);
+    arrange().registerUser("Carla", "Perez", "carla@unlam.edu.ar");
+    open(planPath);
+    awaitStyles();
+
+    page.locator("input[name='score']").first().focus();
+    page.keyboard().press("Space");
+    page.keyboard().press("ArrowRight");
+    // Por otra pagina y no con una recarga: ahi Chrome repone el scroll y taparia el salto.
+    open("/for-you");
+    open(planPath);
+    awaitStyles();
+    awaitLayout();
+    assertThat("sin votar, el plan abre arriba", scrollY(), is(0.0));
+
+    page.locator("input[name='score']").first().focus();
+    page.keyboard().press("Space");
+    page.keyboard().press("ArrowRight");
+    page.evaluate("() => window.scrollTo(0, 0)");
+    page.keyboard().press("Enter");
+    page.waitForSelector("input[name='score'][value='2'][checked]");
+    waitForRatingInView();
+  }
+
+  private void waitForRatingInView() {
+    page.waitForFunction(
+      "() => { const box = document.querySelector('[data-plan-rating]').getBoundingClientRect();" +
+      " return box.top > 0 && box.bottom < window.innerHeight; }"
+    );
   }
 
   private void newPhone(int width, int height) {

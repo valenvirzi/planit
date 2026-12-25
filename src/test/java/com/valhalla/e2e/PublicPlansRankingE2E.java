@@ -57,11 +57,11 @@ public class PublicPlansRankingE2E extends E2eBase {
   }
 
   /**
-   * One click on the first star option votes 5: the radio group renders 5..1 and the change
-   * handler submits the form, so the wait is the radio re-rendered checked by the POST response.
+   * One click on the last star votes 5 and submits the form, so the wait is the radio re-rendered
+   * checked by the POST response.
    */
   private void rateFiveStars() {
-    page.locator(".rating-star-option").first().click();
+    page.locator(".rating-star-option").last().click();
     page.waitForSelector("input[name='score'][value='5']:checked");
   }
 }

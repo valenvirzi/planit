@@ -13,9 +13,11 @@
      Fila unica de estrellas que es indicador y control de voto a la vez (una sola fila, nunca
      indicador + widget separados). Con sesion es un form de radios: mientras el usuario no
      califico, la capa amarilla pinta el promedio; ya calificado, el radio propio preseleccionado
-     rellena las estrellas hasta su puntaje (AC-03). Al hacer click el form se envia solo (AC-01);
-     sin JS queda el boton de Calificar como fallback. Sin sesion (AC-05) la misma fila se
-     envuelve en el link al login conservando la vuelta (?redirect=), igual que los CTAs.
+     rellena las estrellas hasta su puntaje (AC-03). Tocar una estrella vota en un paso (AC-01).
+     Con el teclado, elegir y votar son dos pasos (AC-14): las flechas mueven la seleccion sin
+     enviar nada y el boton Calificar la confirma. Sin JS ese boton esta siempre.
+     Sin sesion (AC-05) la misma fila se envuelve en el link al login conservando la vuelta
+     (?redirect=), igual que los CTAs.
 
      Regla de uso: los resumenes de plan (cards del feed, sidebar de /explore) solo consumen
      el fragment :: indicator. El widget interactivo nunca se inserta dentro de un link o de
@@ -51,39 +53,37 @@
 <div class="rating-row flex flex-wrap items-center gap-3"
   th:fragment="widget(planId, myRating, average, count, isLogged, currentPath)">
 
-  <!-- Con sesion: form de radios con auto-submit (ver base.html para la tecnica del ~). -->
+  <!-- Con sesion: form de radios. autocomplete="off": al recargar mandan las estrellas que
+       guardo el servidor, no una seleccion que quedo sin enviar. -->
   <form th:if="${isLogged}" class="rating-widget flex flex-wrap items-center gap-3"
-    th:action="@{/plans/{id}/ratings(id=${planId})}" method="post">
+    th:action="@{/plans/{id}/ratings(id=${planId})}" method="post" autocomplete="off">
     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-    <!-- DOM en orden inverso (5..1, el th:with recalcula el valor) + flex-row-reverse:
-         la fila se ve 1..5 pero el combinator ~ pinta las estrellas PREVIAS a la
-         hover/checked, que es el relleno hasta esa estrella incluida (ver base.html). -->
-    <span class="rating-widget-stars relative inline-flex flex-row-reverse select-none text-2xl leading-none"
+    <!-- DOM en el mismo orden que se ve (1..5): flecha derecha suma una estrella y el lector
+         de pantalla cuenta "3 de 5" sobre la tercera. El relleno hasta la estrella hover o
+         elegida lo resuelve el CSS de base.html. -->
+    <span class="rating-widget-stars relative inline-flex select-none text-2xl leading-none"
       role="radiogroup" aria-label="Tu calificación">
-      <!-- Capa del promedio: solo mientras el usuario no calificó; el hover la esconde
-           (.rating-widget:hover) para que se vea el preview de radios. -->
+      <!-- Capa del promedio: solo mientras el usuario no calificó; el hover y una estrella
+           elegida la esconden (base.html) para que se vean las de los radios. -->
       <span class="rating-stars-fill pointer-events-none" aria-hidden="true"
         th:if="${myRating == null and average != null}"
         th:style="'width:' + ${#numbers.formatDecimal(average * 20.0, 1, 2, 'POINT')} + '%'"><th:block
         th:each="s : ${#numbers.sequence(1, 5)}"
         th:insert="~{components/stars :: star}"></th:block></span>
-      <label th:each="s : ${#numbers.sequence(1, 5)}" th:with="star=${6 - s}"
-        class="rating-star-option cursor-pointer"
-        th:title="${star == 1} ? '1 estrella' : |${star} estrellas|">
+      <label th:each="star : ${#numbers.sequence(1, 5)}"
+        th:with="starLabel=${star == 1} ? '1 estrella' : |${star} estrellas|"
+        class="rating-star-option cursor-pointer" th:title="${starLabel}">
         <input type="radio" name="score" th:value="${star}" class="sr-only"
-          th:checked="${myRating != null and myRating == star}">
+          th:attr="aria-label=${starLabel}" th:checked="${myRating != null and myRating == star}">
         <span class="rating-star pointer-events-none" aria-hidden="true"
           th:insert="~{components/stars :: star}"></span>
       </label>
     </span>
 
-    <!-- El click en una estrella envia el form (ver el script de abajo). Sin JS, el boton
-         de siempre sigue estando ahi: noscript solo se renderiza sin JS. -->
-    <noscript>
-      <button type="submit"
-        class="btn-app btn-app--sm">Calificar</button>
-    </noscript>
+    <!-- El script de abajo lo esconde hasta que hay una eleccion sin enviar. Los margenes
+         negativos compensan que es mas alto que las estrellas: la fila no crece al aparecer. -->
+    <button type="submit" data-rating-submit class="btn-app btn-app--sm -my-1.5">Calificar</button>
   </form>
 
   <!-- Sin sesion (AC-05): la MISMA fila, con el relleno del promedio, envuelta en el link
@@ -104,14 +104,31 @@
     </span>
   </a>
 
-  <script>
-    document.querySelectorAll(".rating-widget").forEach(function (form) {
-      form.addEventListener("change", function (event) {
-        if (event.target && event.target.name === "score") {
-          form.submit();
-        }
+  <!-- Las flechas y la barra espaciadora disparan "click" sobre el radio; el mouse y el dedo, sobre
+       la etiqueta (el radio esta escondido). Solo el segundo caso envia. El boton queda
+       deshabilitado sin una eleccion nueva y mientras se envia: ni Enter sobre el puntaje ya
+       guardado ni un doble click mandan un voto de mas. -->
+  <script th:if="${isLogged}">
+    (function () {
+      const form = document.currentScript.parentElement.querySelector(".rating-widget");
+      const button = form.querySelector("[data-rating-submit]");
+      const refresh = function () {
+        button.disabled = !form.querySelector("input:checked:not([checked])");
+        button.hidden = button.disabled;
+      };
+      refresh();
+      form.addEventListener("change", refresh);
+      form.addEventListener("submit", function () { button.disabled = true; });
+      form.addEventListener("click", function (event) {
+        const star = event.target.closest(".rating-star-option");
+        if (!star || event.target === star.control) return;
+        event.preventDefault();
+        star.control.click();
+        button.click();
+        button.hidden = true;
       });
-    });
+      window.addEventListener("pageshow", function (event) { if (event.persisted) refresh(); });
+    })();
   </script>
 
   <th:block th:switch="${average == null}">
