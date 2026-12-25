@@ -5,6 +5,7 @@ import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
@@ -19,6 +20,7 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.domain.user.UserSearchText;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
@@ -931,13 +933,20 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository.findIdsByPopularity(planIds);
   }
 
-  /** [PABM] Listado completo del ABM: todos los planes, sin filtros de acceso (AC-01). */
+  /** [PABM] Listado del ABM: todos los planes, sin filtros de acceso (AC-01). */
   @Override
   @Transactional(readOnly = true)
-  public List<Plan> getAllPlans() {
-    List<Plan> plans = planRepository.findAll();
+  public ResultPage<Plan> search(
+    String query,
+    Boolean isPublic,
+    Boolean active,
+    int page,
+    int size
+  ) {
+    String text = UserSearchText.escapeLike(UserSearchText.normalize(query));
+    ResultPage<Plan> plans = planRepository.search(text, isPublic, active, page, size);
     // El listado pinta la cantidad de participantes despues de cerrar la transaccion.
-    plans.forEach(plan -> plan.getParticipants().forEach(user -> user.getEmail()));
+    plans.items().forEach(plan -> plan.getParticipants().forEach(user -> user.getEmail()));
     return plans;
   }
 

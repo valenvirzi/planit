@@ -147,6 +147,7 @@
             id="plan-data" data-draft="Datos del plan" th:data-unsaved="${error != null ? 'true' : null}"
             class="scroll-mt-24">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
 
             <div>
               <label for="name" class="field-label">Nombre del plan</label>
@@ -202,7 +203,7 @@
                 class="btn-app flex-1">
                 Guardar datos
               </button>
-              <a th:href="@{/admin/plans}"
+              <a th:href="@{/admin/plans} + ${from == null ? '' : '?' + from}"
                 class="btn-app btn-app--neutral flex-1">
                 Volver al listado
               </a>
@@ -214,11 +215,8 @@
         <section class="panel p-5 sm:p-8">
           <h2 class="mb-4 text-lg font-semibold text-gray-900">Participantes</h2>
 
-          <p th:if="${invitationError}" role="alert" class="mb-4 notice notice--danger"
-            th:text="${invitationError}">error</p>
-
-          <div class="overflow-x-auto">
-            <table class="table-app">
+          <div class="sm:overflow-x-auto">
+            <table class="table-app table-app--cards">
               <thead>
                 <tr>
                   <th>Nombre</th>
@@ -230,36 +228,37 @@
               <tbody>
                 <tr th:if="${plan.administrator != null}"
                   th:with="owner=${plan.administrator}">
-                  <td class="whitespace-nowrap font-medium text-gray-900"
+                  <td class="table-app-primary font-medium text-gray-900 lg:min-w-32"
                     th:with="ownerName=${#strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}"
                     th:text="${ownerName == '' ? owner.email : ownerName}">dueño</td>
-                  <td class="whitespace-nowrap text-gray-700" th:text="${owner.email}">correo</td>
-                  <td>
+                  <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${owner.email}">correo</td>
+                  <td data-label="Rol">
                     <span class="badge-app badge-app--info">Dueño</span>
                   </td>
-                  <td class="text-right text-gray-600">—</td>
+                  <td class="text-right text-gray-600 max-sm:hidden!">—</td>
                 </tr>
                 <tr th:each="participant : ${plan.participants}"
                   th:with="fullName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                  <td class="whitespace-nowrap font-medium text-gray-900"
+                  <td class="table-app-primary font-medium text-gray-900 lg:min-w-32"
                     th:text="${fullName == '' ? participant.email : fullName}">nombre</td>
-                  <td class="whitespace-nowrap text-gray-700" th:text="${participant.email}">correo</td>
-                  <td>
+                  <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${participant.email}">correo</td>
+                  <td data-label="Rol">
                     <span th:if="${plan.isEditor(participant.email)}"
                       class="badge-app badge-app--info">Editor</span>
                     <span th:unless="${plan.isEditor(participant.email)}"
-                      class="badge-app">Invitado</span>
+                      class="badge-app">Participante</span>
                   </td>
-                  <td>
+                  <td class="table-app-actions">
                     <div class="cell-actions">
                       <form th:action="@{/admin/plans/{id}/participants/role(id=${plan.id})}" method="POST"
                         th:id="|role-${participant.id}|" th:data-draft="|Rol de ${participant.email}|"
                         class="flex scroll-mt-24 items-center gap-2">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
                         <select name="role" th:attr="aria-label=|Rol de ${participant.email}|"
                           class="field field--sm w-auto!">
-                          <option value="guest" th:selected="${!plan.isEditor(participant.email)}">Invitado</option>
+                          <option value="guest" th:selected="${!plan.isEditor(participant.email)}">Participante</option>
                           <option value="editor" th:selected="${plan.isEditor(participant.email)}">Editor</option>
                         </select>
                         <span data-draft-badge hidden class="badge-app badge-app--warn whitespace-nowrap">Sin guardar</span>
@@ -270,6 +269,7 @@
                       </form>
                       <form th:action="@{/admin/plans/{id}/participants/remove(id=${plan.id})}" method="POST">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
                         <button type="submit" th:attr="aria-label=|Quitar a ${participant.email}|"
                           class="btn-app btn-app--danger btn-app--sm">
@@ -288,20 +288,25 @@
 
           <!-- Invitacion con la autoridad del dueño del plan (AC-20). -->
           <form th:action="@{/admin/plans/{id}/participants/invite(id=${plan.id})}" method="POST"
-            id="plan-invite" data-draft="Invitación"
+            id="plan-invite" data-draft="Invitación" th:data-unsaved="${invitationError != null ? 'true' : null}"
             class="mt-6 flex scroll-mt-24 flex-wrap items-end gap-3 border-t border-gray-200 pt-4">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
             <div class="min-w-[12rem] flex-1">
               <label for="invite-email" class="field-label">Correo de la persona</label>
+              <!-- [DIS] Un rechazo vuelve acá, con lo escrito: el foco (layouts/base) baja solo hasta
+                   el campo, que está lejos del inicio de la página. -->
               <input id="invite-email" name="participantEmail" type="email" required
+                th:value="${invitedEmail}" th:autofocus="${invitationError != null}"
+                th:attr="aria-invalid=${invitationError != null ? 'true' : null},aria-describedby=${invitationError != null ? 'invite-error' : null}"
                 class="field" />
             </div>
             <div>
               <label for="invite-role" class="field-label">Rol</label>
               <select id="invite-role" name="role"
                 class="field w-auto!">
-                <option value="guest" selected>Invitado</option>
-                <option value="editor">Editor</option>
+                <option value="guest">Participante</option>
+                <option value="editor" th:selected="${invitedRole == 'editor'}">Editor</option>
               </select>
             </div>
             <span data-draft-badge hidden class="badge-app badge-app--warn mb-2.5">Sin guardar</span>
@@ -309,6 +314,8 @@
               class="btn-app">
               Invitar
             </button>
+            <p th:if="${invitationError}" id="invite-error" role="alert" class="w-full text-sm text-red-600"
+              th:text="${invitationError}">error</p>
           </form>
 
           <div th:unless="${#lists.isEmpty(plan.invitations)}" class="mt-6">
@@ -316,7 +323,7 @@
             <ul class="divide-y divide-gray-200 text-sm">
               <li th:each="invitation : ${plan.invitations}" class="flex items-center justify-between gap-3 py-2">
                 <span class="min-w-0 break-words text-gray-900" th:text="${invitation.recipient.email}">correo</span>
-                <span class="badge-app" th:text="${invitation.role == 'editor' ? 'Editor' : 'Invitado'}">rol</span>
+                <span class="badge-app" th:text="${invitation.role == 'editor' ? 'Editor' : 'Participante'}">rol</span>
               </li>
             </ul>
           </div>
@@ -348,6 +355,7 @@
                   <form th:action="@{/admin/plans/{id}/places/{placeId}/move-up(id=${plan.id}, placeId=${entry.id})}"
                     method="POST">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                     <button type="submit" th:disabled="${stat.first}" th:attr="aria-label=|Subir ${entry.place.name}|"
                       title="Subir" class="btn-app btn-app--neutral btn-app--sm btn-app--icon">
                       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
@@ -357,6 +365,7 @@
                     th:action="@{/admin/plans/{id}/places/{placeId}/move-down(id=${plan.id}, placeId=${entry.id})}"
                     method="POST">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                     <button type="submit" th:disabled="${stat.last}" th:attr="aria-label=|Bajar ${entry.place.name}|"
                       title="Bajar" class="btn-app btn-app--neutral btn-app--sm btn-app--icon">
                       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -366,6 +375,7 @@
                     method="POST">
                     <input type="hidden" name="_method" value="DELETE" />
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                     <button type="submit" th:attr="aria-label=|Quitar ${entry.place.name}|"
                       class="btn-app btn-app--danger btn-app--sm">
                       Quitar
@@ -380,6 +390,7 @@
                 th:id="|stop-${entry.id}|" th:data-draft="|${entry.place.name} (parada ${stat.count})|"
                 method="POST" class="mt-4 grid scroll-mt-40 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                 <div>
                   <label th:for="${'visitDate-' + stat.index}" class="field-label">Fecha de visita</label>
                   <input th:id="${'visitDate-' + stat.index}" name="visitDate" type="date"
@@ -436,6 +447,7 @@
           <form th:action="@{/admin/plans/{id}/settings(id=${plan.id})}" method="POST"
             id="plan-settings" data-draft="Configuración" class="scroll-mt-24">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
             <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
 
             <div class="mt-4 flex items-center gap-3">

@@ -1,8 +1,10 @@
 package com.valhalla.infrastructure.place;
 
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
+import com.valhalla.infrastructure.paging.ResultPages;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +65,21 @@ public class PlaceRepositoryImpl implements PlaceRepository {
     String name
   ) {
     return jpaPlaceRepository.findByCategoryAndNameContainingIgnoreCase(category, name);
+  }
+
+  @Override
+  public ResultPage<Place> search(
+    String normalizedText,
+    PlaceCategory category,
+    int page,
+    int size
+  ) {
+    return ResultPages.load(
+      page,
+      size,
+      jpaPlaceRepository.count(),
+      request -> jpaPlaceRepository.search(normalizedText, category, request)
+    );
   }
 
   @Override

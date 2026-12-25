@@ -375,6 +375,49 @@ public class PlanAdminControllerIntegrationTest {
     assertThat(stored.getInvitations().get(0).getRole(), is(equalTo("editor")));
   }
 
+  /** Un rechazo no cuesta lo escrito: vuelve al formulario, marcado y con el motivo al lado. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void aRejectedInvitationKeepsTheTypedEmailAndRole() throws Exception {
+    Plan plan = givenPlanItPlan("Con un correo desconocido");
+
+    FlashMap flash =
+      this.mockMvc.perform(
+          post("/admin/plans/{id}/participants/invite", plan.getId())
+            .with(csrf())
+            .param("participantEmail", "nadie.pabm@test.com")
+            .param("role", "editor")
+        )
+        .andExpect(redirectedUrl("/admin/plans/" + plan.getId() + "/edit"))
+        .andReturn()
+        .getFlashMap();
+
+    this.mockMvc.perform(get("/admin/plans/{id}/edit", plan.getId()).flashAttrs(flash))
+      .andExpect(content().string(containsString("value=\"nadie.pabm@test.com\"")))
+      .andExpect(content().string(containsString("aria-describedby=\"invite-error\"")))
+      .andExpect(
+        content().string(containsString("<option value=\"editor\" selected=\"selected\">Editor"))
+      );
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void theDetailShowsTheEstimatedLegAndCallsAGuestParticipante() throws Exception {
+    User owner = givenUser("duenio.detalle@test.com");
+    Plan plan = givenPlan("Detalle con tramos PABM", owner, true);
+    plan.getParticipants().add(givenUser("participante.detalle@test.com"));
+    planRepository.save(plan);
+    planPlaceService.addPlaceToPlan(plan.getId(), anyPlaceId(0), owner.getEmail());
+    planPlaceService.addPlaceToPlan(plan.getId(), anyPlaceId(1), owner.getEmail());
+
+    this.mockMvc.perform(get("/admin/plans/" + plan.getId()))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Participante</span>")))
+      .andExpect(content().string(not(containsString("Invitado"))))
+      .andExpect(content().string(containsString("Según el plan (")))
+      .andExpect(content().string(containsString(" min (estimado)")));
+  }
+
   // --- helpers ---
 
   private Plan givenUserPlan(String name) {

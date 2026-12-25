@@ -1341,6 +1341,51 @@ html[data-theme="dark"] .table-app th { background: var(--dark-surface); color: 
 html[data-theme="dark"] .table-app td { border-color: var(--dark-border); }
 html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 / 0.03); }
 
+/* En una tableta las celdas se ajustan y las acciones bajan de renglon: si no, la ultima columna
+ * queda fuera de la vista. */
+@media (max-width: 1023px) {
+  .table-app--cards th,
+  .table-app--cards td { padding-inline: 0.5rem; }
+  .table-app--cards .cell-actions,
+  .table-app--cards .cell-actions form { flex-wrap: wrap; }
+}
+
+/* [MOBILE] Debajo de 640px cada fila es una tarjeta: el dato principal arriba, los demas con su
+ * columna al lado (data-label) y las acciones al pie, a 44px y sin scroll horizontal. */
+@media (max-width: 639px) {
+  .table-app--cards,
+  .table-app--cards tbody,
+  .table-app--cards tbody tr,
+  .table-app--cards tbody td {
+    display: block;
+  }
+  .table-app--cards thead { display: none; }
+  .table-app--cards tbody tr { padding-block: 0.875rem; }
+  .panel > .table-app--cards tbody tr { padding-inline: 1rem; }
+  .table-app--cards tbody tr + tr { border-top: 1px solid #e5e7eb; }
+  .table-app--cards tbody td { padding: 0.25rem 0; border-top: 0; overflow-wrap: anywhere; }
+  .table-app--cards tbody td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: right;
+  }
+  .table-app--cards tbody td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: #4b5563;
+  }
+  .table-app--cards tbody .table-app-primary { padding-top: 0; font-size: 1rem; }
+  .table-app--cards tbody .table-app-actions { padding: 0.625rem 0 0; }
+  .table-app--cards .cell-actions { justify-content: flex-start; }
+  .table-app--cards .cell-actions .btn-app,
+  .table-app--cards .cell-actions .field { min-height: 2.75rem; }
+
+  html[data-theme="dark"] .table-app--cards tbody tr + tr { border-color: var(--dark-border); }
+  html[data-theme="dark"] .table-app--cards tbody td[data-label]::before { color: var(--dark-text-soft); }
+}
+
 /* --- Número de parada: el círculo que ordena el recorrido en la vista pública y en el alta. --- */
 .stop-number {
   display: inline-flex;

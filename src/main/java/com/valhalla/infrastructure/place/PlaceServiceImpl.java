@@ -2,11 +2,13 @@ package com.valhalla.infrastructure.place;
 
 import com.valhalla.domain.exception.PlaceInUseException;
 import com.valhalla.domain.exception.PlaceNotFoundException;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.planplace.PlanPlaceRepository;
+import com.valhalla.domain.user.UserSearchText;
 import com.valhalla.presentation.place.EditPlaceRequest;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -64,6 +66,13 @@ public class PlaceServiceImpl implements PlaceService {
   @Transactional(readOnly = true)
   public List<Place> searchPlaces(String query, PlaceCategory category) {
     return placeRepository.findByCategoryAndNameContainingIgnoreCase(category, query);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ResultPage<Place> search(String query, PlaceCategory category, int page, int size) {
+    String text = UserSearchText.escapeLike(UserSearchText.normalize(query));
+    return placeRepository.search(text, category, page, size);
   }
 
   /** Una sola consulta por pantalla del importador, en vez de una por punto visible. */

@@ -1,9 +1,12 @@
 package com.valhalla.infrastructure.user;
 
 import com.valhalla.domain.user.User;
+import com.valhalla.infrastructure.paging.Folded;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -36,5 +39,33 @@ public interface JpaUserRepository extends JpaRepository<User, UUID> {
   List<User> searchByName(
     @Param("query") String normalizedQuery,
     @Param("excludeUserId") UUID excludeUserId
+  );
+
+  /**
+   * Listado del panel, con las cuentas desactivadas incluidas. Busca en "nombre apellido" como un
+   * solo texto, igual que {@link #searchByName}, y en el correo. {@code role} y {@code active}
+   * nulos no filtran.
+   */
+  @Query(
+    "select u from User u " +
+    "where (:role is null or u.role = :role) " +
+    "and (:active is null or coalesce(u.active, false) = :active) " +
+    "and (" +
+    Folded.OPEN +
+    "concat(coalesce(u.firstName, ''), ' ', coalesce(u.lastName, ''))" +
+    Folded.CLOSE +
+    " like concat('%', :text, '%') escape '!' " +
+    "or lower(u.email) like concat('%', :text, '%') escape '!') " +
+    "order by " +
+    Folded.OPEN +
+    "concat(coalesce(u.firstName, ''), ' ', coalesce(u.lastName, ''))" +
+    Folded.CLOSE +
+    ", lower(u.email), u.id"
+  )
+  Page<User> search(
+    @Param("text") String normalizedText,
+    @Param("role") String role,
+    @Param("active") Boolean active,
+    Pageable page
   );
 }

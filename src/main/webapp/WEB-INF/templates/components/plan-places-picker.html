@@ -89,6 +89,7 @@
   <form th:if="${planId != null}" ref="addForm" th:action="@{/admin/plans/{id}/places/add(id=${planId})}"
     method="POST" class="hidden">
     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+    <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
     <input type="hidden" name="placeId" :value="addPlaceId" />
   </form>
 </div>
