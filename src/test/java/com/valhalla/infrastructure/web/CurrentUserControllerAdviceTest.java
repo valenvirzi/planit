@@ -185,7 +185,11 @@ public class CurrentUserControllerAdviceTest {
     assertThat(advice.navSection(requestFor("/plans")), is("plans"));
     assertThat(advice.navSection(requestFor("/plans/12")), is("plans"));
     assertThat(advice.navSection(requestFor("/plans/calendar")), is("plans"));
-    assertThat(advice.navSection(requestFor("/plans/12/public")), is("for-you"));
+  }
+
+  @Test
+  public void NAV_shouldNotMarkASectionOnASharedPlan() {
+    assertThat(advice.navSection(requestFor("/plans/12/public")), is(nullValue()));
   }
 
   @Test

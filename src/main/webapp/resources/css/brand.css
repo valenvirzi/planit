@@ -626,12 +626,13 @@ html[data-theme="dark"] details > summary::after {
 html[data-theme="dark"] details > summary:hover {
   background-color: rgb(255 255 255 / 0.06);
 }
-/* --- [NOTIF] Badge de no-leidas en la campana del navbar -------------------
+/* --- [NOTIF] Badge de no-leidas en la campana y en la hamburguesa del navbar ---
  * El numero sale de data-notifications-count (lo pinta el advice global por request) y se
  * dibuja con content: attr(): un pseudo-elemento no es texto del DOM, asi los E2E que pinnean
  * WebPage.getNavbarItems por allTextContents siguen viendo el mismo set de siempre. En 0 el
  * selector :not() ya apaga el badge; arriba 99 el digito se corta, no desborda la campana. */
-.navbar-notifications[data-notifications-count]:not([data-notifications-count="0"])::after {
+.navbar-notifications[data-notifications-count]:not([data-notifications-count="0"])::after,
+.navbar-menu-btn[data-notifications-count]:not([data-notifications-count="0"])::after {
   content: attr(data-notifications-count);
   position: absolute;
   top: 0;
