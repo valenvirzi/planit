@@ -119,7 +119,7 @@ public class GlobalExceptionHandler {
   ) {
     return notFound(
       "Esta invitación no está disponible",
-      "Ya se usó, se canceló, es para otra cuenta o el link está incompleto. ...",
+      "Ya se respondió, se canceló, es para otra cuenta o el link está incompleto. ...",
       authentication,
       request
     );

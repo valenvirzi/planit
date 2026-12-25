@@ -9,7 +9,7 @@
     <div class="w-full max-w-md panel p-6 sm:p-8">
       <h1 class="mb-6 text-2xl font-semibold text-gray-900">Iniciar sesión</h1>
 
-      <p th:if="${error}" role="alert" class="alert alert-danger mb-4 notice notice--danger">
+      <p th:if="${error}" id="login-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">
         Correo o contraseña inválidos.
       </p>
       <p th:if="${param.logout}" role="status" class="notice notice--ok">
@@ -29,7 +29,10 @@
 
         <div class="mt-4">
           <label for="email" class="field-label">Correo electrónico</label>
-          <input type="email" id="email" name="username" autocomplete="username" required autofocus
+          <!-- `email` es el que ya se escribió (un intento fallido, o el registro con un correo que ya
+               tiene cuenta): con ese dato puesto, lo que falta es la contraseña y el foco va ahí. -->
+          <input type="email" id="email" name="username" autocomplete="username" required
+            th:value="${email}" th:autofocus="${email == null}"
             th:attr="aria-describedby=${planIsPrivate != null} ? 'plan-notice'"
             class="field" />
         </div>
@@ -37,6 +40,8 @@
         <div class="mt-4">
           <label for="password" class="field-label">Contraseña</label>
           <input type="password" id="password" name="password" autocomplete="current-password" required
+            th:autofocus="${email != null}"
+            th:attr="aria-describedby=${error} ? 'login-error' : (${email != null and planIsPrivate != null} ? 'plan-notice')"
             class="field" />
         </div>
 

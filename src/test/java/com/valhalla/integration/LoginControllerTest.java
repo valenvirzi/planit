@@ -174,6 +174,23 @@ public class LoginControllerTest {
   }
 
   @Test
+  public void shouldKeepTheTypedEmailInTheAdminLoginAfterAFailedAttempt() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    this.mockMvc.perform(
+        post("/admin/validate-login")
+          .session(session)
+          .with(csrf())
+          .param("email", ADMIN_EMAIL)
+          .param("password", "wrong-password")
+      )
+      .andExpect(redirectedUrl("/admin/login?error=true"));
+
+    this.mockMvc.perform(get("/admin/login").param("error", "true").session(session))
+      .andExpect(content().string(containsString("data-email=\"" + ADMIN_EMAIL + "\"")))
+      .andExpect(content().string(not(containsString("wrong-password"))));
+  }
+
+  @Test
   public void shouldRedirectToLoginWhenEmailDoesNotExist() throws Exception {
     this.mockMvc.perform(
         post("/admin/validate-login")

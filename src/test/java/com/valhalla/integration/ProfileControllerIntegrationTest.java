@@ -584,10 +584,10 @@ public class ProfileControllerIntegrationTest {
     assertThat(html, containsString("Ada Lovelace"));
   }
 
-  // --- I-26/I-27: el registro self-service acepta galeria y rechaza URL inseguras ---
+  // --- I-26: el avatar se elige en el perfil, no al crear la cuenta ---
 
   @Test
-  public void registerAcceptsAGalleryAvatarAndRejectsInsecureUrls() throws Exception {
+  public void registerDoesNotTakeAnAvatar() throws Exception {
     this.mockMvc.perform(
         post("/auth/register")
           .with(csrf())
@@ -601,23 +601,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().is3xxRedirection());
 
     User persisted = userRepository.findByEmail("gallery.avatar@test.com").orElseThrow();
-    assertThat(persisted.getAvatarUrl(), is(equalTo("/images/avatars/avatar-3.svg")));
-
-    this.mockMvc.perform(
-        post("/auth/register")
-          .with(csrf())
-          .param("firstName", "Trudy")
-          .param("lastName", "Insecure")
-          .param("email", "bad.avatar@test.com")
-          .param("password", "contrasena")
-          .param("confirmPassword", "contrasena")
-          .param("avatarUrl", "javascript:alert(1)")
-      )
-      .andExpect(status().isOk())
-      .andExpect(view().name("pages/auth/user/register"))
-      .andExpect(model().attributeHasFieldErrors("registerRequest", "avatarUrl"));
-
-    assertThat(userRepository.existsByEmail("bad.avatar@test.com"), is(false));
+    assertThat(persisted.getAvatarUrl(), is(nullValue()));
   }
 
   // --- I-09: el cambio de contraseÑa exige la actual ---

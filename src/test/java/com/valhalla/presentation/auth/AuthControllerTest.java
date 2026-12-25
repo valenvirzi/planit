@@ -31,6 +31,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -81,14 +83,17 @@ public class AuthControllerTest {
 
   @Test
   public void shouldReturnTheLoginView() {
-    assertThat(controller.showLoginForm(null, null, new ExtendedModelMap(), null), is(LOGIN_VIEW));
+    assertThat(
+      controller.showLoginForm(null, null, new ExtendedModelMap(), null, httpRequest),
+      is(LOGIN_VIEW)
+    );
   }
 
   @Test
   public void shouldAddErrorToModelWhenLoginFails() {
     ExtendedModelMap model = new ExtendedModelMap();
 
-    controller.showLoginForm("true", null, model, null);
+    controller.showLoginForm("true", null, model, null, httpRequest);
 
     assertThat(model.get("error"), is(true));
   }
@@ -98,8 +103,8 @@ public class AuthControllerTest {
     ExtendedModelMap falseModel = new ExtendedModelMap();
     ExtendedModelMap absentModel = new ExtendedModelMap();
 
-    controller.showLoginForm("false", null, falseModel, null);
-    controller.showLoginForm(null, null, absentModel, null);
+    controller.showLoginForm("false", null, falseModel, null, httpRequest);
+    controller.showLoginForm(null, null, absentModel, null, httpRequest);
 
     assertThat(falseModel.get("error"), is(false));
     assertThat(absentModel.get("error"), is(false));
@@ -120,7 +125,8 @@ public class AuthControllerTest {
         "admin@unlam.edu.ar",
         "n/a",
         List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
-      )
+      ),
+      httpRequest
     );
 
     assertThat(view, is("redirect:/admin/home"));
@@ -136,7 +142,8 @@ public class AuthControllerTest {
         "user@unlam.edu.ar",
         "n/a",
         List.of(new SimpleGrantedAuthority("ROLE_USER"))
-      )
+      ),
+      httpRequest
     );
 
     assertThat(view, is("redirect:" + LoginRedirects.USER_LANDING));
@@ -185,7 +192,7 @@ public class AuthControllerTest {
     );
 
     assertThat(view, is("redirect:" + LoginRedirects.USER_LANDING));
-    verify(loginService).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, null);
+    verify(loginService).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
     verify(programmaticSignIn).signIn(EMAIL, httpRequest, httpResponse);
   }
 
@@ -208,7 +215,7 @@ public class AuthControllerTest {
 
     assertThat(view, is(REGISTER_VIEW));
     assertThat(fieldNames(bindingResult), hasItem("email"));
-    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, null);
+    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
   }
 
   @Test
@@ -229,7 +236,30 @@ public class AuthControllerTest {
 
     assertThat(view, is(REGISTER_VIEW));
     assertThat(fieldNames(bindingResult), hasItem("password"));
-    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, null);
+    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
+  }
+
+  /** Un campo tiene un solo error, y siempre el mismo: vacía y corta no se avisan a la vez. */
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "'', Ingresá una contraseña",
+      "'   ', Ingresá una contraseña",
+      "'        ', Ingresá una contraseña",
+      "'12345', La contraseña debe tener al menos 6 caracteres",
+    }
+  )
+  public void shouldGiveASinglePasswordError(String password, String message) {
+    RegisterRequest request = wellFormedRequest();
+    request.setPassword(password);
+
+    List<String> messages = errorsOf(request)
+      .getFieldErrors("password")
+      .stream()
+      .map(FieldError::getDefaultMessage)
+      .toList();
+
+    assertThat(messages, is(List.of(message)));
   }
 
   @Test
@@ -250,7 +280,7 @@ public class AuthControllerTest {
     assertThat(view, is(REGISTER_VIEW));
     assertThat(fieldNames(bindingResult), hasItem("firstName"));
     assertThat(fieldNames(bindingResult), hasItem("lastName"));
-    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, null);
+    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
   }
 
   @Test
@@ -274,7 +304,7 @@ public class AuthControllerTest {
       bindingResult.getFieldError("confirmPassword").getDefaultMessage(),
       is("Las contraseñas no coinciden")
     );
-    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, null);
+    verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
   }
 
   // --- U-07 ---
@@ -284,7 +314,7 @@ public class AuthControllerTest {
     RegisterRequest request = wellFormedRequest();
     doThrow(new UserAlreadyExists())
       .when(loginService)
-      .register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME, null);
+      .register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
     ExtendedModelMap model = new ExtendedModelMap();
 
     String view = controller.handleRegister(
@@ -298,6 +328,9 @@ public class AuthControllerTest {
 
     assertThat(view, is(REGISTER_VIEW));
     assertThat((String) model.get("errorMessage"), is("Ese correo ya está registrado."));
+    // El login que ofrece el aviso trae el correo escrito, una sola vez.
+    assertThat(emailInTheLoginForm(), is(EMAIL));
+    assertThat(emailInTheLoginForm(), is(nullValue()));
     // Un registro rechazado no abre sesión: el signIn vive después del register en el try.
     verify(programmaticSignIn, never()).signIn(anyString(), any(), any());
   }
@@ -329,7 +362,8 @@ public class AuthControllerTest {
       null,
       SHARED_PLAN_PATH,
       new ExtendedModelMap(),
-      signedInUser()
+      signedInUser(),
+      httpRequest
     );
 
     assertThat(view, is("redirect:" + SHARED_PLAN_PATH));
@@ -343,7 +377,7 @@ public class AuthControllerTest {
     when(planService.getSharedPlan(PLAN_ID, null)).thenReturn(plan);
     ExtendedModelMap model = new ExtendedModelMap();
 
-    controller.showLoginForm(null, SHARED_PLAN_PATH, model, null);
+    controller.showLoginForm(null, SHARED_PLAN_PATH, model, null, httpRequest);
 
     assertThat(model.get("planIsPrivate"), is(true));
     assertThat(model.containsAttribute("planName"), is(false));
@@ -355,11 +389,17 @@ public class AuthControllerTest {
     when(planService.getSharedPlan(PLAN_ID, null)).thenThrow(new PlanNotFoundException());
     ExtendedModelMap model = new ExtendedModelMap();
 
-    String view = controller.showLoginForm(null, SHARED_PLAN_PATH, model, null);
+    String view = controller.showLoginForm(null, SHARED_PLAN_PATH, model, null, httpRequest);
 
     assertThat(view, is(LOGIN_VIEW));
     assertThat(model.get("destination"), is(SHARED_PLAN_PATH));
     assertThat(model.containsAttribute("planIsPrivate"), is(false));
+  }
+
+  private Object emailInTheLoginForm() {
+    ExtendedModelMap model = new ExtendedModelMap();
+    controller.showLoginForm(null, null, model, null, httpRequest);
+    return model.get("email");
   }
 
   private String registerWithDestination(String destination) {

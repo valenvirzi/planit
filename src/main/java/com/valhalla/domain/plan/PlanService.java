@@ -1,5 +1,7 @@
 package com.valhalla.domain.plan;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +66,8 @@ public interface PlanService {
   void acceptInvitationToken(UUID id, String token, String userEmail);
   /** Falla si el link de invitación ya no sirve. Alcanza el token: no pregunta de quién es. */
   void requireInvitationToken(UUID id, String token);
+  /** Lo que muestra el link de invitación. Falla si ya no sirve o si es para otra cuenta. */
+  PendingInvitation getInvitation(UUID id, String token, String userEmail);
   List<PendingInvitation> getPendingInvitations(String userEmail);
   void respondToInvitation(UUID planId, UUID invitationId, boolean accept, String userEmail);
 
@@ -74,7 +78,9 @@ public interface PlanService {
     boolean isPublic,
     String inviterName,
     String inviterEmail,
-    String role
+    String role,
+    LocalDate eventDate,
+    LocalTime eventTime
   ) {}
 
   Plan getParticipatingPlan(UUID id, String userEmail);
