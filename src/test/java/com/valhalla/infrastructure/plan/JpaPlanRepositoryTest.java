@@ -6,11 +6,15 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
+import com.valhalla.domain.place.Place;
+import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanParticipantCount;
+import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.infrastructure.user.JpaUserRepository;
 import com.valhalla.integration.JpaIntegrationTest;
+import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,6 +30,9 @@ public class JpaPlanRepositoryTest {
 
   @Autowired
   private JpaUserRepository userRepository;
+
+  @Autowired
+  private EntityManager entityManager;
 
   @Test
   @Transactional
@@ -107,6 +114,53 @@ public class JpaPlanRepositoryTest {
 
     assertThat(resultado.size(), is(equalTo(1)));
     assertThat(resultado.get(0).getName(), is(equalTo("Plan de user1")));
+  }
+
+  /** El itinerario viene en la misma consulta: completo, en su orden y sin repetir el plan. */
+  @Test
+  @Transactional
+  @Rollback
+  public void T_PLN_013_losPlanesDeUnaPersonaTraenSuItinerarioEnOrden() {
+    User owner = saveUser("itinerario-owner@test.com");
+    User participant = saveUser("itinerario-participant@test.com");
+    Plan plan = new Plan();
+    plan.setName("Con paradas");
+    plan.setAdministrator(owner);
+    plan.getParticipants().add(participant);
+    plan.addPlanPlace(stopAt("Segunda", 2));
+    plan.addPlanPlace(stopAt("Primera", 1));
+    this.planRepository.save(plan);
+    Plan empty = new Plan();
+    empty.setName("Sin paradas");
+    empty.setAdministrator(owner);
+    empty.getParticipants().add(participant);
+    this.planRepository.save(empty);
+    this.entityManager.flush();
+
+    for (int query = 0; query < 2; query++) {
+      this.entityManager.clear();
+      List<Plan> found = query == 0
+        ? this.planRepository.findByAdministratorId(owner.getId())
+        : this.planRepository.findByParticipantsEmail(participant.getEmail());
+
+      assertThat(found, hasSize(2));
+      Plan withStops = found.stream().filter(p -> p.getId().equals(plan.getId())).findFirst().get();
+      assertThat(
+        withStops.getPlanPlaces().stream().map(stop -> stop.getPlace().getName()).toList(),
+        is(List.of("Primera", "Segunda"))
+      );
+    }
+  }
+
+  private PlanPlace stopAt(String name, int order) {
+    Place place = new Place();
+    place.setName(name);
+    place.setCategory(PlaceCategory.PARK);
+    this.entityManager.persist(place);
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(place);
+    stop.setSortOrder(order);
+    return stop;
   }
 
   @Test

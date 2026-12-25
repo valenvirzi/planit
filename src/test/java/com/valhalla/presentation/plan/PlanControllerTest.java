@@ -328,7 +328,8 @@ public class PlanControllerTest {
 
     // then
     assertThat(view.getViewName(), is(LIST_VIEW));
-    assertThat(view.getModel().get("plans"), is(sameInstance(planes)));
+    PlanAgenda agenda = (PlanAgenda) view.getModel().get("planAgenda");
+    assertThat(agenda.undated(), is(List.of(new PlanAgenda.Card(planes.getFirst(), true))));
     verify(this.planServiceMock, times(1)).getPlansByUserEmail(OWNER_EMAIL);
   }
 

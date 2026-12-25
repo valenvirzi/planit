@@ -1,18 +1,21 @@
 package com.valhalla.presentation.plan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.planplace.PlanPlace;
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.YearMonth;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,6 +28,14 @@ import org.springframework.web.servlet.ModelAndView;
 class CalendarControllerTest {
 
   private static final String EMAIL = "calendar@test.com";
+  // En UTC ya es 1 de enero; en Buenos Aires son las 23:30 del 31.
+  private static final Clock CLOCK = Clock.fixed(
+    Instant.parse("2027-01-01T02:30:00Z"),
+    ZoneOffset.UTC
+  );
+  private static final LocalDate TODAY = LocalDate.of(2026, 12, 31);
+  private static final String THIS_MONTH = "2026-12";
+
   private PlanService service;
   private Authentication authentication;
   private CalendarController controller;
@@ -34,20 +45,27 @@ class CalendarControllerTest {
     service = mock(PlanService.class);
     authentication = mock(Authentication.class);
     when(authentication.getName()).thenReturn(EMAIL);
-    controller = new CalendarController(service);
+    controller = new CalendarController(service, CLOCK);
   }
 
   @Test
   void defaultsToTodayAndQueriesOnlyTheAuthenticatedUser() {
     ModelAndView view = controller.calendar(authentication, null, null);
     assertEquals("pages/plans/calendar", view.getViewName());
-    assertEquals(LocalDate.now(), view.getModel().get("selectedDate"));
-    assertEquals(YearMonth.now().toString(), view.getModel().get("selectedMonth"));
+    assertEquals(TODAY, view.getModel().get("selectedDate"));
+    assertEquals(THIS_MONTH, view.getModel().get("selectedMonth"));
     assertEquals(false, view.getModel().get("hasPlans"));
     assertEquals(List.of(), view.getModel().get("undatedPlans"));
     verify(service).getPlansByUserEmail(EMAIL);
     verify(service).getParticipantPlans(EMAIL);
-    assertEquals(1, days(view).stream().filter(CalendarController.CalendarDay::today).count());
+    assertEquals(
+      List.of(TODAY),
+      days(view)
+        .stream()
+        .filter(CalendarController.CalendarDay::today)
+        .map(CalendarController.CalendarDay::date)
+        .toList()
+    );
   }
 
   @ParameterizedTest
@@ -57,8 +75,8 @@ class CalendarControllerTest {
   )
   void invalidMonthsFallBackToCurrentMonth(String month) {
     ModelAndView view = controller.calendar(authentication, month, null);
-    assertEquals(YearMonth.now().toString(), view.getModel().get("selectedMonth"));
-    assertEquals(LocalDate.now(), view.getModel().get("selectedDate"));
+    assertEquals(THIS_MONTH, view.getModel().get("selectedMonth"));
+    assertEquals(TODAY, view.getModel().get("selectedDate"));
   }
 
   @ParameterizedTest
@@ -121,8 +139,8 @@ class CalendarControllerTest {
 
   @Test
   void invalidCurrentMonthDateFallsBackToToday() {
-    ModelAndView view = controller.calendar(authentication, YearMonth.now().toString(), "invalid");
-    assertEquals(LocalDate.now(), view.getModel().get("selectedDate"));
+    ModelAndView view = controller.calendar(authentication, THIS_MONTH, "invalid");
+    assertEquals(TODAY, view.getModel().get("selectedDate"));
   }
 
   @Test
@@ -130,7 +148,6 @@ class CalendarControllerTest {
     ModelAndView view = controller.calendar(authentication, "2024-02", "2024-02-29");
     assertEquals(LocalDate.of(2024, 2, 29), view.getModel().get("selectedDate"));
     assertEquals("febrero 2024", view.getModel().get("monthLabel"));
-    assertEquals("jueves 29 de febrero", view.getModel().get("selectedDateLabel"));
   }
 
   @Test
@@ -144,26 +161,113 @@ class CalendarControllerTest {
     when(service.getParticipantPlans(EMAIL)).thenReturn(List.of(shared, owned));
     ModelAndView view = controller.calendar(authentication, "2024-02", "2024-02-29");
     assertEquals(true, view.getModel().get("hasPlans"));
-    assertEquals(List.of(shared, owned), view.getModel().get("selectedPlans"));
+    assertEquals(List.of(shared, owned), plansOf(selected(view)));
     assertEquals(List.of(undated), view.getModel().get("undatedPlans"));
+    assertEquals(List.of(shared, owned), plansOn(view, "2024-02-29"));
+    assertEquals(List.of(otherDay), plansOn(view, "2024-02-15"));
     assertEquals(
-      List.of(shared, owned),
+      3,
+      days(view).stream().mapToInt(day -> day.entries().size()).sum(),
+      "ni el plan sin fecha ni el de otro mes entran en la grilla"
+    );
+  }
+
+  @Test
+  void marksEveryDayWithStopsEvenWhenThePlanStartedTheMonthBefore() {
+    Plan weekend = plan("Finde en Palermo", "2026-12-31");
+    weekend.setEventTime(LocalTime.of(10, 0));
+    weekend.addPlanPlace(stop("2026-12-31", "10:00"));
+    weekend.addPlanPlace(stop("2027-01-01", "15:00"));
+    weekend.addPlanPlace(stop("2027-01-08", "11:00"));
+    when(service.getPlansByUserEmail(EMAIL)).thenReturn(List.of(weekend));
+
+    ModelAndView view = controller.calendar(authentication, "2027-01", "2027-01-01");
+
+    assertEquals(
+      List.of("2026-12-31", "2027-01-01", "2027-01-08"),
       days(view)
         .stream()
-        .filter(day -> day.date().equals(LocalDate.of(2024, 2, 29)))
-        .findFirst()
-        .orElseThrow()
-        .plans()
+        .filter(day -> !day.entries().isEmpty())
+        .map(day -> day.date().toString())
+        .toList()
     );
-    assertFalse(
-      days(view)
-        .stream()
-        .flatMap(day -> day.plans().stream())
-        .anyMatch(plan -> plan == undated || plan == outside)
+    PlanCalendarEntry secondDay = selected(view).getFirst();
+    assertEquals(LocalTime.of(15, 0), secondDay.time());
+    assertEquals("Día 2 de 3", secondDay.dayLabel());
+  }
+
+  @Test
+  void ordersTheDayByTimeAndLeavesPlansWithoutTimeLast() {
+    Plan noTime = plan("Almuerzo", "2024-02-29");
+    Plan night = plan("Bar", "2024-02-29");
+    night.setEventTime(LocalTime.of(21, 0));
+    Plan morning = plan("Zoológico", "2024-02-29");
+    morning.setEventTime(LocalTime.of(9, 0));
+    when(service.getPlansByUserEmail(EMAIL)).thenReturn(List.of(noTime, night, morning));
+
+    ModelAndView view = controller.calendar(authentication, "2024-02", "2024-02-29");
+
+    assertEquals(List.of(morning, night, noTime), plansOf(selected(view)));
+  }
+
+  @Test
+  void cellNamesTwoPlansAndSummarisesTheRestWithoutHidingThemFromTheLabel() {
+    Plan first = plan("Museo", "2024-02-29");
+    first.setEventTime(LocalTime.of(9, 5));
+    Plan second = plan("Parque", "2024-02-29");
+    Plan third = plan("Teatro", "2024-02-29");
+
+    CalendarController.CalendarDay empty = day();
+    assertEquals("sin planes", empty.summary());
+    assertEquals(0, empty.hidden());
+
+    CalendarController.CalendarDay one = day(first);
+    assertEquals("1 plan: 09:05 Museo", one.summary());
+    assertEquals(1, one.shown().size());
+
+    CalendarController.CalendarDay two = day(first, second);
+    assertEquals("2 planes: 09:05 Museo, Parque", two.summary());
+    assertEquals(2, two.shown().size());
+    assertEquals(0, two.hidden());
+
+    CalendarController.CalendarDay three = day(first, second, third);
+    assertEquals("3 planes: 09:05 Museo, Parque, Teatro", three.summary());
+    assertEquals(1, three.shown().size());
+    assertEquals(2, three.hidden());
+  }
+
+  private static CalendarController.CalendarDay day(Plan... plans) {
+    LocalDate date = LocalDate.of(2024, 2, 29);
+    return new CalendarController.CalendarDay(
+      date,
+      true,
+      false,
+      Stream.of(plans).flatMap(plan -> PlanCalendarEntry.of(plan).stream()).toList()
     );
-    assertTrue(
-      days(view).stream().flatMap(day -> day.plans().stream()).anyMatch(plan -> plan == otherDay)
-    );
+  }
+
+  private static PlanPlace stop(String date, String time) {
+    PlanPlace stop = new PlanPlace();
+    stop.setVisitDate(LocalDate.parse(date));
+    stop.setVisitTime(LocalTime.parse(time));
+    return stop;
+  }
+
+  private static List<Plan> plansOf(List<PlanCalendarEntry> entries) {
+    return entries.stream().map(PlanCalendarEntry::plan).toList();
+  }
+
+  private List<Plan> plansOn(ModelAndView view, String date) {
+    return days(view)
+      .stream()
+      .filter(day -> day.date().equals(LocalDate.parse(date)))
+      .flatMap(day -> plansOf(day.entries()).stream())
+      .toList();
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<PlanCalendarEntry> selected(ModelAndView view) {
+    return (List<PlanCalendarEntry>) view.getModel().get("selectedEntries");
   }
 
   @SuppressWarnings("unchecked")

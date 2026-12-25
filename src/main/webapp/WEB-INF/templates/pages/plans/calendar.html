@@ -9,7 +9,7 @@
         <h1 class="text-2xl font-semibold text-gray-900">Mi calendario</h1>
         <a th:href="@{/plans}" class="btn-link">Mis planes</a>
       </div>
-      <div class="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_18rem]">
+      <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section class="min-w-0 overflow-hidden panel" aria-label="Calendario mensual">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-3 py-2">
             <h2 class="text-lg font-semibold text-gray-900 first-letter:uppercase" th:text="${monthLabel}">Mes</h2>
@@ -23,26 +23,36 @@
             <div th:each="label : ${ {'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'} }" class="py-2" th:text="${label}">Lun</div>
           </div>
           <div class="grid grid-cols-7">
-            <div th:each="day : ${days}" class="min-w-0 border-b border-r border-gray-200" th:classappend="${day.currentMonth} ? 'bg-white' : 'bg-gray-50'">
+            <div th:each="day : ${days}" th:with="dayName=${@planDates.day(day.date)}" class="min-w-0 border-b border-r border-gray-200" th:classappend="${day.currentMonth} ? 'bg-white' : 'bg-gray-50'">
               <a th:href="@{/plans/calendar(month=${day.date.toString().substring(0,7)},date=${day.date})}"
-                th:attr="aria-current=${day.date.equals(selectedDate)} ? 'date' : null,aria-label=|${#temporals.format(day.date, 'dd/MM/yyyy')}: ${#lists.size(day.plans)} planes|"
-                class="flex h-[clamp(44px,8svh,72px)] flex-col items-center justify-center gap-0.5 text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px]!"
+                th:attr="aria-current=${day.date.equals(selectedDate)} ? 'date' : null,aria-label=|${dayName}, ${day.summary()}|"
+                class="flex h-[clamp(44px,8svh,72px)] flex-col items-center justify-center gap-0.5 text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px]! sm:h-[clamp(4.25rem,9.5svh,5.5rem)] sm:items-stretch sm:justify-start sm:p-1"
                 th:classappend="${day.date.equals(selectedDate)} ? 'ring-2 ring-inset ring-primary' : ''">
                 <time th:datetime="${day.date}" th:text="${day.date.dayOfMonth}" class="inline-flex h-6 w-6 items-center justify-center rounded-full text-sm" th:classappend="${day.today} ? 'bg-primary text-white' : ''">1</time>
-                <span th:unless="${#lists.isEmpty(day.plans)}" class="flex items-center gap-1 text-xs font-medium text-primary">
-                  <span th:text="${#lists.size(day.plans)}">1</span><span class="hidden sm:inline" th:text="${#lists.size(day.plans) == 1} ? ' plan' : ' planes'"> plan</span><span class="h-1.5 w-1.5 rounded-full bg-current sm:hidden" aria-hidden="true"></span>
+                <!-- En celular no entra un nombre: queda la cantidad. Desde sm, hora y nombre cortado; el
+                     nombre entero está en el aria-label y en la lista del día. -->
+                <span th:unless="${#lists.isEmpty(day.entries)}" class="flex items-center gap-1 text-xs font-medium text-primary sm:hidden">
+                  <span th:text="${#lists.size(day.entries)}">1</span><span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
                 </span>
+                <span th:each="entry : ${day.shown()}" class="hidden min-w-0 gap-1 px-0.5 text-xs sm:flex">
+                  <span th:if="${entry.time != null}" th:text="${#temporals.format(entry.time, 'HH:mm')}" class="shrink-0 font-mono font-semibold text-primary">10:00</span>
+                  <span class="truncate" th:text="${entry.plan.name}">Plan</span>
+                </span>
+                <span th:if="${day.hidden() > 0}" th:text="|+${day.hidden()} más|" class="hidden px-0.5 text-xs font-medium sm:block">+2 más</span>
               </a>
             </div>
           </div>
         </section>
         <section class="min-w-0 self-start panel p-4" aria-label="Planes del día seleccionado">
-          <h2 class="mb-2 font-semibold text-gray-900 first-letter:uppercase" th:text="${selectedDateLabel}">Planes del día</h2>
-          <p th:if="${#lists.isEmpty(selectedPlans)}" class="text-sm text-gray-600">No tenés planes para este día.</p>
+          <h2 class="mb-2 font-semibold text-gray-900" th:text="${@planDates.day(selectedDate)}">Planes del día</h2>
+          <p th:if="${#lists.isEmpty(selectedEntries)}" class="text-sm text-gray-600">No tenés planes para este día.</p>
           <div class="max-h-[min(40svh,20rem)] space-y-2 overflow-y-auto">
-            <a th:each="plan : ${selectedPlans}" th:href="@{/plans/{id}(id=${plan.id})}" class="flex min-h-11 items-center gap-3 break-words rounded-md border border-gray-200 p-3 text-sm font-medium text-primary hover:bg-gray-100">
-              <time th:if="${plan.eventTime != null}" th:text="${#temporals.format(plan.eventTime, 'HH:mm')}" class="shrink-0 font-mono text-sm font-semibold">10:00</time>
-              <span class="min-w-0 break-words" th:text="${plan.name}">Plan</span>
+            <a th:each="entry : ${selectedEntries}" th:href="@{/plans/{id}(id=${entry.plan.id})}" class="flex min-h-11 items-center gap-3 break-words rounded-md border border-gray-200 p-3 text-sm font-medium text-primary hover:bg-gray-100">
+              <time th:if="${entry.time != null}" th:text="${#temporals.format(entry.time, 'HH:mm')}" class="shrink-0 font-mono text-sm font-semibold">10:00</time>
+              <span class="min-w-0 break-words">
+                <span th:text="${entry.plan.name}">Plan</span>
+                <span th:if="${entry.dayLabel() != null}" th:text="${entry.dayLabel()}" class="block text-xs font-normal text-gray-600">Día 2 de 3</span>
+              </span>
             </a>
           </div>
           <details th:unless="${#lists.isEmpty(undatedPlans)}" class="mt-3 border-t border-gray-200 pt-2">

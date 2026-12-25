@@ -8,8 +8,8 @@
   <main class="flex-1 px-4 py-6">
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0">
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Mis planes</h1>
+      <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h1 class="mr-auto text-2xl font-semibold text-gray-900">Mis planes</h1>
         <a th:href="@{/explore}"
           class="btn-app">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -18,6 +18,11 @@
           </svg>
           Crear plan
         </a>
+        <!-- En celular bajan a su propio renglón, debajo del título y de la acción principal. -->
+        <div class="flex w-full gap-4 max-sm:-ml-1 sm:w-auto">
+          <a th:href="@{/plans/calendar}" class="btn-link">Mi calendario</a>
+          <a th:href="@{/plans/surprise}" class="btn-link">Sorprendeme</a>
+        </div>
       </div>
 
       <!-- El motivo llega como flash (código de plan que no existe), nunca desde la URL: un link
@@ -27,72 +32,73 @@
         Error
       </p>
 
-      <!-- [DIS] Los planes propios son tarjetas, las mismas del feed, y no una tabla de admin.
-           Una sola tarjeta para los dos grupos: primero los que cree (true), despues los que
-           participo (false). Solo los propios se comparten y se eliminan desde aca. -->
-      <th:block th:each="owned : ${ {true, false} }" th:with="group=${owned ? plans : participantPlans}">
-      <section th:unless="${#lists.isEmpty(group)}" class="mb-8"
-        th:attr="data-plan-group=${owned ? 'own' : 'participating'}">
-        <h2 th:class="${owned ? 'sr-only' : 'mb-4 text-xl font-semibold text-gray-900'}"
-          th:text="${owned ? 'Planes que creaste' : 'Planes en los que participo'}">Planes</h2>
-        <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <li th:each="plan : ${group}" class="plan-card" data-plan-card>
-            <a th:href="@{/plans/{id}(id=${plan.id})}" class="absolute inset-0 z-0">
-              <span class="sr-only" th:text="${plan.name}">Ver plan</span>
-            </a>
-            <!-- El dueno comparte tambien los privados. -->
-            <button th:if="${owned}" type="button" data-share-plan
-              th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})},aria-label=|Compartir ${plan.name}|"
-              title="Compartir" class="cover-action absolute! right-3 top-3 z-10">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-            </button>
-            <img th:with="cover=${@planCovers.of(plan)}" th:src="@{${cover}}" th:alt="${plan.name}" loading="lazy"
-              class="plan-card-cover" />
-            <div class="flex flex-1 flex-col p-4">
-              <div class="flex items-start justify-between gap-3">
-                <h3 class="min-w-0 break-words text-lg font-semibold text-gray-900" th:text="${plan.name}">nombre</h3>
-                <span th:if="${plan.isPublic}" class="badge-app badge-app--ok mt-0.5 shrink-0">Público</span>
-                <span th:unless="${plan.isPublic}" class="badge-app mt-0.5 shrink-0">Privado</span>
-              </div>
-              <p class="mt-1 line-clamp-2 break-words text-sm text-gray-600" th:if="${!#strings.isEmpty(plan.description)}"
-                th:text="${plan.description}">descripción</p>
-              <p class="mt-auto pt-3 text-sm tabular-nums text-gray-600"
-                th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : 'Fecha sin definir'}">Domingo 15 de noviembre</p>
+      <span hidden data-toast th:if="${invitationResponse}" th:text="${invitationResponse}"></span>
+
+      <!-- Una invitación espera una respuesta: va antes que la lista, en el mismo orden para la vista,
+           el teclado y el lector de pantalla. Sin ninguna, el aviso queda en la columna lateral. -->
+      <section th:unless="${#lists.isEmpty(pendingInvitations)}" aria-labelledby="pending-invitations-heading" class="panel mb-8 p-5">
+        <h2 id="pending-invitations-heading" class="mb-3 text-lg font-semibold text-gray-900">Invitaciones pendientes</h2>
+        <ul class="divide-y divide-gray-200">
+          <li th:each="invitation : ${pendingInvitations}" class="gap-6 py-4 first:pt-0 last:pb-0 sm:flex sm:items-center sm:justify-between">
+            <div class="min-w-0">
+              <h3 class="break-words font-semibold text-gray-900" th:text="${invitation.planName}">Nombre del plan</h3>
+              <p class="mt-1 break-words text-sm text-gray-600">Te invitó <span class="font-medium text-gray-900" th:text="${invitation.inviterName}">Nombre completo</span></p>
+              <p class="break-words text-sm text-gray-600" th:text="${invitation.inviterEmail}">correo@ejemplo.com</p>
+              <p class="mt-1 text-sm text-gray-600">Rol: <strong class="font-medium text-gray-900" th:text="${invitation.role == 'editor' ? 'Editor' : 'Participante'}">Participante</strong></p>
+              <p th:unless="${invitation.isPublic}" class="mt-1 text-xs text-gray-600">Aceptá la invitación para ver el plan.</p>
             </div>
-            <div class="plan-card-footer">
-              <a th:href="@{/plans/{id}(id=${plan.id})}" class="btn-app btn-app--neutral btn-app--sm flex-1">
+            <div class="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0">
+              <a th:if="${invitation.isPublic}" th:href="@{/plans/{id}(id=${invitation.planId})}" class="btn-app btn-app--neutral btn-app--sm">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
                   <circle cx="12" cy="12" r="3" />
                 </svg>
                 Ver detalle
               </a>
-              <form th:if="${owned}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST"
-                th:with="others=${ownParticipantCounts?.get(plan.id) ?: 0}"
-                th:data-confirm-title="|¿Eliminar ${plan.name}?|"
-                th:data-confirm-message="${'No se puede deshacer.' + (others == 0 ? '' : others == 1 ? ' Otra persona que participa pierde el acceso.' : ' Otras ' + others + ' personas que participan pierden el acceso.')}"
-                data-confirm-action="Eliminar plan" onsubmit="return false">
-                <input type="hidden" name="_method" value="DELETE" />
+              <form th:action="@{/plans/{id}/invitations/{invitationId}/respond(id=${invitation.planId},invitationId=${invitation.id})}" method="POST" class="flex flex-wrap gap-2">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit"
-                  class="btn-app btn-app--danger btn-app--sm">
+                <button type="submit" name="accept" value="true" class="btn-app btn-app--sm">
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 6h18" />
-                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                    <line x1="10" x2="10" y1="11" y2="17" />
-                    <line x1="14" x2="14" y1="11" y2="17" />
+                    <path d="M20 6 9 17l-5-5" />
                   </svg>
-                  Eliminar
+                  Aceptar
+                </button>
+                <button type="submit" name="accept" value="false" class="btn-app btn-app--neutral btn-app--sm">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
+                  Rechazar
                 </button>
               </form>
             </div>
           </li>
         </ul>
       </section>
+
+      <!-- Lo próximo primero, lo que no tiene fecha después y lo que ya pasó, plegado al final. -->
+      <th:block th:unless="${planAgenda.isEmpty()}">
+      <section class="mb-8" aria-labelledby="upcoming-plans-heading" data-plan-group="upcoming">
+        <h2 id="upcoming-plans-heading" class="mb-4 text-xl font-semibold text-gray-900">Próximos</h2>
+        <p th:if="${#lists.isEmpty(planAgenda.upcoming)}" class="text-gray-600">No tenés planes próximos.</p>
+        <ul th:unless="${#lists.isEmpty(planAgenda.upcoming)}" th:replace="~{components/my-plan-cards :: grid(${planAgenda.upcoming})}"></ul>
+      </section>
+      <section th:unless="${#lists.isEmpty(planAgenda.undated)}" class="mb-8" aria-labelledby="undated-plans-heading" data-plan-group="undated">
+        <h2 id="undated-plans-heading" class="mb-4 text-xl font-semibold text-gray-900">Sin fecha</h2>
+        <ul th:replace="~{components/my-plan-cards :: grid(${planAgenda.undated})}"></ul>
+      </section>
+      <details th:unless="${#lists.isEmpty(planAgenda.past)}" th:with="count=${#lists.size(planAgenda.past)}" class="mb-8" data-plan-group="past">
+        <summary class="-mx-2 flex min-h-11 cursor-pointer list-none items-center gap-3 px-2 [&::-webkit-details-marker]:hidden">
+          <h2 class="text-xl font-semibold text-gray-900">Pasados</h2>
+          <span class="badge-app"><th:block th:text="${count}">3</th:block><span class="sr-only" th:text="${count == 1 ? ' plan' : ' planes'}"> planes</span></span>
+        </summary>
+        <div class="mt-4">
+          <ul th:replace="~{components/my-plan-cards :: grid(${planAgenda.past})}"></ul>
+        </div>
+      </details>
       </th:block>
 
-      <div th:if="${#lists.isEmpty(plans) && (participantPlans == null || #lists.isEmpty(participantPlans))}"
+      <div th:if="${planAgenda.isEmpty()}"
         class="panel px-6 py-10 text-center">
         <p class="text-gray-700">Todavía no creaste ningún plan.</p>
         <a th:href="@{/for-you}" class="btn-link mt-2">Ver planes públicos</a>
@@ -100,43 +106,9 @@
       </div>
 
       <div class="self-start space-y-4">
-      <aside aria-labelledby="pending-invitations-heading" class="panel p-5">
+      <aside th:if="${#lists.isEmpty(pendingInvitations)}" aria-labelledby="pending-invitations-heading" class="panel p-5">
         <h2 id="pending-invitations-heading" class="mb-3 text-lg font-semibold text-gray-900">Invitaciones pendientes</h2>
-        <span hidden data-toast th:if="${invitationResponse}" th:text="${invitationResponse}"></span>
-        <p th:if="${pendingInvitations == null or #lists.isEmpty(pendingInvitations)}" class="text-sm text-gray-600">No ten&eacute;s invitaciones pendientes.</p>
-        <ul th:unless="${pendingInvitations == null or #lists.isEmpty(pendingInvitations)}" class="divide-y divide-gray-200">
-          <li th:each="invitation : ${pendingInvitations}" class="py-4 first:pt-0 last:pb-0">
-            <h3 class="font-semibold text-gray-900 break-words" th:text="${invitation.planName}">Nombre del plan</h3>
-            <p class="mt-2 text-sm text-gray-600">Te invit&oacute;:</p>
-            <p class="text-sm font-medium break-words" th:text="${invitation.inviterName}">Nombre completo</p>
-            <p class="text-sm text-gray-600 break-words" th:text="${invitation.inviterEmail}">correo@ejemplo.com</p>
-            <p class="mt-2 text-sm">Rol: <strong th:text="${invitation.role == 'editor' ? 'Editor' : 'Participante'}">Participante</strong></p>
-            <a th:if="${invitation.isPublic}" th:href="@{/plans/{id}(id=${invitation.planId})}" class="btn-app btn-app--neutral btn-app--sm mt-4">
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              Ver detalle
-            </a>
-            <p th:unless="${invitation.isPublic}" class="mt-4 text-xs text-gray-600">Acept&aacute; la invitaci&oacute;n para ver el plan.</p>
-            <form th:action="@{/plans/{id}/invitations/{invitationId}/respond(id=${invitation.planId},invitationId=${invitation.id})}" method="POST" class="mt-4 flex flex-wrap gap-2">
-              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-              <button type="submit" name="accept" value="true" class="btn-app btn-app--sm">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                Aceptar
-              </button>
-              <button type="submit" name="accept" value="false" class="btn-app btn-app--neutral btn-app--sm">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-                Rechazar
-              </button>
-            </form>
-          </li>
-        </ul>
+        <p class="text-sm text-gray-600">No tenés invitaciones pendientes.</p>
       </aside>
 
       <!-- [DIS] Unirse por codigo es un camino alternativo: vive en la columna lateral, sin

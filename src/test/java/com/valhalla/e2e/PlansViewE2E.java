@@ -1,9 +1,13 @@
 package com.valhalla.e2e;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.lessThan;
 
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.valhalla.e2e.views.PlansPage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,5 +66,59 @@ public class PlansViewE2E extends E2eBase {
     // row was still on screen.
     assertThat(this.plans.getPlanCount(), is(0));
     assertThat(this.plans.hasPlanNamed(PLAN_NAME), is(false));
+  }
+
+  @Test
+  void T_PLN_016_losPasadosQuedanPlegadosYSeAbrenConElTeclado() {
+    arrange().createPlan(PlanDraft.named("Ya pasó").on(isoDateIn(-10)));
+    arrange().createPlan(PlanDraft.named("Después").on(isoDateIn(20)));
+    arrange().createPlan(PlanDraft.named("Antes").on(isoDateIn(5)));
+
+    this.plans.navigateToPlans();
+    Locator past = page.locator("[data-plan-group='past']");
+    assertThat(
+      page.locator("[data-plan-group='upcoming'] h3").allTextContents(),
+      contains("Antes", "Después")
+    );
+    PlaywrightAssertions.assertThat(past.locator("h3")).isHidden();
+
+    past.locator("summary").focus();
+    page.keyboard().press("Enter");
+    PlaywrightAssertions.assertThat(past.locator("h3")).isVisible();
+    PlaywrightAssertions.assertThat(past.locator("h3")).hasText("Ya pasó");
+  }
+
+  @Test
+  void T_PLN_017_enUnTelefonoLaInvitacionEstaAntesQueLaListaYLosAccesosEntran() {
+    String planId = arrange().createPlan(PlanDraft.named("Noche de cine"));
+    newContext();
+    arrange().registerUser("Invitada", "E2E", "invitada.lista@unlam.edu.ar");
+    arrange().createPlan(PlanDraft.named(PLAN_NAME));
+    newContext();
+    arrange().signInAsAdmin();
+    arrange().invite(planId, "invitada.lista@unlam.edu.ar", "guest");
+    newContext();
+    arrange().signInAs("invitada.lista@unlam.edu.ar");
+
+    this.plans = new PlansPage(page);
+    page.setViewportSize(320, 568);
+    this.plans.navigateToPlans();
+    awaitStyles();
+    Locator accept = page.locator("form[action*='/invitations/'] button[value='true']");
+    double firstCard = page.locator("[data-plan-card]").first().boundingBox().y;
+    assertThat(accept.boundingBox().y, is(lessThan(firstCard)));
+    assertThat(
+      (Boolean) page.evaluate("() => document.documentElement.scrollWidth <= innerWidth"),
+      is(true)
+    );
+
+    accept.click();
+    this.plans.waitForPath("/plans");
+    PlaywrightAssertions
+      .assertThat(page.locator("[data-plan-card='participating']"))
+      .containsText("Organiza");
+
+    page.locator("main").getByText("Mi calendario").click();
+    this.plans.waitForPath("/plans/calendar");
   }
 }

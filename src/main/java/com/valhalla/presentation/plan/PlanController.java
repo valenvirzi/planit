@@ -62,7 +62,6 @@ public class PlanController {
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/plans/";
   private static final String REDIRECT_EXPLORE = "redirect:/explore";
   private static final String ATTR_IS_PAST = "isPast";
-  private static final String ATTR_PLANS = "plans";
   private static final String ATTR_PLAN = "plan";
   private static final String ATTR_PLAN_FORM = "planForm";
   private static final String ATTR_PLAN_DRAFT = "planDraft";
@@ -102,13 +101,19 @@ public class PlanController {
   public ModelAndView listPlans(Authentication authentication) {
     Map<String, Object> model = new ModelMap();
     List<Plan> ownPlans = planService.getPlansByUserEmail(authentication.getName());
-    model.put(ATTR_PLANS, ownPlans);
+    model.put(
+      "planAgenda",
+      PlanAgenda.of(
+        ownPlans,
+        planService.getParticipantPlans(authentication.getName()),
+        this.planDates::isPast
+      )
+    );
     model.put(
       "ownParticipantCounts",
       planService.getParticipantCounts(ownPlans.stream().map(Plan::getId).toList())
     );
     model.put("bannedPlans", planService.getBannedPlans(authentication.getName()));
-    model.put("participantPlans", planService.getParticipantPlans(authentication.getName()));
     model.put("pendingInvitations", planService.getPendingInvitations(authentication.getName()));
     return new ModelAndView(VIEW_PLANS_LIST, model);
   }

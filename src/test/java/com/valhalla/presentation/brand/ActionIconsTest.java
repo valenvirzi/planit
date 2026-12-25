@@ -29,6 +29,7 @@ public class ActionIconsTest {
   private static final Path PUBLIC_PLAN = TEMPLATES.resolve("pages/plans/public.html");
   private static final Path DETAIL = TEMPLATES.resolve("pages/plans/detail.html");
   private static final Path MY_PLANS = TEMPLATES.resolve("pages/plans/list.html");
+  private static final Path MY_PLAN_CARDS = TEMPLATES.resolve("components/my-plan-cards.html");
   private static final Path PROFILE_EDIT = TEMPLATES.resolve("pages/profile/edit.html");
   private static final Path CHANGE_PASSWORD = TEMPLATES.resolve(
     "pages/profile/change-password.html"
@@ -63,7 +64,9 @@ public class ActionIconsTest {
     DETAIL,
     5, // Eliminar, Salir, Clonar, Guardar cambios, Guardar permisos
     MY_PLANS,
-    7, // Crear plan, Unirme, Ver detalle x2 (tarjeta e invitacion), Eliminar, Aceptar, Rechazar
+    5, // Crear plan, Unirme, Ver detalle (invitacion), Aceptar, Rechazar
+    MY_PLAN_CARDS,
+    2, // Ver detalle, Eliminar
     PROFILE_EDIT,
     4, // Guardar perfil, Abrir, Clonar, Quitar
     CHANGE_PASSWORD,
@@ -95,7 +98,8 @@ public class ActionIconsTest {
     assertThat(read(MY_PLANS), containsString(PLUS));
     assertThat(read(MY_PLANS), containsString(USER_PLUS));
     assertThat(read(MY_PLANS), containsString(EYE));
-    assertThat(read(MY_PLANS), containsString(TRASH));
+    assertThat(read(MY_PLAN_CARDS), containsString(EYE));
+    assertThat(read(MY_PLAN_CARDS), containsString(TRASH));
     assertThat(read(MY_PLANS), containsString(CHECK));
     assertThat(read(MY_PLANS), containsString(CLOSE));
 

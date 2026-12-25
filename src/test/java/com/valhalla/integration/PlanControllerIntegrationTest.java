@@ -38,6 +38,7 @@ import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.presentation.plan.PlanAgenda;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -580,13 +582,12 @@ public class PlanControllerIntegrationTest {
       this.mockMvc.perform(get("/plans"))
         .andExpect(status().isOk())
         .andExpect(view().name("pages/plans/list"))
-        .andExpect(model().attributeExists("plans"))
         .andReturn();
 
     // then
-    List<?> plans = plansOf(result);
+    List<Plan> plans = plansOf(result);
     assertThat(plans, hasSize(1));
-    assertThat(((Plan) plans.get(0)).getId(), is(equalTo(planId)));
+    assertThat(plans.get(0).getId(), is(equalTo(planId)));
   }
 
   @Test
@@ -2087,7 +2088,7 @@ public class PlanControllerIntegrationTest {
     assertThat(html, not(containsString("password123")));
     this.mockMvc.perform(get("/api/plans/" + planId + "/places")).andExpect(status().isOk());
     MvcResult listing = this.mockMvc.perform(get("/plans")).andExpect(status().isOk()).andReturn();
-    assertThat((List<?>) listing.getModelAndView().getModel().get("participantPlans"), hasSize(1));
+    assertThat(plansOf(listing), hasSize(1));
 
     this.mockMvc.perform(post("/plans/" + planId + "/leave").with(csrf()))
       .andExpect(redirectedUrl("/plans"));
@@ -2926,9 +2927,11 @@ public class PlanControllerIntegrationTest {
     assertThat(saved.isParticipant(OTHER_EMAIL), is(true));
     assertThat(saved.isEditor(OTHER_EMAIL), is(true));
     assertThat(saved.getInvitations(), is(empty()));
-    this.mockMvc.perform(get("/plans").with(user(OTHER_EMAIL)))
-      .andExpect(model().attribute("pendingInvitations", hasSize(0)))
-      .andExpect(model().attribute("participantPlans", hasSize(1)));
+    MvcResult listing =
+      this.mockMvc.perform(get("/plans").with(user(OTHER_EMAIL)))
+        .andExpect(model().attribute("pendingInvitations", hasSize(0)))
+        .andReturn();
+    assertThat(plansOf(listing), hasSize(1));
   }
 
   @Test
@@ -3109,8 +3112,10 @@ public class PlanControllerIntegrationTest {
     assertThat(this.userRepository.findById(this.otherId).isPresent(), is(true));
     this.mockMvc.perform(get("/plans/" + planId).with(user(OTHER_EMAIL)))
       .andExpect(redirectedUrl("/plans/" + planId + "/public"));
-    this.mockMvc.perform(get("/plans").with(user(OTHER_EMAIL)))
-      .andExpect(model().attribute("participantPlans", hasSize(0)));
+    assertThat(
+      plansOf(this.mockMvc.perform(get("/plans").with(user(OTHER_EMAIL))).andReturn()),
+      is(empty())
+    );
   }
 
   @Test
@@ -3352,8 +3357,14 @@ public class PlanControllerIntegrationTest {
       .getRedirectedUrl();
   }
 
-  private static List<?> plansOf(MvcResult result) {
-    return (List<?>) result.getModelAndView().getModel().get("plans");
+  /** Todos los planes de Mis planes, sin importar en qué grupo están. */
+  private static List<Plan> plansOf(MvcResult result) {
+    PlanAgenda agenda = (PlanAgenda) result.getModelAndView().getModel().get("planAgenda");
+    return Stream
+      .of(agenda.upcoming(), agenda.undated(), agenda.past())
+      .flatMap(List::stream)
+      .map(PlanAgenda.Card::plan)
+      .toList();
   }
 
   private static UUID planIdOf(String redirectUrl) {
