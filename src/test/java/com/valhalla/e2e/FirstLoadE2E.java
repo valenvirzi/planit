@@ -193,7 +193,7 @@ public class FirstLoadE2E extends E2eBase {
     page.fill("#password", "123");
     page.fill("#confirmPassword", "123");
     page.click("#btn-register");
-    page.waitForFunction("() => document.activeElement.id === 'password'");
+    page.waitForFunction("() => document.activeElement?.id === 'password'");
     assertThat(page.locator("#password-error").isVisible(), is(true));
   }
 

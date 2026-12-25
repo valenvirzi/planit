@@ -344,7 +344,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   /** El foco llega al levantarse el escudo de la primera carga (layouts/base.html). */
   private void thenTheFocusIsOn(String id) {
-    page.waitForFunction("id => document.activeElement.id === id", id);
+    page.waitForFunction("id => document.activeElement?.id === id", id);
   }
 
   private void thenShouldBeOnPath(String path) throws MalformedURLException {

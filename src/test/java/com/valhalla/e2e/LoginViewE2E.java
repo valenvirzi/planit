@@ -30,7 +30,7 @@ public class LoginViewE2E extends E2eBase {
     whenUserClicksSignIn();
     thenShouldSeeAnErrorMessage();
     assertThat(page.inputValue("#email"), equalToIgnoringCase("damian@unlam.edu.ar"));
-    page.waitForFunction("() => document.activeElement.id === 'password'");
+    page.waitForFunction("() => document.activeElement?.id === 'password'");
   }
 
   @Test
