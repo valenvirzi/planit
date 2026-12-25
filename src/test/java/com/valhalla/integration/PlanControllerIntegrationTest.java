@@ -29,6 +29,7 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -40,6 +41,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -666,9 +668,9 @@ public class PlanControllerIntegrationTest {
 
   @Test
   public void I06_cadaTarjetaMuestraUnCoverVisualConAltDelPlan() throws Exception {
-    // given: dos planes publicos (covers distintos porque el id elige uno)
-    UUID publicId = givenPublicPlanFor(this.ownerId, PLAN_NAME);
-    UUID anotherId = givenPublicPlanFor(this.otherId, OTHER_PLAN_NAME);
+    // given: dos planes publicos, uno de bares y otro de parques
+    givenSearchablePublicPlan(this.ownerId, PLAN_NAME, null, PlaceCategory.BAR);
+    givenSearchablePublicPlan(this.otherId, OTHER_PLAN_NAME, null, PlaceCategory.PARK);
 
     // when
     String html =
@@ -682,19 +684,9 @@ public class PlanControllerIntegrationTest {
     assertThat(occurrences(html, "src=\"/images/plans/cover-"), is(2));
     assertThat(occurrences(html, "alt=\"" + PLAN_NAME + "\""), is(1));
     assertThat(occurrences(html, "alt=\"" + OTHER_PLAN_NAME + "\""), is(1));
-    // el id determina el cover (floorMod) y la imagen existe y se sirve
-    assertThat(
-      html,
-      containsString(
-        "src=\"/images/plans/cover-" + (Math.floorMod(publicId.hashCode(), 6) + 1) + ".svg\""
-      )
-    );
-    assertThat(
-      html,
-      containsString(
-        "src=\"/images/plans/cover-" + (Math.floorMod(anotherId.hashCode(), 6) + 1) + ".svg\""
-      )
-    );
+    // la categoria de las paradas determina el cover y la imagen existe y se sirve
+    assertThat(html, containsString("src=\"/images/plans/cover-5.svg\""));
+    assertThat(html, containsString("src=\"/images/plans/cover-2.svg\""));
     this.mockMvc.perform(get("/images/plans/cover-1.svg")).andExpect(status().isOk());
   }
 
@@ -820,6 +812,67 @@ public class PlanControllerIntegrationTest {
     assertThat(conTexto, containsString("data-testid=\"clear-filters\""));
     assertThat(conOrden, containsString("data-testid=\"clear-filters\""));
     assertThat(sinNada, not(containsString("data-testid=\"clear-filters\"")));
+  }
+
+  @Test
+  public void I09_search_elBotonDeFiltrosDelCelularDiceCuantosHayAplicados() throws Exception {
+    // given
+    givenSearchablePublicPlan(this.ownerId, "Salida al parque", null, PlaceCategory.PARK);
+
+    // when: el texto queda a la vista en la barra y no cuenta como filtro plegado
+    String conDos = forYouHtml("/for-you?q=salida&category=PARK&sort=name");
+    String conUno = forYouHtml("/for-you?when=past");
+    String sinFiltros = forYouHtml("/for-you?q=salida");
+
+    // then (AC-14)
+    assertThat(oneLine(conDos), containsString("<span>2</span> <span class=\"sr-only\">aplicados"));
+    assertThat(oneLine(conUno), containsString("<span>1</span> <span class=\"sr-only\">aplicado<"));
+    assertThat(sinFiltros, containsString("aria-controls=\"feed-filters\""));
+    assertThat(sinFiltros, not(containsString(">aplicado")));
+  }
+
+  @Test
+  public void I08_top_soloPopularesDestacaUnPlanDePlanItYLaTarjetaDiceDeQuienEs() throws Exception {
+    // given: dos planes de PlanIt, que por fecha y por nombre van despues de los demas
+    UUID planItId = givenUser(PlanDiscovery.PLANIT_EMAIL);
+    LocalDate day = LocalDate.of(2027, 1, 1);
+    givenSearchablePublicPlan(this.ownerId, "Asado", day, null);
+    givenSearchablePublicPlan(this.otherId, "Bares", day.plusDays(1), null);
+    givenSearchablePublicPlan(planItId, "Y de PlanIt", day.plusDays(2), null);
+    givenSearchablePublicPlan(planItId, "Z de PlanIt", day.plusDays(3), null);
+
+    // when/then: fecha y nombre ordenan solo por lo que eligio la persona
+    List<String> inOrder = List.of("Asado", "Bares", "Y de PlanIt", "Z de PlanIt");
+    assertThat(titlesOf(forYouHtml("/for-you?sort=date")), is(inOrder));
+    assertThat(titlesOf(forYouHtml("/for-you?sort=name")), is(inOrder));
+
+    // y en Populares, sin votos, uno solo pasa al primer lugar
+    String popular = forYouHtml("/for-you");
+    assertThat(titlesOf(popular), is(List.of("Y de PlanIt", "Asado", "Bares", "Z de PlanIt")));
+    assertThat(occurrences(popular, ">De PlanIt</span>"), is(2));
+  }
+
+  @Test
+  public void I07_ppv_elFeedSeLlamaPlanesPublicosYSinSesionNoOfreceSiguiendo() throws Exception {
+    // given
+    givenPublicPlanFor(this.ownerId, PLAN_NAME);
+
+    // when
+    String anonimo = forYouHtml("/for-you");
+    String logueado =
+      this.mockMvc.perform(get("/for-you").with(user("visita@test.com")))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    // then: un solo nombre en la pestaña y en la pagina, y las tarjetas cuelgan del h1
+    assertThat(anonimo, containsString("<title>Planes públicos - PlanIt</title>"));
+    assertThat(anonimo, containsString(">Planes públicos</h1>"));
+    assertThat(titlesOf(anonimo), is(List.of(PLAN_NAME)));
+    // y las pestañas son para quien puede seguir a alguien
+    assertThat(anonimo, not(containsString("scope=following")));
+    assertThat(logueado, containsString("href=\"/for-you?scope=following\""));
   }
 
   @Test
@@ -3009,6 +3062,16 @@ public class PlanControllerIntegrationTest {
   }
 
   /** Colapsa el whitespace del HTML renderizado para poder contar texto con saltos de línea. */
+  /** Titulos de las tarjetas del feed, en el orden en que se ven. */
+  private static List<String> titlesOf(String html) {
+    return Pattern
+      .compile("<h2[^>]*>([^<]+)</h2>")
+      .matcher(html)
+      .results()
+      .map(title -> title.group(1))
+      .toList();
+  }
+
   private static String oneLine(String html) {
     return html.replaceAll("\\s+", " ");
   }
@@ -3035,6 +3098,13 @@ public class PlanControllerIntegrationTest {
   private String cloneLocationOf(UUID planId) throws Exception {
     return this.mockMvc.perform(post("/plans/" + planId + "/clone").with(csrf()))
       .andExpect(status().is3xxRedirection())
+      .andExpect(
+        flash()
+          .attribute(
+            "successToast",
+            "Clonaste el plan. Esta copia es tuya y es privada hasta que la publiques."
+          )
+      )
       .andReturn()
       .getResponse()
       .getRedirectedUrl();

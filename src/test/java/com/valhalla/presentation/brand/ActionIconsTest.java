@@ -55,7 +55,7 @@ public class ActionIconsTest {
   /** Cada vista del inventario declara su cantidad mínima de iconos del set (U-01/U-02). */
   private static final Map<Path, Integer> SET_ICONS_BY_VIEW = Map.of(
     FEED,
-    3, // Crear plan, Buscar, Ver todos los planes
+    4, // Sorprendeme, Crear plan, Filtros, Buscar
     FEED_CARDS,
     2, // Clonar (form + link); el share usa el tamano propio de icono suelto
     PUBLIC_PLAN,
@@ -82,7 +82,6 @@ public class ActionIconsTest {
     assertThat(read(FEED), containsString(PLUS));
     assertThat(read(FEED), containsString(SEARCH));
     assertThat(read(FEED_CARDS), containsString(COPY));
-    assertThat(read(FEED), containsString(EYE));
 
     assertThat(read(PUBLIC_PLAN), containsString(USER_PLUS));
     assertThat(read(PUBLIC_PLAN), containsString(COPY));
