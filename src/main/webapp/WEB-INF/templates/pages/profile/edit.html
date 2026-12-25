@@ -5,16 +5,16 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex-1 p-4">
+  <main class="flex-1 px-4 py-6">
     <div class="mx-auto max-w-3xl space-y-6">
 
-      <p th:if="${param.updated}" class="rounded-md bg-green-100 px-4 py-3 text-sm text-green-800"
+      <p th:if="${param.updated}" class="notice notice--ok"
         role="status">Perfil actualizado</p>
 
       <!-- [PROF] AC-16: el avatar junto al nombre es tambien el preview en vivo del picker de
            abajo: el JS de components/avatar-picker le cambia el src y alterna con las iniciales
            (ownerInitial viene del controller). Ambos elementos se renderizan siempre. -->
-      <div class="rounded-lg bg-white p-8 shadow-md">
+      <div class="panel p-6 sm:p-8">
         <div class="flex items-center gap-4">
           <img id="avatar-preview-img" th:src="${owner.avatarUrl}" alt="Avatar"
             th:attr="hidden=${owner.avatarUrl == null}"
@@ -25,27 +25,27 @@
             th:text="${ownerInitial}" role="img">U</span>
           <div>
             <h1 class="text-2xl font-semibold text-gray-900">Mi perfil</h1>
-            <p class="text-sm text-gray-500" th:text="${owner.email}">email</p>
-            <p class="text-xs text-gray-500" th:text="${owner.role}">rol</p>
+            <p class="text-sm text-gray-600" th:text="${owner.email}">email</p>
+            <p class="text-xs text-gray-600" th:text="${owner.role == 'ADMIN' ? 'Administrador' : 'Usuario'}">rol</p>
           </div>
         </div>
 
         <form th:action="@{/profile}" th:object="${profileForm}" method="POST" class="mt-6 space-y-4">
           <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-          <div class="flex gap-4">
-            <div class="flex-1">
-              <label for="firstName" class="mb-1 block text-sm font-medium text-gray-700">Nombre</label>
-              <input type="text" id="firstName" th:field="*{firstName}" autocomplete="given-name" required
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
-              <span th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="firstName" class="field-label">Nombre</label>
+              <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error'" th:field="*{firstName}" autocomplete="given-name" required
+                class="field" />
+              <span id="firstName-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"
                 class="mt-1 block text-sm text-red-600"></span>
             </div>
-            <div class="flex-1">
-              <label for="lastName" class="mb-1 block text-sm font-medium text-gray-700">Apellido</label>
-              <input type="text" id="lastName" th:field="*{lastName}" autocomplete="family-name" required
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
-              <span th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"
+            <div>
+              <label for="lastName" class="field-label">Apellido</label>
+              <input type="text" id="lastName" th:attr="aria-invalid=${#fields.hasErrors('lastName')}, aria-describedby=${#fields.hasErrors('lastName')} ? 'lastName-error'" th:field="*{lastName}" autocomplete="family-name" required
+                class="field" />
+              <span id="lastName-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"
                 class="mt-1 block text-sm text-red-600"></span>
             </div>
           </div>
@@ -55,13 +55,13 @@
             class="block text-sm text-red-600"></span>
 
           <div>
-            <a th:href="@{/profile/change-password}" class="text-sm text-blue-600 hover:underline">
-              Cambiar contrasena
+            <a th:href="@{/profile/change-password}" class="btn-link text-sm">
+              Cambiar contraseña
             </a>
           </div>
 
           <button type="submit"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 py-2 font-medium text-white transition hover:bg-blue-700">
+            class="btn-app w-full">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
               <path d="M17 21v-8H7v8" />
@@ -79,18 +79,18 @@
            plan vivo o, si ya no esta disponible, la del snapshot. El badge y el tooltip los arma
            BookmarkCards en presentacion; aca solo se pinta. Quitar pide confirmacion (el listener
            vive en layouts/base, data-bookmark-remove). -->
-      <section id="bookmarks" class="rounded-lg bg-white p-8 shadow-md">
+      <section id="bookmarks">
         <h2 class="text-lg font-semibold text-gray-900">Guardados</h2>
-        <p th:if="${bookmarks.isEmpty()}" class="mt-2 text-sm text-gray-500" data-bookmarks-empty>
-          Todavia no guardaste planes. Toca el icono de marcador en cualquier plan publico para
+        <p th:if="${bookmarks.isEmpty()}" class="mt-2 text-sm text-gray-600" data-bookmarks-empty>
+          Todavía no guardaste planes. Tocá el ícono de marcador en cualquier plan público para
           guardarlo y clonarlo cuando quieras.
         </p>
 
         <div th:if="${!bookmarks.isEmpty()}" class="mt-4 grid gap-4 sm:grid-cols-2">
           <article th:each="bookmark : ${bookmarks}"
-            class="flex flex-col overflow-hidden rounded-lg border border-gray-200 shadow-sm">
+            class="plan-card">
             <img th:src="${bookmark.cover}" th:alt="${bookmark.name}" loading="lazy"
-              class="h-32 w-full border-b border-gray-100 object-cover" />
+              class="plan-card-cover" />
             <div class="flex flex-1 flex-col p-4">
               <div class="flex items-start justify-between gap-2">
                 <h3 class="text-base font-semibold text-gray-900">
@@ -103,19 +103,19 @@
                 <span th:if="${bookmark.badge != null}" th:text="${bookmark.badge}"
                   th:title="${bookmark.unavailableTooltip}"
                   th:attr="aria-label=${bookmark.badge + '. ' + bookmark.unavailableTooltip}"
-                  class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                  class="badge-app badge-app--warn shrink-0"
                   data-bookmark-badge></span>
               </div>
 
               <p class="mt-1 text-sm text-gray-600" th:text="${bookmark.description}"></p>
 
-              <div class="mt-auto space-y-1 pt-3 text-xs text-gray-500">
+              <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
                 <!-- [DIS] El snapshot del bookmark guarda la fecha como string ISO: se parsea
                      aca para mostrarla dd/MM/yyyy, igual que en las cards del feed. -->
                 <p th:if="${bookmark.eventDate != null}">
                   Fecha: <span th:text="${#temporals.format(T(java.time.LocalDate).parse(bookmark.eventDate), 'dd/MM/yyyy')}">15/11/2026</span>
                 </p>
-                <p><span th:text="${bookmark.placeCount}"></span> lugares en el itinerario</p>
+                <p><span th:text="${bookmark.placeCount}">0</span> <span th:text="${bookmark.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario</p>
                 <!-- [DIS] AC-04 (23-DIS): mismo fix del feed: "Por {autor}" en una sola linea,
                      con elipsis visual y el nombre completo en el title. -->
                 <p th:if="${!#strings.isEmpty(bookmark.administratorName)}" data-testid="bookmark-card-author"
@@ -123,7 +123,7 @@
                   <span class="shrink-0">Por</span>
                   <a th:if="${bookmark.administratorId != null}"
                     th:href="@{/profile/{id}(id=${bookmark.administratorId})}"
-                    class="truncate text-primary hover:underline"
+                    class="link truncate"
                     th:title="${bookmark.administratorName}"
                     th:text="${bookmark.administratorName}">Autor</a>
                   <span th:unless="${bookmark.administratorId != null}" class="truncate"
@@ -131,13 +131,14 @@
                     th:text="${bookmark.administratorName}">Autor</span>
                 </p>
               </div>
+            </div>
 
               <!-- AC-08: Abrir solo si el plan sigue accesible; Clonar en los tres estados y
                    Quitar siempre. Forms nativos con CSRF: funcionan sin JS. -->
-              <div class="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+              <div class="plan-card-footer flex-wrap">
                 <a th:if="${bookmark.openable}"
                   th:href="${bookmark.publicPlan} ? @{/plans/{id}/public(id=${bookmark.planId})} : @{/plans/{id}(id=${bookmark.planId})}"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+                  class="btn-app btn-app--neutral btn-app--sm">
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
                     <circle cx="12" cy="12" r="3" />
@@ -147,7 +148,7 @@
                 <form th:action="@{/bookmarks/{id}/clone(id=${bookmark.planId})}" method="POST">
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <button type="submit"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white transition hover:bg-secondary">
+                    class="btn-app btn-app--neutral btn-app--sm">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
@@ -160,7 +161,7 @@
                   <input type="hidden" name="returnTo" value="/profile#bookmarks" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <button type="submit"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50">
+                    class="btn-app btn-app--danger btn-app--sm">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M3 6h18" />
                       <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
@@ -172,7 +173,6 @@
                   </button>
                 </form>
               </div>
-            </div>
           </article>
         </div>
       </section>
@@ -180,34 +180,36 @@
       <!-- [MYRAT] Mis calificaciones (AC-04/AC-05/AC-06/AC-07): privada del dueno, entre Guardados
            y Seguidores. Cada fila trae el plan calificado, el puntaje propio y el agregado global;
            un plan que dejo de ser accesible conserva el nombre y suma el badge, sin link. -->
-      <section id="my-ratings" class="rounded-lg bg-white p-8 shadow-md">
+      <section id="my-ratings" class="panel p-6 sm:p-8">
         <h2 class="text-lg font-semibold text-gray-900">
           Mis calificaciones
-          <span class="ml-1 text-sm font-normal text-gray-500" data-my-ratings-count
+          <span class="ml-1 text-sm font-normal text-gray-600" data-my-ratings-count
             th:text="${myRatings.size()}">0</span>
         </h2>
-        <p th:if="${myRatings.isEmpty()}" class="mt-2 text-sm text-gray-500" data-my-ratings-empty>
+        <p th:if="${myRatings.isEmpty()}" class="mt-2 text-sm text-gray-600" data-my-ratings-empty>
           Todavía no calificaste ningún plan. <a th:href="@{/for-you}"
-            class="text-blue-600 hover:underline">Ver planes para calificar</a>.
+            class="link">Ver planes para calificar</a>.
         </p>
 
         <ul th:if="${!myRatings.isEmpty()}" data-my-ratings-list
-          class="mt-4 divide-y divide-gray-100">
+          class="mt-4 divide-y divide-gray-200">
           <li th:each="rating : ${myRatings}" data-my-rating-row
-            class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-            <div class="min-w-0 flex-1">
+            class="flex flex-col gap-x-4 gap-y-2 py-3 sm:flex-row sm:items-center">
+            <div class="min-w-0 sm:flex-1">
               <div class="flex items-center gap-2">
-                <h3 class="truncate text-base font-medium text-gray-900">
+                <h3 class="min-w-0 break-words text-base font-medium text-gray-900">
                   <a th:if="${rating.accessible}"
                     th:href="${rating.member} ? @{/plans/{id}(id=${rating.planId})} : @{/plans/{id}/public(id=${rating.planId})}"
                     class="hover:underline" th:text="${rating.name}">Nombre del plan</a>
                   <span th:unless="${rating.accessible}" th:text="${rating.name}">Nombre del plan</span>
                 </h3>
                 <span th:if="${rating.badge != null}" th:text="${rating.badge}" data-my-rating-badge
-                  class="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"></span>
+                  class="badge-app badge-app--warn shrink-0"></span>
               </div>
               <!-- [CAL] El puntaje propio es estatico: base gris + capa amarilla clipada al
                    score/5, la misma tecnica del indicador, sin widget interactivo. -->
+              <!-- [DIS] Rotulada: al lado va el promedio del plan, con las mismas estrellas. -->
+              <span class="mr-1 text-xs text-gray-600" aria-hidden="true">Tu calificación</span>
               <span class="relative mt-1 inline-block select-none text-base leading-none" role="img"
                 th:attr="aria-label='Tu calificación: ' + ${rating.score} + ' de 5'">
                 <span class="rating-stars-base" aria-hidden="true"><th:block
@@ -227,15 +229,15 @@
         </ul>
       </section>
 
-      <section id="follow" class="rounded-lg bg-white p-8 shadow-md">
+      <section id="follow" class="panel p-6 sm:p-8">
         <h2 class="text-lg font-semibold text-gray-900">Seguidores y seguidos</h2>
-        <p class="mt-1 text-sm text-gray-500">
+        <p class="mt-1 text-sm text-gray-600">
           <span th:text="${followerCount}">0</span> seguidores ·
           <span th:text="${followingCount}">0</span> seguidos
         </p>
         <!-- [USEARCH] Acceso directo desde el perfil propio al buscador de personas. -->
         <a th:href="@{/users}"
-          class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:underline">
+          class="btn-link mt-1 gap-1.5 text-sm">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"></circle>
@@ -249,10 +251,10 @@
         <div class="mt-6 grid gap-6 sm:grid-cols-2">
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidores</h3>
-            <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-2">
+            <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-1">
               <li th:each="follower : ${followers}">
                 <a th:href="@{/profile/{id}(id=${follower.id})}"
-                  class="flex items-center gap-2 text-sm text-blue-600 hover:underline">
+                  class="link flex min-h-11 items-center gap-2 text-sm">
                   <span class="navbar-avatar relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-sm font-bold text-black"
                     aria-hidden="true">
                     <span
@@ -265,17 +267,17 @@
                 </a>
               </li>
             </ul>
-            <p th:if="${followers.isEmpty()}" class="text-sm text-gray-500">
+            <p th:if="${followers.isEmpty()}" class="text-sm text-gray-600">
               Todavía no tenés seguidores.
             </p>
           </div>
 
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidos</h3>
-            <ul th:if="${!following.isEmpty()}" data-testid="following-list" class="space-y-2">
+            <ul th:if="${!following.isEmpty()}" data-testid="following-list" class="space-y-1">
               <li th:each="seguido : ${following}">
                 <a th:href="@{/profile/{id}(id=${seguido.id})}"
-                  class="flex items-center gap-2 text-sm text-blue-600 hover:underline">
+                  class="link flex min-h-11 items-center gap-2 text-sm">
                   <span class="navbar-avatar relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-sm font-bold text-black"
                     aria-hidden="true">
                     <span
@@ -288,9 +290,9 @@
                 </a>
               </li>
             </ul>
-            <p th:if="${following.isEmpty()}" class="text-sm text-gray-500">
+            <p th:if="${following.isEmpty()}" class="text-sm text-gray-600">
               Todavía no seguís a nadie. <a th:href="@{/for-you(scope='following')}"
-                class="text-blue-600 hover:underline">Ver los planes de la gente que seguís</a>.
+                class="link">Ver los planes de la gente que seguís</a>.
             </p>
           </div>
         </div>

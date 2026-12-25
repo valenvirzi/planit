@@ -120,12 +120,12 @@ public class PlanAdminControllerTest {
   public void createPlanWithABlankNameRendersTheFormWithTheError() {
     EditPlanRequest form = validForm("");
     BindingResult errors = bindingOf(form);
-    errors.addError(new FieldError("planForm", "name", "Plan name is required"));
+    errors.addError(new FieldError("planForm", "name", "El nombre del plan es obligatorio"));
 
     ModelAndView view = controller.createPlan(form, errors, false);
 
     assertThat(view.getViewName(), is(equalTo("pages/admin/plan-form")));
-    assertThat(view.getModel().get("error"), is(equalTo("Plan name is required")));
+    assertThat(view.getModel().get("error"), is(equalTo("El nombre del plan es obligatorio")));
     verify(planServiceMock, never()).createAdminPlan(any());
   }
 
@@ -301,14 +301,14 @@ public class PlanAdminControllerTest {
     when(planServiceMock.getAnyPlan(PLAN_ID)).thenReturn(stored);
     EditPlanRequest form = validForm("");
     BindingResult errors = bindingOf(form);
-    errors.addError(new FieldError("planForm", "name", "Plan name is required"));
+    errors.addError(new FieldError("planForm", "name", "El nombre del plan es obligatorio"));
 
     ModelAndView view = controller.updatePlan(PLAN_ID, form, errors);
 
     assertThat(view.getViewName(), is(equalTo("pages/admin/plan-form")));
     assertThat(view.getModel().get("isEdit"), is(equalTo(true)));
     assertThat(view.getModel().get("plan"), is(equalTo(stored)));
-    assertThat(view.getModel().get("error"), is(equalTo("Plan name is required")));
+    assertThat(view.getModel().get("error"), is(equalTo("El nombre del plan es obligatorio")));
     verify(planServiceMock, never()).updateAnyPlan(any(), any());
   }
 
@@ -320,7 +320,10 @@ public class PlanAdminControllerTest {
 
     ModelAndView view = controller.createPlan(form, errors, false);
 
-    assertThat(view.getModel().get("error"), is(equalTo("Invalid plan data")));
+    assertThat(
+      view.getModel().get("error"),
+      is(equalTo("Revisá los datos del plan: hay campos vacíos o inválidos."))
+    );
     verify(planServiceMock, never()).createAdminPlan(any());
   }
 

@@ -6,11 +6,17 @@
  * model. Nothing here fetches: a shared plan is read-only.
  */
 
+import { categoryColor } from '../lib/category-colors.js';
+import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { buildMarker, directionsLink } from '../lib/places-map.js';
 
 const stops = (window.PUBLIC_PLAN_SEED || {}).stops || [];
+
+/** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
+const routeColor = () =>
+  getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
 
 function renderMap() {
   const container = document.getElementById('plan-map');
@@ -28,23 +34,26 @@ function renderMap() {
     if (!stop.latitude || !stop.longitude) {
       return;
     }
-    // Mismo marcador que pages/plans/detail.html: circulo por categoria (cat-*), numerado
-    // por parada y con el borde amarillo de "en el itinerario" (todas las paradas lo son
-    // aca). El numero va en un nodo, no en un string con el nombre.
+    // Mismo marcador que pages/plans/detail.html (.custom-map-icon en brand.css): el aro lleva
+    // el color de la categoria, con los mismos tokens que /explore, y el centro el numero de
+    // parada. El numero va en un nodo, no en un string con el nombre.
     const badge = el(
       'div',
-      { class: 'custom-map-icon cat-' + (stop.category || 'DEFAULT') + ' in-itinerary' },
+      {
+        class: 'custom-map-icon in-itinerary',
+        style: '--category-color: ' + categoryColor(stop.category)
+      },
       [el('span', { text: String(index + 1) })]
     );
     // El popup se arma con DOM, no con string concatenado: un nombre de lugar con
     // "<script>" tiene que renderizarse como texto.
     const popup = el('div', {}, [
       el('strong', { text: stop.name }),
-      ...(stop.category ? [el('br'), el('small', { text: stop.category })] : []),
+      ...(stop.category ? [el('br'), el('small', { text: categoryLabel(stop.category) })] : []),
       // [MAPS] Como llegar desde el popup, igual que en el detalle y en explore. Usa la
       // direccion de texto (no la coordenada) y el nombre delante para desambiguar.
       el('br'),
-      directionsLink(stop, { class: 'text-primary fw-medium d-inline-block mt-1' })
+      directionsLink(stop, { class: 'link mt-1 inline-block py-1 font-medium' })
     ]);
     buildMarker(stop, { badge }).addTo(map).bindPopup(popup);
     bounds.push([stop.latitude, stop.longitude]);
@@ -60,7 +69,7 @@ function renderMap() {
       }
     });
     L.polyline(routeLatLngs, {
-      color: '#0d6efd',
+      color: routeColor(),
       weight: 3,
       opacity: 0.8,
       dashArray: '6, 6'

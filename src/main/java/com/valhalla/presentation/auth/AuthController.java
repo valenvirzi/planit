@@ -107,7 +107,7 @@ public class AuthController {
       );
       return "redirect:" + LoginRedirects.landingFor(authentication);
     } catch (UserAlreadyExists e) {
-      model.addAttribute("errorMessage", "Ese email ya está registrado");
+      model.addAttribute("errorMessage", "Ese correo ya está registrado.");
       return REGISTER_VIEW;
     }
   }

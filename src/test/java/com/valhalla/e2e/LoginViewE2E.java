@@ -91,7 +91,7 @@ public class LoginViewE2E extends E2eBase {
     assertThat(
       "the notice only renders on a completed logout",
       loginPage.getLogoutNotice(),
-      containsString("You have been signed out")
+      containsString("Cerraste sesión")
     );
   }
 
@@ -116,7 +116,7 @@ public class LoginViewE2E extends E2eBase {
 
   private void thenShouldSeeAnErrorMessage() {
     String text = loginPage.getErrorMessage();
-    assertThat("Invalid email or password", equalToIgnoringCase(text));
+    assertThat("Correo o contraseña inválidos.", equalToIgnoringCase(text));
   }
 
   private void givenUserFillsLoginFormWith(String email, String password) {

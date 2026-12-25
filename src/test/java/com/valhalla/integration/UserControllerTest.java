@@ -1,12 +1,14 @@
 package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,6 +36,9 @@ import org.springframework.web.filter.HiddenHttpMethodFilter;
 public class UserControllerTest {
 
   private static final String ADMIN_EMAIL = "admin@unlam.edu.ar";
+  private static final String ERROR_INVALID_DATA =
+    "Revisá los datos del usuario: hay campos vacíos o inválidos.";
+  private static final String ERROR_EMAIL_TAKEN = "Ese correo ya está registrado.";
   private static final String TEST_PASSWORD = "password123";
   private static final String TEST_ROLE = "USER";
 
@@ -117,7 +122,7 @@ public class UserControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/user-form"))
-      .andExpect(model().attribute("error", "Invalid user data"))
+      .andExpect(model().attribute("error", ERROR_INVALID_DATA))
       .andExpect(model().attributeExists("org.springframework.validation.BindingResult.userForm"));
   }
 
@@ -133,7 +138,58 @@ public class UserControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/user-form"))
-      .andExpect(model().attribute("error", "Invalid user data"));
+      .andExpect(model().attribute("error", ERROR_INVALID_DATA));
+  }
+
+  /** El correo repetido no puede costarle al admin lo que ya escribió ni sacarlo de su navbar. */
+  @Test
+  @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
+  public void aTakenEmailKeepsTheTypedDataAndTheAdminNavbarWhenCreating() throws Exception {
+    userService.create("taken@unlam.edu.ar", TEST_PASSWORD, TEST_ROLE, "Taken", "Email");
+
+    this.mockMvc.perform(
+        post("/admin/users")
+          .with(csrf())
+          .param("firstName", "Julieta")
+          .param("lastName", "Ferreyra")
+          .param("email", "taken@unlam.edu.ar")
+          .param("role", "ADMIN")
+      )
+      .andExpect(status().isOk())
+      .andExpect(view().name("pages/admin/user-form"))
+      .andExpect(model().attribute("error", ERROR_EMAIL_TAKEN))
+      .andExpect(model().attribute("isEdit", false))
+      .andExpect(model().attribute("showAdminNav", true))
+      .andExpect(content().string(containsString("data-first-name=\"Julieta\"")))
+      .andExpect(content().string(containsString("data-last-name=\"Ferreyra\"")))
+      .andExpect(content().string(containsString("data-email=\"taken@unlam.edu.ar\"")))
+      .andExpect(content().string(containsString("data-role=\"ADMIN\"")));
+  }
+
+  @Test
+  @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
+  public void aTakenEmailReturnsTheEditFormInsteadOfAnErrorPage() throws Exception {
+    userService.create("taken@unlam.edu.ar", TEST_PASSWORD, TEST_ROLE, "Taken", "Email");
+    userService.create("edited@unlam.edu.ar", TEST_PASSWORD, TEST_ROLE, "Edited", "User");
+    UUID userId = userRepository.findByEmail("edited@unlam.edu.ar").get().getId();
+
+    this.mockMvc.perform(
+        post("/admin/users/" + userId)
+          .with(csrf())
+          .param("_method", "PUT")
+          .param("firstName", "Julieta")
+          .param("lastName", "Ferreyra")
+          .param("email", "taken@unlam.edu.ar")
+          .param("role", "USER")
+      )
+      .andExpect(status().isOk())
+      .andExpect(view().name("pages/admin/user-form"))
+      .andExpect(model().attribute("error", ERROR_EMAIL_TAKEN))
+      .andExpect(model().attribute("isEdit", true))
+      .andExpect(model().attribute("userId", userId))
+      .andExpect(content().string(containsString("data-first-name=\"Julieta\"")));
+
+    assertThat(userRepository.findById(userId).get().getEmail(), is("edited@unlam.edu.ar"));
   }
 
   @Test

@@ -31,7 +31,7 @@ public class RecoverPasswordService {
     Optional<User> userOptional = userRepository.findByEmail(email);
 
     if (userOptional.isEmpty()) {
-      throw new IllegalArgumentException("Email no encontrado");
+      throw new IllegalArgumentException("No hay una cuenta con ese correo.");
     }
 
     User user = userOptional.get();

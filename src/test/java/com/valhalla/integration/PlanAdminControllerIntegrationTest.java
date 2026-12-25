@@ -251,7 +251,11 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/plan-detail"))
       .andExpect(model().attribute("plan", notNullValue()))
-      .andExpect(content().string(containsString("Plan con detalle PABM")));
+      .andExpect(content().string(containsString("Plan con detalle PABM")))
+      // El modo de traslado y los permisos se muestran con su etiqueta, no con el enum.
+      .andExpect(content().string(containsString(">A pie<")))
+      .andExpect(content().string(containsString(">Solo dueño<")))
+      .andExpect(content().string(not(containsString("OWNER"))));
   }
 
   // --- I-10 / I-11: un plan inactivo no aparece en los listados publicos ---

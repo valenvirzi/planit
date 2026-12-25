@@ -97,7 +97,9 @@ public class PlanPlaceRestController {
   // GlobalExceptionHandler redirects HTML callers; REST callers need an actual 404 without revealing ownership.
   @ExceptionHandler(PlanNotFoundException.class)
   public ResponseEntity<Map<String, String>> notFound() {
-    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Not found"));
+    return ResponseEntity
+      .status(HttpStatus.NOT_FOUND)
+      .body(Map.of("error", "No encontramos ese plan o esa parada. Recargá la página."));
   }
 
   @ExceptionHandler(
@@ -108,7 +110,9 @@ public class PlanPlaceRestController {
     }
   )
   public ResponseEntity<Map<String, String>> invalid() {
-    return ResponseEntity.badRequest().body(Map.of("error", "Invalid itinerary request"));
+    return ResponseEntity
+      .badRequest()
+      .body(Map.of("error", "No se pudo guardar el cambio. Revisá los datos."));
   }
 
   // Returning entities would serialize Plan.administrator (including password) and lazy Hibernate proxies.

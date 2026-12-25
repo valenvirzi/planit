@@ -145,7 +145,7 @@ public class AuthControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/auth/user/register"))
-      .andExpect(content().string(containsString("Ese email ya está registrado")));
+      .andExpect(content().string(containsString("Ese correo ya está registrado.")));
   }
 
   @Test
@@ -161,8 +161,10 @@ public class AuthControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/auth/user/register"))
-      .andExpect(content().string(containsString("Email is not valid")))
-      .andExpect(content().string(containsString("Password must be at least 6 characters")));
+      .andExpect(content().string(containsString("Ingresá un correo válido")))
+      .andExpect(
+        content().string(containsString("La contraseña debe tener al menos 6 caracteres"))
+      );
   }
 
   @Test
@@ -282,7 +284,7 @@ public class AuthControllerTest {
     this.mockMvc.perform(post("/auth/recover").with(csrf()).param("email", "nadie@unlam.edu.ar"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/auth/user/forgot-password"))
-      .andExpect(content().string(containsString("Email no encontrado")))
+      .andExpect(content().string(containsString("No hay una cuenta con ese correo.")))
       .andExpect(content().string(not(containsString("temp-password"))));
   }
 

@@ -1,6 +1,6 @@
 <div th:fragment="picker(currentValue)" xmlns:th="http://www.thymeleaf.org"
   th:with="isCustom=${currentValue != null and #strings.startsWith(currentValue, 'https://')}"
-  class="space-y-2" id="avatar-picker">
+  class="space-y-3" id="avatar-picker">
 
   <!-- [PROF] AC-23: picker de avatar compartido por /auth/register y el edit del perfil. La
        galeria son los 3 SVG de marca bundleados en /images/avatars (PROF-012); "ninguno" borra
@@ -14,12 +14,12 @@
        la seleccion y el espejo visible -> oculto. No hay upload: el manejo de archivos es una
        card propria a futuro. -->
 
-  <div class="flex flex-wrap items-center gap-3">
-    <!-- th:attr checked-states: marcar la opcion activa segun el valor actual -->
+  <div class="flex flex-wrap items-center gap-3" role="group" aria-label="Avatar">
+    <!-- aria-pressed marca la opcion activa segun el valor actual; el anillo sale de ahi (.avatar-choice). -->
     <button type="button" data-avatar-value="" data-avatar-none="true"
-      class="avatar-choice inline-flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-gray-300 text-gray-500 hover:border-blue-500 hover:text-blue-500"
-      th:classappend="${(currentValue == null or #strings.trim(currentValue) == '')} ? 'avatar-selected ring-2 ring-blue-500' : ''"
-      title="Sin avatar">
+      class="avatar-choice avatar-choice--none"
+      th:attr="aria-pressed=${(currentValue == null or #strings.trim(currentValue) == '')} ? 'true' : 'false'"
+      aria-label="Sin avatar" title="Sin avatar">
       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
     </button>
@@ -28,20 +28,20 @@
          en los img, y con la clase h-14 del img el alto no la pisaba -> ovalo (52x56 dentro del
          boton bordeado). La geometria la manda el boton (rounded-full + clip), la imagen llena. -->
     <button type="button" data-avatar-value="/images/avatars/avatar-1.svg"
-      class="avatar-choice h-14 w-14 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500"
-      th:classappend="${currentValue == '/images/avatars/avatar-1.svg'} ? 'avatar-selected border-blue-500 ring-2 ring-blue-500' : ''">
+      class="avatar-choice"
+      th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-1.svg'} ? 'true' : 'false'">
       <img src="/images/avatars/avatar-1.svg" alt="Avatar 1" class="h-full w-full object-cover" />
     </button>
 
     <button type="button" data-avatar-value="/images/avatars/avatar-2.svg"
-      class="avatar-choice h-14 w-14 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500"
-      th:classappend="${currentValue == '/images/avatars/avatar-2.svg'} ? 'avatar-selected border-blue-500 ring-2 ring-blue-500' : ''">
+      class="avatar-choice"
+      th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-2.svg'} ? 'true' : 'false'">
       <img src="/images/avatars/avatar-2.svg" alt="Avatar 2" class="h-full w-full object-cover" />
     </button>
 
     <button type="button" data-avatar-value="/images/avatars/avatar-3.svg"
-      class="avatar-choice h-14 w-14 rounded-full overflow-hidden border-2 border-transparent hover:border-blue-500"
-      th:classappend="${currentValue == '/images/avatars/avatar-3.svg'} ? 'avatar-selected border-blue-500 ring-2 ring-blue-500' : ''">
+      class="avatar-choice"
+      th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-3.svg'} ? 'true' : 'false'">
       <img src="/images/avatars/avatar-3.svg" alt="Avatar 3" class="h-full w-full object-cover" />
     </button>
   </div>
@@ -54,7 +54,7 @@
   <input type="text" id="avatarUrlText" aria-label="URL del avatar" autocomplete="off"
     th:attr="value=${isCustom ? currentValue : ''}"
     placeholder="URL del avatar (https://...) - opcional"
-    class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+    class="field" />
 
   <script>
     (function () {
@@ -87,7 +87,7 @@
       };
       const clearSelection = function () {
         for (let j = 0; j < choices.length; j++) {
-          choices[j].classList.remove("avatar-selected", "ring-2", "ring-blue-500", "border-blue-500");
+          choices[j].setAttribute("aria-pressed", "false");
         }
       };
       for (let i = 0; i < choices.length; i++) {
@@ -97,8 +97,7 @@
           hidden.value = value;
           text.value = value.indexOf("https://") === 0 ? value : "";
           clearSelection();
-          this.classList.add("avatar-selected", "ring-2", "ring-blue-500");
-          this.classList.add(this.hasAttribute("data-avatar-none") ? "border-dashed" : "border-blue-500");
+          this.setAttribute("aria-pressed", "true");
           updatePreview(value);
         });
       }

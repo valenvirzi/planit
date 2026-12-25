@@ -213,8 +213,8 @@ Neutros fríos y un azul profundo que marca la acción; diez colores de categor�
 - **Mesa** (`gray-100`): el fondo de página, y las bandas alternas del landing.
 - **Papel Interior** (`gray-50`): el panel dentro de una tarjeta y las cabeceras de tabla.
 - **Texto** (`gray-600`), **Etiqueta** (`gray-700`) y **Dato Menor** (`gray-500`): cuerpo, rótulos de formulario y metadatos. Dato Menor va solo sobre blanco: sobre Mesa baja a 4.39:1.
-- **Borde de Ficha** (#adb5bd): el contorno de tarjetas y campos en tema claro.
-- **Borde Accionable** (#7c848c): el contorno cuando el borde es lo que avisa que la caja responde. Hoy lo usan las filas del FAQ.
+- **Borde de Ficha** (#adb5bd): el contorno de tarjetas en tema claro.
+- **Borde Accionable** (#7c848c, `--field-border`): el contorno cuando el borde es lo que avisa que la caja responde: campos, casillas, botones neutros y las filas del FAQ. Mide 3.8:1 sobre blanco.
 
 ### Estados y datos
 
@@ -227,7 +227,7 @@ Un color por valor de `PlaceCategory`: Restaurante #e74c3c, Bar #9b59b6, Café #
 
 ### Tema oscuro
 
-La página baja a #030712, las secciones a #111827 y las tarjetas suben a #1f2937, con controles en #374151. El texto va de #f9fafb a #9ca3af. Los links usan #60a5fa, porque el Azul de Ruta mide 1.81:1 sobre la tarjeta oscura. La marca y las categorías no cambian de valor; la etiqueta de categoría se aclara mezclando 45% de su color con el texto.
+La página baja a #030712, las secciones a #111827 y las tarjetas suben a #1f2937, con controles en #374151. El texto va de #f9fafb a #9ca3af. Los links usan #60a5fa, porque el Azul de Ruta mide 1.81:1 sobre la tarjeta oscura; `.text-primary` ya hace ese cambio solo. Los anillos de selección pasan a Azul Señal y los textos de peligro a #fca5a5. La marca y las categorías no cambian de valor; la etiqueta de categoría (`.place-category-label`) mezcla su color con el texto en los dos temas, 55% en claro y 45% en oscuro, porque ocho de los diez colores puros no llegan a 4.5:1 como letra.
 
 ### Named Rules
 
@@ -279,15 +279,13 @@ El ancho depende de la tarea:
 
 El landing tiene dos ritmos verticales: 64px para las secciones de apoyo, y 80px para el hero y el cierre, que suben a 112px desde 1024px. El feed pasa de una a dos columnas en 640px y a tres en 1024px.
 
-El detalle del plan es un tablero de tres columnas (ficha, mapa, recorrido) que se apila debajo de 992px. En `/explore`, debajo de 768px, el mapa ocupa la pantalla y los paneles se abren desde pestañas inferiores.
+El detalle del plan es un tablero de tres columnas (ficha, mapa, recorrido) que se apila debajo de 1024px. En `/explore`, debajo de 768px, el mapa ocupa la pantalla y los paneles se abren desde pestañas inferiores.
 
-Los cortes generales son 640, 768 y 1024px. El detalle del plan suma 576 y 992px, heredados de Bootstrap. La barra mide 48px en celular y 72px desde 768px, donde además queda fija; su alto vive en `--nav-h` y todo lo que se apila debajo lo lee de ahí.
+Los cortes generales son 640, 768 y 1024px. La barra mide 48px en celular y 72px desde 768px, donde además queda fija; su alto vive en `--nav-h` y todo lo que se apila debajo lo lee de ahí.
 
 ## Elevation & Depth
 
 El sistema es plano. El borde de 1px define cada superficie en reposo y el tono separa los niveles: Mesa, Papel, Papel Interior. En oscuro el trabajo lo hace casi todo el tono. La sombra es una respuesta: aparece cuando algo flota sobre la página, reacciona al cursor o se está arrastrando.
-
-Las sombras en reposo que hoy llevan las tarjetas (`shadow-md` sumada al borde) son legado. No se copian en piezas nuevas.
 
 ### Shadow Vocabulary
 
@@ -325,31 +323,33 @@ Los íconos son de Lucide, con trazo de 2px en la app y 1.5px en el landing, y h
 Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16px adelante.
 
 - **Llamada a la acción** (`.btn-cta`): Azul de Ruta, texto blanco en 600, 8px de radio y 44px de alto mínimo. En hover oscurece a Azul de Ruta Profundo, al presionar se reduce al 98% y el foco dibuja el anillo de 2px.
-- **Acción de app:** Azul de Ruta, texto blanco en 500, 6px de radio y relleno de 8px por 16px. Es la acción principal de formularios, tarjetas y listas.
+- **Acción de app** (`.btn-app`): Azul de Ruta, texto blanco en 500, 6px de radio y 44px de alto. Es la acción principal de formularios, tarjetas y listas. `--sm` la baja a 36px dentro de filas y tarjetas, `--icon` la deja cuadrada.
 - **Ghost** (`.btn-ghost`): contorno y texto Azul Señal sobre la barra. En hover toma un tinte del 18%.
-- **Neutro:** Papel con borde y texto Etiqueta, para compartir, imprimir o limpiar filtros. En hover pasa a Papel Interior.
+- **Neutro** (`.btn-app--neutral`): Papel con Borde Accionable y texto Etiqueta, para compartir, imprimir o limpiar filtros. En hover pasa a Papel Interior.
 - **Link** (`.btn-link`): Azul de Ruta, 500 y subrayado visible también en reposo. Mide 44px de alto.
-- **Destructivo:** texto rojo con borde rojo claro, o `red-700` sobre `red-100` en filas. No usa relleno pleno.
+- **Destructivo** (`.btn-app--danger`): texto rojo con borde rojo claro. No usa relleno pleno.
+- **Sobre una portada** (`.cover-action`): círculo de 36px con solo el ícono. El estado guardado sale de `aria-pressed`.
 - **Deshabilitado:** opacidad entre 50% y 60%, con el envío bloqueado también en el código.
 
 ### Chips
 
 - **Categoría en una parada:** píldora gris con texto normal. En oscuro usa el tono de control para separarse de la tarjeta.
-- **Estado:** píldora con fondo pastel y texto oscuro del mismo tono.
+- **Estado** (`.badge-app` con `--ok`, `--info`, `--warn` o `--danger`): píldora con fondo pastel y texto oscuro del mismo tono.
 - **Visibilidad:** Azul de Ruta al 10% con texto Azul de Ruta en el landing, y badge verde o gris en Mis planes. Nunca con relleno pleno de marca, porque se confunde con un botón.
 - **Dato del plan:** bloque de 10px de radio con un rótulo mínimo sobre su valor, dentro de la ficha del detalle.
 
 ### Cards / Containers
 
-- **Tarjeta de plan:** portada ilustrada de 160px, nombre, descripción de hasta tres líneas, metadatos y "Clonar Plan" al pie, separado por un filete. Compartir y guardar flotan arriba a la derecha, en círculos de 36px. Toda la tarjeta es un link y se eleva 4px en hover.
-- **Tarjeta de formulario:** Papel con 8px de radio y 32px de relleno, hasta 28rem de ancho.
+- **Tarjeta de plan:** portada ilustrada de 160px, nombre, descripción de hasta tres líneas, metadatos y "Clonar plan" al pie, separado por un filete (`.plan-card`, `-cover`, `-footer`). Compartir y guardar flotan arriba a la derecha, en ese orden. Toda la tarjeta es un link y se eleva 4px en hover. Es la misma en el feed, Mis planes, Guardados y el perfil público; cambian las acciones del pie.
+- **Panel** (`.panel`): Papel, borde de 1px y 8px de radio, sin sombra. No se anida dentro de otra tarjeta.
+- **Tarjeta de formulario:** un panel con 8px de radio y 32px de relleno, hasta 28rem de ancho.
 - **Contenedor del hero:** 16px de radio, con un panel interior de 8px.
 
 ### Inputs / Fields
 
-- **Estilo:** Papel, borde de 1px, 6px de radio y relleno de 8px por 12px. El rótulo va arriba, siempre visible.
-- **Foco:** el borde cambia a azul.
-- **Error:** un aviso `red-700` sobre `red-100` encima del formulario, o texto rojo debajo del campo.
+- **Estilo** (`.field`): Papel, Borde Accionable de 1px, 6px de radio y 44px de alto (`--sm`, 36px). El rótulo (`.field-label`) va arriba, siempre visible.
+- **Foco:** el borde pasa a azul y suma el anillo de 2px.
+- **Error:** un aviso (`.notice--danger`) encima del formulario, o texto rojo debajo del campo, enlazado con `aria-describedby` y con `aria-invalid` en el campo.
 - **Interruptor de visibilidad:** gris apagado y Azul de Ruta encendido, con el estado escrito al lado.
 
 ### Navigation
@@ -357,7 +357,7 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 - **Barra:** Tinta de Barra en ambos temas. A la izquierda, logo y "PlanIt" en Azul Señal. A la derecha, links blancos al 90% en 500, de 44px de alto.
 - **Sección vigente:** texto Azul Señal y subrayado de 2px permanente, señalada con `aria-current`.
 - **Con sesión:** suma buscador de personas, campana con contador rojo, avatar y cambio de tema. Debajo de 1024px esos destinos pasan al menú; en la variante de admin, debajo de 768px.
-- **Pestañas del feed:** píldoras. La activa va en Azul de Ruta y la inactiva en Papel.
+- **Pestañas del feed** (`.pill`): píldoras. La activa va en Azul de Ruta y la inactiva en Papel.
 
 ### Fila de parada
 
@@ -365,13 +365,13 @@ Es la pieza que identifica a PlanIt. El marco común es `.place-card`: borde de 
 
 - **Landing:** hora en monoespaciada Azul de Ruta, nombre en 600 con la dirección debajo, y chip de categoría.
 - **Detalle del plan:** número en círculo afuera de la fila, nombre, chips de categoría y costo, y el rango horario con un ícono de reloj. Una línea punteada une las paradas.
-- **Vista pública:** todavía no usa el marco. Es una lista simple con número en círculo gris.
+- **Vista pública:** número en círculo Azul de Ruta (`.stop-number`), nombre, horario en monoespaciada a la derecha, y debajo la categoría con la dirección y "Cómo llegar". En celular el horario baja a su propia línea.
 
 Quien puede editar ve una manija de seis puntos. Al arrastrar, la fila se levanta, las demás bajan al 55% de opacidad y los horarios se recalculan en vivo. También se reordena con teclado.
 
 ### Ficha de lugar y pines
 
-En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su categoría y foto a la derecha. El pin es un círculo de 32px con borde blanco, el color de la categoría y su ícono en blanco. En el recorrido de un plan, el pin lleva el número de la parada.
+En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su categoría y foto a la derecha. El pin es un círculo de 32px con borde blanco, el color de la categoría y su ícono en blanco. En el recorrido de un plan, el pin lleva el número de la parada en Tinta de Barra sobre blanco, con el color de la categoría como anillo.
 
 ### Aviso temporal
 
@@ -383,16 +383,7 @@ Las respuestas duran entre 100 y 200ms. Los paneles de `/explore` se deslizan en
 
 ### Deriva a migrar
 
-Usos vigentes en el código que contradicen este documento. No se copian; se corrigen cuando se toca la pantalla.
-
-- **Segundo azul de acción:** `bg-blue-600` en acceso, registro, `/explore`, Mis planes, edición de perfil y admin. El detalle del plan suma los botones de Bootstrap.
-- **Tercer estilo de acción:** `bg-gray-900` en "Crear plan" y otros botones de `/explore`, y en la importación de lugares.
-- **La vista pública sin fila de parada:** el itinerario que abre quien recibe el link no usa `.place-card`, aunque es la pantalla que sostiene el producto.
-- **Mis planes como tabla:** la lista de planes propios tiene el aspecto del admin.
-- **Segunda paleta de categorías:** las clases `.cat-*` del detalle del plan y de la vista pública usan colores de Bootstrap.
-- **Hover que pierde contraste:** los botones `bg-primary hover:bg-secondary` dejan texto blanco a 3.44:1.
-- **Etiqueta de categoría sobre blanco:** ocho de los diez colores no llegan a 4.5:1 como texto. Solo cumplen Bar y Cultura.
-- **Borde y foco:** el borde claro de los campos mide 2.07:1 y su foco cambia apenas el color de una línea de 1px. Fuera de la barra y el landing, pocos controles usan el anillo `.focus-ring`.
+No hay deriva conocida: ningún uso vigente contradice este documento.
 
 ## Do's and Don'ts
 
@@ -402,13 +393,14 @@ Usos vigentes en el código que contradicen este documento. No se copian; se cor
 - **Do** partir de `.place-card` para mostrar una parada, con su orden y su horario visibles.
 - **Do** leer los colores de categoría desde los tokens `--category-*`, junto con su ícono o su nombre.
 - **Do** definir las tarjetas con un borde de 1px y reservar la sombra para lo que flota, reacciona o se arrastra.
-- **Do** usar el anillo `.focus-ring` (2px, #6681fc, separado 2px) en todo control interactivo.
+- **Do** dejar que el foco lo dibuje la regla global de `brand.css` (2px, #6681fc, separado 2px). No se apaga con `outline-none` sin reponerlo.
+- **Do** partir de las piezas compartidas (`.btn-app`, `.field`, `.panel`, `.badge-app`, `.notice`, `.plan-card`, `.table-app`) antes de repetir utilidades.
 - **Do** mantener 44px de alto mínimo en los controles de navegación y las acciones principales.
 - **Do** resolver el tema oscuro con los tokens `--dark-*` y comprobar AA en los dos temas.
 
 ### Don't:
 
-- **Don't** usar `blue-600`, `gray-900` ni los botones de Bootstrap como acción principal en piezas nuevas.
+- **Don't** usar `blue-600` ni `gray-900` como acción principal, ni volver a cargar Bootstrap.
 - **Don't** poner texto blanco sobre Azul Señal (#6681fc): mide 3.44:1. Lleva Tinta de Barra.
 - **Don't** usar el Azul de Ruta como texto sobre superficies oscuras: mide 1.81:1. Ahí va #60a5fa.
 - **Don't** componer formularios, tablas ni títulos de la app en Bree Serif.

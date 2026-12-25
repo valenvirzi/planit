@@ -10,6 +10,7 @@
  */
 
 import { el } from './dom.js';
+import './map-labels.js';
 
 const CATEGORY_ICONS = {
   RESTAURANT: 'Utensils',

@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layouts/base :: head('Importar del mapa')}"></head>
 
@@ -25,27 +25,34 @@
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
 
     <!-- [MOBILE] AC-06: igual que /explore, en mobile el panel de import sube arriba del mapa
-         (columna, limitado a 45vh) y desde md vuelve al layout de escritorio. Solo CSS. -->
+         (columna) y desde md vuelve al layout de escritorio. Solo CSS. El alto es fijo en 45vh y no
+         un maximo: si el panel cambia de alto al aparecer un aviso, el mapa se redimensiona, relee
+         la zona y borra el aviso que acababa de aparecer. -->
     <div id="place-import-app" v-cloak class="flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
       <aside
-        class="w-full md:w-80 md:min-w-[20rem] max-h-[45vh] md:max-h-none min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-4 flex flex-col gap-4">
+        class="w-full md:w-80 md:min-w-[20rem] h-[45vh] shrink-0 md:h-auto md:min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-4 flex flex-col gap-3 md:gap-4">
         <h1 class="text-2xl font-semibold text-gray-900">Importar del mapa</h1>
-        <p class="text-sm text-gray-600">
-          Elegí el tipo de lugar y presioná Cargar: se consultan los puntos de OpenStreetMap que
-          están en la zona visible del mapa y quedan guardados. Después hacé click en un punto o en
-          una fila de la lista y se abre la vista previa con todos sus datos; desde ahí el alta del
-          ABM se abre pre-llenada.
-        </p>
-        <p class="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-500">
-          Cada consulta trae hasta 300 puntos de la zona visible y tarda ~30 s. Lo ya cargado queda
-          guardado: al mover el mapa o volver a entrar, los puntos se leen de la base sin consultar
-          OpenStreetMap.
-        </p>
+        <!-- [DIS] Plegada: en celular el panel mide 45vh y las dos explicaciones dejaban el tipo de
+             lugar y el boton de carga fuera de la vista. -->
+        <details class="text-sm text-gray-600">
+          <summary class="flex min-h-6 items-center justify-between gap-3 pr-1 font-medium text-gray-700">Cómo funciona</summary>
+          <p class="mt-2">
+            Elegí el tipo de lugar y presioná Cargar: se consultan los puntos de OpenStreetMap que
+            están en la zona visible del mapa y quedan guardados. Después hacé click en un punto o en
+            una fila de la lista y se abre la vista previa con todos sus datos; desde ahí el alta del
+            ABM se abre pre-llenada.
+          </p>
+          <p class="mt-2">
+            Cada consulta trae hasta 300 puntos de la zona visible y tarda ~30 s. Lo ya cargado queda
+            guardado: al mover el mapa o volver a entrar, los puntos se leen de la base sin consultar
+            OpenStreetMap.
+          </p>
+        </details>
 
-        <div class="flex flex-col gap-1">
-          <label for="import-tag" class="text-sm font-medium text-gray-700">Tipo de lugar</label>
+        <div>
+          <label for="import-tag" class="field-label">Tipo de lugar</label>
           <select v-model="selected" id="import-tag"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm">
+            class="field">
             <option v-for="query in queries" :key="query.key + query.value" :value="query">
               {{ query.label }}
             </option>
@@ -53,27 +60,27 @@
         </div>
 
         <button id="load-pois" type="button" @click="refreshZone" :disabled="loading || !canLoad"
-          class="rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50">
+          :aria-busy="refreshing ? 'true' : null" class="btn-app shrink-0">
           {{ loadLabel }}
         </button>
-        <p v-if="!canLoad && !loading" id="outside-caba" class="text-xs text-amber-700">
+        <p v-if="!canLoad && !loading" id="outside-caba" class="notice">
           La zona visible está fuera de CABA: acercate a la ciudad para buscar.
         </p>
         <!-- Frescura de lo que se está mirando: la lleva la cobertura de la zona, no cada punto. -->
-        <p v-if="zoneLoaded" id="zone-freshness" role="status" class="text-xs text-gray-500">
+        <p v-if="zoneLoaded" id="zone-freshness" role="status" class="text-sm text-gray-600">
           Última carga de esta zona: {{ loadedAgo }}.
         </p>
 
         <!-- El buscador aparece recien cuando hay una lista que filtrar. -->
-        <div v-if="pois.length" class="flex flex-col gap-1">
-          <label for="poi-search" class="text-sm font-medium text-gray-700">Filtrar por nombre</label>
+        <div v-if="pois.length">
+          <label for="poi-search" class="field-label">Filtrar por nombre</label>
           <input v-model="search" id="poi-search" type="search" autocomplete="off"
             placeholder="Ej. parrilla"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" />
+            class="field" />
         </div>
 
-        <p class="text-sm text-gray-500" aria-live="polite">{{ statusText }}</p>
-        <p v-if="error" role="alert" class="rounded-md bg-red-100 px-3 py-2 text-sm text-red-700">
+        <p class="text-sm text-gray-600" aria-live="polite">{{ statusText }}</p>
+        <p v-if="error" role="alert" class="notice notice--danger">
           {{ error }}
         </p>
 
@@ -83,30 +90,30 @@
           :aria-busy="refreshing">
           <li v-for="poi in filtered" :key="keyOf(poi)">
             <a :href="formUrl(poi)" @click.prevent="selectPoi(poi)"
-              class="block rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition hover:bg-gray-50">
+              :aria-current="selectedPoi === poi ? 'true' : null" class="choice-row">
               <span class="flex items-start gap-2">
-                <span class="grow text-sm font-medium text-gray-900">{{ poi.name }}</span>
+                <span class="min-w-0 grow break-words font-medium text-gray-900">{{ poi.name }}</span>
                 <!-- El punto que ya es un lugar del catalogo se avisa aca, sin abrir el panel. -->
                 <span v-if="poi.savedPlaceId" data-saved-badge
-                  class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                  class="badge-app badge-app--ok">
                   Guardado
                 </span>
               </span>
-              <span class="block text-xs text-gray-500">{{ poi.address || 'Sin dirección' }}</span>
-              <span v-if="poi.openingHours" class="block text-xs text-gray-500">{{ poi.openingHours }}</span>
+              <span class="block text-sm text-gray-600">{{ poi.address || 'Sin dirección' }}</span>
+              <span v-if="poi.openingHours" class="block text-sm text-gray-600">{{ poi.openingHours }}</span>
             </a>
           </li>
         </ul>
-        <p v-if="neverLoaded" id="zone-never-loaded" class="text-sm text-gray-500">
+        <p v-if="neverLoaded" id="zone-never-loaded" class="text-sm text-gray-600">
           Esta zona todavía no se cargó. Presioná «Cargar puntos de esta zona» para traer los puntos
           de OpenStreetMap que hay acá.
         </p>
         <p v-if="!loading && zoneLoaded && pois.length === 0 && !error" id="empty-area"
-          class="text-sm text-gray-500">
+          class="text-sm text-gray-600">
           No hay puntos de este tipo en la zona visible.
         </p>
         <p v-if="!loading && pois.length > 0 && filtered.length === 0 && search.trim()"
-          class="text-sm text-gray-500">
+          class="text-sm text-gray-600">
           Ningún punto coincide con «{{ search.trim() }}». Probá con otro nombre.
         </p>
       </aside>
@@ -119,49 +126,50 @@
              derecho del mapa. -->
         <div v-if="selectedPoi" id="poi-preview" role="region"
           aria-label="Vista previa del punto seleccionado"
-          class="absolute left-4 right-4 bottom-4 z-[1100] max-h-[60%] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white p-4 shadow-lg md:left-auto md:right-4 md:top-4 md:bottom-auto md:max-h-[80%] md:w-full md:max-w-sm">
+          class="absolute left-4 right-4 bottom-4 z-[1100] max-h-[80%] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white p-4 shadow-lg md:left-auto md:right-4 md:top-4 md:bottom-auto md:max-h-[80%] md:w-full md:max-w-sm">
           <div class="flex items-start justify-between gap-3">
-            <h2 class="text-base font-semibold text-gray-900">{{ selectedPoi.name }}</h2>
+            <h2 class="min-w-0 break-words font-semibold text-gray-900">{{ selectedPoi.name }}</h2>
             <button type="button" id="poi-preview-close" @click="closePreview"
-              class="rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700">
+              class="btn-app btn-app--quiet btn-app--sm -mr-2 -mt-1.5 shrink-0">
               Cerrar
             </button>
           </div>
 
           <!-- El mismo token de color que pinta el marker: la categoria y su punto se leen juntos. -->
-          <p class="mt-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-600">
+          <p class="place-category-label flex items-center gap-2 text-sm font-medium"
+            :style="{ '--category-color': categoryColor(selectedPoi.category) }">
             <span id="poi-preview-category-dot" class="inline-block h-3 w-3 rounded-full"
               :style="{ backgroundColor: categoryColor(selectedPoi.category) }"></span>
-            {{ selectedPoi.category }}
+            {{ categoryLabel(selectedPoi.category) }}
           </p>
 
           <dl class="mt-3 flex flex-col gap-1 text-sm text-gray-700">
             <div class="flex gap-2">
-              <dt class="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">
+              <dt class="w-24 shrink-0 text-gray-600">
                 Dirección
               </dt>
-              <dd id="poi-preview-address" class="break-words">{{ orDash(selectedPoi.address) }}</dd>
+              <dd id="poi-preview-address" class="min-w-0 break-words">{{ orDash(selectedPoi.address) }}</dd>
             </div>
             <div class="flex gap-2">
-              <dt class="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">
+              <dt class="w-24 shrink-0 text-gray-600">
                 Horarios
               </dt>
-              <dd id="poi-preview-hours" class="break-words">{{ orDash(selectedPoi.openingHours) }}</dd>
+              <dd id="poi-preview-hours" class="min-w-0 break-words">{{ orDash(selectedPoi.openingHours) }}</dd>
             </div>
             <div class="flex gap-2">
-              <dt class="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">
+              <dt class="w-24 shrink-0 text-gray-600">
                 Teléfono
               </dt>
-              <dd id="poi-preview-phone" class="break-words">{{ orDash(selectedPoi.phone) }}</dd>
+              <dd id="poi-preview-phone" class="min-w-0 break-words">{{ orDash(selectedPoi.phone) }}</dd>
             </div>
             <div class="flex gap-2">
-              <dt class="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">
+              <dt class="w-24 shrink-0 text-gray-600">
                 Sitio web
               </dt>
               <dd id="poi-preview-website" class="break-all">{{ orDash(selectedPoi.website) }}</dd>
             </div>
             <div class="flex gap-2">
-              <dt class="w-24 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">
+              <dt class="w-24 shrink-0 text-gray-600">
                 Coordenadas
               </dt>
               <dd id="poi-preview-coordinates">{{ coordinatesOf(selectedPoi) }}</dd>
@@ -169,16 +177,16 @@
           </dl>
 
           <!-- Un punto que ya es un lugar no se crea de nuevo: se linkea el que existe. -->
-          <p v-if="selectedPoi.savedPlaceId" id="poi-saved-note" class="mt-3 text-xs text-emerald-700">
+          <p v-if="selectedPoi.savedPlaceId" id="poi-saved-note" class="mt-3 text-sm text-gray-700">
             Ya está guardado en el catálogo.
           </p>
           <div class="mt-3">
             <a v-if="!selectedPoi.savedPlaceId" :href="formUrl(selectedPoi)" id="poi-create"
-              class="inline-block rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-800">
+              class="btn-app w-full">
               Crear lugar
             </a>
             <a v-else :href="'/admin/places/' + selectedPoi.savedPlaceId + '/edit'" id="poi-saved-link"
-              class="inline-block rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-gray-800">
+              class="btn-app w-full">
               Ver el lugar guardado
             </a>
           </div>

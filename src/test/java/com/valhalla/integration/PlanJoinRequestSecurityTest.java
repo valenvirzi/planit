@@ -37,7 +37,7 @@ public class PlanJoinRequestSecurityTest {
   private static final String REQUESTER = "requester.pet@test.com";
   private static final String EDITOR = "editor.pet@test.com";
   private static final String NAME = "Encuentro privado PET";
-  private static final String NOT_FOUND = "/plans?error=Plan+not+found";
+  private static final String NOT_FOUND = "/plans?error=No+encontramos+ese+plan.";
 
   @Autowired
   private WebApplicationContext context;

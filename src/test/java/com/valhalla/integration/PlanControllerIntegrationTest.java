@@ -73,7 +73,7 @@ public class PlanControllerIntegrationTest {
    * query parameter because a {@code redirect:} {@code ModelAndView} carries its model into the
    * target URL — the same shape the {@code UserNotFoundException} handler already produces.
    */
-  private static final String NOT_FOUND_REDIRECT = "/plans?error=Plan+not+found";
+  private static final String NOT_FOUND_REDIRECT = "/plans?error=No+encontramos+ese+plan.";
 
   /** Forma canónica de UUID: el path variable exige parseo UUID, un id numérico ya no llega. */
   private static final String UUID_PATTERN = "^/plans/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-.*$";
@@ -575,8 +575,8 @@ public class PlanControllerIntegrationTest {
     String html = result.getResponse().getContentAsString();
     assertThat(html, containsString(PLAN_NAME));
     assertThat(html, containsString("href=\"/plans/" + planId + "/public\""));
-    // El boton "Clonar Plan" es parte de la tarjeta, uno por plan listado.
-    assertThat(occurrences(html, "Clonar Plan"), is(1));
+    // El boton "Clonar plan" es parte de la tarjeta, uno por plan listado.
+    assertThat(occurrences(html, "Clonar plan"), is(1));
   }
 
   @Test
@@ -659,9 +659,9 @@ public class PlanControllerIntegrationTest {
     // then: el feed es para descubrir planes de otros: el propio queda fuera
     assertThat(mio, not(containsString(PLAN_NAME)));
     assertThat(mio, containsString(OTHER_PLAN_NAME));
-    // then: ningun CTA de edicion en el feed y "Clonar Plan" una vez por plan ajeno listado
+    // then: ningun CTA de edicion en el feed y "Clonar plan" una vez por plan ajeno listado
     assertThat(oneLine(ajeno), not(containsString("Editar")));
-    assertThat(occurrences(ajeno, "Clonar Plan"), is(2));
+    assertThat(occurrences(ajeno, "Clonar plan"), is(2));
   }
 
   @Test

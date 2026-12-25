@@ -1,17 +1,17 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layouts/base :: head(null)}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex-1 flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-lg bg-white p-8 text-center shadow-md">
-      <h3 class="mb-2 text-2xl font-semibold text-gray-900">An error occurred</h3>
-      <hr class="mb-6 border-gray-200">
-      <p class="alert alert-danger mb-6 rounded-md bg-red-100 px-4 py-3 text-sm text-red-700"
-        th:text="${error}">Error</p>
-      <a th:href="@{/admin/login}" class="text-blue-600 hover:underline">Back to login</a>
+  <main class="flex flex-1 items-center justify-center p-4">
+    <div class="w-full max-w-md panel p-6 sm:p-8">
+      <h1 class="text-2xl font-semibold text-gray-900">No pudimos mostrar esta página</h1>
+      <!-- El motivo lo escribe GlobalExceptionHandler y se muestra tal cual llega. -->
+      <p role="alert" class="alert alert-danger mt-4 notice notice--danger" th:text="${error}">Error</p>
+      <!-- [DIS] La ve cualquiera, con sesion o sin ella: vuelve al inicio, no al login del admin. -->
+      <a th:href="@{/}" class="btn-app mt-6 w-full">Volver al inicio</a>
     </div>
   </main>
 

@@ -9,6 +9,7 @@
 
 import { categoryColor } from './category-colors.js';
 import { el } from './dom.js';
+import './map-labels.js';
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION =

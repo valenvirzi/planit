@@ -44,13 +44,10 @@ function paint(button, bookmarked) {
   const label = labelFor(bookmarked);
 
   button.dataset.bookmarked = String(bookmarked);
+  // El color sale de .cover-action[aria-pressed] en brand.css.
   button.setAttribute('aria-pressed', String(bookmarked));
   button.setAttribute('aria-label', label);
   button.setAttribute('title', label);
-  button.classList.toggle('text-primary', bookmarked);
-  button.classList.toggle('text-gray-600', !bookmarked);
-  button.classList.toggle('hover:text-primary', !bookmarked);
-
   button
     .querySelector('[data-bookmark-icon="filled"]')
     ?.classList.toggle('hidden', !bookmarked);

@@ -287,7 +287,7 @@ public class AuthControllerTest {
     );
 
     assertThat(view, is(REGISTER_VIEW));
-    assertThat((String) model.get("errorMessage"), is("Ese email ya está registrado"));
+    assertThat((String) model.get("errorMessage"), is("Ese correo ya está registrado."));
     // Un registro rechazado no abre sesión: el signIn vive después del register en el try.
     verify(programmaticSignIn, never()).signIn(anyString(), any(), any());
   }
@@ -334,13 +334,13 @@ public class AuthControllerTest {
   public void shouldTellTheUserWhenTheEmailIsUnknown() {
     RecoverPasswordRequest request = new RecoverPasswordRequest(EMAIL);
     when(recoverPasswordService.recoverPassword(EMAIL))
-      .thenThrow(new IllegalArgumentException("Email no encontrado"));
+      .thenThrow(new IllegalArgumentException("No hay una cuenta con ese correo."));
     ExtendedModelMap model = new ExtendedModelMap();
 
     String view = controller.handleRecoverPassword(request, noErrors(request), model);
 
     assertThat(view, is(FORGOT_VIEW));
-    assertThat((String) model.get("errorMessage"), is("Email no encontrado"));
+    assertThat((String) model.get("errorMessage"), is("No hay una cuenta con ese correo."));
     assertThat(model.get("tempPassword"), is(nullValue()));
   }
 

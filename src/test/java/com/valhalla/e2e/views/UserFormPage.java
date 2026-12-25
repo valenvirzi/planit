@@ -9,7 +9,7 @@ public class UserFormPage extends WebPage {
   }
 
   public String getHeading() {
-    return this.getElementText("h3");
+    return this.getElementText("main h1");
   }
 
   public void typeFirstName(String name) {
@@ -35,6 +35,6 @@ public class UserFormPage extends WebPage {
   }
 
   public void clickCancel() {
-    this.clickElement("a:has-text('Cancel')");
+    this.clickElement("a:has-text('Cancelar')");
   }
 }

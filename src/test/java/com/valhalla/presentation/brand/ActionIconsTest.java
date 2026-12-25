@@ -63,7 +63,7 @@ public class ActionIconsTest {
     DETAIL,
     5, // Eliminar, Salir, Clonar, Guardar cambios, Guardar permisos
     MY_PLANS,
-    8, // Crear plan, Unirme, Ver detalle x3, Eliminar, Aceptar, Rechazar
+    7, // Crear plan, Unirme, Ver detalle x2 (tarjeta e invitacion), Eliminar, Aceptar, Rechazar
     PROFILE_EDIT,
     4, // Guardar perfil, Abrir, Clonar, Quitar
     CHANGE_PASSWORD,
@@ -154,10 +154,7 @@ public class ActionIconsTest {
     String feed = read(FEED_CARDS);
     assertThat(feed, containsString("data-testid=\"plan-card-author\""));
     assertThat(feed, containsString("class=\"flex min-w-0 items-baseline gap-1\""));
-    assertThat(
-      feed,
-      containsString("class=\"relative z-10 truncate text-blue-600 hover:underline\"")
-    );
+    assertThat(feed, containsString("class=\"relative z-10 -my-1 truncate py-1 link\""));
     assertThat(feed, containsString("th:title=\"${plan.administratorName}\""));
     // El link de la card es un overlay: el link del autor no queda anidado dentro de otro <a>
     // (HTML invalido que el parser partia en fragmentos).
@@ -170,14 +167,11 @@ public class ActionIconsTest {
     assertThat(feed, containsString("<span class=\"sr-only\" th:text=\"${plan.name}\">"));
     // La fila de acciones tambien va por encima del overlay: si no, el <a> absoluto le roba
     // el click al boton Clonar (lo cubrio el E2E de clonar del feed).
-    assertThat(
-      feed,
-      containsString("<div class=\"relative z-10 flex gap-2 border-t border-gray-100 p-3\">")
-    );
+    assertThat(feed, containsString("<div class=\"plan-card-footer\">"));
 
     String profile = read(PROFILE_EDIT);
     assertThat(profile, containsString("data-testid=\"bookmark-card-author\""));
-    assertThat(profile, containsString("class=\"truncate text-primary hover:underline\""));
+    assertThat(profile, containsString("class=\"link truncate\""));
     assertThat(profile, containsString("th:title=\"${bookmark.administratorName}\""));
   }
 

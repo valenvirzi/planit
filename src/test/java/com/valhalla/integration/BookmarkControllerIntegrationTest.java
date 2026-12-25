@@ -61,7 +61,7 @@ public class BookmarkControllerIntegrationTest {
   private static final String PRIVATE_PLAN_NAME = "Plan privado de Grace";
 
   /** El {@code GlobalExceptionHandler} manda {@code PlanNotFoundException} al listado. */
-  private static final String NOT_FOUND_REDIRECT = "/plans?error=Plan+not+found";
+  private static final String NOT_FOUND_REDIRECT = "/plans?error=No+encontramos+ese+plan.";
 
   @Autowired
   private WebApplicationContext wac;
@@ -195,7 +195,7 @@ public class BookmarkControllerIntegrationTest {
     this.mockMvc.perform(get("/profile/" + this.selfId))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/profile/edit"))
-      .andExpect(content().string(containsString("Todavia no guardaste planes")))
+      .andExpect(content().string(containsString("Todavía no guardaste planes")))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
 
     UUID planId = givenPublicPlan(PLAN_NAME, 1);
@@ -207,7 +207,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Clonar plan")))
       .andExpect(content().string(containsString("Quitar")))
       .andExpect(content().string(containsString("action=\"/bookmarks/" + planId + "/remove\"")))
-      .andExpect(content().string(not(containsString("Todavia no guardaste planes"))))
+      .andExpect(content().string(not(containsString("Todavía no guardaste planes"))))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
   }
 
@@ -231,7 +231,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(not(containsString("Nombre cambiado por el autor"))))
       .andExpect(content().string(containsString("data-bookmark-badge")))
       .andExpect(content().string(containsString("Eliminado")))
-      .andExpect(content().string(containsString("Podes clonarlo para seguir usandolo")));
+      .andExpect(content().string(containsString("Podés clonarlo para seguir usándolo")));
   }
 
   // --- I-08: el plan que paso a privado deja la card con badge "Privado" ---
@@ -250,7 +250,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("data-bookmark-badge")))
       .andExpect(content().string(containsString("Privado")))
-      .andExpect(content().string(containsString("Podes clonarlo para seguir usandolo")));
+      .andExpect(content().string(containsString("Podés clonarlo para seguir usándolo")));
   }
 
   // --- I-09: clonar un plan borrado reconstruye la copia desde el snapshot ---

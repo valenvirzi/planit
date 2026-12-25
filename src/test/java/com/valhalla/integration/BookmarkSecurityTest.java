@@ -161,7 +161,7 @@ public class BookmarkSecurityTest {
 
     this.mockMvc.perform(post("/bookmarks/" + planId + "/clone").with(csrf()))
       .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/plans?error=Plan+not+found"));
+      .andExpect(redirectedUrl("/plans?error=No+encontramos+ese+plan."));
 
     assertThat(this.planService.getPlansByUserEmail(INTRUDER_EMAIL), hasSize(0));
   }

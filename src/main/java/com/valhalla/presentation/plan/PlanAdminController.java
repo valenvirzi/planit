@@ -63,11 +63,13 @@ public class PlanAdminController {
   private static final String ATTR_PLAN = "plan";
   private static final String ATTR_PLAN_PLACE_IDS = "planPlaceIds";
   private static final String ATTR_TRANSPORT_LABELS = "transportLabels";
+  private static final String ATTR_PERMISSION_LABELS = "permissionLabels";
   private static final String ATTR_DEFAULT_SETTINGS = "defaultPlanSettings";
   private static final String ATTR_TODAY = "today";
   private static final String ATTR_ERROR = "error";
   private static final String ATTR_INVITATION_ERROR = "invitationError";
-  private static final String ERROR_INVALID_DATA = "Invalid plan data";
+  private static final String ERROR_INVALID_DATA =
+    "Revisá los datos del plan: hay campos vacíos o inválidos.";
 
   /** Etiquetas en castellano de los modos de traslado (los mismos que el alta del usuario). */
   private static final Map<TransportMode, String> TRANSPORT_LABELS = new EnumMap<>(
@@ -80,6 +82,18 @@ public class PlanAdminController {
       "Colectivo",
       TransportMode.CAR,
       "Auto"
+    )
+  );
+
+  /** Los mismos textos que los selectores de components/plan-permissions.html. */
+  private static final Map<PlanPermission, String> PERMISSION_LABELS = new EnumMap<>(
+    Map.of(
+      PlanPermission.OWNER,
+      "Solo dueño",
+      PlanPermission.EDITORS,
+      "Dueño y editores",
+      PlanPermission.PARTICIPANTS,
+      "Todos los participantes"
     )
   );
 
@@ -174,6 +188,8 @@ public class PlanAdminController {
     Map<String, Object> model = new ModelMap();
     // getAnyPlan calienta participantes, editores y lugares dentro de su transaccion.
     model.put(ATTR_PLAN, planService.getAnyPlan(id));
+    model.put(ATTR_TRANSPORT_LABELS, TRANSPORT_LABELS);
+    model.put(ATTR_PERMISSION_LABELS, PERMISSION_LABELS);
     return new ModelAndView(VIEW_PLAN_DETAIL, model);
   }
 
@@ -303,7 +319,7 @@ public class PlanAdminController {
       planPlaceService.reorderPlaces(id, entryIds, ownerEmail(plan));
       return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Orden actualizado.");
     }
-    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "La parada ya esta en el extremo.");
+    return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "La parada ya está en el extremo.");
   }
 
   /** Ids de los lugares ya en el plan: el picker los excluye del catalogo que ofrece. */
@@ -338,6 +354,8 @@ public class PlanAdminController {
     return bindingResult
       .getFieldErrors()
       .stream()
+      // Un valor que no convierte (una fecha mal formada) trae el texto tecnico de Spring.
+      .filter(fieldError -> !fieldError.isBindingFailure())
       .findFirst()
       .map(FieldError::getDefaultMessage)
       .orElse(ERROR_INVALID_DATA);

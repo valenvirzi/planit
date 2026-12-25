@@ -427,7 +427,7 @@ public class MobileLayoutE2E extends E2eBase {
 
   private void waitForGridColumns(int expected) {
     page.waitForFunction(
-      "n => { const g = document.querySelector('main .grid'); if (!g) return false;" +
+      "n => { const g = document.querySelector('[data-feed-grid]'); if (!g) return false;" +
       " return getComputedStyle(g).gridTemplateColumns.split(' ').length === n; }",
       expected
     );
@@ -435,7 +435,7 @@ public class MobileLayoutE2E extends E2eBase {
 
   private int gridColumns() {
     Object columns = page.evaluate(
-      "() => { const g = document.querySelector('main .grid');" +
+      "() => { const g = document.querySelector('[data-feed-grid]');" +
       " return g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : -1; }"
     );
     return ((Number) columns).intValue();

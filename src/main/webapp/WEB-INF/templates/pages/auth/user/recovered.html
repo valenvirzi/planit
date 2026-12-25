@@ -1,27 +1,27 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Contraseña Recuperada - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head('Contraseña actualizada - PlanIt')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-lg bg-white p-8 shadow-md">
-      <h1 class="mb-2 text-2xl font-semibold text-gray-900">Contraseña Actualizada</h1>
-      <p class="mb-6 text-sm text-gray-600">Tu clave ha sido restablecida exitosamente.</p>
+    <div class="w-full max-w-md panel p-6 sm:p-8">
+      <h1 class="mb-2 text-2xl font-semibold text-gray-900">Contraseña actualizada</h1>
+      <p class="mb-6 text-sm text-gray-600">Restablecimos tu contraseña.</p>
 
-      <div class="rounded-md bg-blue-50 px-4 py-3 text-sm text-gray-800">
-        Tu nueva clave provisoria es:
+      <div class="notice">
+        Tu nueva contraseña provisoria es:
         <strong id="temp-password" class="block mt-1 text-lg tracking-wide" th:text="${tempPassword}"></strong>
       </div>
 
-      <p class="mt-4 text-xs text-gray-500">
+      <p class="mt-4 text-xs text-gray-600">
         Guardala y cambiala apenas ingreses. No vas a poder recuperarla de nuevo.
       </p>
 
       <a th:href="@{/auth/login}" id="btn-login"
-        class="mt-6 block w-full rounded-md bg-blue-600 py-2 text-center font-medium text-white transition hover:bg-blue-700">
-        Ir a Iniciar Sesión
+        class="btn-app mt-6 w-full">
+        Iniciar sesión
       </a>
     </div>
   </main>

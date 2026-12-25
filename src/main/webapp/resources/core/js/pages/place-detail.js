@@ -6,6 +6,7 @@
  */
 
 import { categoryColor } from '../lib/category-colors.js';
+import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import { buildMarker, categoryIconNode } from '../lib/places-map.js';
 
@@ -42,7 +43,7 @@ function renderMap() {
   // del importador, sin sanitizar (guide-js R7).
   const popup = el('div', {}, [
     el('strong', { text: place.name }),
-    ...(place.category ? [el('br'), el('small', { text: place.category })] : [])
+    ...(place.category ? [el('br'), el('small', { text: categoryLabel(place.category) })] : [])
   ]);
 
   buildMarker(place, { badge, className: 'custom-marker', size: 32, popupAnchor: [0, -16] })

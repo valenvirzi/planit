@@ -11,14 +11,14 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 public class PlanRequest {
 
-  @NotBlank(message = "Plan name is required")
+  @NotBlank(message = "El nombre del plan es obligatorio")
   private String name;
 
   private String description;
 
   // [SCH] La fecha es la base del itinerario: sin ella no hay jornada donde ubicar las paradas, asi
   // que el plan no se puede crear.
-  @NotNull(message = "Plan date is required")
+  @NotNull(message = "La fecha del plan es obligatoria")
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   private LocalDate eventDate;
 

@@ -7,7 +7,7 @@
      base y la amarilla clipada al ancho promedio/5 con overflow hidden), sin JS ni glifo de
      media estrella. El promedio llega ya redondeado a 1 decimal (PlanFeedCards.roundOneDecimal).
      Si average es null no renderiza nada: el caller decide si muestra su propio fallback
-     ("Todavia sin calificaciones"). showText agrega al lado el texto "avg · N calificaciones".
+     ("Todavía sin calificaciones"). showText agrega al lado el texto "avg · N calificaciones".
 
      :: widget(planId, myRating, average, count, isLogged, currentPath)
      Fila unica de estrellas que es indicador y control de voto a la vez (una sola fila, nunca
@@ -82,7 +82,7 @@
          de siempre sigue estando ahi: noscript solo se renderiza sin JS. -->
     <noscript>
       <button type="submit"
-        class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary/90">Calificar</button>
+        class="btn-app btn-app--sm">Calificar</button>
     </noscript>
   </form>
 
@@ -121,7 +121,7 @@
       <span th:text="${count}">12</span>
       <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>
     </span>
-    <span class="text-sm text-gray-500" th:case="*">
+    <span class="text-sm text-gray-600" th:case="*">
       Todavía sin calificaciones
     </span>
   </th:block>

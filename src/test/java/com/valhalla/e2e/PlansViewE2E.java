@@ -37,7 +37,7 @@ public class PlansViewE2E extends E2eBase {
     assertThat(this.plans.getPlanCount(), is(1));
     assertThat(this.plans.hasPlanNamed(PLAN_NAME), is(true));
 
-    this.plans.clickDetailOnRow(PLAN_NAME);
+    this.plans.clickDetailOnCard(PLAN_NAME);
     this.plans.waitForDetailPath();
     assertThat(this.plans.getDetailHeading(), containsString(PLAN_NAME));
   }

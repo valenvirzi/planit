@@ -10,21 +10,21 @@ import jakarta.validation.constraints.Size;
  */
 public class RegisterRequest {
 
-  @NotBlank(message = "First name is required")
+  @NotBlank(message = "Ingresá tu nombre")
   private String firstName;
 
-  @NotBlank(message = "Last name is required")
+  @NotBlank(message = "Ingresá tu apellido")
   private String lastName;
 
-  @NotBlank(message = "Email is required")
-  @Email(message = "Email is not valid")
+  @NotBlank(message = "Ingresá tu correo")
+  @Email(message = "Ingresá un correo válido")
   private String email;
 
-  @NotBlank(message = "Password is required")
-  @Size(min = 6, message = "Password must be at least 6 characters")
+  @NotBlank(message = "Ingresá una contraseña")
+  @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
   private String password;
 
-  @NotBlank(message = "Confirm password is required")
+  @NotBlank(message = "Repetí la contraseña")
   private String confirmPassword;
 
   /** [PROF] Avatar opcional al registrarse (AC-23): https://... o /images/avatars/... (AC-25). */

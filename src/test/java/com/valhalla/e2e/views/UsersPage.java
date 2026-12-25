@@ -14,7 +14,7 @@ public class UsersPage extends WebPage {
   }
 
   public String getHeading() {
-    return this.getElementText("h2");
+    return this.getElementText("main h1");
   }
 
   public int getUserCount() {
@@ -35,28 +35,30 @@ public class UsersPage extends WebPage {
   public void clickEditOnRow(String email) {
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
-      .locator("a:has-text('Edit')")
+      .locator("a:has-text('Editar')")
       .click();
   }
 
   public void clickDeactivateOnRow(String email) {
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
-      .locator("button:has-text('Deactivate')")
+      .locator("button:has-text('Desactivar')")
       .click();
   }
 
+  /** La baja pide confirmacion, y Playwright descarta los dialogos que nadie atiende. */
   public void clickDeleteOnRow(String email) {
+    this.page.onceDialog(dialog -> dialog.accept());
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
-      .locator("button:has-text('Delete')")
+      .locator("button:has-text('Eliminar')")
       .click();
   }
 
   public void waitForDeactivated(String email) {
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
-      .locator("span:has-text('Inactive')")
+      .locator("span:has-text('Inactivo')")
       .waitFor();
   }
 }

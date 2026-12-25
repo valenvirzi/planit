@@ -5,9 +5,9 @@
   <head th:replace="~{layouts/base :: head('Sorprendeme - PlanIt')}"></head>
 
   <body th:replace="~{layouts/base :: layout(~{::main})}">
-    <main class="flex-1 p-4">
+    <main class="flex-1 px-4 py-6">
       <div class="mx-auto max-w-xl">
-        <div class="rounded-xl bg-white p-6 shadow-md">
+        <div class="panel p-6 sm:p-8">
           <h1 class="text-2xl font-semibold text-gray-900">Sorprendeme</h1>
           <p class="mt-1 text-sm text-gray-600">
             Contame cuánto querés gastar, para cuándo y qué estilo te gusta. Te armo un plan privado
@@ -15,48 +15,50 @@
           </p>
 
           <form method="post" th:action="@{/plans/surprise}" th:object="${surpriseForm}" class="mt-6 space-y-4">
-            <label class="block text-sm font-medium text-gray-700">
-              Presupuesto máximo por persona (ARS)
-              <input type="number" step="0.01" min="0" required th:field="*{budget}"
-                class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"
-                placeholder="20000" />
-            </label>
-            <p th:if="${#fields.hasErrors('budget')}" th:errors="*{budget}"
-              class="text-sm text-red-600"></p>
-            <p class="text-xs text-gray-500">
-              Estimamos el costo de cada lugar según su categoría: café, restaurante, museo, parque
-              o bar. Si el presupuesto no alcanza para el más barato de tu estilo, te lo avisamos.
-            </p>
+            <div>
+              <label for="budget" class="field-label">Presupuesto máximo por persona (ARS)</label>
+              <input type="number" step="0.01" min="0" required inputmode="decimal" th:field="*{budget}"
+                th:attr="aria-invalid=${#fields.hasErrors('budget')}"
+                aria-describedby="budget-error budget-help" class="field" placeholder="20000" />
+              <p id="budget-error" th:if="${#fields.hasErrors('budget')}" th:errors="*{budget}"
+                role="alert" class="mt-1 text-sm text-red-600"></p>
+              <p id="budget-help" class="mt-1 text-sm text-gray-600">
+                Estimamos el costo de cada lugar según su categoría: café, restaurante, museo, parque
+                o bar. Si el presupuesto no alcanza para el más barato de tu estilo, te lo avisamos.
+              </p>
+            </div>
 
-            <label class="block text-sm font-medium text-gray-700">
-              Fecha
-              <input type="date" required th:field="*{date}" th:attr="min=${today}"
-                class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2" />
-            </label>
-            <p th:if="${#fields.hasErrors('date')}" th:errors="*{date}"
-              class="text-sm text-red-600"></p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="date" class="field-label">Fecha</label>
+                <input type="date" required th:field="*{date}"
+                  th:attr="min=${today}, aria-invalid=${#fields.hasErrors('date')}"
+                  aria-describedby="date-error" class="field" />
+                <p id="date-error" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"
+                  role="alert" class="mt-1 text-sm text-red-600"></p>
+              </div>
+              <div>
+                <label for="people" class="field-label">¿Cuántas personas?</label>
+                <input type="number" min="1" required inputmode="numeric" th:field="*{people}"
+                  th:attr="aria-invalid=${#fields.hasErrors('people')}"
+                  aria-describedby="people-error" class="field" placeholder="2" />
+                <p id="people-error" th:if="${#fields.hasErrors('people')}" th:errors="*{people}"
+                  role="alert" class="mt-1 text-sm text-red-600"></p>
+              </div>
+            </div>
 
-            <label class="block text-sm font-medium text-gray-700">
-              ¿Cuántas personas?
-              <input type="number" min="1" required th:field="*{people}"
-                class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"
-                placeholder="2" />
-            </label>
-            <p th:if="${#fields.hasErrors('people')}" th:errors="*{people}"
-              class="text-sm text-red-600"></p>
-
-            <label class="block text-sm font-medium text-gray-700">
-              Estilo
-              <select th:field="*{style}" class="mt-1 w-full rounded-md border border-gray-300 px-3 py-2">
+            <div>
+              <label for="style" class="field-label">Estilo</label>
+              <select th:field="*{style}" class="field">
                 <option value="gastronomia">Gastronomía</option>
                 <option value="cultura">Cultura</option>
                 <option value="aire_libre">Aire libre</option>
                 <option value="mixto">Mixto</option>
               </select>
-            </label>
+            </div>
 
             <button type="submit" id="surprise-submit"
-              class="w-full rounded-md bg-primary px-4 py-2 font-medium text-white transition hover:bg-secondary">
+              class="btn-app w-full">
               Generar mi plan
             </button>
           </form>

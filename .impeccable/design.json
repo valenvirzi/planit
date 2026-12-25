@@ -694,7 +694,7 @@
       "refersTo": "button-app",
       "description": "Acción principal de formularios, tarjetas y listas.",
       "html": "<button class=\"ds-app\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg>Clonar plan</button>",
-      "css": ".ds-app { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 6px; background: var(--primary); color: var(--white); font-family: var(--typeface-sans); font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease; } .ds-app:hover { background: color-mix(in srgb, var(--primary) 82%, black); } .ds-app:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; } .ds-app:active { background: color-mix(in srgb, var(--primary) 82%, black); }"
+      "css": ".ds-app { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 6px; background: var(--primary); color: var(--white); font-family: var(--typeface-sans); font-size: 16px; line-height: 24px; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease; } .ds-app:hover { background: color-mix(in srgb, var(--primary) 82%, black); } .ds-app:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; } .ds-app:active { background: color-mix(in srgb, var(--primary) 82%, black); }"
     },
     {
       "name": "Botón ghost",
@@ -710,7 +710,7 @@
       "refersTo": "button-neutral",
       "description": "Compartir, imprimir o limpiar filtros.",
       "html": "<button class=\"ds-neutral\">Compartir</button>",
-      "css": ".ds-neutral { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #adb5bd; border-radius: 6px; background: var(--white); color: oklch(37.3% 0.034 259.733); font-family: var(--typeface-sans); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background-color 0.15s ease; } .ds-neutral:hover, .ds-neutral:active { background: oklch(98.5% 0.002 247.839); } .ds-neutral:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }"
+      "css": ".ds-neutral { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #7c848c; border-radius: 6px; background: var(--white); color: oklch(37.3% 0.034 259.733); font-family: var(--typeface-sans); font-size: 14px; line-height: 20px; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease; } .ds-neutral:hover, .ds-neutral:active { background: oklch(98.5% 0.002 247.839); } .ds-neutral:focus-visible { outline: 2px solid var(--secondary); outline-offset: 2px; }"
     },
     {
       "name": "Link de acción",
@@ -726,7 +726,7 @@
       "refersTo": "input",
       "description": "Campo con rótulo siempre visible.",
       "html": "<label class=\"ds-field\">Correo electrónico<input class=\"ds-input\" type=\"email\" placeholder=\"nombre@correo.com\"></label>",
-      "css": ".ds-field { display: grid; gap: 4px; max-width: 320px; color: oklch(37.3% 0.034 259.733); font-family: var(--typeface-sans); font-size: 14px; font-weight: 500; } .ds-input { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid #adb5bd; border-radius: 6px; background: var(--white); color: var(--black); font-family: var(--typeface-sans); font-size: 16px; line-height: 24px; } .ds-input::placeholder { color: oklch(55.1% 0.027 264.364); } .ds-input:hover { border-color: #7c848c; } .ds-input:active { border-color: var(--primary); } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--secondary); outline-offset: 2px; }"
+      "css": ".ds-field { display: grid; gap: 4px; max-width: 320px; color: oklch(37.3% 0.034 259.733); font-family: var(--typeface-sans); font-size: 14px; font-weight: 500; } .ds-input { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid #7c848c; border-radius: 6px; background: var(--white); color: var(--black); font-family: var(--typeface-sans); font-size: 16px; line-height: 24px; } .ds-input::placeholder { color: oklch(55.1% 0.027 264.364); } .ds-input:active { border-color: var(--primary); } .ds-input:focus-visible { border-color: var(--primary); outline: 2px solid var(--secondary); outline-offset: 2px; }"
     },
     {
       "name": "Barra de navegación",
@@ -819,7 +819,7 @@
       "Do resolver el tema oscuro con los tokens `--dark-*` y comprobar AA en los dos temas."
     ],
     "donts": [
-      "Don't usar `blue-600`, `gray-900` ni los botones de Bootstrap como acción principal en piezas nuevas.",
+      "Don't usar `blue-600` ni `gray-900` como acción principal, ni volver a cargar Bootstrap.",
       "Don't poner texto blanco sobre Azul Señal (#6681fc): mide 3.44:1. Lleva Tinta de Barra.",
       "Don't usar el Azul de Ruta como texto sobre superficies oscuras: mide 1.81:1. Ahí va #60a5fa.",
       "Don't componer formularios, tablas ni títulos de la app en Bree Serif.",

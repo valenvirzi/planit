@@ -1,24 +1,55 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{layouts/base :: head('Home')}"></head>
+<head th:replace="~{layouts/base :: head('Admin')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex-1 flex flex-col items-center justify-center gap-4 p-4">
-    <h1 class="text-3xl font-semibold text-gray-900">Welcome to Taller Web 1</h1>
+  <main class="flex-1 px-4 py-6">
+    <div class="mx-auto max-w-3xl">
+      <h1 class="text-2xl font-semibold text-gray-900">Admin</h1>
 
-    <p class="text-gray-600">
-      You are signed in as <span class="font-medium text-gray-900" sec:authentication="name">email</span>
-    </p>
+      <!-- [DIS] La portada del panel: las tres secciones con los nombres de la barra, y al lado las
+           altas que ya existen. Nada de contadores: no hay ningun dato que esta vista reciba. -->
+      <ul class="panel mt-6 divide-y divide-gray-200">
+        <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+          <span class="flex items-center gap-3">
+            <svg class="h-5 w-5 shrink-0 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            <a th:href="@{/admin/users}" class="btn-link">Usuarios</a>
+          </span>
+          <span class="flex flex-wrap gap-2">
+            <a th:href="@{/admin/users/new}" class="btn-app btn-app--neutral btn-app--sm">Nuevo usuario</a>
+          </span>
+        </li>
+        <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+          <span class="flex items-center gap-3">
+            <svg class="h-5 w-5 shrink-0 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+            <a th:href="@{/admin/places}" class="btn-link">Lugares</a>
+          </span>
+          <span class="flex flex-wrap gap-2">
+            <a th:href="@{/admin/places/import}" class="btn-app btn-app--neutral btn-app--sm">Importar del mapa</a>
+            <a th:href="@{/admin/places/new}" class="btn-app btn-app--neutral btn-app--sm">Nuevo lugar</a>
+          </span>
+        </li>
+        <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+          <span class="flex items-center gap-3">
+            <svg class="h-5 w-5 shrink-0 text-gray-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" /></svg>
+            <a th:href="@{/admin/plans}" class="btn-link">Planes</a>
+          </span>
+          <span class="flex flex-wrap gap-2">
+            <a th:href="@{/admin/plans/new}" class="btn-app btn-app--neutral btn-app--sm">Nuevo plan</a>
+          </span>
+        </li>
+      </ul>
 
-    <div id="session-clock-app" v-cloak th:attr="data-login-time=${loginTime}"
-      class="rounded-lg bg-white px-4 py-3 text-sm text-gray-700 shadow-md">
-      Signed in for <span class="font-medium text-gray-900">{{ elapsed }}</span>
+      <p class="mt-6 break-words text-sm text-gray-600">
+        Iniciaste sesión como <span class="font-medium text-gray-900" sec:authentication="name">email</span>
+      </p>
+      <p id="session-clock-app" v-cloak th:attr="data-login-time=${loginTime}" class="mt-1 text-sm text-gray-600">
+        Sesión iniciada hace <span class="font-medium tabular-nums text-gray-900">{{ elapsed }}</span>
+      </p>
     </div>
-
-    <a th:href="@{/admin/home}" class="text-blue-600 hover:underline">Reload</a>
 
     <script>
       const { createApp, ref, onMounted } = Vue;

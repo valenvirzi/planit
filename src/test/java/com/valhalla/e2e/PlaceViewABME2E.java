@@ -38,7 +38,7 @@ public class PlaceViewABME2E extends E2eBase {
 
     // E-04: alta desde /admin/places/new -> aparece en el listado y en /explore.
     places.clickNewPlace();
-    assertThat(placeForm().getHeading(), is("New Place"));
+    assertThat(placeForm().getHeading(), is("Nuevo lugar"));
     placeForm().typeName(PLACE_NAME);
     placeForm().selectCategory("RESTAURANT");
     placeForm().typeLatitude("-34.60");
@@ -56,7 +56,7 @@ public class PlaceViewABME2E extends E2eBase {
     // E-05: edicion del nombre y la categoria -> los cambios se ven en las dos vistas.
     places.navigateToPlaces();
     places.clickEditOnRow(PLACE_NAME);
-    assertThat(placeForm().getHeading(), is("Edit Place"));
+    assertThat(placeForm().getHeading(), is("Editar lugar"));
     placeForm().typeName(EDITED_NAME);
     placeForm().selectCategory(EDITED_CATEGORY);
     placeForm().clickSave();

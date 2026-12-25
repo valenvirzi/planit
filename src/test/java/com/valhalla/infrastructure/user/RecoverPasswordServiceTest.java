@@ -61,7 +61,7 @@ public class RecoverPasswordServiceTest {
       IllegalArgumentException.class,
       () -> this.recoverPasswordService.recoverPassword(EMAIL)
     );
-    assertThat(thrown.getMessage(), is("Email no encontrado"));
+    assertThat(thrown.getMessage(), is("No hay una cuenta con ese correo."));
     verify(this.userServiceMock, never()).rotatePassword(any());
   }
 }

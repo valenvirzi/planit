@@ -15,7 +15,7 @@ public final class AvatarUrlPolicy {
 
   /** Mensaje canonico del reject en ambos controllers: un contrato, un texto. */
   public static final String REJECT_MESSAGE =
-    "El avatar debe ser una URL segura (https://) o una imagen de la galeria del sitio";
+    "El avatar debe ser una URL segura (https://) o una imagen de la galería del sitio";
 
   private static final String HTTPS_PREFIX = "https://";
   private static final String BUNDLED_PREFIX = "/images/avatars/";

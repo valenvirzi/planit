@@ -336,7 +336,7 @@ public class ProfileControllerIntegrationTest {
         content()
           .string(
             containsString(
-              "El plan original ya no esta disponible. Podes clonarlo para seguir usandolo."
+              "El plan original ya no está disponible. Podés clonarlo para seguir usándolo."
             )
           )
       );
@@ -717,7 +717,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(view().name("pages/profile/change-password"))
       .andExpect(model().attributeExists("changePasswordForm"))
-      .andExpect(content().string(containsString("Cambiar contrasena")));
+      .andExpect(content().string(containsString("Cambiar contraseña")));
   }
 
   // --- [PROF+THEME] I-21: el item Tema persiste la preferencia y vuelve al origen ---

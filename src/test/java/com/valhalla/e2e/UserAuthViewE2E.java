@@ -116,7 +116,7 @@ public class UserAuthViewE2E extends E2eBase {
     assertThat(
       "the session-gone notice only renders on a completed logout",
       loginPage.getLogoutNotice(),
-      containsString("Has cerrado sesión")
+      containsString("Cerraste sesión")
     );
     thenShouldBeOnPath("/auth/login");
   }
@@ -133,7 +133,7 @@ public class UserAuthViewE2E extends E2eBase {
     registerPage.typeConfirmPassword(PASSWORD);
     registerPage.clickRegister();
 
-    assertThat(registerPage.getErrorMessage(), containsString("Ese email ya está registrado"));
+    assertThat(registerPage.getErrorMessage(), containsString("Ese correo ya está registrado."));
     thenShouldBeOnPath("/auth/register");
   }
 
@@ -150,7 +150,7 @@ public class UserAuthViewE2E extends E2eBase {
     assertThat(
       "the DTO owns the minimum length, not a minlength attribute",
       registerPage.getFieldError(),
-      containsString("at least 6 characters")
+      containsString("al menos 6 caracteres")
     );
     thenShouldBeOnPath("/auth/register");
   }
@@ -195,7 +195,10 @@ public class UserAuthViewE2E extends E2eBase {
     forgotPasswordPage.typeEmail(UNKNOWN_EMAIL);
     forgotPasswordPage.clickRecover();
 
-    assertThat(forgotPasswordPage.getErrorMessage(), containsString("Email no encontrado"));
+    assertThat(
+      forgotPasswordPage.getErrorMessage(),
+      containsString("No hay una cuenta con ese correo.")
+    );
     // The recover handler returns the view without redirecting, so the browser stays on the POST
     // target. That is what a user sees; asserting /auth/forgot-password here would encode a
     // redirect the app does not do.

@@ -17,7 +17,7 @@ public class LoginPage extends WebPage {
   }
 
   public String getErrorMessage() {
-    return this.getElementText("p.alert.alert-danger.my-4");
+    return this.getElementText("p.alert.alert-danger");
   }
 
   /**
@@ -30,7 +30,7 @@ public class LoginPage extends WebPage {
    * {@link #waitForPath} does not match.
    */
   public String getLogoutNotice() {
-    return this.getElementText("p.bg-green-100");
+    return this.getElementText("p.notice--ok");
   }
 
   public void typeEmail(String email) {

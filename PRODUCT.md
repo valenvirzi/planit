@@ -69,10 +69,6 @@ Buenos Aires primero, otras ciudades después. Expandirse es una intención, no 
 
 `CONTEXT.md` es el glosario. Usar Plan, Lugar, Itinerario, Participante, Editor, Guardados y Código corto con el sentido definido ahí.
 
-**Deuda conocida**
-
-- Quedan textos en inglés en el admin (títulos, tablas, botones y mensajes del servidor) y nombres de categoría crudos (`RESTAURANT`) en la ficha del lugar, el filtro de `/for-you` y la vista pública del plan.
-
 ## Brand Commitments
 
 - **Nombre:** PlanIt. `Valhalla` es solo el nombre técnico del repo y no aparece en la interfaz.

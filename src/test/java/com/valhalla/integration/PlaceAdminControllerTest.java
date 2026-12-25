@@ -54,6 +54,8 @@ import org.springframework.web.util.HtmlUtils;
 public class PlaceAdminControllerTest {
 
   private static final String ADMIN_EMAIL = "admin@unlam.edu.ar";
+  private static final String ERROR_INVALID_DATA =
+    "Revisá los datos del lugar: hay campos vacíos o inválidos.";
   private static final int SEEDED_TOTAL = 12;
   private static final String SEEDED_PLACE = "Parrilla Don Julio";
   /** Both characters the R3 bridge exists for: HTML escaping and a line break. */
@@ -228,7 +230,7 @@ public class PlaceAdminControllerTest {
     this.mockMvc.perform(post("/admin/places").with(csrf()).param("category", "CAFE"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
-      .andExpect(model().attribute("error", "Invalid place data"))
+      .andExpect(model().attribute("error", ERROR_INVALID_DATA))
       .andExpect(model().attributeExists("org.springframework.validation.BindingResult.placeForm"));
 
     assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
@@ -240,7 +242,7 @@ public class PlaceAdminControllerTest {
     this.mockMvc.perform(post("/admin/places").with(csrf()).param("name", "Sin categoria"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
-      .andExpect(model().attribute("error", "Invalid place data"));
+      .andExpect(model().attribute("error", ERROR_INVALID_DATA));
 
     assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
   }
@@ -261,7 +263,7 @@ public class PlaceAdminControllerTest {
       .andExpect(view().name("pages/admin/place-form"))
       .andExpect(model().attribute("isEdit", true))
       .andExpect(model().attribute("placeId", place.getId()))
-      .andExpect(model().attribute("error", "Invalid place data"));
+      .andExpect(model().attribute("error", ERROR_INVALID_DATA));
 
     assertThat(placeRepository.findById(place.getId()).orElseThrow().getName(), is("Editable"));
   }
@@ -279,7 +281,7 @@ public class PlaceAdminControllerTest {
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"))
-      .andExpect(flash().attribute("error", "The place is used by a plan and cannot be deleted"));
+      .andExpect(flash().attribute("error", "El lugar está en un plan y no se puede eliminar."));
 
     assertThat(placeRepository.findById(place.getId()).isPresent(), is(true));
     assertThat(planPlaceRepository.findByPlanId(plan.getId()), hasSize(1));
@@ -382,7 +384,7 @@ public class PlaceAdminControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
-      .andExpect(model().attribute("error", "Invalid place data"));
+      .andExpect(model().attribute("error", ERROR_INVALID_DATA));
 
     assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
   }

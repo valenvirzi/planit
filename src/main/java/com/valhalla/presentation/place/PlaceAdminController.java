@@ -42,9 +42,10 @@ public class PlaceAdminController {
   private static final String ATTR_CATEGORIES = "categories";
   private static final String ATTR_SAVED_PLACE_ID = "savedPlaceId";
   private static final String ATTR_ERROR = "error";
-  private static final String ERROR_INVALID_DATA = "Invalid place data";
+  private static final String ERROR_INVALID_DATA =
+    "Revisá los datos del lugar: hay campos vacíos o inválidos.";
   private static final String ERROR_PLACE_IN_USE =
-    "The place is used by a plan and cannot be deleted";
+    "El lugar está en un plan y no se puede eliminar.";
 
   private final PlaceService placeService;
 

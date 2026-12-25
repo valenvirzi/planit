@@ -2,6 +2,7 @@ package com.valhalla.presentation.user;
 
 import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
+import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
 import jakarta.validation.Valid;
@@ -34,6 +35,10 @@ public class UserController {
   private static final String ATTR_IS_EDIT = "isEdit";
   private static final String ATTR_CURRENT_USER_EMAIL = "currentUserEmail";
   private static final String ATTR_GENERATED_PASSWORD = "generatedPassword";
+  private static final String ERROR_INVALID_DATA =
+    "Revisá los datos del usuario: hay campos vacíos o inválidos.";
+  /** user-form.html reconoce este mensaje por cómo empieza para marcar el campo del correo. */
+  private static final String ERROR_EMAIL_TAKEN = "Ese correo ya está registrado.";
 
   private final UserService userService;
 
@@ -65,16 +70,20 @@ public class UserController {
     RedirectAttributes redirectAttributes
   ) {
     if (bindingResult.hasErrors()) {
-      return renderFormWithError(userForm, false);
+      return renderForm(userForm, null, ERROR_INVALID_DATA);
     }
     String password = userService.generatePassword();
-    userService.create(
-      userForm.getEmail(),
-      password,
-      userForm.getRole(),
-      userForm.getFirstName(),
-      userForm.getLastName()
-    );
+    try {
+      userService.create(
+        userForm.getEmail(),
+        password,
+        userForm.getRole(),
+        userForm.getFirstName(),
+        userForm.getLastName()
+      );
+    } catch (UserAlreadyExists e) {
+      return renderForm(userForm, null, ERROR_EMAIL_TAKEN);
+    }
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD, password);
     return new ModelAndView(REDIRECT_USERS);
   }
@@ -99,15 +108,19 @@ public class UserController {
     BindingResult bindingResult
   ) {
     if (bindingResult.hasErrors()) {
-      return renderFormWithError(userForm, true, id);
+      return renderForm(userForm, id, ERROR_INVALID_DATA);
     }
-    userService.update(
-      id,
-      userForm.getEmail(),
-      userForm.getRole(),
-      userForm.getFirstName(),
-      userForm.getLastName()
-    );
+    try {
+      userService.update(
+        id,
+        userForm.getEmail(),
+        userForm.getRole(),
+        userForm.getFirstName(),
+        userForm.getLastName()
+      );
+    } catch (UserAlreadyExists e) {
+      return renderForm(userForm, id, ERROR_EMAIL_TAKEN);
+    }
     return new ModelAndView(REDIRECT_USERS);
   }
 
@@ -139,18 +152,21 @@ public class UserController {
     return confirmed(REDIRECT_USERS, "Usuario eliminado.");
   }
 
-  private ModelAndView renderFormWithError(EditUserRequest form, boolean isEdit) {
-    return renderFormWithError(form, isEdit, null);
-  }
-
-  private ModelAndView renderFormWithError(EditUserRequest form, boolean isEdit, UUID id) {
+  /**
+   * El formulario otra vez, con lo que el admin ya había escrito. Se resuelve acá y no en
+   * GlobalExceptionHandler porque una vista que sale de un {@code @ExceptionHandler} no recibe los
+   * {@code @ModelAttribute} del navbar: perdía los datos cargados y mostraba el menú de usuario.
+   *
+   * @param id el usuario que se edita, o null cuando es un alta
+   */
+  private ModelAndView renderForm(EditUserRequest form, UUID id, String error) {
     Map<String, Object> model = new ModelMap();
     model.put(ATTR_USER_FORM, form);
-    model.put(ATTR_IS_EDIT, isEdit);
+    model.put(ATTR_IS_EDIT, id != null);
     if (id != null) {
       model.put(ATTR_USER_ID, id);
     }
-    model.put("error", "Invalid user data");
+    model.put("error", error);
     return new ModelAndView(VIEW_USER_FORM, model);
   }
 }

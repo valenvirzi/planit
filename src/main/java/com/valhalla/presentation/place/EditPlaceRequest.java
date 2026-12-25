@@ -7,10 +7,10 @@ import jakarta.validation.constraints.NotNull;
 
 public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields=10; es el espejo del form del ABM, un getter/setter por campo y sin comportamiento.
 
-  @NotBlank(message = "Name is required")
+  @NotBlank(message = "El nombre es obligatorio")
   private String name;
 
-  @NotNull(message = "Category is required")
+  @NotNull(message = "La categoría es obligatoria")
   private PlaceCategory category;
 
   private String description;
@@ -35,7 +35,7 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
   // [SCH] Duracion tipica de la visita, en minutos. Vacio (null) = "segun categoria": es lo que el
   // planificador resuelve con PlanScheduleCalculator cuando la parada no trae duracion propia.
   // El piso de 5 minutos repite el min="5" del input; no hay techo, el form usa step="5".
-  @Min(value = 5, message = "Duration must be at least 5 minutes")
+  @Min(value = 5, message = "La duración debe ser de al menos 5 minutos")
   private Integer defaultDurationMinutes;
 
   public EditPlaceRequest() {}
