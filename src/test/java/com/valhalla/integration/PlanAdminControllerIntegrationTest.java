@@ -442,7 +442,7 @@ public class PlanAdminControllerIntegrationTest {
   private Plan givenPlan(String name, User owner, boolean isPublic) {
     Plan plan = new Plan();
     plan.setName(name);
-    plan.setEventDate(LocalDate.of(2026, 12, 1));
+    plan.setEventDate(LocalDate.now().plusDays(7));
     plan.setEventTime(LocalTime.of(10, 0));
     plan.setIsPublic(isPublic);
     plan.setAdministrator(owner);

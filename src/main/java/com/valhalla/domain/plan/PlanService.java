@@ -20,6 +20,12 @@ public interface PlanService {
    *     y quien lo pide no es su dueno, un participante ni un admin
    */
   Plan getSharedPlan(UUID id, String viewerEmail);
+
+  /**
+   * Pide sumarse a un plan privado.
+   *
+   * @throws com.valhalla.domain.exception.PlanPastException si el plan ya pasó
+   */
   void requestToJoin(UUID id, String userEmail);
   void respondToJoinRequest(UUID id, UUID requestId, String action, String userEmail);
   List<PendingJoinRequest> getPendingJoinRequests(UUID id, String userEmail);
@@ -70,7 +76,19 @@ public interface PlanService {
   /** Lo que muestra el link de invitación. Falla si ya no sirve o si es para otra cuenta. */
   PendingInvitation getInvitation(UUID id, String token, String userEmail);
   List<PendingInvitation> getPendingInvitations(String userEmail);
+  /** Las invitaciones sin responder del plan, para quien lo edita o puede invitar. */
+  List<SentInvitation> getSentInvitations(UUID id, String userEmail);
+  /** La cancela quien edita el plan o quien la mandó, mientras siga participando. */
+  void cancelInvitation(UUID id, UUID invitationId, String userEmail);
   void respondToInvitation(UUID planId, UUID invitationId, boolean accept, String userEmail);
+
+  record SentInvitation(
+    UUID id,
+    UUID recipientId,
+    String recipientName,
+    String role,
+    boolean canCancel
+  ) {}
 
   record PendingInvitation(
     UUID id,
@@ -92,6 +110,12 @@ public interface PlanService {
   record BannedPlan(String name) {}
 
   void leavePlan(UUID id, String userEmail);
+
+  /**
+   * Suma a quien trae el código, o deja su solicitud si el plan es privado.
+   *
+   * @throws com.valhalla.domain.exception.PlanPastException si el plan ya pasó y todavía no es parte
+   */
   Plan joinPlan(String shortCode, String userEmail);
   Plan updatePlan(UUID id, Plan changes, String ownerEmail);
   void updatePlanName(UUID id, String name, String ownerEmail);

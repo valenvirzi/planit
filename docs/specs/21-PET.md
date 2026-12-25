@@ -76,7 +76,7 @@ Decisiones (2026-10-17, con equipo):
 | AC-08 | Plan privado: la landing **siempre** muestra el resumen y el formulario de solicitud; no existe un modo configurable de "sin acceso". La visibilidad del plan es la unica regla de acceso por link (card #49) |
 | AC-09 | Plan privado + ya participante/editor/dueño: la landing redirige al detalle del plan (no ven la landing) |
 | AC-10 | Plan privado + solicitud pendiente: la landing muestra "ya enviaste tu solicitud" y no permite duplicar; un usuario ya banneado ve "no podes unirte a este plan" y tampoco el form |
-| AC-11 | `POST /plans/{id}/join-requests` (boton "Solicitar participacion") crea la solicitud con sesion; sin sesion redirige a login y no crea nada |
+| AC-11 | `POST /plans/{id}/join-requests` (boton "Solicitar participacion") crea la solicitud con sesion; sin sesion redirige a login y no crea nada. Si el plan ya paso (13-PVP AC-20), la landing lo dice, no muestra el boton y el `POST` no crea nada |
 | AC-12 | Plan publico: `GET /plans/{id}/public` se comporta igual que hoy (vista publica read-only, sin landing) |
 | AC-13 | Seccion "Solicitudes" en el detalle: visible para el dueño, y para los editores solo si `handleRequests = EDITORS`; cada solicitud muestra el usuario con link a su perfil y las tres acciones (aceptar/rechazar/banear) |
 | AC-14 | `POST /plans/{id}/join-requests/{requestId}/respond?action=accept|reject|ban`: **accept** agrega al requester como participant y elimina la solicitud; **reject** la elimina sin mas; **ban** la elimina, lo agrega a `bannedUsers` y, si ya participaba o era editor, lo remueve y pierde el rol |
@@ -163,7 +163,7 @@ Decisiones (2026-10-17, con equipo):
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PublicPlanJoinRequestE2E` | Dueño crea un plan privado en `/explore` → comparte `/plans/{id}/public` → extraño registrado la abre: ve resumen sanitizado → "Solicitar participacion" → dueño acepta en la seccion Solicitudes del detalle → el solicitante aparece en los participantes del detalle y su solicitud desaparece | AC-06, AC-11, AC-13, AC-14 |
-| E-02 | `PlanDetailConfigurationE2E` | Dueño crea un plan en `/explore` → desde `#configuracion` del detalle cambia datos basicos y permisos → sigue en `/plans/{id}` y ve "Configuración guardada" | AC-03, AC-04, AC-05 |
+| E-02 | `PlanDetailConfigurationE2E` | Dueño crea un plan en `/explore` → desde `#configuracion` del detalle cambia datos basicos y permisos → sigue en `/plans/{id}` y ve "Permisos guardados." | AC-03, AC-04, AC-05 |
 | E-03 | `InvitationLinkE2E` | Abrir el link sin sesion → login → invitacion → Aceptar → `/plans/{id}`; Rechazar → `/plans` y el link deja de servir; otra cuenta no ve ningun dato | AC-19, AC-20 |
 
 ## Notas / decisiones de diseño
@@ -437,24 +437,22 @@ public ModelAndView updateSettings(
   planService.updateSettings(
     id, handleRequests, inviteInternal, inviteByEmail, authentication.getName()
   );
-  redirectAttributes.addFlashAttribute("settingsSaved", "Configuración guardada");
-  return new ModelAndView("redirect:/plans/" + id + "#config-roles");
+  return confirmed("redirect:/plans/" + id, "Permisos guardados.");
 }
 ```
 
-`pages/plans/detail.html` concentra la configuracion en `#configuracion` con tres bloques:
-`#config-datos`, `#config-roles` y `#banned-participants`, sin leyenda ni navegacion por anclas.
-El bloque `#config-solicitudes` vive fuera de la configuracion, en la columna de participantes,
-entre `#plan-summary` y el formulario de invitacion. Solo el dueño
+`pages/plans/detail.html` concentra la configuracion en `#configuracion` con tres pestañas:
+`#config-datos`, `#config-presupuesto` y `#config-roles`, sin leyenda ni navegacion por anclas.
+Las solicitudes viven en `#join-requests-dialog`, que abre el boton de la cabecera. Solo el dueño
 renderiza el formulario de `#config-roles`; ese formulario y el paso 3 de `/explore` reusan
 `components/plan-permissions.html` con las mismas opciones y defaults. No existe
 `pages/plans/settings.html`: la ruta vieja solo redirige al detalle.
 
 ### 7. Secciones y CTAs en el detalle (`detail.html`)
 
-- **Seccion "Solicitudes"** (AC-13) en la columna de participantes, debajo del resumen del plan
-  y arriba de "Invitar a alguien": el bloque `#config-solicitudes` solo aparece si
-  `model["canHandleRequests"]`; cada card del requester linkea a su perfil y ofrece
+- **"Solicitudes"** (AC-13) en `#join-requests-dialog`: el boton de la cabecera solo aparece si
+  `model["canHandleRequests"]` y hay alguna pendiente, y la notificacion abre el mismo dialogo;
+  cada card del requester linkea a su perfil y ofrece
   aceptar/rechazar.
 - **Seccion "Baneados"** (AC-05): `#banned-participants` lista los usuarios baneados con su
   accion de quitar-ban. Ya no es un dialog: vive en la misma configuracion del detalle.

@@ -32,11 +32,13 @@ public class PublicPlanJoinRequestE2E extends E2eBase {
       assertThat(visitorPage.locator("main [role='status']"))
         .containsText("Ya enviaste tu solicitud");
 
-      open("/plans/" + planId);
-      // [STD] Aceptar vive en la card centrada de Solicitudes.
-      plans.openRequests();
+      // El link de la notificación deja el botón de aceptar a la vista, sin otro toque.
+      open("/plans/" + planId + "#join-requests-heading");
+      assertThat(page.locator("#join-requests-dialog")).isVisible();
       page.locator("form[action*='/join-requests/'] button[value='accept']").click();
+      assertThat(page.locator(".planit-toast[role='status']")).containsText("Solicitud aceptada.");
       assertThat(page.locator("form[action*='/join-requests/']")).hasCount(0);
+      assertThat(page.locator("[aria-controls='join-requests-dialog']")).hasCount(0);
       visitorPage.navigate(publicUrl);
       new PlansPage(visitorPage).waitForDetailPath();
       assertThat(visitorPage.locator(".plan-header h2")).containsText("Encuentro privado PET");

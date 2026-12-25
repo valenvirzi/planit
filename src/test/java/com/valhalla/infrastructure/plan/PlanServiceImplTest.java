@@ -21,6 +21,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceRepository;
@@ -33,8 +34,11 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -87,6 +91,10 @@ public class PlanServiceImplTest {
   /** The backend generates an 8 character uppercase alphanumeric code out of a UUID. */
   private static final String SHORT_CODE_PATTERN = "[A-Z0-9]{8}";
 
+  /** Las 21:30 del 12 de noviembre en Buenos Aires: en UTC ya es 13. */
+  private static final Instant NOW = Instant.parse("2026-11-13T00:30:00Z");
+  private static final LocalDate TODAY = LocalDate.of(2026, 11, 12);
+
   private PlanServiceImpl planService;
   private PlanRepository planRepositoryMock;
   private UserRepository userRepositoryMock;
@@ -107,7 +115,8 @@ public class PlanServiceImplTest {
         this.userRepositoryMock,
         this.placeRepositoryMock,
         this.planRatingRepositoryMock,
-        this.notificationServiceMock
+        this.notificationServiceMock,
+        Clock.fixed(NOW, ZoneOffset.UTC)
       );
   }
 
@@ -484,6 +493,62 @@ public class PlanServiceImplTest {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
     when(userRepositoryMock.findByEmail(OWNER_EMAIL))
       .thenReturn(Optional.of(plan.getAdministrator()));
+    return plan;
+  }
+
+  @Test
+  public void T_PVP_035_unPlanQueYaPasoNoSumaANadieConElCodigo() {
+    Plan plan = pastPlan(true);
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    assertThrows(PlanPastException.class, () -> planService.joinPlan("ABCDEFGH", OTHER_EMAIL));
+
+    assertThat(plan.getParticipants(), is(empty()));
+    verify(planRepositoryMock, never()).save(any());
+    verifyNoInteractions(notificationServiceMock);
+  }
+
+  @Test
+  public void T_PVP_035_unPlanPrivadoQueYaPasoNoRecibeSolicitudes() {
+    Plan plan = pastPlan(false);
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    assertThrows(PlanPastException.class, () -> planService.requestToJoin(PLAN_ID, OTHER_EMAIL));
+    assertThrows(PlanPastException.class, () -> planService.joinPlan("ABCDEFGH", OTHER_EMAIL));
+
+    assertThat(plan.getJoinRequests(), is(empty()));
+    verify(planRepositoryMock, never()).save(any());
+    verifyNoInteractions(notificationServiceMock);
+  }
+
+  @Test
+  public void T_PVP_035_quienYaEsParteSigueEntrandoConElCodigo() {
+    Plan plan = pastPlan(true);
+    plan.getParticipants().add(userRepositoryMock.findByEmail(OTHER_EMAIL).orElseThrow());
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    assertThat(planService.joinPlan("ABCDEFGH", OTHER_EMAIL), is(plan));
+    assertThat(planService.joinPlan("ABCDEFGH", OWNER_EMAIL), is(plan));
+    verify(planRepositoryMock, never()).save(any());
+  }
+
+  /** De noche en Buenos Aires el reloj UTC ya marca mañana: el plan de hoy todavía suma gente. */
+  @Test
+  public void T_PVP_035_elPlanDeHoySumaGenteHastaQueTerminaElDia() {
+    Plan plan = pastPlan(true);
+    plan.setEventDate(TODAY);
+    when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
+
+    planService.joinPlan("ABCDEFGH", OTHER_EMAIL);
+
+    assertThat(plan.isParticipant(OTHER_EMAIL), is(true));
+  }
+
+  private Plan pastPlan(boolean isPublic) {
+    Plan plan = invitationPlan(isPublic);
+    plan.setEventDate(TODAY.minusDays(1));
+    when(userRepositoryMock.findByEmail(OTHER_EMAIL))
+      .thenReturn(Optional.of(owner(INVITED_ID, OTHER_EMAIL)));
     return plan;
   }
 
@@ -1585,7 +1650,111 @@ public class PlanServiceImplTest {
     verifyNoInteractions(this.notificationServiceMock);
   }
 
+  @Test
+  public void getSentInvitations_listaPendientesSinEmailYMarcaQuienPuedeCancelar() {
+    Plan plan = invitationPlan(false);
+    plan.getSettings().setInviteInternal(com.valhalla.domain.plan.PlanPermission.PARTICIPANTS);
+    User participant = owner(UUID.randomUUID(), "part@test.com");
+    plan.getParticipants().add(participant);
+    givenPendingInvitation(plan, plan.getAdministrator());
+
+    List<PlanService.SentInvitation> ownerList = planService.getSentInvitations(
+      PLAN_ID,
+      OWNER_EMAIL
+    );
+    assertThat(ownerList, hasSize(1));
+    assertThat(ownerList.get(0).recipientName(), is("Lucía Peralta"));
+    assertThat(ownerList.get(0).role(), is("editor"));
+    assertThat(ownerList.get(0).canCancel(), is(true));
+
+    List<PlanService.SentInvitation> participantList = planService.getSentInvitations(
+      PLAN_ID,
+      "part@test.com"
+    );
+    assertThat(participantList, hasSize(1));
+    assertThat(participantList.get(0).canCancel(), is(false));
+  }
+
+  @Test
+  public void getSentInvitations_sinPermisoLanzaPlanNotFound() {
+    invitationPlan(false);
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.getSentInvitations(PLAN_ID, OTHER_EMAIL)
+    );
+  }
+
+  @Test
+  public void cancelInvitation_laCancelaQuienEditaElPlan() {
+    Plan plan = invitationPlan(false);
+    givenPendingInvitation(plan, plan.getAdministrator());
+
+    planService.cancelInvitation(PLAN_ID, INVITATION_ID, OWNER_EMAIL);
+
+    assertThat(plan.getInvitations(), is(empty()));
+    verify(planRepositoryMock).save(plan);
+  }
+
+  @Test
+  public void cancelInvitation_elParticipanteSoloCancelaLaQueMando() {
+    Plan plan = invitationPlan(false);
+    User inviter = owner(UUID.randomUUID(), "part@test.com");
+    plan.getParticipants().addAll(List.of(inviter, owner(UUID.randomUUID(), "otro@test.com")));
+    givenPendingInvitation(plan, inviter);
+
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.cancelInvitation(PLAN_ID, INVITATION_ID, "otro@test.com")
+    );
+    assertThat(plan.getInvitations(), hasSize(1));
+
+    planService.cancelInvitation(PLAN_ID, INVITATION_ID, "part@test.com");
+    assertThat(plan.getInvitations(), is(empty()));
+  }
+
+  @Test
+  public void cancelInvitation_quienYaNoParticipaNoCancelaNada() {
+    Plan plan = invitationPlan(false);
+    givenPendingInvitation(plan, owner(UUID.randomUUID(), "part@test.com"));
+
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.cancelInvitation(PLAN_ID, INVITATION_ID, "part@test.com")
+    );
+    assertThat(plan.getInvitations(), hasSize(1));
+    verify(planRepositoryMock, never()).save(any());
+  }
+
+  @Test
+  public void cancelInvitation_inexistenteLanzaInvitationNotFound() {
+    invitationPlan(false);
+    assertThrows(
+      com.valhalla.domain.exception.InvitationNotFoundException.class,
+      () -> planService.cancelInvitation(PLAN_ID, INVITATION_ID, OWNER_EMAIL)
+    );
+  }
+
+  @Test
+  public void acceptInvitationToken_enPlanDesactivadoRechazaAntesDeBuscarElToken() {
+    Plan plan = invitationPlan(false);
+    plan.setActive(false);
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.acceptInvitationToken(PLAN_ID, "token-inexistente", OTHER_EMAIL)
+    );
+  }
+
   // --- fixtures ---
+
+  private PlanInvitation givenPendingInvitation(Plan plan, User inviter) {
+    User recipient = owner(INVITED_ID, OTHER_EMAIL);
+    recipient.setFirstName("Lucía");
+    recipient.setLastName("Peralta");
+    PlanInvitation invitation = new PlanInvitation(plan, recipient, inviter, "editor");
+    org.springframework.test.util.ReflectionTestUtils.setField(invitation, "id", INVITATION_ID);
+    plan.getInvitations().add(invitation);
+    return invitation;
+  }
 
   /** Effect check shared by every read-path rejection: nothing was written or deleted. */
   private void assertNothingWasMutated() {

@@ -6,6 +6,7 @@ import static com.valhalla.presentation.shared.SuccessRedirects.planCloned;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.plan.Plan;
@@ -35,6 +36,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -59,6 +61,7 @@ public class PlanController {
   private static final String REDIRECT_PLANS = "redirect:/plans";
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/plans/";
   private static final String REDIRECT_EXPLORE = "redirect:/explore";
+  private static final String ATTR_IS_PAST = "isPast";
   private static final String ATTR_PLANS = "plans";
   private static final String ATTR_PLAN = "plan";
   private static final String ATTR_PLAN_FORM = "planForm";
@@ -78,24 +81,32 @@ public class PlanController {
   private final PlanPlaceService planPlaceService;
   private final PlanRatingService planRatingService;
   private final PlanBookmarkService planBookmarkService;
+  private final PlanDates planDates;
 
   @Autowired
   public PlanController(
     PlanService planService,
     PlanPlaceService planPlaceService,
     PlanRatingService planRatingService,
-    PlanBookmarkService planBookmarkService
+    PlanBookmarkService planBookmarkService,
+    PlanDates planDates
   ) {
     this.planService = planService;
     this.planPlaceService = planPlaceService;
     this.planRatingService = planRatingService;
     this.planBookmarkService = planBookmarkService;
+    this.planDates = planDates;
   }
 
   @GetMapping
   public ModelAndView listPlans(Authentication authentication) {
     Map<String, Object> model = new ModelMap();
-    model.put(ATTR_PLANS, planService.getPlansByUserEmail(authentication.getName()));
+    List<Plan> ownPlans = planService.getPlansByUserEmail(authentication.getName());
+    model.put(ATTR_PLANS, ownPlans);
+    model.put(
+      "ownParticipantCounts",
+      planService.getParticipantCounts(ownPlans.stream().map(Plan::getId).toList())
+    );
     model.put("bannedPlans", planService.getBannedPlans(authentication.getName()));
     model.put("participantPlans", planService.getParticipantPlans(authentication.getName()));
     model.put("pendingInvitations", planService.getPendingInvitations(authentication.getName()));
@@ -135,7 +146,11 @@ public class PlanController {
     }
     model.put("canInviteInternal", plan.canInviteInternal(userEmail));
     model.put("canInviteByEmail", plan.canInviteByEmail(userEmail));
-    model.put("canInvite", plan.canInviteInternal(userEmail) || plan.canInviteByEmail(userEmail));
+    boolean canInvite = plan.canInviteInternal(userEmail) || plan.canInviteByEmail(userEmail);
+    model.put("canInvite", canInvite);
+    if (plan.canEdit(userEmail) || canInvite) {
+      model.put("sentInvitations", planService.getSentInvitations(id, userEmail));
+    }
     // El dueno y los editores comparten un plan privado; el resto de participantes no. Un plan
     // publico lo comparte cualquiera (21-PET: la visibilidad gobierna el acceso).
     model.put("canShare", plan.getIsPublic() || plan.canEdit(userEmail));
@@ -314,6 +329,8 @@ public class PlanController {
     model.put("isLogged", email != null);
     model.put("isParticipant", plan.isParticipant(email));
     model.put("isPlanAdministrator", plan.isAdministrator(email));
+    // Un plan que ya pasó no suma gente: la vista lo dice y ofrece clonarlo.
+    model.put(ATTR_IS_PAST, this.planDates.isPast(plan));
     // El form de join necesita el codigo; en un plan publico compartirlo es el proposito.
     model.put("shortCode", plan.getShortCode());
     // [CAL] Calificaciones: promedio (1 decimal), cantidad y el puntaje propio del visitante
@@ -372,6 +389,7 @@ public class PlanController {
     }
     Map<String, Object> model = new ModelMap();
     model.put("planId", id);
+    model.put(ATTR_IS_PAST, this.planDates.isPast(plan));
     model.put("requestPending", plan.hasPendingJoinRequest(email));
     // [SEC] Un plan privado siempre muestra la landing de solicitud: la visibilidad del plan
     // gobierna el acceso.
@@ -396,6 +414,15 @@ public class PlanController {
     String cover
   ) {}
 
+  /** Sumarse a un plan que ya pasó, con el código o desde un link abierto hace rato. */
+  @ExceptionHandler(PlanPastException.class)
+  public ModelAndView handlePlanPast(
+    org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
+  ) {
+    redirectAttributes.addFlashAttribute("error", "Ese plan ya pasó, así que no podés sumarte.");
+    return new ModelAndView(REDIRECT_PLANS);
+  }
+
   @PostMapping("/{id}/join-requests")
   public ModelAndView requestToJoin(@PathVariable UUID id, Authentication authentication) {
     planService.requestToJoin(id, authentication.getName());
@@ -413,7 +440,8 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.respondToJoinRequest(id, requestId, action, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+    String message = "accept".equals(action) ? "Solicitud aceptada." : "Solicitud rechazada.";
+    return confirmed(REDIRECT_PLAN_DETAIL + id, message);
   }
 
   @GetMapping("/{id}/settings")
@@ -431,8 +459,7 @@ public class PlanController {
     @RequestParam PlanPermission handleRequests,
     @RequestParam PlanPermission inviteInternal,
     @RequestParam PlanPermission inviteByEmail,
-    Authentication authentication,
-    org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
+    Authentication authentication
   ) {
     planService.updateSettings(
       id,
@@ -441,8 +468,7 @@ public class PlanController {
       inviteByEmail,
       authentication.getName()
     );
-    redirectAttributes.addFlashAttribute("settingsSaved", "Configuración guardada");
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id + "#config-roles");
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Permisos guardados.");
   }
 
   /**
@@ -522,7 +548,7 @@ public class PlanController {
     draft.getSettings().setInviteInternal(planForm.getSettings().getInviteInternal());
     draft.getSettings().setInviteByEmail(planForm.getSettings().getInviteByEmail());
     Plan created = planService.createPlan(draft, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + created.getId());
+    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), "Plan creado.");
   }
 
   /**
@@ -573,7 +599,7 @@ public class PlanController {
       return view;
     }
     planService.updatePlan(id, toPlan(planForm), authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Cambios guardados.");
   }
 
   /**
@@ -606,7 +632,7 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.changeParticipantRole(id, participantEmail, role, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Rol actualizado.");
   }
 
   @PostMapping("/{id}/participants/remove")
@@ -710,10 +736,33 @@ public class PlanController {
         "invitationError",
         "No se pudo enviar el email. Revisá la configuración SMTP o usá la invitación dentro de la app."
       );
+      rememberFailedInvitation(redirectAttributes, participantEmail, role, channel);
     } catch (IllegalArgumentException exception) {
       redirectAttributes.addFlashAttribute("invitationError", exception.getMessage());
+      rememberFailedInvitation(redirectAttributes, participantEmail, role, channel);
     }
     return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+  }
+
+  private static void rememberFailedInvitation(
+    RedirectAttributes redirectAttributes,
+    String participantEmail,
+    String role,
+    String channel
+  ) {
+    redirectAttributes.addFlashAttribute("invitationEmail", participantEmail);
+    redirectAttributes.addFlashAttribute("invitationRole", role);
+    redirectAttributes.addFlashAttribute("invitationChannel", channel);
+  }
+
+  @PostMapping("/{id}/invitations/{invitationId}/cancel")
+  public ModelAndView cancelInvitation(
+    @PathVariable UUID id,
+    @PathVariable UUID invitationId,
+    Authentication authentication
+  ) {
+    planService.cancelInvitation(id, invitationId, authentication.getName());
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Invitación cancelada.");
   }
 
   /**

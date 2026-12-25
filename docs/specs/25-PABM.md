@@ -232,7 +232,7 @@ public void setActive(Boolean active) {
 }
 ```
 
-Actualizar `updateFrom` para incluir `this.active = changes.getActive();`.
+`updateFrom` no copia `active`: editar un plan no lo activa ni lo desactiva, eso tiene su propia acción.
 
 ### 2. Agregar métodos admin a PlanService
 

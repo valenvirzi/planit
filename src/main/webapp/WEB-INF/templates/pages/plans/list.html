@@ -68,7 +68,10 @@
                 Ver detalle
               </a>
               <form th:if="${owned}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST"
-                onsubmit="return confirm('¿Eliminar este plan? No se puede deshacer.');">
+                th:with="others=${ownParticipantCounts?.get(plan.id) ?: 0}"
+                th:data-confirm-title="|¿Eliminar ${plan.name}?|"
+                th:data-confirm-message="${'No se puede deshacer.' + (others == 0 ? '' : others == 1 ? ' Otra persona que participa pierde el acceso.' : ' Otras ' + others + ' personas que participan pierden el acceso.')}"
+                data-confirm-action="Eliminar plan" onsubmit="return false">
                 <input type="hidden" name="_method" value="DELETE" />
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <button type="submit"
@@ -174,6 +177,7 @@
       </aside>
       </div>
     </div>
+    <div th:replace="~{components/confirm-dialog :: dialog}"></div>
   <script th:src="@{/js/share-plan.js}"></script>
   </main>
 

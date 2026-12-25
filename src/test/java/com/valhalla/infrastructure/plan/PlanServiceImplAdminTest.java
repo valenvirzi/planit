@@ -63,7 +63,8 @@ public class PlanServiceImplAdminTest {
         this.userRepositoryMock,
         this.placeRepositoryMock,
         this.planRatingRepositoryMock,
-        this.notificationServiceMock
+        this.notificationServiceMock,
+        java.time.Clock.systemUTC()
       );
   }
 

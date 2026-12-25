@@ -10,6 +10,7 @@ import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.UserService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -59,6 +60,7 @@ public class ForYouController {
   private final PlanBookmarkService planBookmarkService;
   private final FollowService followService;
   private final UserService userService;
+  private final Clock clock;
 
   @Autowired
   public ForYouController(
@@ -66,13 +68,15 @@ public class ForYouController {
     PlanRatingService planRatingService,
     PlanBookmarkService planBookmarkService,
     FollowService followService,
-    UserService userService
+    UserService userService,
+    Clock clock
   ) {
     this.planService = planService;
     this.planRatingService = planRatingService;
     this.planBookmarkService = planBookmarkService;
     this.followService = followService;
     this.userService = userService;
+    this.clock = clock;
   }
 
   /**
@@ -195,10 +199,11 @@ public class ForYouController {
       : planService.getPublicPlans();
     List<Plan> candidates = source.stream().filter(plan -> !ownedBy(plan, currentEmail)).toList();
 
-    List<Plan> filtered = PlanDiscovery.filter(candidates, query, LocalDate.now());
+    LocalDate today = PlanDiscovery.today(this.clock);
+    List<Plan> filtered = PlanDiscovery.filter(candidates, query, today);
     List<Plan> ranked = query.sort() == PlanDiscoveryQuery.Sort.POPULAR
       ? rankPopularIds(filtered)
-      : PlanDiscovery.discover(filtered, Map.of(), Map.of(), query, LocalDate.now());
+      : PlanDiscovery.discover(filtered, Map.of(), Map.of(), query, today);
     List<Plan> open = ranked.stream().filter(plan -> !plan.isBanned(currentEmail)).toList();
     // [PABM] Se destaca despues de sacar los baneados: el destacado es uno que la persona puede abrir.
     List<Plan> discovered = query.sort() == PlanDiscoveryQuery.Sort.POPULAR

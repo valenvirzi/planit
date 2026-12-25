@@ -3,6 +3,7 @@ package com.valhalla.infrastructure.plan;
 import com.valhalla.domain.exception.InvitationNotFoundException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
 import com.valhalla.domain.paging.ResultPage;
@@ -21,6 +22,7 @@ import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import com.valhalla.domain.user.UserSearchText;
+import java.time.Clock;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
@@ -57,6 +59,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   private final PlaceRepository placeRepository;
   private final PlanRatingRepository planRatingRepository;
   private final NotificationService notificationService;
+  private final Clock clock;
 
   @Override
   @Transactional(readOnly = true)
@@ -109,7 +112,15 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     if (plan.getIsPublic()) {
       throw new PlanNotFoundException();
     }
+    requireNotPast(plan);
     addJoinRequest(plan, requester);
+  }
+
+  /** Vale para quien se quiere sumar: quien ya es parte conserva el plan aunque haya pasado. */
+  private void requireNotPast(Plan plan) {
+    if (plan.isPast(PlanDiscovery.today(clock))) {
+      throw new PlanPastException();
+    }
   }
 
   private void addJoinRequest(Plan plan, User requester) {
@@ -227,13 +238,15 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     UserRepository userRepository,
     PlaceRepository placeRepository,
     PlanRatingRepository planRatingRepository,
-    NotificationService notificationService
+    NotificationService notificationService,
+    Clock clock
   ) {
     this.planRepository = planRepository;
     this.userRepository = userRepository;
     this.placeRepository = placeRepository;
     this.planRatingRepository = planRatingRepository;
     this.notificationService = notificationService;
+    this.clock = clock;
   }
 
   @Override
@@ -654,6 +667,63 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<SentInvitation> getSentInvitations(UUID id, String userEmail) {
+    Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
+    boolean canEdit = plan.canEdit(userEmail);
+    if (!canEdit && !plan.canInviteInternal(userEmail) && !plan.canInviteByEmail(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+    return plan
+      .getInvitations()
+      .stream()
+      .map(invitation -> describeSentInvitation(invitation, userEmail, canEdit))
+      .sorted(java.util.Comparator.comparing(SentInvitation::id).reversed())
+      .toList();
+  }
+
+  private static SentInvitation describeSentInvitation(
+    PlanInvitation invitation,
+    String viewerEmail,
+    boolean canEdit
+  ) {
+    User recipient = invitation.getRecipient();
+    String first = recipient.getFirstName() == null ? "" : recipient.getFirstName();
+    String last = recipient.getLastName() == null ? "" : recipient.getLastName();
+    String name = (first + " " + last).trim();
+    boolean canCancel = canEdit || invitation.getInviter().getEmail().equals(viewerEmail);
+    return new SentInvitation(
+      invitation.getId(),
+      recipient.getId(),
+      name.isEmpty() ? "Sin nombre" : name,
+      invitation.getRole(),
+      canCancel
+    );
+  }
+
+  @Override
+  public void cancelInvitation(UUID id, UUID invitationId, String userEmail) {
+    Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
+    boolean canEdit = plan.canEdit(userEmail);
+    if (!canEdit && !plan.isParticipant(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+    PlanInvitation invitation = plan
+      .getInvitations()
+      .stream()
+      .filter(item -> item.getId().equals(invitationId))
+      .findFirst()
+      .orElseThrow(InvitationNotFoundException::new);
+    if (!canEdit && !invitation.getInviter().getEmail().equals(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+    plan.getInvitations().remove(invitation);
+    planRepository.save(plan);
+  }
+
+  @Override
   public void respondToInvitation(
     UUID planId,
     UUID invitationId,
@@ -696,6 +766,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   @Override
   public void acceptInvitationToken(UUID id, String token, String userEmail) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
     respondToInvitation(id, invitationFor(plan, token, userEmail).getId(), true, userEmail);
   }
 
@@ -836,6 +907,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     }
     User user = userRepository.findByEmail(userEmail).orElseThrow(UserNotFoundException::new);
     if (!plan.isAdministrator(userEmail) && !plan.isParticipant(userEmail)) {
+      requireNotPast(plan);
       if (plan.getIsPublic()) {
         plan.getParticipants().add(user);
         plan.getJoinRequests().removeIf(item -> item.getRequester().getEmail().equals(userEmail));
@@ -953,7 +1025,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   /**
    * [PABM] Cualquier plan para el admin: sin chequeo de ownership (AC-04, AC-08). Calienta las
    * colecciones lazy que la vista de detalle lee despues de cerrar la transaccion, igual que
-   * {@link #getSharedPlan(UUID)}.
+   * {@link #getSharedPlan(UUID, String)}.
    */
   @Override
   @Transactional(readOnly = true)

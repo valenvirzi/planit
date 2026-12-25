@@ -51,7 +51,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
     String placeName = page.locator("aside[aria-label^='Detalle de '] h2").textContent();
@@ -93,7 +93,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
 
@@ -106,6 +106,34 @@ public class PlanPickerE2E extends E2eBase {
     cta.click();
     page.waitForFunction("() => document.querySelector('#create-plan-title') !== null");
     assertTrue(page.locator("#create-plan-title").isVisible());
+  }
+
+  /** Debajo de 1280px el detalle y el formulario ocupan el mismo lugar: uno tapaba al otro. */
+  @Test
+  void E05_createFromTheDetailShowsTheFormWhenBothShareTheColumn() {
+    arrange().signInAsAdmin();
+    PlansPage plans = new PlansPage(page);
+    for (int width : new int[] { 1024, 390 }) {
+      page.setViewportSize(width, 800);
+      plans.navigateToExplore();
+      if (width < 768) page.click("label[for='tab-places']");
+      page.locator("#explore-app > aside article button:text-is('Ver detalle →')").first().click();
+      waitForDetailsPanel();
+      page.click("#place-details-aside button:has-text('Crear un plan')");
+
+      // elementFromPoint: visible para Playwright no alcanza, el detalle podía estar encima.
+      page.waitForFunction(
+        """
+        () => {
+          const name = document.querySelector('#plan-name');
+          if (!name || document.activeElement !== name) return false;
+          const box = name.getBoundingClientRect();
+          return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === name;
+        }
+        """
+      );
+      assertEquals(0, page.locator("#place-details-aside").count());
+    }
   }
 
   /**
@@ -125,7 +153,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
 
@@ -164,7 +192,7 @@ public class PlanPickerE2E extends E2eBase {
       .locator("#explore-app > aside article")
       .filter(new Locator.FilterOptions().setHasText(placeName))
       .first()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:has-text('Ver detalle')")
       .click();
     waitForDetailsPanel();
   }
