@@ -29,7 +29,7 @@ con el botón roto.
 | AC-05 | La landing explica qué es el producto: al menos 3 secciones de valor (explorar lugares, armar un plan, compartirlo) |
 | AC-06 | La landing es usable en mobile: sin scroll horizontal a 375px de ancho |
 | AC-07 | La landing mantiene el navbar (el fragmento `layouts/base :: layout`) y el mismo look que el resto de la app |
-| AC-08 | El itinerario del hero muestra un plan público de PlanIt con paradas (con link directo "Abrilo como lo ve tu grupo" a `/plans/{id}/public`), o el ejemplo editorial "Un sábado por Buenos Aires", sin link, si no hay ninguno. Nunca muestra el plan de otra persona; el copy afirma solo horarios de visita y funcionalidades reales |
+| AC-08 | El itinerario del hero muestra un plan público de PlanIt con paradas que todavía no pasó (con link directo "Abrilo como lo ve tu grupo" a `/plans/{id}/public`), o el ejemplo editorial "Un sábado por Buenos Aires", sin link, si no hay ninguno. Nunca muestra el plan de otra persona; el copy afirma solo horarios de visita y funcionalidades reales |
 | AC-09 | Los divisores entre columnas de la landing usan reglas CSS propias (`.landing-divide-cols`) que respetan los tokens del tema oscuro |
 
 ## Escenarios de Test
@@ -42,7 +42,7 @@ con el botón roto.
 | U-02 | `landing()` con `USER` agrega el rol al model | AC-03 |
 | U-03 | `landing()` con `ADMIN` agrega el rol al model | AC-03 |
 | U-04 | `landing()` no redirige: siempre devuelve la vista | n/a |
-| U-05 | `landing()` usa solo planes de PlanIt con paradas donde el usuario no está baneado, y cae en "Un sábado por Buenos Aires" si no hay ninguno | AC-08 |
+| U-05 | `landing()` usa solo planes de PlanIt con paradas, que no pasaron y donde el usuario no está baneado, y cae en "Un sábado por Buenos Aires" si no hay ninguno | AC-08 |
 
 ### Tests de Integracion (`integration/LandingPageTest.java`)
 

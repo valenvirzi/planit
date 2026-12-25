@@ -8,6 +8,7 @@ import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.presentation.place.CategoryLabels;
+import com.valhalla.presentation.plan.PlanDates;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -50,11 +51,17 @@ public class LandingController {
 
   private final PlaceService placeService;
   private final PlanService planService;
+  private final PlanDates planDates;
 
   @Autowired
-  public LandingController(PlaceService placeService, PlanService planService) {
+  public LandingController(
+    PlaceService placeService,
+    PlanService planService,
+    PlanDates planDates
+  ) {
     this.placeService = placeService;
     this.planService = planService;
+    this.planDates = planDates;
   }
 
   @GetMapping("/")
@@ -96,6 +103,7 @@ public class LandingController {
       .getPublicPlans()
       .stream()
       .filter(PlanDiscovery::isPlanIt)
+      .filter(plan -> !planDates.isPast(plan))
       .filter(plan -> !plan.isBanned(viewerEmail))
       .filter(this::hasRenderableStops)
       .findFirst();

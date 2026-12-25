@@ -15,7 +15,12 @@ import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
+import com.valhalla.presentation.plan.PlanDates;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +29,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.servlet.ModelAndView;
 
 public class LandingControllerTest {
+
+  private static final Instant NOW = Instant.parse("2026-07-05T15:00:00Z");
 
   private PlaceService placeService;
   private PlanService planService;
@@ -35,7 +42,12 @@ public class LandingControllerTest {
     planService = mock(PlanService.class);
     when(placeService.getAllPlaces()).thenReturn(List.of(new Place(), new Place()));
     when(planService.getPublicPlans()).thenReturn(List.of());
-    controller = new LandingController(placeService, planService);
+    controller =
+      new LandingController(
+        placeService,
+        planService,
+        new PlanDates(Clock.fixed(NOW, ZoneOffset.UTC))
+      );
   }
 
   @Test
@@ -132,6 +144,20 @@ public class LandingControllerTest {
 
     assertEditorialExample(controller.landing(viewer));
     assertThat(controller.landing(null).getModel().get("heroPlanTitle"), is("Plan con baneo"));
+  }
+
+  @Test
+  public void shouldSkipPlatformPlansThatAlreadyHappened() {
+    Plan past = planWithStops(PlanDiscovery.PLANIT_EMAIL, "Ya pasó", 1);
+    past.setEventDate(LocalDate.of(2026, 7, 4));
+    Plan today = planWithStops(PlanDiscovery.PLANIT_EMAIL, "Es hoy", 1);
+    today.setEventDate(LocalDate.of(2026, 7, 5));
+
+    when(planService.getPublicPlans()).thenReturn(List.of(past));
+    assertEditorialExample(controller.landing(null));
+
+    when(planService.getPublicPlans()).thenReturn(List.of(past, today));
+    assertThat(controller.landing(null).getModel().get("heroPlanTitle"), is("Es hoy"));
   }
 
   private static void assertEditorialExample(ModelAndView view) {
