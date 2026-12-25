@@ -5,6 +5,7 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.plan.Plan;
@@ -34,6 +35,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -58,6 +60,7 @@ public class PlanController {
   private static final String REDIRECT_PLANS = "redirect:/plans";
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/plans/";
   private static final String REDIRECT_EXPLORE = "redirect:/explore";
+  private static final String ATTR_IS_PAST = "isPast";
   private static final String ATTR_PLANS = "plans";
   private static final String ATTR_PLAN = "plan";
   private static final String ATTR_PLAN_FORM = "planForm";
@@ -77,18 +80,21 @@ public class PlanController {
   private final PlanPlaceService planPlaceService;
   private final PlanRatingService planRatingService;
   private final PlanBookmarkService planBookmarkService;
+  private final PlanDates planDates;
 
   @Autowired
   public PlanController(
     PlanService planService,
     PlanPlaceService planPlaceService,
     PlanRatingService planRatingService,
-    PlanBookmarkService planBookmarkService
+    PlanBookmarkService planBookmarkService,
+    PlanDates planDates
   ) {
     this.planService = planService;
     this.planPlaceService = planPlaceService;
     this.planRatingService = planRatingService;
     this.planBookmarkService = planBookmarkService;
+    this.planDates = planDates;
   }
 
   @GetMapping
@@ -313,6 +319,8 @@ public class PlanController {
     model.put("isLogged", email != null);
     model.put("isParticipant", plan.isParticipant(email));
     model.put("isPlanAdministrator", plan.isAdministrator(email));
+    // Un plan que ya pasó no suma gente: la vista lo dice y ofrece clonarlo.
+    model.put(ATTR_IS_PAST, this.planDates.isPast(plan));
     // El form de join necesita el codigo; en un plan publico compartirlo es el proposito.
     model.put("shortCode", plan.getShortCode());
     // [CAL] Calificaciones: promedio (1 decimal), cantidad y el puntaje propio del visitante
@@ -371,6 +379,7 @@ public class PlanController {
     }
     Map<String, Object> model = new ModelMap();
     model.put("planId", id);
+    model.put(ATTR_IS_PAST, this.planDates.isPast(plan));
     model.put("requestPending", plan.hasPendingJoinRequest(email));
     // [SEC] Un plan privado siempre muestra la landing de solicitud: la visibilidad del plan
     // gobierna el acceso.
@@ -394,6 +403,15 @@ public class PlanController {
     int placeCount,
     String cover
   ) {}
+
+  /** Sumarse a un plan que ya pasó, con el código o desde un link abierto hace rato. */
+  @ExceptionHandler(PlanPastException.class)
+  public ModelAndView handlePlanPast(
+    org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
+  ) {
+    redirectAttributes.addFlashAttribute("error", "Ese plan ya pasó, así que no podés sumarte.");
+    return new ModelAndView(REDIRECT_PLANS);
+  }
 
   @PostMapping("/{id}/join-requests")
   public ModelAndView requestToJoin(@PathVariable UUID id, Authentication authentication) {

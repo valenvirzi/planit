@@ -14,13 +14,14 @@
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 class="min-w-0 break-words text-2xl font-semibold text-gray-900" th:text="${summary.name}">Nombre del evento</h1>
         <span class="badge-app">Plan privado</span>
+        <span th:if="${isPast}" class="badge-app">Ya pasó</span>
       </div>
       <p class="mt-3 whitespace-pre-wrap break-words text-gray-700" th:text="${summary.description}"></p>
       <p class="mt-3 text-sm tabular-nums text-gray-600">
         <span th:if="${summary.eventDate != null}"><span th:text="${@planDates.day(summary.eventDate)}">Domingo 15 de noviembre</span> · </span>
         <span th:text="${summary.placeCount}">0</span> <span th:text="${summary.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario
       </p>
-      <form th:unless="${requestPending}" th:action="@{/plans/{id}/join-requests(id=${planId})}" method="post" class="mt-6">
+      <form th:unless="${requestPending or isPast}" th:action="@{/plans/{id}/join-requests(id=${planId})}" method="post" class="mt-6">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <button type="submit" class="btn-app w-full sm:w-auto">Solicitar participación</button>
         <p class="mt-3 text-sm text-gray-600">Vas a poder acceder al plan cuando acepten tu solicitud.</p>

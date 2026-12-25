@@ -260,7 +260,8 @@ public class PlanControllerTest {
         this.planServiceMock,
         this.planPlaceServiceMock,
         this.planRatingServiceMock,
-        this.planBookmarkServiceMock
+        this.planBookmarkServiceMock,
+        new PlanDates(java.time.Clock.systemUTC())
       );
     this.authentication = new UsernamePasswordAuthenticationToken(OWNER_EMAIL, null);
     // Sin calificaciones es el default de cualquier plan en los tests de este archivo.

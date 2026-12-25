@@ -2,7 +2,9 @@ package com.valhalla.domain.plan;
 
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.rating.RatingSummary;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +22,17 @@ public final class PlanDiscovery {
   /** [PABM] Email del usuario sistema dueno de los planes que se crean desde el admin. */
   public static final String PLANIT_EMAIL = "app@planit.com";
 
+  private static final ZoneId BUENOS_AIRES = ZoneId.of("America/Argentina/Buenos_Aires");
+
   private PlanDiscovery() {}
+
+  /**
+   * El día de hoy donde ocurren los planes. La JVM corre en UTC, que a las nueve de la noche de
+   * Buenos Aires ya está en mañana: con ese día, el plan de esta noche figuraría como pasado.
+   */
+  public static LocalDate today(Clock clock) {
+    return LocalDate.ofInstant(clock.instant(), BUENOS_AIRES);
+  }
 
   /**
    * [PABM] Regla de producto: los planes de PlanIt van siempre primero, en todos los ordenes y con
@@ -175,8 +187,8 @@ public final class PlanDiscovery {
   private static boolean matchesWhen(Plan plan, PlanDiscoveryQuery.When when, LocalDate today) {
     return switch (when) {
       case ALL -> true;
-      case UPCOMING -> plan.getEventDate() != null && !plan.getEventDate().isBefore(today);
-      case PAST -> plan.getEventDate() != null && plan.getEventDate().isBefore(today);
+      case UPCOMING -> plan.getEventDate() != null && !plan.isPast(today);
+      case PAST -> plan.isPast(today);
     };
   }
 

@@ -19,6 +19,11 @@ public interface PlanService {
    *     y quien lo pide no es su dueno, un participante ni un admin
    */
   Plan getSharedPlan(UUID id, String viewerEmail);
+  /**
+   * Pide sumarse a un plan privado.
+   *
+   * @throws com.valhalla.domain.exception.PlanPastException si el plan ya pasó
+   */
   void requestToJoin(UUID id, String userEmail);
   void respondToJoinRequest(UUID id, UUID requestId, String action, String userEmail);
   List<PendingJoinRequest> getPendingJoinRequests(UUID id, String userEmail);
@@ -91,6 +96,11 @@ public interface PlanService {
   record BannedPlan(String name) {}
 
   void leavePlan(UUID id, String userEmail);
+  /**
+   * Suma a quien trae el código, o deja su solicitud si el plan es privado.
+   *
+   * @throws com.valhalla.domain.exception.PlanPastException si el plan ya pasó y todavía no es parte
+   */
   Plan joinPlan(String shortCode, String userEmail);
   Plan updatePlan(UUID id, Plan changes, String ownerEmail);
   void updatePlanName(UUID id, String name, String ownerEmail);
