@@ -252,13 +252,20 @@ public class PublicPlanViewE2E extends E2eBase {
     }
     touch(hand, "touchEnd");
     page.waitForFunction("before => window.scrollY < before - 60", scrollBefore);
+    awaitScrollEnd();
     assertThat("un dedo no mueve el mapa", pinInsideTheMap(), is(pinBefore));
 
     page
       .locator("#plan-map")
       .evaluate("map => map.scrollIntoView({ block: 'center', behavior: 'instant' })");
     awaitLayout();
+    awaitScrollEnd();
     scrollBefore = scrollY();
+    page.evaluate(
+      "() => { window.scrolls = [];" +
+      " document.addEventListener('touchmove', (event) => window.scrolls.push(" +
+      " `${event.touches.length} dedos, y ${window.scrollY}, cancelable ${event.cancelable}`)); }"
+    );
     touch(hand, "touchStart", x - 40, y, x + 40, y);
     for (int step = 1; step <= 10; step++) {
       touch(hand, "touchMove", x - 40, y + step * 6, x + 40, y + step * 6);
@@ -267,7 +274,11 @@ public class PublicPlanViewE2E extends E2eBase {
     touch(hand, "touchEnd");
     awaitLayout();
     assertThat("dos dedos mueven el mapa", pinInsideTheMap(), greaterThan(pinBefore + 30));
-    assertThat("dos dedos no desplazan la pagina", scrollY(), is(scrollBefore));
+    assertThat(
+      "dos dedos no desplazan la pagina: " + page.evaluate("() => window.scrolls.join(' | ')"),
+      scrollY(),
+      is(scrollBefore)
+    );
   }
 
   @Test
@@ -338,6 +349,16 @@ public class PublicPlanViewE2E extends E2eBase {
 
   private double scrollY() {
     return ((Number) page.evaluate("() => window.scrollY")).doubleValue();
+  }
+
+  /** Al soltar el dedo el navegador puede seguir desplazando la pagina unos cuadros mas. */
+  private void awaitScrollEnd() {
+    page.evaluate(
+      "() => new Promise((done) => { let last = window.scrollY; let still = 0;" +
+      " const check = () => { still = window.scrollY === last ? still + 1 : 0; last = window.scrollY;" +
+      " if (still >= 15) done(); else requestAnimationFrame(check); };" +
+      " requestAnimationFrame(check); })"
+    );
   }
 
   /**
