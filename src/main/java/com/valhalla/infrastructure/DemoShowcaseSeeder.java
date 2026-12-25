@@ -187,7 +187,7 @@ public class DemoShowcaseSeeder implements ApplicationListener<ContextRefreshedE
       true
     );
     // [DEMO] El tope tiene que cubrir el costo estimado del propio recorrido (PlaceCostEstimator
-    // lo suma en el detalle): estas seis paradas dan ARS 37.000 por persona, asi que un tope de
+    // lo suma en el detalle): estas seis paradas dan ARS 40.750 por persona, asi que un tope de
     // 20.000 abria la demo con un "te pasas por ARS 17.000" en rojo.
     plan.setBudget(
       new PlanBudget(BigDecimal.valueOf(30000), BigDecimal.valueOf(45000), "Entradas y comida")
@@ -228,6 +228,7 @@ public class DemoShowcaseSeeder implements ApplicationListener<ContextRefreshedE
     // un itinerario con una sola parada gratis (el parque) mostraba ARS 0,00 al lado de un
     // presupuesto de carne y bebidas.
     addStops(plan, catalogue, List.of("Plaza Serrano", "Parque Tres de Febrero"));
+    PublicPlanDataSeeder.applyDerivedSchedule(plan);
     Plan saved = planRepository.save(plan);
 
     planService.changeParticipantRole(saved.getId(), LUCIA, EDITOR_ROLE, DEMO_EMAIL);

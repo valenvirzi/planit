@@ -108,6 +108,115 @@ class PlanPlaceServiceImplTest {
   }
 
   @Test
+  void updateGuardaLaNotaYEnBlancoLaBorra() {
+    for (String note : new String[] { "Llevar abrigo", "   " }) {
+      service.updatePlanPlace(
+        PLAN_ID,
+        ENTRY_ID,
+        new PlanPlaceUpdate(null, null, null, null, null, note),
+        "owner"
+      );
+      assertEquals(note.isBlank() ? null : note, entry.getDescription());
+    }
+  }
+
+  @Test
+  void updateSinNotaDejaLaQueTenia() {
+    entry.setDescription("Llevar abrigo");
+
+    service.updatePlanPlace(
+      PLAN_ID,
+      ENTRY_ID,
+      new PlanPlaceUpdate(45, null, null, null, null),
+      "owner"
+    );
+
+    assertEquals("Llevar abrigo", entry.getDescription());
+  }
+
+  @Test
+  void restoreDevuelveLaParadaASuLugarConLoQueTenia() {
+    plan.setEventDate(LocalDate.of(2026, 12, 1));
+    plan.setEventTime(LocalTime.of(10, 0));
+    PlanPlace first = stopInPlan(3);
+    PlanPlace last = stopInPlan(9);
+
+    PlanPlace restored = service.restorePlace(
+      PLAN_ID,
+      PLACE_ID,
+      1,
+      new PlanPlaceUpdate(
+        45,
+        LocalDate.of(2026, 12, 1),
+        LocalTime.of(15, 30),
+        TransportMode.CAR,
+        12,
+        "Pedir mesa afuera"
+      ),
+      "owner"
+    );
+
+    assertEquals(List.of(first, restored, last), plan.getPlanPlaces());
+    assertEquals(
+      List.of(1, 2, 3),
+      plan.getPlanPlaces().stream().map(PlanPlace::getSortOrder).toList()
+    );
+    assertSame(plan, restored.getPlan());
+    assertTrue(restored.isTimePinned());
+    assertEquals(LocalTime.of(15, 30), restored.getVisitTime());
+    assertEquals(45, restored.getDurationMinutes());
+    assertEquals(TransportMode.CAR, restored.getTransportModeToNext());
+    assertEquals(12, restored.getTravelMinutesToNext());
+    assertEquals("Pedir mesa afuera", restored.getDescription());
+    // La siguiente sale de la restaurada: 15:30 + 45 de visita + 12 de traslado.
+    assertEquals(LocalTime.of(16, 27), last.getVisitTime());
+    verify(repository).save(restored);
+  }
+
+  @Test
+  void restoreAjustaUnaPosicionQueYaNoExiste() {
+    PlanPlace only = stopInPlan(1);
+    PlanPlaceUpdate visit = new PlanPlaceUpdate(null, null, null, null, null);
+
+    PlanPlace atTheEnd = service.restorePlace(PLAN_ID, PLACE_ID, 8, visit, "owner");
+    PlanPlace atTheStart = service.restorePlace(PLAN_ID, PLACE_ID, -3, visit, "owner");
+
+    assertEquals(List.of(atTheStart, only, atTheEnd), plan.getPlanPlaces());
+    assertFalse(atTheEnd.isTimePinned());
+  }
+
+  @Test
+  void restoreRechazadoNoTocaElRecorrido() {
+    PlanPlaceUpdate empty = new PlanPlaceUpdate(null, null, null, null, null);
+    PlanPlaceUpdate tooLong = new PlanPlaceUpdate(3000, null, null, null, null);
+    when(ownership.getEditablePlan(PLAN_ID, "reader")).thenThrow(new PlanNotFoundException());
+
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> service.restorePlace(PLAN_ID, PLACE_ID, 0, empty, "reader")
+    );
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> service.restorePlace(PLAN_ID, UNKNOWN_PLACE_ID, 0, empty, "owner")
+    );
+    assertThrows(
+      VisitDurationOutOfRangeException.class,
+      () -> service.restorePlace(PLAN_ID, PLACE_ID, 0, tooLong, "owner")
+    );
+
+    assertEquals(List.of(), plan.getPlanPlaces());
+    verify(repository, never()).save(any());
+  }
+
+  private PlanPlace stopInPlan(int sortOrder) {
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(place);
+    stop.setSortOrder(sortOrder);
+    plan.addPlanPlace(stop);
+    return stop;
+  }
+
+  @Test
   void updateRechazaUnaDuracionFueraDeLosLimitesYNoTocaLaParada() {
     entry.setDurationMinutes(90);
 

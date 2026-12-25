@@ -102,6 +102,16 @@ class PlanPlaceSecurityTest extends PlanPlaceWebFixture {
           .content("[\"" + id + "\"]")
       )
       .andExpect(status().isNotFound());
+    mvc
+      .perform(
+        post(url + "/restore")
+          .with(user("other@test.com"))
+          .with(csrf())
+          .contentType("application/json")
+          .content("{\"placeId\":\"" + first + "\",\"position\":0,\"visit\":{}}")
+      )
+      .andExpect(status().isNotFound());
+    assertEquals(1, entries.findByPlanId(plan.getId()).size());
     assertTrue(entries.findById(id).isPresent());
   }
 
