@@ -12,11 +12,10 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import {
-    effectiveMinutes,
     formatClock,
     formatDate,
     formatDuration,
-    haversineKm,
+    itineraryHeadline as headlineOf,
     scheduleStops
 } from '../lib/plan-schedule.js';
 import {
@@ -100,20 +99,37 @@ const costLabel = (value) => {
     return budgetPeople > 1 ? label + ' × ' + budgetPeople : label;
 };
 
-/* Fallback del traslado cuando no hay ventana del día para derivar el horario: misma cuenta
-   que el espejo `travelMinutes` de plan-schedule (override, piso de 5, techo de 90). */
-function travelMinutesOf(from, to) {
-    const override = parseInt(from?.travelMinutesToNext, 10);
-    if (Number.isFinite(override)) return Math.max(1, override);
-    if (from?.place?.latitude == null || from?.place?.longitude == null
-        || to?.place?.latitude == null || to?.place?.longitude == null) return 15;
-    const mode = from?.transportModeToNext || transportMode || 'WALK';
-    const speeds = { WALK: 4.5, BIKE: 14, BUS: 16, CAR: 22 };
-    const speed = speeds[mode] || 4.5;
-    const distanceKm = haversineKm(from, to) * 1.4;
-    const minutes = Math.round(((distanceKm / speed) * 60) / 5) * 5;
-    return Math.max(5, Math.min(90, minutes));
-}
+const hasCoordinates = (place) => place.latitude != null && place.longitude != null;
+
+/* El encuadre del mapa. El margen de arriba a la izquierda esquiva los botones de zoom y el
+   acercamiento tiene tope: con una sola parada, o varias en la misma cuadra, no hay área que
+   ajustar y el mapa se iba al detalle de la calle. Sin paradas se ve la ciudad, no el catálogo:
+   un lugar cargado lejos no tiene que alejar el mapa de nadie. */
+const FRAME = { paddingTopLeft: [60, 44], paddingBottomRight: [44, 44], maxZoom: 16, animate: false };
+const CITY_CENTER = [-34.59, -58.40];
+const CITY_ZOOM = 12;
+
+/* Dos paradas a menos de media cuadra quedan una arriba de la otra por más que se acerque el
+   mapa: se dibujan lado a lado, de oeste a este, separadas por el ancho de un pin. */
+const SAME_SPOT_METERS = 40;
+const PIN_STEP = 34;
+
+/** Cuántos píxeles se corre cada pin para que dos paradas en el mismo punto se vean las dos. */
+const pinShifts = (places) => {
+    const spots = [];
+    places.forEach((place, index) => {
+        const point = L.latLng(place.latitude, place.longitude);
+        const stop = { index, point };
+        const spot = spots.find(([first]) => first.point.distanceTo(point) < SAME_SPOT_METERS);
+        if (spot) spot.push(stop); else spots.push([stop]);
+    });
+    const shifts = [];
+    spots.forEach((spot) => {
+        spot.sort((a, b) => a.point.lng - b.point.lng)
+            .forEach(({ index }, slot) => { shifts[index] = (slot - (spot.length - 1) / 2) * PIN_STEP; });
+    });
+    return shifts;
+};
 
 /** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
@@ -122,7 +138,9 @@ const routeColor = () =>
 createApp({
     setup() {
         const allPlaces = ref((seed.allPlaces || []).map(parsePlace).filter(p => p && p.id));
-        const planPlaces = ref((seed.itineraryPlaces || []).map(parsePlace).filter(p => p && p.id));
+        const planPlaces = ref((seed.itineraryPlaces || [])
+            .map((entry, index) => parsePlace({ ...entry, travelMinutesToNext: seed.travelMinutes?.[index] }))
+            .filter(p => p && p.id));
         // [SCH] Fecha de la jornada inicial: una parada que cae en ella no repite la fecha en la
         // lista, y las que se corren a otro día sí la muestran.
         const planDate = ref(seed.planDate || '');
@@ -206,8 +224,11 @@ createApp({
 
         // Leaflet owns these three and the template never reads them, so they are not refs.
         let map = null;
-        let markers = [];
-        let routeLine = null;
+        let stopsLayer = null;
+        let catalogLayer = null;
+        // El mapa sigue al recorrido hasta que alguien lo mueve; un cambio en las paradas lo retoma.
+        let movedByHand = false;
+        let framing = false;
 
         // [REO] Estado del reorden por manija (29-REO D-1): refs porque la plantilla marca la
         // fila levantada y la ranura de destino mientras el drag vive. Los dos índices son
@@ -323,59 +344,13 @@ createApp({
         });
 
         /* Resumen del recorrido en vivo (paradas · minutos · km), el mismo que leía el chip del
-           servidor: ahora se recalcula también al agregar, sacar o reordenar paradas, y el drag
-           lo muestra como preview mientras arrastra. */
-        const itineraryStats = computed(() => {
-            const stops = displayPlaces.value.map((pair) => scheduleStopOf(pair.item));
-            let totalMinutes = 0;
-            let schedule = [];
-            if (autoScheduleOn && eventTime && planDate.value) {
-                schedule = scheduleStops({
-                    planDate: planDate.value,
-                    startTime: eventTime,
-                    dayEnd: dayEndTime,
-                    mode: transportMode,
-                    stops
-                });
-            }
-            if (schedule.length) {
-                schedule.forEach((slot) => { totalMinutes += slot.minutes + slot.legMinutes; });
-            } else {
-                stops.forEach((stop, index) => {
-                    totalMinutes += effectiveMinutes(stop);
-                    if (index + 1 < stops.length) {
-                        totalMinutes += travelMinutesOf(stop, stops[index + 1]);
-                    }
-                });
-            }
-            let totalKm = 0;
-            for (let i = 0; i < stops.length - 1; i++) {
-                const from = stops[i];
-                const to = stops[i + 1];
-                if (from.place.latitude != null && from.place.longitude != null
-                    && to.place.latitude != null && to.place.longitude != null) {
-                    totalKm += haversineKm(from, to);
-                }
-            }
-            return {
-                count: stops.length,
-                timeLabel: formatDuration(totalMinutes),
-                kmLabel: totalKm > 0 ? totalKm.toFixed(1).replace('.', ',') + ' km' : ''
-            };
-        });
+           servidor: se recalcula al agregar, sacar o reordenar paradas, y el drag lo muestra como
+           preview mientras arrastra. */
+        const itineraryHeadline = computed(() =>
+            headlineOf(displayPlaces.value.map((pair) => scheduleStopOf(pair.item)), transportMode));
 
-        const itineraryHeadline = computed(() => {
-            const stats = itineraryStats.value;
-            if (!stats.count) return '';
-            return stats.count + (stats.count === 1 ? ' parada' : ' paradas')
-                + ' · ' + stats.timeLabel
-                + (stats.kmLabel ? ' · ' + stats.kmLabel : '');
-        });
-
-        const dragSummary = computed(() => {
-            if (draggingIndex.value === null || hoverSlot.value === null) return null;
-            return itineraryStats.value;
-        });
+        const dragSummary = computed(() =>
+            draggingIndex.value === null || hoverSlot.value === null ? '' : itineraryHeadline.value);
 
         /* [REO] D-3/D-5: el preview del horario vive solo durante el arrastre y solo cuando
            autoSchedule está activo (con él apagado el servidor tampoco recalcula: las filas se
@@ -487,7 +462,6 @@ createApp({
             // El multiplicador de personas solo viaja si el server lo renderizo (gente > 1).
             const peopleTotal = document.getElementById('itinerary-estimated-total');
             if (peopleTotal) peopleTotal.textContent = money(estimatedTotal.value * (budgetPeople || 1));
-            syncItineraryHeadline();
             const amount = overBudgetAmount.value;
             if (over) over.hidden = !(amount > 0);
             if (overAmount) overAmount.textContent = money(amount);
@@ -511,99 +485,88 @@ createApp({
             }).outerHTML;
         };
 
-        const renderMarkers = (focusPlaceId = null, orderedPlaces = null) => {
-            markers.forEach(m => map.removeLayer(m));
-            markers = [];
-            if (routeLine) {
-                map.removeLayer(routeLine);
-                routeLine = null;
-            }
+        /* Leaflet parses a String popup as HTML, and both the name and the category come from the
+           catalogue: the popup is a node, never markup. R7, and the reason lib/dom.js exists. */
+        const drawPin = (layer, place, { stopNumber = null, shift = 0 } = {}) => {
+            /* Mismo pin que la vista pública (.custom-map-icon en brand.css): el color de la
+               categoría entra por --category-color y la parada lleva su número. */
+            const badge = el(
+                'div',
+                {
+                    class: 'custom-map-icon' + (stopNumber ? ' in-itinerary' : ''),
+                    style: '--category-color: ' + categoryColor(place.category)
+                },
+                [stopNumber ? el('span', { text: String(stopNumber) }) : categoryIconNode(place.category, 15)]
+            );
+            const popup = el('div', {}, [
+                el('strong', { text: place.name }),
+                el('br'),
+                el('small', {
+                    text: (stopNumber ? 'Parada ' + stopNumber + ' · ' : '') + getCategoryLabel(place.category)
+                }),
+                // [MAPS] Como llegar desde el propio popup del mapa: usa la direccion de texto (no
+                // la coordenada, que el dataset trae desfasada), con el nombre delante para
+                // desambiguar; mismo criterio que el resto.
+                el('br'),
+                directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' })
+            ]);
+            const marker = buildMarker(place, { badge, shift, popupAnchor: [shift, 0] })
+                .addTo(layer).bindPopup(popup);
+            // Leaflet hace del pin un botón enfocable, pero sin nombre.
+            marker.getElement()?.setAttribute(
+                'aria-label',
+                (stopNumber ? 'Parada ' + stopNumber + ': ' : '') + place.name
+            );
+            if (stopNumber) marker.setZIndexOffset(500 + stopNumber);
+        };
 
-            const ordered = Array.isArray(orderedPlaces) ? orderedPlaces : planPlaces.value;
-            const routeLatLngs = [];
-            const bounds = [];
-
-            if (allPlaces.value.length > 0) {
-                allPlaces.value.forEach((place) => {
-                    if (place.latitude && place.longitude) {
-                        const itineraryIndex = ordered.findIndex(p => p.id === place.id);
-                        const isInPlan = itineraryIndex !== -1;
-
-                        /* Mismo pin que la vista pública (.custom-map-icon en brand.css): el
-                           color de la categoría entra por --category-color y la parada lleva su
-                           número. Una parada sola también es la 1. */
-                        const badge = el(
-                            'div',
-                            {
-                                class: 'custom-map-icon' + (isInPlan ? ' in-itinerary' : ''),
-                                style: '--category-color: ' + categoryColor(place.category)
-                            },
-                            [isInPlan
-                                ? el('span', { text: String(itineraryIndex + 1) })
-                                : categoryIconNode(place.category, 15)]
-                        );
-
-                        /* Leaflet parses a String popup as HTML, and both the name and the
-                           category come from the catalogue: the popup is a node, never markup.
-                           R7, and the reason lib/dom.js exists. */
-                        const popup = el('div', {}, [
-                            el('strong', { text: place.name }),
-                            el('br'),
-                            el('small', {
-                                text: (isInPlan ? 'Parada ' + (itineraryIndex + 1) + ' · ' : '')
-                                    + getCategoryLabel(place.category)
-                            }),
-                            // [MAPS] Como llegar desde el propio popup del mapa: usa la
-                            // direccion de texto (no la coordenada, que el dataset trae
-                            // desfasada), con el nombre delante para desambiguar; mismo
-                            // criterio que el resto.
-                            el('br'),
-                            directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' })
-                        ]);
-
-                        const marker = buildMarker(place, { badge }).addTo(map).bindPopup(popup);
-                        // Leaflet hace del pin un botón enfocable, pero sin nombre.
-                        marker.getElement()?.setAttribute(
-                            'aria-label',
-                            (isInPlan ? 'Parada ' + (itineraryIndex + 1) + ': ' : '') + place.name
-                        );
-                        if (isInPlan) {
-                            marker.setZIndexOffset(500 + itineraryIndex);
-                        }
-
-                        markers.push(marker);
-                        bounds.push([place.latitude, place.longitude]);
-
-                        if (focusPlaceId && place.id === focusPlaceId) {
-                            map.flyTo([place.latitude, place.longitude], 13, { duration: 1.0 });
-                            setTimeout(() => marker.openPopup(), 1000);
-                        }
-                    }
-                });
-            }
-
-            if (ordered.length > 1) {
-                ordered.forEach(place => {
-                    if (place.latitude && place.longitude) {
-                        routeLatLngs.push([place.latitude, place.longitude]);
-                    }
-                });
-
-                routeLine = L.polyline(routeLatLngs, {
+        /** Las paradas en el orden que se ve (el del drag, si hay uno) y la línea que las une. */
+        const renderStops = () => {
+            stopsLayer.clearLayers();
+            const located = displayPlaces.value
+                .map(({ item }, position) => ({ item, stopNumber: position + 1 }))
+                .filter(({ item }) => hasCoordinates(item));
+            const shifts = pinShifts(located.map(({ item }) => item));
+            located.forEach(({ item, stopNumber }, index) =>
+                drawPin(stopsLayer, item, { stopNumber, shift: shifts[index] }));
+            if (located.length > 1) {
+                L.polyline(located.map(({ item }) => [item.latitude, item.longitude]), {
                     color: routeColor(),
                     weight: 3,
                     opacity: 0.8,
                     dashArray: '6, 6'
-                }).addTo(map);
-            }
-
-            if (!focusPlaceId && bounds.length > 0) {
-                map.fitBounds(bounds, { padding: [60, 60] });
+                }).addTo(stopsLayer);
             }
         };
 
+        /* Los lugares que no están en el plan se dibujan mientras se elige uno para agregar: el
+           resto del tiempo el mapa es del recorrido. Nunca cambian el encuadre. */
+        const renderCatalog = () => {
+            catalogLayer.clearLayers();
+            if (!addPlaceOpen.value) return;
+            availablePlaces.value.filter(hasCoordinates).forEach((place) => drawPin(catalogLayer, place));
+        };
+
+        /** Encuadra las paradas del plan, y nada más que ellas. */
+        const frameStops = () => {
+            const points = planPlaces.value.filter(hasCoordinates).map(p => [p.latitude, p.longitude]);
+            // Al imprimir el tablero no se dibuja y el mapa mide 0: no hay donde ajustar nada.
+            const fits = points.length > 0 && map.getSize().x > 0;
+            framing = true;
+            if (fits) map.fitBounds(points, FRAME);
+            else map.setView(points[0] || CITY_CENTER, CITY_ZOOM, { animate: false });
+            framing = false;
+            movedByHand = false;
+        };
+
         const initMap = () => {
-            map = L.map('map').setView([-34.59, -58.40], 12);
+            map = L.map('map');
+            stopsLayer = L.layerGroup().addTo(map);
+            catalogLayer = L.layerGroup().addTo(map);
+            // El encuadre va sin animación, así que sus eventos salen adentro de frameStops: todo
+            // otro movimiento es de quien mira el mapa.
+            map.on('movestart', () => { if (!framing) movedByHand = true; });
+            frameStops();
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap'
@@ -611,11 +574,15 @@ createApp({
 
             // [STD-VB] El mapa ya no mide 480 px fijos: llena el stage, cuya altura cambia con
             // el viewport. Sin invalidateSize Leaflet conserva el tamaño viejo y las tiles
-            // quedan corridas (mismo patrón que places-list.js).
-            new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(map.getContainer());
-            requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+            // quedan corridas (mismo patrón que places-list.js). Con otro tamaño también cambia
+            // el encuadre, salvo que alguien ya haya movido el mapa.
+            new ResizeObserver(() => {
+                map.invalidateSize({ pan: false });
+                if (!movedByHand) frameStops();
+            }).observe(map.getContainer());
 
-            renderMarkers();
+            renderStops();
+            renderCatalog();
         };
 
         const showPlace = async (item) => {
@@ -689,7 +656,6 @@ createApp({
             try {
                 if (!placeObj) throw new Error('Elegí un lugar para agregar.');
                 const entry = await itineraryRequest('?placeId=' + placeObj.id, { method: 'POST' });
-                const addedId = placeObj.id;
                 planPlaces.value.push({
                     ...placeObj,
                     entryId: entry.id,
@@ -703,7 +669,6 @@ createApp({
                     estimatedCost: Number(entry.estimatedCost ?? placeObj.estimatedCost ?? 0)
                 });
                 selectedPlaceId.value = null;
-                renderMarkers(addedId);
                 await refreshSchedule();
                 syncEstimatedCost();
                 if (overBudgetAmount.value > 0) {
@@ -728,7 +693,6 @@ createApp({
             try {
                 await itineraryRequest('/' + planPlaces.value[index].entryId, { method: 'DELETE' });
                 planPlaces.value.splice(index, 1);
-                renderMarkers();
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
                 // hora y el refresco las trae.
                 await refreshSchedule();
@@ -972,12 +936,11 @@ createApp({
                 const movedItem = planPlaces.value.splice(from, 1)[0];
                 planPlaces.value.splice(to, 0, movedItem);
             });
-            renderMarkers();
             let reordered = false;
             try {
                 await itineraryRequest('/reorder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(planPlaces.value.map(item => item.entryId)) });
                 reordered = true;
-            } catch (error) { planPlaces.value = previous; renderMarkers(); requestError.value = error.message || 'No se pudo reordenar.'; }
+            } catch (error) { planPlaces.value = previous; requestError.value = error.message || 'No se pudo reordenar.'; }
             finally { saving.value = false; }
             // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
             // deja intacto el orden optimista que ya está pintado. Va fuera del try del
@@ -989,13 +952,16 @@ createApp({
         };
 
         onMounted(async () => {
+            // Vue saca v-cloak recién después de montar: antes nada tiene layout, así que el mapa no
+            // sabe cuánto mide y el diálogo perdía el foco y el salto hasta el error.
+            await nextTick();
             if (configDialog.value?.dataset.budgetInvalid === 'true') {
-                // Vue saca v-cloak recién después de montar: antes el diálogo no tiene layout y se
-                // perdían el foco y el salto hasta el error.
-                await nextTick();
                 openConfig();
                 document.getElementById('config-presupuesto')?.scrollIntoView({ block: 'start' });
             }
+            // El recorrido viene con la página: el mapa no espera al catálogo.
+            initMap();
+            syncEstimatedCost();
 
             try {
                 const response = await apiFetch(catalogUrl);
@@ -1007,29 +973,18 @@ createApp({
                     ? error.message
                     : 'No se pudo cargar el listado de lugares.';
             }
-            initMap();
-            syncEstimatedCost();
         });
 
         watch([estimatedTotal, () => planPlaces.value.length], syncEstimatedCost);
-        // Recalcula marcadores y recorrido del mapa cuando cambia el itinerario (agregar,
-        // quitar, reordenar o refrescar horarios) para que se vea siempre actualizado.
-        watch(planPlaces, () => { if (map) renderMarkers(); }, { deep: true });
-        // Durante el arrastre muestra en el mapa el orden de la vista previa; al soltar vuelve al real.
-        watch([draggingIndex, hoverSlot], () => {
-            if (!map) return;
-            if (draggingIndex.value !== null && hoverSlot.value !== null) {
-                renderMarkers(null, displayPlaces.value.map(pair => pair.item));
-            } else {
-                renderMarkers();
-            }
-        });
-        watch(displayPlaces, () => {
-            if (!map) return;
-            if (draggingIndex.value !== null && hoverSlot.value !== null) {
-                renderMarkers(null, displayPlaces.value.map(pair => pair.item));
-            }
-        }, { deep: true });
+        // post: el chip se monta recién cuando el plan vuelve a tener paradas.
+        watch(itineraryHeadline, syncItineraryHeadline, { flush: 'post' });
+        // Los pines y la línea siguen al orden visible: el guardado o, durante el arrastre, el de la
+        // vista previa.
+        watch(displayPlaces, () => { if (map) renderStops(); }, { deep: true });
+        watch([addPlaceOpen, availablePlaces], () => { if (map) renderCatalog(); });
+        // Agregar, quitar o reordenar cambia el recorrido y el mapa lo vuelve a mostrar entero,
+        // aunque alguien lo haya movido; cambiar un horario o arrastrar sin soltar, no.
+        watch(() => planPlaces.value.map(p => p.entryId).join(), () => { if (map) frameStops(); });
 
         return {
             allPlaces, planPlaces, selectedPlaceId, selectedEntry, requestError, requestNotice, saving,
@@ -1037,7 +992,7 @@ createApp({
             configDialog, openConfig, bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
             placeDialog, availablePlaces, dayGroups, dayCount, directionsUrl, itineraryList,
-            dragSummary, itineraryHeadline,
+            dragSummary,
             dragAnnouncement, canReorderStops,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
             noticeBox, errorBox, categoryStyle,

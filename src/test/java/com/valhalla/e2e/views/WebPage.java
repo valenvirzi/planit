@@ -127,6 +127,11 @@ public class WebPage {
       .toList();
   }
 
+  /** Acepta la pregunta de components/confirm-dialog.html, la que antecede a lo que no tiene vuelta. */
+  public void acceptConfirmation() {
+    this.clickElement("#confirm-dialog-accept");
+  }
+
   protected String getElementText(String cssSelector) {
     return this.getElement(cssSelector).textContent();
   }

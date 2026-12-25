@@ -1,16 +1,22 @@
 package com.valhalla.e2e;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.LoadState;
 import com.valhalla.e2e.views.WebPage;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PABM] E-01 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
- * listado, revisa el detalle de solo lectura y lo desactiva y borra desde la lista.
+ * [PABM] E-01 a E-05 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
+ * listado, revisa el detalle de solo lectura, lo edita por partes y lo desactiva y borra desde la
+ * lista.
  *
  * <p>El alta exige al menos una parada: el flujo agrega un lugar desde el picker de mapa, igual
  * que lo haria el admin.
@@ -66,6 +72,84 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(0, rowFor(name).count(), "the deleted plan must be gone from the list");
   }
 
+  /** AC-23: guardar una parte del plan conserva lo escrito en las demas y dice cuales faltan. */
+  @Test
+  void E04_savingOnePartOfThePlanKeepsTheUnsavedEditsOfTheOthers() {
+    openEditOfANewPlan("Plan admin E2E partes");
+    String secondStop = page.locator("form[id^='stop-']").nth(1).getAttribute("data-draft");
+    assertEquals(0, unsavedBadges(), "an untouched page has nothing to save");
+
+    page.fill("#name", "Plan con otro nombre");
+    durationOfStop(2).fill("77");
+    durationOfStop(1).fill("55");
+    assertEquals(3, unsavedBadges(), "every edited form is marked");
+
+    submitAndWaitFor(saveStop(1), "Parada actualizada.");
+    assertEquals("55", durationOfStop(1).inputValue());
+    assertEquals("Plan con otro nombre", page.inputValue("#name"));
+    assertEquals("77", durationOfStop(2).inputValue());
+    assertEquals(List.of("Datos del plan", secondStop), unsavedForms());
+
+    // Reordenar tambien recarga: la edicion sigue a su parada, que ahora es la primera.
+    submitAndWaitFor(page.locator("form[action*='move-up'] button").nth(1), "Orden actualizado.");
+    assertEquals("77", durationOfStop(1).inputValue());
+    assertEquals("Plan con otro nombre", page.inputValue("#name"));
+
+    // El alta de un lugar sale desde el mapa, no desde un boton del form.
+    page.locator("ul[aria-label='Lugares de la zona visible'] button").first().click();
+    submitAndWaitFor(page.locator("#plan-places-add"), "Lugar agregado al plan.");
+    assertEquals(4, page.locator("form[id^='stop-']").count());
+    assertEquals("Plan con otro nombre", page.inputValue("#name"));
+    assertEquals("77", durationOfStop(1).inputValue());
+
+    submitAndWaitFor(page.locator("#plan-data button[type=submit]"), "Plan actualizado.");
+    assertEquals("Plan con otro nombre", page.inputValue("#name"));
+    assertEquals(1, unsavedForms().size(), "only the stop is still pending");
+
+    submitAndWaitFor(saveStop(1), "Parada actualizada.");
+    assertEquals("77", durationOfStop(1).inputValue());
+    assertEquals(0, unsavedBadges());
+    assertFalse(page.locator("#plan-edit-unsaved").isVisible());
+  }
+
+  /** AC-23: salir avisa si hay algo sin guardar, tambien despues de un rechazo, y solo entonces. */
+  @Test
+  void E05_leavingTheEditPageAsksOnlyWhenSomethingIsUnsaved() {
+    String path = openEditOfANewPlan("Plan admin E2E salida");
+    List<String> questions = new ArrayList<>();
+    page.onDialog(dialog -> {
+      questions.add(dialog.type());
+      dialog.accept();
+    });
+
+    page.fill("#name", "Otro nombre");
+    page.fill("#name", "Plan admin E2E salida");
+    leaveForTheList();
+    assertEquals(List.of(), questions, "a change that was undone is not a change");
+
+    open(path);
+    durationOfStop(2).fill("77");
+    leaveForTheList();
+    assertEquals(List.of("beforeunload"), questions);
+
+    // Un nombre de espacios pasa el required del navegador y lo rechaza el servidor.
+    open(path);
+    page.fill("#name", "   ");
+    page.fill("#description", "Texto que todavía no se guardó");
+    page.locator("#plan-data button[type=submit]").click();
+    page.locator("#plan-data[data-unsaved]").waitFor();
+    assertEquals("Texto que todavía no se guardó", page.inputValue("#description"));
+    submitAndWaitFor(saveStop(1), "Parada actualizada.");
+    assertEquals("Texto que todavía no se guardó", page.inputValue("#description"));
+    assertEquals(List.of("Datos del plan"), unsavedForms());
+    assertEquals(1, questions.size(), "saving one part never asks");
+  }
+
+  private void leaveForTheList() {
+    page.locator("#plan-data a:has-text('Volver al listado')").click();
+    page.waitForURL(url("/admin/plans"));
+  }
+
   /**
    * Recorre el alta de tres pasos: datos basicos, una parada desde el picker de mapa, y el paso
    * de privacidad antes de crear.
@@ -101,9 +185,46 @@ public class AdminPlansE2E extends E2eBase {
     rowFor(name).locator("form[action*='toggle-active'] button").click();
   }
 
-  /** La baja pide confirmacion, y Playwright descarta los dialogos que nadie atiende. */
+  /** La baja pide confirmacion: borra recien al aceptarla. */
   private void deleteFor(String name) {
-    page.onceDialog(dialog -> dialog.accept());
     rowFor(name).locator("form[action*='/delete'] button").click();
+    new WebPage(page).acceptConfirmation();
+  }
+
+  /** Abre la edicion de un plan nuevo de tres paradas y devuelve su path. */
+  private String openEditOfANewPlan(String name) {
+    arrange().signInAsAdmin();
+    String path =
+      "/admin/plans/" + arrange().createPlan(PlanDraft.named(name).withStops(3)) + "/edit";
+    open(path);
+    awaitStyles();
+    return path;
+  }
+
+  /**
+   * Envia un form de la edicion y espera la pagina que vuelve, con su aviso. El aviso solo no
+   * alcanza: lo dibuja un script anterior al modulo que repone lo que quedo sin guardar.
+   */
+  private void submitAndWaitFor(Locator button, String toast) {
+    button.click();
+    page.locator(".planit-toast", new Page.LocatorOptions().setHasText(toast)).waitFor();
+    page.waitForLoadState(LoadState.DOMCONTENTLOADED);
+  }
+
+  private Locator durationOfStop(int number) {
+    return page.locator("form[id^='stop-'] [name=durationMinutes]").nth(number - 1);
+  }
+
+  private Locator saveStop(int number) {
+    return page.locator("form[id^='stop-'] button").nth(number - 1);
+  }
+
+  /** Los nombres de los forms que el aviso de arriba da por pendientes. */
+  private List<String> unsavedForms() {
+    return page.locator("#plan-edit-unsaved a").allTextContents();
+  }
+
+  private int unsavedBadges() {
+    return page.locator("[data-draft-badge]:visible").count();
   }
 }
