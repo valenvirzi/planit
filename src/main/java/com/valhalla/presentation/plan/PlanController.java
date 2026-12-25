@@ -70,8 +70,7 @@ public class PlanController {
   // mismos que asume un plan viejo sin esas columnas.
   static final LocalTime DEFAULT_DAY_END = LocalTime.of(23, 0);
 
-  // [SCH] El fin de la visita viaja ya formateado: la vista publica no calcula nada y el formato
-  // es el mismo HH:mm (24 h, cero a la izquierda) que dibuja el detalle del plan.
+  // [SCH] Las horas del seed del detalle viajan ya formateadas, HH:mm en 24 h.
   private static final DateTimeFormatter CLOCK_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
   private final PlanService planService;
@@ -293,23 +292,11 @@ public class PlanController {
       "itineraryPlaces",
       plan.getPlanPlaces().stream().map(PlanController::placeView).toList()
     );
-    // [PRINT] Misma hoja que el detalle: la vista publica imprime el recorrido agrupado por dia
-    // sin agregar JS ni duplicar el modelo.
-    try {
-      model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
-    } catch (Exception ignored) {
-      model.put(ATTR_PRINT_DAYS, java.util.Collections.emptyList());
-    }
-    // [SCH] El template compara la fecha de cada parada contra esta para mostrarla solo cuando
-    // difiere de la del plan; sin ella la vista publica no sabria cuál es la jornada de
-    // referencia (mismo motivo que el planDateIso de showPlan).
-    model.put("planDateIso", plan.getEventDate() == null ? null : plan.getEventDate().toString());
+    // [PRINT] Misma hoja que el detalle. La vista publica dibuja con estos mismos dias, horarios y
+    // tramos el recorrido en pantalla: lo que se lee y lo que se imprime no pueden diferir.
+    model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
     // [SCH] Mismo resumen que el detalle: el plan se lee con sus numeros en las dos vistas.
-    try {
-      model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
-    } catch (Exception ignored) {
-      model.put(ATTR_ITINERARY_SUMMARY, null);
-    }
+    model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
     // AC-03: "Creado por" en la vista pública; sin nombre de visualización se usa el email.
     model.put("administratorName", displayName(plan.getAdministrator()));
     // [PROF] AC-22: el autor linkea a su perfil público; el id viaja al link del template.
@@ -317,9 +304,10 @@ public class PlanController {
       "administratorId",
       plan.getAdministrator() == null ? null : plan.getAdministrator().getId()
     );
-    // Cuánta gente acompaña el plan. Es el único dato de participantes que sale al HTML: la
-    // vista pública no expone emails ni la lista (PlanPublicSecurityTest S-04).
-    model.put("participantCount", plan.getParticipants().size());
+    // Cuánta gente va, con quien organiza incluido: la misma cuenta que muestra el detalle. Es el
+    // único dato de participantes que sale al HTML: la vista pública no expone emails ni la lista
+    // (PlanPublicSecurityTest S-04).
+    model.put("participantCount", participantEmails(plan).size());
 
     String email = currentEmail(authentication);
     model.put("isLogged", email != null);
@@ -857,16 +845,6 @@ public class PlanController {
     TransportMode mode = entry.getTransportModeToNext();
     view.put("transportModeToNext", mode == null ? null : mode.name());
     view.put("timePinned", entry.isTimePinned());
-    // [SCH] El fin de la visita se calcula acá y no en el template: la vista pública es
-    // estática (su único JS es el mapa) y sin duración no hay fin que calcular, igual que en
-    // el JS del detalle. LocalTime da la vuelta sobre la medianoche igual que formatClock.
-    LocalTime start = entry.getVisitTime();
-    Integer duration = entry.getDurationMinutes();
-    String timeEnd = null;
-    if (start != null && duration != null && duration > 0) {
-      timeEnd = CLOCK_FORMATTER.format(start.plusMinutes(duration));
-    }
-    view.put("visitTimeEnd", timeEnd);
     return view;
   }
 }
