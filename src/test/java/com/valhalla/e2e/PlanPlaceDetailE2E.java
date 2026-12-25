@@ -161,8 +161,9 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(page.locator(".stop-details")).hasCount(0);
 
     // The plan built above can still be deleted from this same page.
-    page.onceDialog(confirmation -> confirmation.accept());
-    page.getByText("Eliminar plan", new Page.GetByTextOptions().setExact(true)).click();
+    page.locator(".plan-primary-actions button:has-text('Eliminar plan')").click();
+    assertThat(page.locator("#confirm-dialog-title")).hasText("¿Eliminar " + planName + "?");
+    page.locator("#confirm-dialog-accept").click();
     plans.waitForPath("/plans");
     assertEquals(0, plans.getPlanCount(), "the plan this test created has to be gone");
   }
@@ -477,14 +478,8 @@ public class PlanPlaceDetailE2E extends E2eBase {
     // AC-01: Participantes es la única fuente del administrador (badge "Dueño").
     assertThat(page.locator("section:has(#participants-heading)")).containsText("Dueño");
 
-    // AC-03: sin solicitudes pendientes la card muestra el estado vacío (PLN #58) y el badge de
-    // la cabecera no se pinta.
-    assertTrue(
-      text.contains("No hay solicitudes pendientes."),
-      "la card avisa que no hay solicitudes"
-    );
-    assertThat(page.locator("#config-solicitudes")).isVisible();
-    assertThat(page.locator(".plan-toolbar a[href='#config-solicitudes']")).hasCount(0);
+    // AC-03: sin solicitudes pendientes no se habla de solicitudes en ningún lado.
+    assertFalse(text.contains("olicitudes"), "sin solicitudes no hay aviso ni card");
 
     // AC-04: "Invitar a alguien" es un accordion dentro de la card centrada de Participantes:
     // colapsado, con aria-expanded, que despliega el form y lo vuelve a ocultar.
@@ -663,7 +658,6 @@ public class PlanPlaceDetailE2E extends E2eBase {
       "#plan-summary",
       "#itinerary-panel",
       "#map",
-      "#config-solicitudes",
       "#participants-section"
     );
     for (int next = 1; next < blocks.size(); next++) {

@@ -1306,6 +1306,7 @@ html[data-theme="dark"] .notice--danger { background: rgb(248 113 113 / 0.16); c
 .pill:hover { background: #f3f4f6; }
 
 .pill[aria-current="page"],
+.pill[aria-selected="true"],
 .pill[aria-pressed="true"] {
   border-color: var(--primary);
   background: var(--primary);
@@ -1321,6 +1322,7 @@ html[data-theme="dark"] .pill {
 html[data-theme="dark"] .pill:hover { background: var(--dark-control); }
 
 html[data-theme="dark"] .pill[aria-current="page"],
+html[data-theme="dark"] .pill[aria-selected="true"],
 html[data-theme="dark"] .pill[aria-pressed="true"] {
   border-color: var(--secondary);
   background: var(--primary);

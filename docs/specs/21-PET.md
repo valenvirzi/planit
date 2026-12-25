@@ -163,7 +163,7 @@ Decisiones (2026-10-17, con equipo):
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PublicPlanJoinRequestE2E` | Dueño crea un plan privado en `/explore` → comparte `/plans/{id}/public` → extraño registrado la abre: ve resumen sanitizado → "Solicitar participacion" → dueño acepta en la seccion Solicitudes del detalle → el solicitante aparece en los participantes del detalle y su solicitud desaparece | AC-06, AC-11, AC-13, AC-14 |
-| E-02 | `PlanDetailConfigurationE2E` | Dueño crea un plan en `/explore` → desde `#configuracion` del detalle cambia datos basicos y permisos → sigue en `/plans/{id}` y ve "Configuración guardada" | AC-03, AC-04, AC-05 |
+| E-02 | `PlanDetailConfigurationE2E` | Dueño crea un plan en `/explore` → desde `#configuracion` del detalle cambia datos basicos y permisos → sigue en `/plans/{id}` y ve "Permisos guardados." | AC-03, AC-04, AC-05 |
 | E-03 | `InvitationLinkE2E` | Abrir el link sin sesion → login → invitacion → Aceptar → `/plans/{id}`; Rechazar → `/plans` y el link deja de servir; otra cuenta no ve ningun dato | AC-19, AC-20 |
 
 ## Notas / decisiones de diseño
@@ -437,24 +437,22 @@ public ModelAndView updateSettings(
   planService.updateSettings(
     id, handleRequests, inviteInternal, inviteByEmail, authentication.getName()
   );
-  redirectAttributes.addFlashAttribute("settingsSaved", "Configuración guardada");
-  return new ModelAndView("redirect:/plans/" + id + "#config-roles");
+  return confirmed("redirect:/plans/" + id, "Permisos guardados.");
 }
 ```
 
-`pages/plans/detail.html` concentra la configuracion en `#configuracion` con tres bloques:
-`#config-datos`, `#config-roles` y `#banned-participants`, sin leyenda ni navegacion por anclas.
-El bloque `#config-solicitudes` vive fuera de la configuracion, en la columna de participantes,
-entre `#plan-summary` y el formulario de invitacion. Solo el dueño
+`pages/plans/detail.html` concentra la configuracion en `#configuracion` con tres pestañas:
+`#config-datos`, `#config-presupuesto` y `#config-roles`, sin leyenda ni navegacion por anclas.
+Las solicitudes viven en `#join-requests-dialog`, que abre el boton de la cabecera. Solo el dueño
 renderiza el formulario de `#config-roles`; ese formulario y el paso 3 de `/explore` reusan
 `components/plan-permissions.html` con las mismas opciones y defaults. No existe
 `pages/plans/settings.html`: la ruta vieja solo redirige al detalle.
 
 ### 7. Secciones y CTAs en el detalle (`detail.html`)
 
-- **Seccion "Solicitudes"** (AC-13) en la columna de participantes, debajo del resumen del plan
-  y arriba de "Invitar a alguien": el bloque `#config-solicitudes` solo aparece si
-  `model["canHandleRequests"]`; cada card del requester linkea a su perfil y ofrece
+- **"Solicitudes"** (AC-13) en `#join-requests-dialog`: el boton de la cabecera solo aparece si
+  `model["canHandleRequests"]` y hay alguna pendiente, y la notificacion abre el mismo dialogo;
+  cada card del requester linkea a su perfil y ofrece
   aceptar/rechazar.
 - **Seccion "Baneados"** (AC-05): `#banned-participants` lista los usuarios baneados con su
   accion de quitar-ban. Ya no es un dialog: vive en la misma configuracion del detalle.

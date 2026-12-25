@@ -149,6 +149,12 @@ public class PlansPage extends WebPage {
     }
   }
 
+  /** Una pestaña por formulario: "Datos básicos", "Presupuesto" o "Roles y permisos". */
+  public void openConfigTab(String name) {
+    openPlanConfig();
+    page.locator("#plan-config-dialog [role='tab']:has-text('" + name + "')").click();
+  }
+
   /**
    * [STD] Participantes es una card resumen: el contenido completo se abre en una card centrada.
    * Idempotente, para poder llamarlo también después de cada reload.
@@ -161,11 +167,11 @@ public class PlansPage extends WebPage {
     }
   }
 
-  /** [STD] Solicitudes también abre su propia card centrada (y su aviso de la cabecera). */
+  /** [STD] Solicitudes abre su propia card centrada desde el aviso de la cabecera. */
   public void openRequests() {
     Locator dialog = page.locator("#join-requests-dialog");
     if (!dialog.isVisible()) {
-      page.locator(".plan-side button[aria-controls='join-requests-dialog']").click();
+      page.locator(".plan-header button[aria-controls='join-requests-dialog']").click();
       dialog.waitFor();
     }
   }
@@ -193,11 +199,11 @@ public class PlansPage extends WebPage {
 
   /**
    * The per-card delete form, which posts {@code _method=DELETE} to {@code /plans/{id}/delete}.
-   * It asks for confirmation first, and Playwright dismisses unhandled dialogs.
+   * It asks for confirmation first, in the app's own dialog.
    */
   public void deletePlanNamed(String name) {
-    this.page.onceDialog(dialog -> dialog.accept());
     this.cardWith(name).locator("form button[type=submit]").click();
+    this.page.locator("#confirm-dialog-accept").click();
   }
 
   private Locator cardWith(String name) {

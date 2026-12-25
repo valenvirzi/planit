@@ -8,6 +8,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.SelectOption;
+import com.valhalla.e2e.views.PlansPage;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -318,7 +319,7 @@ public class PlanSavingE2E extends E2eBase {
   /** El nombre de un plan sorpresa se confirma con Enter aunque haya otro cambio en viaje. */
   @Test
   void elNombreConfirmadoMientrasSeGuardaOtraCosaTambienSeGuarda() {
-    page.locator("[data-dialog='plan-config-dialog']").click();
+    new PlansPage(page).openConfigTab("Presupuesto");
     page.fill("#budget-min", "1000");
     page.fill("#budget-max", "90000");
     page.fill("#budget-notes", "Sorprendeme: prueba");

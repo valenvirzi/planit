@@ -75,7 +75,19 @@ public interface PlanService {
   /** Lo que muestra el link de invitación. Falla si ya no sirve o si es para otra cuenta. */
   PendingInvitation getInvitation(UUID id, String token, String userEmail);
   List<PendingInvitation> getPendingInvitations(String userEmail);
+  /** Las invitaciones sin responder del plan, para quien lo edita o puede invitar. */
+  List<SentInvitation> getSentInvitations(UUID id, String userEmail);
+  /** La cancela quien edita el plan o quien la mandó, mientras siga participando. */
+  void cancelInvitation(UUID id, UUID invitationId, String userEmail);
   void respondToInvitation(UUID planId, UUID invitationId, boolean accept, String userEmail);
+
+  record SentInvitation(
+    UUID id,
+    UUID recipientId,
+    String recipientName,
+    String role,
+    boolean canCancel
+  ) {}
 
   record PendingInvitation(
     UUID id,
