@@ -22,9 +22,7 @@ import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
-import com.valhalla.infrastructure.user.RecoverPasswordService;
 import com.valhalla.presentation.shared.LoginRedirects;
-import com.valhalla.presentation.shared.RecoverPasswordRequest;
 import com.valhalla.presentation.shared.RegisterRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -53,8 +51,6 @@ public class AuthControllerTest {
   private static final String SHARED_PLAN_PATH = "/plans/" + PLAN_ID + "/public?intent=join";
   private static final String LOGIN_VIEW = "pages/auth/user/login";
   private static final String REGISTER_VIEW = "pages/auth/user/register";
-  private static final String FORGOT_VIEW = "pages/auth/user/forgot-password";
-  private static final String RECOVERED_VIEW = "pages/auth/user/recovered";
 
   private static final org.springframework.validation.Validator VALIDATOR = localValidator();
 
@@ -65,7 +61,6 @@ public class AuthControllerTest {
   }
 
   private LoginService loginService;
-  private RecoverPasswordService recoverPasswordService;
   private ProgrammaticSignIn programmaticSignIn;
   private PlanService planService;
   private HttpServletRequest httpRequest;
@@ -75,13 +70,11 @@ public class AuthControllerTest {
   @BeforeEach
   public void init() {
     loginService = mock(LoginService.class);
-    recoverPasswordService = mock(RecoverPasswordService.class);
     programmaticSignIn = mock(ProgrammaticSignIn.class);
     planService = mock(PlanService.class);
     httpRequest = new MockHttpServletRequest();
     httpResponse = new MockHttpServletResponse();
-    controller =
-      new AuthController(loginService, recoverPasswordService, programmaticSignIn, planService);
+    controller = new AuthController(loginService, programmaticSignIn, planService);
   }
 
   // --- U-01, U-02 ---
@@ -390,58 +383,6 @@ public class AuthControllerTest {
     );
   }
 
-  // --- U-08, U-09, U-10 ---
-
-  @Test
-  public void shouldReturnForgotPasswordViewWithAnEmptyForm() {
-    ExtendedModelMap model = new ExtendedModelMap();
-
-    String view = controller.showForgotPasswordForm(model);
-
-    assertThat(view, is(FORGOT_VIEW));
-    assertThat(
-      model.get("recoverPasswordRequest"),
-      org.hamcrest.Matchers.instanceOf(RecoverPasswordRequest.class)
-    );
-  }
-
-  @Test
-  public void shouldReturnTheTemporaryPasswordAfterRecovery() {
-    RecoverPasswordRequest request = new RecoverPasswordRequest(EMAIL);
-    when(recoverPasswordService.recoverPassword(EMAIL)).thenReturn("tmp-9876");
-    ExtendedModelMap model = new ExtendedModelMap();
-
-    String view = controller.handleRecoverPassword(request, noErrors(request), model);
-
-    assertThat(view, is(RECOVERED_VIEW));
-    assertThat((String) model.get("tempPassword"), is("tmp-9876"));
-  }
-
-  @Test
-  public void shouldRejectAnInvalidEmailOnRecovery() {
-    RecoverPasswordRequest request = new RecoverPasswordRequest("not-an-email");
-    BeanPropertyBindingResult bindingResult = errorsOf(request);
-
-    String view = controller.handleRecoverPassword(request, bindingResult, new ExtendedModelMap());
-
-    assertThat(view, is(FORGOT_VIEW));
-    assertThat(fieldNames(bindingResult), hasItem("email"));
-  }
-
-  @Test
-  public void shouldTellTheUserWhenTheEmailIsUnknown() {
-    RecoverPasswordRequest request = new RecoverPasswordRequest(EMAIL);
-    when(recoverPasswordService.recoverPassword(EMAIL))
-      .thenThrow(new IllegalArgumentException("No hay una cuenta con ese correo."));
-    ExtendedModelMap model = new ExtendedModelMap();
-
-    String view = controller.handleRecoverPassword(request, noErrors(request), model);
-
-    assertThat(view, is(FORGOT_VIEW));
-    assertThat((String) model.get("errorMessage"), is("No hay una cuenta con ese correo."));
-    assertThat(model.get("tempPassword"), is(nullValue()));
-  }
-
   // --- helpers ---
 
   private static BeanPropertyBindingResult noErrors(Object target) {
@@ -476,7 +417,6 @@ public class AuthControllerTest {
   @Test
   public void shouldValidateAWellFormedRegistration() {
     assertThat(errorsOf(wellFormedRequest()).hasErrors(), is(false));
-    assertThat(errorsOf(new RecoverPasswordRequest(EMAIL)).hasErrors(), is(false));
     assertThat(fieldNames(errorsOf(new RegisterRequest(EMAIL, "123"))), not(hasItem("email")));
   }
 }

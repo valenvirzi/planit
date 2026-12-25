@@ -177,7 +177,7 @@ public class UserServiceImpl implements UserService {
   /**
    * [PROF] Exigir la contraseña actual es obligatorio (11-PROF, decisión: XSS/dispositivo
    * compartido). Se compara contra el mismo encoder del login; un mismatch NO escribe nada.
-   * {@code rotatePassword(id)} sigue como está: lo usa el panel admin y la recuperación.
+   * {@code rotatePassword(id)} sigue como está: lo usa el panel admin.
    */
   @Override
   public boolean changePassword(UUID id, String currentRawPassword, String newRawPassword) {
