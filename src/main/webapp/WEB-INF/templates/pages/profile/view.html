@@ -75,7 +75,7 @@
               <img th:src="${plan.cover}" th:alt="${plan.name}" loading="lazy"
                 class="plan-card-cover" />
               <div class="flex flex-1 flex-col p-4">
-                <h3 class="text-lg font-semibold text-gray-900" th:text="${plan.name}">Nombre del plan</h3>
+                <h3 class="line-clamp-2 break-words text-lg font-semibold text-gray-900" th:text="${plan.name}">Nombre del plan</h3>
                 <p class="mt-1 line-clamp-3 text-sm text-gray-600" th:text="${plan.description}">
                   Descripcion
                 </p>
@@ -93,8 +93,7 @@
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
                       <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
                     </svg>
-                    <span th:text="${plan.bookmarkCount}">1</span>
-                    <span class="sr-only">personas guardaron este plan</span>
+                    <span th:text="|${plan.bookmarkCount} ${plan.bookmarkCount == 1 ? 'guardado' : 'guardados'}|">1 guardado</span>
                   </p>
                 </div>
               </div>

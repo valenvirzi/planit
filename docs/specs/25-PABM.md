@@ -49,7 +49,7 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-19 | El edit y el alta tienen un picker de lugares sobre mapa (Leaflet) con los lugares guardados del catálogo dentro de la zona visible, excluyendo los que el plan ya tiene. Filtra por categoría (colores de `categoryColor`) y por nombre sin acentos. Click en marcador o fila abre la vista previa con dirección y horarios, y "Agregar al plan". En el edit agrega por `POST /admin/plans/{id}/places/add`; en el alta agrega al paso de paradas |
 | AC-20 | El edit permite invitar participantes por correo con rol guest o editor (`POST /admin/plans/{id}/participants/invite`). La invitación actúa con la autoridad del dueño del plan: las reglas de `inviteParticipant` no cambian. El edit lista las invitaciones pendientes |
 | AC-21 | `dayEndTime` no aparece en el admin: ni en el alta, ni en el edit, ni en el detalle. El alta usa el default del planificador (23:00). El update no lo pisa: conserva el valor guardado |
-| AC-22 | Los planes creados por PlanIt (`administrator.email = app@planit.com`) aparecen siempre primero en todos los listados públicos (`/for-you` con cualquier `sort`, el sidebar de `/explore` vía `GET /api/plans/public`), incluso con filtros de texto, categoría, fecha o alcance. Dentro de cada grupo (PlanIt / resto) se conserva el orden del listado. Un plan sin administrador no rompe el orden |
+| AC-22 | En "Populares", `/for-you` destaca a lo sumo un plan de PlanIt (`administrator.email = app@planit.com`): el mejor ubicado de los que cumplen los filtros pasa al primer lugar y el resto conserva su puesto. Por fecha, por nombre y en el sidebar de `/explore` (`GET /api/plans/public`) no se destaca ninguno. Las tarjetas de PlanIt del feed dicen "De PlanIt". Un plan sin administrador no rompe el orden |
 | AC-23 | El edit guarda cada parte por separado (datos, rol, invitación, parada, configuración) y ningún envío de la página pierde lo que quedó sin guardar en las demás: vuelve escrito, con "Sin guardar" al lado de su botón y un aviso arriba que nombra cada parte y lleva a ella. Lo que se deshace deja de contar. Salir de la página con algo sin guardar pide confirmación, también si el servidor rechazó los datos; sin cambios no pregunta nada |
 | AC-24 | Eliminar un plan pide confirmación con su nombre; "Cancelar" tiene el foco |
 
@@ -118,13 +118,13 @@ escritura destructiva, o la entidad sin tocar.
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| U-D-01 | `planItPlansComeFirstUnderPopularityEvenWithAHigherRatedUserPlan` | AC-22 |
-| U-D-02 | `planItPlansComeFirstUnderDateSort` | AC-22 |
-| U-D-03 | `planItPlansComeFirstUnderNameSort` | AC-22 |
-| U-D-04 | `planItFirstStillHoldsWithATextFilter` | AC-22 |
-| U-D-05 | `planItFirstKeepsTheRelativeOrderInsideEachGroup` | AC-22 |
-| U-D-06 | `planWithoutAdministratorDoesNotBreakPlanItFirst` | AC-22 |
-| U-D-07 | `publicDateOrderUsedByTheSidebarPutsPlanItFirst` | AC-22 |
+| U-D-01 | `popularityHighlightsOnePlanItPlanEvenWithAHigherRatedUserPlan` | AC-22 |
+| U-D-02 | `dateSortDoesNotHighlightPlanItPlans` | AC-22 |
+| U-D-03 | `nameSortDoesNotHighlightPlanItPlans` | AC-22 |
+| U-D-04 | `theHighlightedPlanAlsoHasToMatchTheFilters` | AC-22 |
+| U-D-05 | `popularityHighlightsOnlyTheBestPlanItPlanAndRanksTheRestOnMerit` | AC-22 |
+| U-D-06 | `planWithoutAdministratorDoesNotBreakTheHighlight` | AC-22 |
+| U-D-07 | `theSidebarDateOrderDoesNotHighlightPlanItPlans` | AC-22 |
 | U-D-08 | `isPlanItIsFalseForANullPlan` | AC-22 |
 
 `domain/plan/PlanTest.activeDefaultsToTrueWhenTheColumnIsNull` cubre el default de `active` cuando

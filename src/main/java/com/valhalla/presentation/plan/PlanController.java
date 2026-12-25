@@ -1,6 +1,7 @@
 package com.valhalla.presentation.plan;
 
 import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
+import static com.valhalla.presentation.shared.SuccessRedirects.planCloned;
 
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
@@ -390,7 +391,7 @@ public class PlanController {
         plan.getDescription(),
         plan.getEventDate(),
         plan.getPlanPlaces().size(),
-        "/images/plans/cover-" + (Math.floorMod(id.hashCode(), 6) + 1) + ".svg"
+        PlanCovers.sharedCoverFor(plan)
       )
     );
     return new ModelAndView("pages/plans/request", model);
@@ -739,8 +740,7 @@ public class PlanController {
    */
   @PostMapping("/{id}/clone")
   public ModelAndView clonePlan(@PathVariable UUID id, Authentication authentication) {
-    Plan copy = planService.clonePlan(id, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + copy.getId());
+    return planCloned(planService.clonePlan(id, authentication.getName()).getId());
   }
 
   @PostMapping("/{id}/leave")

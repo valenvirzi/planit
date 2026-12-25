@@ -1,5 +1,7 @@
 /**
- * [PAGE] "Cargar mas" del feed /for-you: pide el endpoint parcial con la pagina siguiente y
+ * Feed /for-you: desplegar los filtros en el celular y "Cargar mas".
+ *
+ * [PAGE] "Cargar mas" pide el endpoint parcial con la pagina siguiente y
  * agrega las cards al grid existente, sin recargar la pagina ni perder los filtros.
  *
  * El link del template ya es un fallback real a la pagina completa; este modulo solo intercepta
@@ -8,12 +10,22 @@
  */
 import { fetchFragment } from '../lib/api.js';
 
+const filtersToggle = document.querySelector('[data-filters-toggle]');
+const filters = document.querySelector('#feed-filters');
+
+filtersToggle?.addEventListener('click', () => {
+  const open = filtersToggle.getAttribute('aria-expanded') !== 'true';
+  filtersToggle.setAttribute('aria-expanded', String(open));
+  filters.classList.toggle('max-md:hidden', !open);
+});
+
 const button = document.querySelector('[data-load-more]');
 const grid = document.querySelector('[data-feed-grid]');
 
 if (button && grid) {
   const more = document.querySelector('[data-feed-more]');
   const error = document.querySelector('#feed-load-more-error');
+  const status = document.querySelector('#feed-load-more-status');
   let loading = false;
 
   const setLoading = (value) => {
@@ -42,6 +54,7 @@ if (button && grid) {
     if (!url) return;
 
     setLoading(true);
+    status.textContent = '';
     if (error) {
       error.hidden = true;
       error.textContent = '';
@@ -52,15 +65,20 @@ if (button && grid) {
       const page = fragment.querySelector('[data-feed-page]');
       if (!page) throw new Error('El feed no devolvió una página válida.');
 
-      page.querySelectorAll('article').forEach((card) => {
-        grid.append(document.importNode(card, true));
-      });
+      const cards = [...page.querySelectorAll('article')].map(card => document.importNode(card, true));
+      grid.append(...cards);
 
       if (page.dataset.hasMore === 'true') {
         button.href = page.dataset.nextPageUrl;
         button.dataset.loadMoreUrl = page.dataset.nextPartialUrl;
       } else if (more) {
         more.remove();
+      }
+
+      // El foco pasa a la primera tarjeta nueva: el boton quedo despues de todas, o ya no esta.
+      if (cards.length > 0) {
+        cards[0].querySelector('a')?.focus();
+        status.textContent = cards.length === 1 ? '1 plan más.' : `${cards.length} planes más.`;
       }
     } catch {
       showError();

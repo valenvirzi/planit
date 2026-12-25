@@ -57,6 +57,9 @@ public class ForYouPaginationE2E extends E2eBase {
     assertThat(cards).hasCount(6);
     assertThat(cards.nth(3)).containsText(PLAN_NAMES.get(3));
     assertThat(cards.nth(5)).containsText(PLAN_NAMES.get(5));
+    // Quien usa teclado o lector de pantalla sigue desde la primera tarjeta nueva.
+    assertThat(cards.nth(3).locator("a").first()).isFocused();
+    assertThat(page.locator("#feed-load-more-status")).hasText("3 planes más.");
     assertThat(loadMore).hasText("Cargar más");
     MatcherAssert.assertThat(page.url(), containsString("q=" + QUERY));
     MatcherAssert.assertThat(page.url(), containsString("sort=name"));
@@ -67,7 +70,7 @@ public class ForYouPaginationE2E extends E2eBase {
     assertThat(cards).hasCount(9);
     assertThat(page.locator("[data-load-more]")).hasCount(0);
 
-    List<String> names = page.locator("main article h3").allInnerTexts();
+    List<String> names = page.locator("main article h2").allInnerTexts();
     MatcherAssert.assertThat(
       "el orden del ranking se conserva al agregar",
       names,

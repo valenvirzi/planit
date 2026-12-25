@@ -2,18 +2,18 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-  <!-- [PPV] Feed "Para vos" de planes publicos, visible con y sin sesion: es el home del usuario
+  <!-- [PPV] Feed "Planes públicos", visible con y sin sesion: es el home del usuario
        post-login y tambien la puerta de descubrimiento del visitante. Server-side con Thymeleaf,
        sin endpoint REST nuevo (ver 14-PPV.md, notas). -->
 
-  <head th:replace="~{layouts/base :: head('Para vos')}"></head>
+  <head th:replace="~{layouts/base :: head('Planes públicos - PlanIt')}"></head>
 
   <body th:replace="~{layouts/base :: layout(~{::main})}">
     <main class="flex-1 px-4 py-6">
       <div class="mx-auto max-w-5xl">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Encontrar planes</h1>
+            <h1 class="text-2xl font-semibold text-gray-900">Planes públicos</h1>
             <p class="mt-1 text-gray-600">
               Planes que alguien decidió compartir con todo el mundo.
             </p>
@@ -41,10 +41,11 @@
         </div>
 
         <!-- [FOLLOW] AC-07: dos scopes del mismo feed. El scope viaja en la URL (compartible) y
-             "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana (AC-10). -->
-        <nav class="mb-4 flex gap-2" aria-label="Alcance del feed">
+             "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana (AC-10).
+             Sin sesion no hay a quien seguir: las pestañas no se muestran. -->
+        <nav sec:authorize="isAuthenticated()" class="mb-4 flex gap-2" aria-label="Alcance del feed">
           <a th:href="@{/for-you}" th:attr="aria-current=${followingScope ? null : 'page'}" class="pill">
-            Para vos
+            Todos
           </a>
           <a th:href="@{/for-you(scope='following')}" th:attr="aria-current=${followingScope ? 'page' : null}" class="pill">
             Siguiendo
@@ -57,8 +58,9 @@
              [NAV] Desde md la barra de navegación también es sticky: con top-0 los filtros se
              pegaban DEBAJO de ella y quedaban tapados. md:top-[var(--nav-h)] los cuelga del
              canto inferior de la barra; en phone la barra scrollea y top-0 sigue siendo el borde. -->
-        <!-- [DIS] En celular los filtros van en grilla de dos columnas y no quedan pegados: con
-             cuatro campos la barra ocupaba un tercio de la pantalla durante todo el scroll. -->
+        <!-- [DIS] En celular la barra no queda pegada, y a la vista quedan solo la busqueda y
+             "Filtros": con todos los campos, la primera tarjeta empezaba a dos tercios de la
+             pantalla. El boton dice cuantos hay aplicados. Desde md no hay nada que desplegar. -->
         <div class="sticky z-10 mb-6 bg-gray-100 pb-3 pt-1 max-md:static md:top-[var(--nav-h)]">
           <form method="get" th:action="@{/for-you}"
             class="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
@@ -71,6 +73,20 @@
                 class="field mt-1" />
             </label>
 
+            <button type="button" data-filters-toggle aria-expanded="false" aria-controls="feed-filters"
+              th:with="active=${(selectedCategory != '' ? 1 : 0) + (selectedWhen != 'all' ? 1 : 0) + (selectedSort != 'popular' ? 1 : 0)}"
+              class="btn-app btn-app--neutral aria-expanded:col-span-2 md:hidden!">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
+              </svg>
+              Filtros
+              <span th:if="${active > 0}" class="badge-app badge-app--info">
+                <span th:text="${active}">1</span>
+                <span class="sr-only" th:text="${active == 1 ? 'aplicado' : 'aplicados'}">aplicado</span>
+              </span>
+            </button>
+
+            <div id="feed-filters" class="contents max-md:hidden">
             <label class="field-label mb-0!">
               Categoría
               <select name="category" class="field mt-1">
@@ -98,6 +114,7 @@
                 <option value="name" th:selected="${selectedSort == 'name'}">Nombre</option>
               </select>
             </label>
+            </div>
 
             <button type="submit"
               class="btn-app btn-app--neutral">
@@ -108,9 +125,11 @@
               Buscar
             </button>
 
-            <!-- [SEARCH] Salida rapida mientras hay algo aplicado: vuelve al feed pelado. No aparece
-                 cuando la URL ya es la default, para no ofrecer limpiar lo que no esta sucio. -->
-            <a th:if="${filtersApplied or selectedSort != 'popular'}" th:href="@{/for-you}"
+            <!-- [SEARCH] Salida rapida mientras hay algo aplicado: vuelve a la misma pestaña, sin
+                 filtros. No aparece cuando la URL ya es la default, para no ofrecer limpiar lo que
+                 no esta sucio. -->
+            <a th:if="${filtersApplied or selectedSort != 'popular'}"
+              th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
               data-testid="clear-filters"
               class="btn-link col-span-2 justify-self-center">
               Limpiar
@@ -124,6 +143,7 @@
         <div id="feed-results">
           <th:block th:replace="~{components/feed-cards :: feedPage(${publicPlans}, ${canBookmark}, ${feedCurrentUrl}, ${currentPath}, ${hasMore}, ${nextPageUrl}, ${nextPartialUrl})}"></th:block>
         </div>
+        <p id="feed-load-more-status" role="status" class="sr-only"></p>
         <p id="feed-load-more-error" role="alert" hidden
           class="mt-4 text-center text-sm font-medium text-red-700"></p>
 
@@ -135,18 +155,10 @@
           <p class="mb-4 text-sm text-gray-600">
             Seguí a otros usuarios desde su perfil y sus planes públicos aparecen acá.
           </p>
-          <a th:href="@{/for-you}"
-            class="btn-app">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            Ver todos los planes
-          </a>
-          <a th:href="@{/explore}"
-            class="btn-link ml-3">
-            Explorar usuarios
-          </a>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <a th:href="@{/users}" class="btn-app">Explorar usuarios</a>
+            <a th:href="@{/for-you}" class="btn-link">Ver todos los planes</a>
+          </div>
         </div>
 
         <!-- [FOLLOW] AC-09: los seguidos existen pero no publicaron nada publico todavia. -->
@@ -161,7 +173,7 @@
         <div th:if="${publicPlans.isEmpty() and filtersApplied and !(followingScope and followsNobody)}"
           class="panel px-6 py-10 text-center">
           <p class="mb-4 text-lg text-gray-700">No encontramos planes con esos filtros.</p>
-          <a th:href="@{/for-you}"
+          <a th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
             class="btn-app">
             Limpiar filtros
           </a>

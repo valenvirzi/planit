@@ -57,10 +57,24 @@ public class MobileLayoutE2E extends E2eBase {
     assertNoSideScroll("/for-you");
     assertThat("una sola columna en phone", gridColumns(), is(1));
 
+    // Los filtros esperan plegados detras de su boton; la busqueda queda a la vista.
+    Locator filters = page.locator("[data-filters-toggle]");
+    Locator category = page.locator("select[name='category']");
+    assertThat("busqueda visible", page.locator("input[name='q']").isVisible(), is(true));
+    assertThat("filtros plegados", category.isVisible(), is(false));
+    filters.click();
+    assertThat("filtros desplegados", category.isVisible(), is(true));
+    assertThat(filters.getAttribute("aria-expanded"), is("true"));
+    assertNoSideScroll("/for-you con los filtros abiertos");
+    filters.click();
+    assertThat("filtros plegados otra vez", category.isVisible(), is(false));
+
     // --- desktop: la grilla recupera tres columnas (AC-07) ---
     page.setViewportSize(DESKTOP_W, DESKTOP_H);
     waitForGridColumns(3);
     assertThat("tres columnas en desktop", gridColumns(), is(3));
+    assertThat("en desktop los filtros estan siempre", category.isVisible(), is(true));
+    assertThat("y no hay nada que desplegar", filters.isVisible(), is(false));
     assertNoSideScroll("/for-you desktop");
   }
 

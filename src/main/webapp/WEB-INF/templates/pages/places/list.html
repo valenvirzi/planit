@@ -481,7 +481,7 @@
                      la card: con pr-20 en el <a> la fila de estrellas se quedaba sin ancho y
                      se partia en dos lineas dentro del sidebar de 320px. Sin sesion hay un solo
                      boton y el titulo recupera ese ancho. -->
-                <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="text-base font-medium text-gray-900">{{ plan.name }}</h4>
+                <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="line-clamp-2 break-words text-base font-medium text-gray-900">{{ plan.name }}</h4>
                 <p class="text-xs text-gray-600">{{ plan.eventDay || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
                 <!-- [CAL] Indicador read-only del agregado (16-CAL.md, AC-10): la version Vue
                      del fragment components/rating :: indicator, con los mismos estilos de

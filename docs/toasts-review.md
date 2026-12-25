@@ -1,7 +1,7 @@
 # Confirmaciones con toasts
 
 Las confirmaciones aparecen abajo a la derecha durante seis segundos, con cierre manual
-accesible. El contador se pausa con el mouse o el foco dentro del aviso. El componente usa
+accesible. Un aviso con botón ("Deshacer") dura doce. El contador se pausa con el mouse o el foco dentro del aviso. El componente usa
 texto seguro, admite varios avisos y respeta el tema oscuro.
 
 ## Criterio
@@ -14,7 +14,8 @@ visiblemente la interfaz conservan su comportamiento original.
 
 | Área | Confirmaciones |
 | --- | --- |
-| Planes | Unirse, eliminar y salir |
+| Planes | Unirse, clonar, eliminar y salir |
+| Guardados | Quitar, con "Deshacer", y clonar |
 | Participación | Solicitar acceso, expulsar, bloquear y desbloquear |
 | Invitaciones | Enviar invitación y aceptar o rechazar desde Mis planes |
 | Configuración | Guardar permisos del plan |
@@ -23,8 +24,8 @@ visiblemente la interfaz conservan su comportamiento original.
 
 ## Acciones restauradas
 
-Crear, editar y clonar planes; responder solicitudes;
-cambiar roles; modificar el itinerario; calificar; guardar, quitar y clonar desde Guardados;
+Crear y editar planes; responder solicitudes;
+cambiar roles; modificar el itinerario; calificar; guardar un plan;
 editar el perfil; cerrar sesión; crear o editar lugares; editar, activar y desactivar usuarios.
 Cada una recupera la navegación, los cambios visibles y los avisos que tenía antes de esta tarea.
 
@@ -38,7 +39,7 @@ validación y los estados persistentes de acceso, bloqueos o lugares ya importad
 
 Los formularios usan mensajes flash de Spring para las nuevas confirmaciones. Los avisos
 de cambio de contraseña y configuración consumen y eliminan sus parámetros de URL.
-Las operaciones asincrónicas del itinerario y Guardados recuperan su comportamiento original.
+Las operaciones asincrónicas del itinerario recuperan su comportamiento original.
 
 ## Seguimiento
 
