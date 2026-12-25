@@ -1,7 +1,9 @@
 package com.valhalla.domain.bookmark;
 
+import com.valhalla.domain.place.PlaceCategory;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -18,6 +20,7 @@ import java.util.UUID;
  * @param eventDate fecha del evento
  * @param eventTime hora de inicio
  * @param placeCount cantidad de lugares del itinerario
+ * @param categories categoria de cada parada, de donde sale la portada
  * @param administratorId id del autor del plan
  * @param administratorName nombre visible del autor
  * @param status estado del guardado
@@ -31,6 +34,7 @@ public record BookmarkEntry(
   LocalDate eventDate,
   LocalTime eventTime,
   int placeCount,
+  List<PlaceCategory> categories,
   UUID administratorId,
   String administratorName,
   BookmarkStatus status,

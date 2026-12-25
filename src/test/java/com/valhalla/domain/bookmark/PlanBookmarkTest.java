@@ -11,6 +11,7 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -105,6 +106,7 @@ public class PlanBookmarkTest {
       null,
       null,
       0,
+      List.of(),
       null,
       null,
       status,

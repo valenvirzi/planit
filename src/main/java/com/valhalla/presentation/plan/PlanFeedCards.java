@@ -1,6 +1,7 @@
 package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import java.util.LinkedHashMap;
@@ -15,15 +16,12 @@ import java.util.UUID;
  */
 public final class PlanFeedCards {
 
-  /** Cantidad de covers genericos en /images/plans: el id del plan elige uno, deterministico. */
-  private static final int COVER_COUNT = 6;
-
   private PlanFeedCards() {}
 
   /**
    * [PPV, AC-03/AC-09] Payload de la tarjeta: nombre, descripcion, fecha, cantidad de lugares del
-   * itinerario y nombre del administrador. {@code cover} es la imagen generica del plan (hashCode
-   * del id % COVER_COUNT); a futuro, una columna {@code imageUrl} en Plan la reemplaza.
+   * itinerario y nombre del administrador. {@code cover} es la portada ilustrada que elige
+   * {@link PlanCovers}; a futuro, una columna {@code imageUrl} en Plan la reemplaza.
    *
    * <p>[CAL] {@code ratingAverage}/{code ratingCount} es el agregado publico de calificaciones
    * (16-CAL.md, AC-10): la autoria es interna, del feed solo sale el promedio y la cantidad.
@@ -38,7 +36,7 @@ public final class PlanFeedCards {
    * @param placeCount cantidad de lugares del itinerario
    * @param administratorName nombre visible del autor
    * @param administratorId id del autor, para linkear a su perfil
-   * @param cover imagen generica de la tarjeta
+   * @param cover portada ilustrada de la tarjeta
    * @param ratingAverage promedio de calificaciones, o {@code null} sin puntajes
    * @param ratingCount cantidad de calificaciones
    * @param bookmarked si el usuario de la sesion lo tiene guardado
@@ -67,7 +65,7 @@ public final class PlanFeedCards {
       plan.getPlanPlaces().size(),
       feedDisplayName(plan.getAdministrator()),
       plan.getAdministrator() == null ? null : plan.getAdministrator().getId(),
-      coverFor(plan.getId()),
+      PlanCovers.coverFor(plan),
       roundOneDecimal(summary.average()),
       summary.count(),
       bookmarked
@@ -81,6 +79,8 @@ public final class PlanFeedCards {
    *
    * <p>[SAVES] {@code bookmarkCount} es la cantidad global de usuarios que guardaron el plan, no el
    * estado del visitante. Cero significa que nadie lo guardo y la vista no pinta la cifra.
+   *
+   * <p>[PABM] {@code byPlanIt} marca los planes de la propia app, para que la tarjeta lo diga.
    */
   public static Map<String, Object> planCard(
     Plan plan,
@@ -94,12 +94,13 @@ public final class PlanFeedCards {
     );
     Map<String, Object> model = modelOf(card(plan, summary, bookmarked));
     model.put("bookmarkCount", bookmarkCount);
+    model.put("byPlanIt", PlanDiscovery.isPlanIt(plan));
     return model;
   }
 
   /**
    * Modelo Thymeleaf plano de una Card ya armada: las claves base del feed. Los tests de [PPV]
-   * fijan la lista exacta; {@link #planCard} agrega {@code bookmarkCount} como clave de [SAVES].
+   * fijan la lista exacta; {@link #planCard} agrega {@code bookmarkCount} y {@code byPlanIt}.
    */
   static Map<String, Object> modelOf(Card card) {
     Map<String, Object> model = new LinkedHashMap<>();
@@ -123,14 +124,6 @@ public final class PlanFeedCards {
       return null;
     }
     return Math.round(average * 10.0) / 10.0;
-  }
-
-  /**
-   * [MARK] Cover generico del plan, deterministico por id. Lo comparten las cards del feed y las
-   * de Guardados: el guardado no persiste una imagen, la elige el id del plan.
-   */
-  public static String coverFor(UUID planId) {
-    return "/images/plans/cover-" + (Math.floorMod(planId.hashCode(), COVER_COUNT) + 1) + ".svg";
   }
 
   /**

@@ -30,8 +30,8 @@ import org.springframework.stereotype.Service;
 /**
  * [OG-JPG] Imagen de preview del plan para los scrapers: SIEMPRE un JPG 1200x630 de menos de
  * 250 KB, servido desde nuestro propio dominio (los bots no leen SVG y hay que evitar el
- * hotlink). El preview es la MISMA portada que muestra la card del plan —la elegida por hash
- * del id entre las genericas de /images/plans— rasterizada aca; si la portada no esta, la
+ * hotlink). El preview de un plan publico es la MISMA portada que muestra su card, rasterizada
+ * aca; la de uno privado no depende de sus lugares (ver {@link PlanCovers}). Si no esta, la
  * imagen de marca. Nunca se dibuja texto encima: solo se convierte y redimensiona la imagen
  * que ya existe, para que compartir y feed muestren siempre la misma cara del plan.
  *
@@ -61,7 +61,7 @@ public class PlanOgImageService {
    * de marca (el endpoint responde 404 en ese caso, que en la practica no ocurre).
    */
   public Optional<byte[]> ogImageFor(Plan plan) {
-    String cover = PlanFeedCards.coverFor(plan.getId());
+    String cover = PlanCovers.sharedCoverFor(plan);
     return cache.computeIfAbsent(cover, this::fromCover);
   }
 

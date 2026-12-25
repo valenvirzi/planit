@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title">
   <title id="title">Night out</title>
   <rect width="1200" height="640" fill="#111827" />
-  <path d="M980 90a74 74 0 1 0 66 108 86 86 0 0 1-66-108z" fill="#eef3ff" />
+  <path d="M390 90a74 74 0 1 0 66 108 86 86 0 0 1-66-108z" fill="#eef3ff" />
   <g fill="#eef3ff">
     <circle cx="180" cy="110" r="6" />
-    <circle cx="320" cy="180" r="5" />
+    <circle cx="1010" cy="130" r="5" />
     <circle cx="470" cy="90" r="7" />
     <circle cx="620" cy="160" r="5" />
     <circle cx="760" cy="80" r="6" />
