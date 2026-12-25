@@ -323,7 +323,7 @@ void updateSettings(
   PlanPermission inviteByEmail,
   String userEmail
 );
-Plan getSharedPlan(UUID id);
+Plan getSharedPlan(UUID id, String viewerEmail);
 
 record PendingJoinRequest(Long id, Long requesterId, String requesterName) {}
 ```
@@ -383,7 +383,7 @@ File: `src/main/java/com/valhalla/presentation/plan/PlanController.java`
 ```java
 @GetMapping("/{id}/public")
 public ModelAndView showPublicPlan(@PathVariable UUID id, Authentication authentication) {
-  Plan plan = planService.getSharedPlan(id); // id inexistente -> PlanNotFoundException
+  Plan plan = planService.getSharedPlan(id, currentEmail(authentication)); // inexistente o desactivado -> PlanNotFoundException
   if (!plan.getIsPublic()) {
     return showJoinLanding(plan, currentEmail(authentication));
   }

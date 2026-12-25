@@ -23,7 +23,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-04 | Un usuario registrado puede iniciar sesión con email + password correctos |
 | AC-05 | Login con credenciales inválidas muestra error |
 | AC-06 | Al hacer logout, la sesión se invalida y redirige a /admin/login |
-| AC-07 | Rutas protegidas: `/plans` redirige a `/auth/login` sin sesión; `/admin/home` y `/admin/users` siguen redirigiendo a `/admin/login` (cadena admin intacta) |
+| AC-07 | Rutas protegidas: `/plans` redirige a `/auth/login` sin sesión; `/admin/home` y `/admin/users` siguen redirigiendo a `/admin/login`. Después de entrar se vuelve a la página que se abrió (08-AUT, AC-11 y AC-12) |
 | AC-08 | Rutas públicas (/, /admin/login, /share/**) no requieren sesión |
 | AC-09 | El header muestra el email del usuario logueado |
 | AC-10 | El header muestra link de login cuando no hay sesión |

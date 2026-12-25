@@ -149,6 +149,11 @@ public class Plan {
     );
   }
 
+  /** [PABM] AC-13/AC-14: desactivado, el plan sigue abierto solo para quienes ya son parte. */
+  public boolean isOpenTo(String email) {
+    return getActive() || isAdministrator(email) || isParticipant(email);
+  }
+
   @OneToMany(mappedBy = "plan", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
   @OrderBy("sortOrder ASC")
   private List<PlanPlace> planPlaces = new ArrayList<>();
@@ -263,7 +268,7 @@ public class Plan {
   /**
    * Copies only the fields the form owns. {@code id}, {@code shortCode} and {@code administrator}
    * are deliberately left alone: a form post never carries them, so copying them would blank the
-   * owner and the share code on every update.
+   * owner and the share code on every update. {@code active} belongs to the admin's form alone.
    */
   public void updateFrom(Plan changes) {
     this.name = changes.getName();
@@ -273,8 +278,5 @@ public class Plan {
     setDayEndTime(changes.getDayEndTime());
     setTransportMode(changes.getTransportMode());
     this.isPublic = changes.getIsPublic();
-    // [PABM] El form de admin es quien controla active; un form sin el campo (el del dueño) trae
-    // el default true del objeto cambios.
-    this.active = changes.getActive();
   }
 }

@@ -1,5 +1,7 @@
 package com.valhalla.presentation.shared;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
@@ -13,6 +15,12 @@ import org.springframework.security.core.GrantedAuthority;
  * <p>Sin proxy de scope y sin estado: son dos preguntas sobre el principal de la request.
  */
 public final class LoginRedirects {
+
+  /**
+   * El parámetro que lleva la página de vuelta por login y registro. Lo arman los links de la app y,
+   * al abrir sin sesión una página protegida, {@code ReturningLoginEntryPoint}.
+   */
+  public static final String DESTINATION_PARAM = "redirect";
 
   private static final String ADMIN_LANDING = "/admin/home";
 
@@ -65,15 +73,62 @@ public final class LoginRedirects {
    * en vez del feed "Para vos". Los redirects profundos ({@code /plans/{id}/public},
    * {@code /explore}, {@code /for-you}, ...) se conservan tal cual.
    *
+   * <p>Tampoco se sigue una ruta que a esa persona la devolvería a su home: las de {@code /auth} y
+   * el login de admin para cualquiera, y todo {@code /admin} para quien no es ADMIN.
+   *
    * @param requested el valor del parámetro redirect, tal como llegó (o null si no venía)
    * @param authentication un principal ya autenticado
    * @return la ruta pedida si hay que seguirla, si no {@code landingFor(authentication)}
    */
   public static String afterLogin(String requested, Authentication authentication) {
-    if (isSafeInternalPath(requested) && !HOME_PATH.equals(requested)) {
+    if (
+      isSafeInternalPath(requested) &&
+      !HOME_PATH.equals(requested) &&
+      canStay(requested, authentication)
+    ) {
       return requested;
     }
     return landingFor(authentication);
+  }
+
+  /**
+   * El nombre de vista que redirige a una ruta. Las llaves van escapadas: en una vista "redirect:"
+   * Spring las leería como variables.
+   */
+  public static String viewOf(String path) {
+    return "redirect:" + path.replace("{", "%7B").replace("}", "%7D");
+  }
+
+  private static boolean canStay(String requested, Authentication authentication) {
+    String path = requested.split("[?#]", 2)[0];
+    if (isUnder("/auth", path) || isUnder("/admin/login", path)) {
+      return false;
+    }
+    return !isUnder("/admin", path) || isAdmin(authentication);
+  }
+
+  private static boolean isUnder(String area, String path) {
+    return path.equals(area) || path.startsWith(area + "/");
+  }
+
+  /**
+   * Una página de login con la vuelta agregada, o la misma URL si el destino no es seguro.
+   *
+   * @param loginUrl la página de login, con o sin query string
+   * @param destination la ruta de vuelta, tal como llegó
+   */
+  public static String withDestination(String loginUrl, String destination) {
+    if (!isSafeInternalPath(destination)) {
+      return loginUrl;
+    }
+    String separator = loginUrl.contains("?") ? "&" : "?";
+    return (
+      loginUrl +
+      separator +
+      DESTINATION_PARAM +
+      "=" +
+      URLEncoder.encode(destination, StandardCharsets.UTF_8)
+    );
   }
 
   /**

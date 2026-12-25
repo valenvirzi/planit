@@ -10,6 +10,7 @@
       th:attr="data-error=${error}">
       <form ref="form" @submit.prevent="submit" action="#" th:action="@{/admin/validate-login}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="redirect" th:value="${destination}" th:if="${destination != null}">
         <h1 class="mb-6 text-2xl font-semibold text-gray-900">Taller Web I</h1>
         <p v-if="error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
         <p v-if="logout" class="mb-4 notice notice--ok">

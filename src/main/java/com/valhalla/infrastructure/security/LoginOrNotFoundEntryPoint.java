@@ -41,7 +41,7 @@ import org.springframework.web.util.ServletRequestPathUtils;
 /**
  * Qué recibe quien pide sin sesión algo que no es público. Si la ruta existe, el login de siempre;
  * si no la atiende ningún controller, la misma página 404 que ve quien tiene sesión: iniciarla no
- * haría aparecer la página.
+ * haría aparecer la página. Cuando lo que se abrió es una página, el login vuelve a ella.
  *
  * <p>Corre cuando la autorización ya rechazó el pedido, así que no abre nada: lo peor que puede
  * hacer una duda mal resuelta es responder 404 en vez del login. Ante la duda, va al login.
@@ -50,10 +50,18 @@ import org.springframework.web.util.ServletRequestPathUtils;
 public class LoginOrNotFoundEntryPoint implements AuthenticationEntryPoint {
 
   private static final String API_PATH = "/api/";
+  private static final String LOGIN_PAGE = "/auth/login";
 
-  private final AuthenticationEntryPoint login = new LoginUrlAuthenticationEntryPoint(
-    "/auth/login"
-  );
+  /** Qué hay en una ruta para el pedido que llegó. */
+  private enum Route {
+    MISSING,
+    /** Existe, pero no contesta esto: otro método, un parámetro que falta. */
+    REFUSES,
+    SERVES,
+  }
+
+  private final AuthenticationEntryPoint login = new LoginUrlAuthenticationEntryPoint(LOGIN_PAGE);
+  private final AuthenticationEntryPoint loginAndReturn = new ReturningLoginEntryPoint(LOGIN_PAGE);
   private final RequestCache requestCache = new HttpSessionRequestCache();
   private final DefaultParameterNameDiscoverer parameterNames =
     new DefaultParameterNameDiscoverer();
@@ -85,7 +93,12 @@ public class LoginOrNotFoundEntryPoint implements AuthenticationEntryPoint {
     AuthenticationException exception
   ) throws IOException, ServletException {
     // El cliente de la API reconoce la sesión vencida por el redirect: ese contrato no cambia.
-    if (pathOf(request).startsWith(API_PATH) || isServed(request)) {
+    Route route = pathOf(request).startsWith(API_PATH) ? Route.REFUSES : routeFor(request);
+    if (route == Route.SERVES) {
+      this.loginAndReturn.commence(request, response, exception);
+      return;
+    }
+    if (route == Route.REFUSES) {
       this.login.commence(request, response, exception);
       return;
     }
@@ -94,23 +107,28 @@ public class LoginOrNotFoundEntryPoint implements AuthenticationEntryPoint {
     renderNotFound(request, response);
   }
 
-  private boolean isServed(HttpServletRequest request) {
+  private Route routeFor(HttpServletRequest request) {
     ServletRequestPathUtils.parseAndCache(request);
-    return this.handlerMappings.orderedStream().anyMatch(mapping -> isServedBy(mapping, request));
+    return this.handlerMappings.orderedStream()
+      .map(mapping -> routeIn(mapping, request))
+      .filter(route -> route != Route.MISSING)
+      .findFirst()
+      .orElse(Route.MISSING);
   }
 
-  private boolean isServedBy(HandlerMapping mapping, HttpServletRequest request) {
+  private Route routeIn(HandlerMapping mapping, HttpServletRequest request) {
     HandlerExecutionChain chain;
     try {
       chain = mapping.getHandler(request);
     } catch (Exception ex) {
-      // La ruta existe y el pedido no le sirve: otro método, un parámetro que falta.
-      return true;
+      return Route.REFUSES;
     }
     if (chain == null || chain.getHandler() instanceof ResourceHttpRequestHandler) {
-      return false;
+      return Route.MISSING;
     }
-    return !(chain.getHandler() instanceof HandlerMethod method) || acceptsPathIds(method, request);
+    boolean served =
+      !(chain.getHandler() instanceof HandlerMethod method) || acceptsPathIds(method, request);
+    return served ? Route.SERVES : Route.MISSING;
   }
 
   /** Un link cortado al copiarlo cae en la ruta correcta con un id que no es un UUID. */

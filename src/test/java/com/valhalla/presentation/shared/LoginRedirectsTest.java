@@ -162,6 +162,60 @@ public class LoginRedirectsTest {
     );
   }
 
+  // --- Destinos que devolverían a la persona a su home ---
+
+  @Test
+  public void anAdminAddressIsOnlyFollowedForAnAdmin() {
+    for (String path : List.of("/admin", "/admin/plans", "/admin/plans?q=x", "/admin?x=1")) {
+      assertThat(LoginRedirects.afterLogin(path, authenticationWithRoles("ROLE_ADMIN")), is(path));
+      assertThat(
+        LoginRedirects.afterLogin(path, authenticationWithRoles("ROLE_USER")),
+        is(LoginRedirects.USER_LANDING)
+      );
+    }
+    assertThat(
+      LoginRedirects.afterLogin("/administrador", authenticationWithRoles("ROLE_USER")),
+      is("/administrador")
+    );
+  }
+
+  @Test
+  public void theLoginPagesAreNeverADestination() {
+    for (String path : List.of("/auth/login?redirect=/plans", "/auth/register", "/admin/login")) {
+      assertThat(
+        LoginRedirects.afterLogin(path, authenticationWithRoles("ROLE_USER")),
+        is(LoginRedirects.USER_LANDING)
+      );
+      assertThat(
+        LoginRedirects.afterLogin(path, authenticationWithRoles("ROLE_ADMIN")),
+        is(ADMIN_LANDING)
+      );
+    }
+  }
+
+  // --- withDestination ---
+
+  @Test
+  public void theDestinationTravelsWholeInsideTheLoginUrl() {
+    assertThat(
+      LoginRedirects.withDestination("/auth/login", "/users?q=a&b"),
+      is("/auth/login?redirect=%2Fusers%3Fq%3Da%26b")
+    );
+    assertThat(
+      LoginRedirects.withDestination("/auth/login?error=true", "/plans"),
+      is("/auth/login?error=true&redirect=%2Fplans")
+    );
+  }
+
+  @Test
+  public void anUnsafeDestinationIsLeftOutOfTheLoginUrl() {
+    assertThat(LoginRedirects.withDestination("/auth/login", null), is("/auth/login"));
+    assertThat(
+      LoginRedirects.withDestination("/auth/login", "//otro-sitio.com"),
+      is("/auth/login")
+    );
+  }
+
   private static Authentication authenticationWithRoles(String... roles) {
     List<GrantedAuthority> authorities = Arrays
       .stream(roles)
