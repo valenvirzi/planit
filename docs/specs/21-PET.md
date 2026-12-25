@@ -72,7 +72,7 @@ Decisiones (2026-10-17, con equipo):
 | AC-04 | La configuracion del plan vive en una unica seccion `#configuracion` del detalle `GET /plans/{id}`: datos basicos, roles y baneados, sin navegacion por anclas. Las solicitudes se muestran entre el resumen del plan y el formulario de invitacion. Solo el dueño ve y puede enviar los 3 selectores de permisos (`POST /plans/{id}/settings`); para cualquier otro usuario ese POST responde igual que un id inexistente. `GET /plans/{id}/settings` redirige al detalle (`#config-roles`) y conserva el control owner-only |
 | AC-05 | La seccion `#config-roles` muestra las 3 dropdowns y la seccion `#banned-participants` del mismo detalle muestra la lista de **bans** con quitar-ban por usuario. No existe una pagina separada de configuracion |
 | AC-06 | Plan privado + no participante + con sesion: `GET /plans/{id}/public` muestra la landing de solicitud con el resumen sanitizado (nombre, descripcion, fecha, placeCount, cover) y **sin** datos privados (dueño, participantes, itinerario, emails) |
-| AC-07 | Plan privado + sin sesion: la landing redirige a `/auth/login?redirect=/plans/{id}/public`; al volver del login cae en la landing |
+| AC-07 | Plan privado + sin sesion: la landing redirige a `/auth/login?redirect=/plans/{id}/public`, que explica que el plan es privado y que hace falta una cuenta para pedir acceso, sin ningun dato del plan (08-AUT, AC-16); al volver del login o del registro cae en la landing |
 | AC-08 | Plan privado: la landing **siempre** muestra el resumen y el formulario de solicitud; no existe un modo configurable de "sin acceso". La visibilidad del plan es la unica regla de acceso por link (card #49) |
 | AC-09 | Plan privado + ya participante/editor/dueño: la landing redirige al detalle del plan (no ven la landing) |
 | AC-10 | Plan privado + solicitud pendiente: la landing muestra "ya enviaste tu solicitud" y no permite duplicar; un usuario ya banneado ve "no podes unirte a este plan" y tampoco el form |
@@ -84,8 +84,8 @@ Decisiones (2026-10-17, con equipo):
 | AC-16 | La configuracion del plan no incluye un boton ni un campo "Compartir link": el detalle no renderiza `#plan-share-link`. Tampoco muestra la leyenda "Datos, solicitudes, roles y baneos en un solo lugar" ni los botones de ancla de la configuracion. En un plan publico la URL es abierta a cualquiera; en uno privado lleva a la landing de solicitud |
 | AC-17 | `inviteParticipant`: el canal **app** valida `inviteInternal` y el canal **email** valida `inviteByEmail`; ademas del front (form habilitado o no), el service responde como inexistente a quien no cumple |
 | AC-18 | Invitacion con canal email: se genera `token` en la `PlanInvitation` y se envia **email real** al usuario registrado con el link de aceptacion; si no hay SMTP configurado el envio cae a un logger y la invitacion queda igualmente pendiente en la app |
-| AC-19 | `GET /plans/{id}/invitations/{token}/accept` (permitAll, el token es la credencial): sin sesion redirige a login con `redirect` de vuelta; con sesion muestra la confirmacion y el POST (con CSRF) acepta si el logueado es el destinatario y cae en `/plans/{id}`; si el logueado no es el destinatario, error amigable sin aceptar nada |
-| AC-20 | El token es de un solo uso: aceptar (o rechazar desde Mis Planes) invalida el link; invitar al mismo usuario dos veces genera tokens distintos |
+| AC-19 | `GET /plans/{id}/invitations/{token}/accept` (permitAll, el token es la credencial): sin sesion redirige a login con `redirect` de vuelta; con sesion muestra la confirmacion y el POST (con CSRF) acepta si el logueado es el destinatario y cae en `/plans/{id}`; si el logueado no es el destinatario, 404 "Esta invitación no está disponible" sin aceptar nada |
+| AC-20 | El token es de un solo uso: aceptar (o rechazar desde Mis Planes) invalida el link, y abrirlo de nuevo responde 404 "Esta invitación no está disponible", con sesion o sin ella, en vez de pedir login u ofrecer la confirmacion; invitar al mismo usuario dos veces genera tokens distintos |
 | AC-21 | Las invitaciones internas responden desde Mis Planes igual que hoy (accept/reject); PET no cambia su flujo, solo agrega el canal email como via de llegada |
 
 ## Escenarios de Test
@@ -142,7 +142,7 @@ Decisiones (2026-10-17, con equipo):
 | I-05 | La landing sin sesion es 302 a `/auth/login?redirect=...`; despues del login cae en la landing | AC-07 |
 | I-06 | `POST /plans/{id}/join-requests` crea la pendiente; segundo POST no duplica | AC-10, AC-11 |
 | I-07 | Aceptar la solicitud aparece como participant en el detalle; rechazar y banear dejan `plan_banned_users` con el usuario | AC-14 |
-| I-08 | `GET /plans/{id}/invitations/{token}/accept` con sesion del destinatario lo deja como participant y el token queda invalido (segunda vez error) | AC-19, AC-20 |
+| I-08 | `GET /plans/{id}/invitations/{token}/accept` con sesion del destinatario lo deja como participant y el token queda invalido (la segunda vez, 404 tambien al abrir el link sin sesion) | AC-19, AC-20 |
 | I-09 | Ni el paso 3 de `/explore` ni el detalle renderizan `shareLink` o "Compartir link"; la configuracion del detalle no expone `#plan-share-link` | AC-01, AC-16 |
 | I-10 | `GET /plans/{id}/public` de un plan publico sigue renderizando la vista publica sin landing | AC-12 |
 
@@ -172,7 +172,7 @@ Decisiones (2026-10-17, con equipo):
   email) siguen siendo la via para incorporar gente sin pasar por la solicitud.
 - **Privado ≡ inexistente donde el proyecto ya lo hace.** Settings (`GET/POST /settings`),
   responder solicitudes sin permiso y `requestToJoin` en un plan publico lanzan
-  `PlanNotFoundException` y `GlobalExceptionHandler` responde como ante un id que no existe; no
+  `PlanNotFoundException` y `GlobalExceptionHandler` responde 404 como ante un id que no existe; no
   hay 403 ni "no autorizado". La landing privada es la excepcion consciente: confirma la
   existencia del plan y muestra solo el resumen sanitizado, sin datos privados.
 - **`PlanJoinRequest` e invitaciones son tablas hijas de `PlanManager`** (mismo patrón que
@@ -486,7 +486,7 @@ public ModelAndView acceptInvitationLinkPost(...) {
 
 Abrir el GET no incorpora nada: muestra la confirmacion. El POST valida que el token exista y
 que la sesion sea del destinatario, aplica el rol propuesto y elimina la invitacion (AC-19,
-AC-20). Logueado distinto del destinatario: flash error amigable, sin tocar estado (S-05).
+AC-20). Logueado distinto del destinatario: 404 con el motivo, sin tocar estado (S-05).
 `SecurityConfig` agrega `GET /plans/*/invitations/*/accept` a los permitAll; el POST queda
 detras de la sesion y del CSRF.
 

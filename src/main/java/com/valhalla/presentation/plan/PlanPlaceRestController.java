@@ -94,7 +94,7 @@ public class PlanPlaceRestController {
     service.reorderPlaces(planId, placeIds, principal.getName());
   }
 
-  // GlobalExceptionHandler redirects HTML callers; REST callers need an actual 404 without revealing ownership.
+  // REST callers get JSON (GlobalExceptionHandler renders a page), without revealing ownership.
   @ExceptionHandler(PlanNotFoundException.class)
   public ResponseEntity<Map<String, String>> notFound() {
     return ResponseEntity

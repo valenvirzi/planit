@@ -11,14 +11,18 @@
 
       <p th:if="${errorMessage}" role="alert" class="alert alert-danger mb-4 notice notice--danger"
         th:text="${errorMessage}"></p>
+      <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
       <form th:action="@{/auth/register}" th:object="${registerRequest}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <!-- Crear la cuenta vuelve a la misma pagina que un login: el destino viaja en el form para
+             sobrevivir tambien a un error de validacion. -->
+        <input type="hidden" name="redirect" th:value="${destination}" th:if="${destination != null}">
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
             <label for="firstName" class="field-label">Nombre</label>
-            <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error'" th:field="*{firstName}" autocomplete="given-name" required autofocus
+            <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error' : (${planIsPrivate != null} ? 'plan-notice')" th:field="*{firstName}" autocomplete="given-name" required autofocus
               class="field" />
             <span id="firstName-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}" class="mt-1 block text-sm text-red-600"></span>
           </div>
@@ -65,7 +69,9 @@
       </form>
 
       <p class="mt-6 text-sm text-gray-600">
-        ¿Ya tenés cuenta? <a th:href="@{/auth/login}" class="link">Iniciá sesión acá</a>
+        ¿Ya tenés cuenta? <a
+          th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
+          class="link">Iniciá sesión acá</a>
       </p>
     </div>
   </main>

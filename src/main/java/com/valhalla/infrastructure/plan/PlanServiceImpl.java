@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.plan;
 
+import com.valhalla.domain.exception.InvitationNotFoundException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.UserNotFoundException;
@@ -635,7 +636,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         item.getId().equals(invitationId) && item.getRecipient().getEmail().equals(userEmail)
       )
       .findFirst()
-      .orElseThrow(PlanNotFoundException::new);
+      .orElseThrow(InvitationNotFoundException::new);
     if (accept && plan.isBanned(userEmail)) {
       throw new PlanBannedException();
     }
@@ -667,8 +668,17 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         token.equals(item.getToken()) && item.getRecipient().getEmail().equals(userEmail)
       )
       .findFirst()
-      .orElseThrow(PlanNotFoundException::new);
+      .orElseThrow(InvitationNotFoundException::new);
     respondToInvitation(id, invitation.getId(), true, userEmail);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public void requireInvitationToken(UUID id, String token) {
+    Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    if (plan.getInvitations().stream().noneMatch(item -> token.equals(item.getToken()))) {
+      throw new InvitationNotFoundException();
+    }
   }
 
   @Override

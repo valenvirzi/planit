@@ -21,6 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.bookmark.PlanBookmarkService;
+import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
@@ -50,6 +51,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 /**
  * Unit tests of {@link PlanController}. The service is mocked; validation runs through a real
@@ -103,7 +105,11 @@ public class PlanControllerTest {
       controller.respondToJoinRequest(PLAN_ID, JOIN_REQUEST_ID, "accept", authentication);
       assertThat(flash.isEmpty(), is(true));
 
-      ModelAndView joined = controller.joinPlan("PUBLIC01", authentication);
+      ModelAndView joined = controller.joinPlan(
+        "PUBLIC01",
+        authentication,
+        new RedirectAttributesModelMap()
+      );
 
       assertThat(joined.getViewName(), is("redirect:/plans/" + PLAN_ID));
       assertThat(flash.get("successToast"), is("Ya participás del plan."));
@@ -297,7 +303,7 @@ public class PlanControllerTest {
   public void T_PLN_062_showPlan_cargaElPlanDelDueno() {
     // given
     Plan plan = plan(PLAN_ID, "Viaje a Bariloche");
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
 
     // when
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
@@ -322,7 +328,7 @@ public class PlanControllerTest {
     // given: un plan sin la ventana del horario (la forma de un plan viejo) no viaja con hora
     // de inicio, y la ventana y el modo caen a los defaults del planificador
     Plan plan = plan(PLAN_ID, "Preview del reorden");
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
 
     // when
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
@@ -354,7 +360,7 @@ public class PlanControllerTest {
   public void T_MARK_007a_showPlan_marcaElPlanPublicoYaGuardado() {
     Plan plan = plan(PLAN_ID, "Publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
     when(this.planBookmarkServiceMock.isBookmarked(PLAN_ID, OWNER_EMAIL)).thenReturn(true);
 
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
@@ -366,7 +372,7 @@ public class PlanControllerTest {
   @Test
   public void T_MARK_007b_showPlan_noOfreceGuardarUnPlanPrivado() {
     Plan plan = plan(PLAN_ID, "Privado");
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
 
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
 
@@ -376,15 +382,70 @@ public class PlanControllerTest {
   }
 
   @Test
-  public void T_MARK_007c_showPlan_anonimoNoOfreceGuardar() {
-    Plan plan = plan(PLAN_ID, "Publico");
+  public void showPlan_mandaALaVistaPublicaAQuienNoParticipa() {
+    Plan plan = plan(PLAN_ID, "Ajeno");
+    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+
+    for (boolean isPublic : new boolean[] { true, false }) {
+      plan.setIsPublic(isPublic);
+      assertThat(
+        this.controller.showPlan(PLAN_ID, null).getViewName(),
+        is("redirect:/plans/" + PLAN_ID + "/public")
+      );
+      assertThat(
+        this.controller.showPlan(PLAN_ID, this.authentication).getViewName(),
+        is("redirect:/plans/" + PLAN_ID + "/public")
+      );
+    }
+    verify(this.planServiceMock, never()).getParticipatingPlan(any(), any());
+  }
+
+  @Test
+  public void showPlan_noMandaALaVistaPublicaAUnBaneadoNiAUnPlanDesactivado() {
+    Plan plan = plan(PLAN_ID, "Ajeno");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, null)).thenReturn(plan);
+    plan.setActive(false);
+    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> this.controller.showPlan(PLAN_ID, this.authentication)
+    );
 
-    ModelAndView view = this.controller.showPlan(PLAN_ID, null);
+    User banned = new User();
+    banned.setEmail(OWNER_EMAIL);
+    plan.getBannedUsers().add(banned);
+    assertThrows(
+      PlanBannedException.class,
+      () -> this.controller.showPlan(PLAN_ID, this.authentication)
+    );
+  }
 
-    assertThat(view.getModel().get("canBookmark"), is(false));
-    assertThat(view.getModel().get("isBookmarked"), is(false));
+  @Test
+  public void joinPlan_vuelveAlFormularioCuandoElCodigoNoExiste() {
+    when(this.planServiceMock.joinPlan("NOEXISTE", OWNER_EMAIL))
+      .thenThrow(new PlanNotFoundException());
+    RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+    ModelAndView view = this.controller.joinPlan("NOEXISTE", this.authentication, redirect);
+
+    assertThat(view.getViewName(), is("redirect:/plans"));
+    assertThat(
+      redirect.getFlashAttributes().get("error"),
+      is("No encontramos ningún plan con ese código. Revisalo y probá de nuevo.")
+    );
+    assertThat("nada viaja en la URL", redirect.isEmpty(), is(true));
+  }
+
+  @Test
+  public void joinPlan_noDisfrazaUnBaneoDeCodigoInexistente() {
+    when(this.planServiceMock.joinPlan("BANEADO1", OWNER_EMAIL))
+      .thenThrow(new PlanBannedException());
+
+    assertThrows(
+      PlanBannedException.class,
+      () ->
+        this.controller.joinPlan("BANEADO1", this.authentication, new RedirectAttributesModelMap())
+    );
   }
 
   @Test
@@ -434,13 +495,13 @@ public class PlanControllerTest {
     User ana = new User();
     ana.setEmail("Ana@test.com");
     plan.getParticipants().addAll(List.of(zoe, ana));
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
 
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
 
     assertThat(
       view.getModel().get("participantEmails"),
-      is(List.of("Ana@test.com", "zoe@test.com"))
+      is(List.of("Ana@test.com", OWNER_EMAIL, "zoe@test.com"))
     );
     assertThat(plan.getParticipants(), is(List.of(zoe, ana)));
   }
@@ -448,10 +509,8 @@ public class PlanControllerTest {
   @Test
   public void showPlan_includesOwnerOnceWithoutChangingParticipants() {
     Plan plan = plan(PLAN_ID, "Owner");
-    User owner = new User();
-    owner.setEmail(OWNER_EMAIL);
-    plan.setAdministrator(owner);
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
+    User owner = plan.getAdministrator();
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
     assertThat(view.getModel().get("participantEmails"), is(List.of(OWNER_EMAIL)));
     assertThat(plan.getParticipants().isEmpty(), is(true));
@@ -463,7 +522,7 @@ public class PlanControllerTest {
   @Test
   public void T_PLN_063_showPlan_propagaPlanNotFoundException() {
     // given
-    when(this.planServiceMock.getParticipatingPlan(MISSING_PLAN_ID, OWNER_EMAIL))
+    when(this.planServiceMock.getSharedPlan(MISSING_PLAN_ID))
       .thenThrow(new PlanNotFoundException());
 
     // when and then
@@ -983,7 +1042,7 @@ public class PlanControllerTest {
     // cubriendo los caminos defensivos (la vista debe renderizar igual).
     plan.getPlanPlaces().add(null);
 
-    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
+    ownerOpens(plan);
     ModelAndView detail = this.controller.showPlan(PLAN_ID, this.authentication);
     assertThat(detail.getViewName(), is(DETAIL_VIEW));
     assertThat(detail.getModel().get("printDays"), is(equalTo(java.util.Collections.emptyList())));
@@ -1026,6 +1085,15 @@ public class PlanControllerTest {
       .stream()
       .map(FieldError::getField)
       .collect(Collectors.toSet());
+  }
+
+  /** El plan es de {@link #OWNER_EMAIL}: el detalle solo se le muestra a quien participa. */
+  private void ownerOpens(Plan plan) {
+    User owner = new User();
+    owner.setEmail(OWNER_EMAIL);
+    plan.setAdministrator(owner);
+    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
   }
 
   private Plan plan(UUID id, String name) {

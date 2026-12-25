@@ -95,6 +95,17 @@ public class LoginRedirectsTest {
   }
 
   @Test
+  public void anyControlCharacterMakesThePathUnsafe() {
+    assertThat(LoginRedirects.isSafeInternalPath("/\t/otro-sitio.com"), is(false));
+    assertThat(LoginRedirects.isSafeInternalPath("/plans\u0000"), is(false));
+  }
+
+  @Test
+  public void aPathWithItsOwnQueryStringIsSafe() {
+    assertThat(LoginRedirects.isSafeInternalPath("/plans/5/public?intent=join"), is(true));
+  }
+
+  @Test
   public void shouldAcceptAnInternalPath() {
     assertThat(LoginRedirects.isSafeInternalPath("/plans/5/public"), is(true));
   }

@@ -16,8 +16,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.login.LoginService;
+import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
 import com.valhalla.infrastructure.user.RecoverPasswordService;
 import com.valhalla.presentation.shared.LoginRedirects;
@@ -27,6 +30,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -38,13 +42,15 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
-/** Unit tests for {@link AuthController}. Scenario ids U-01..U-10 of docs/specs/08-AUT.md. */
+/** Unit tests for {@link AuthController}. Scenario ids U-01..U-16 of docs/specs/08-AUT.md. */
 public class AuthControllerTest {
 
   private static final String EMAIL = "nuevo@unlam.edu.ar";
   private static final String PASSWORD = "secret123";
   private static final String FIRST_NAME = "Ana";
   private static final String LAST_NAME = "Perez";
+  private static final UUID PLAN_ID = UUID.fromString("01a2ac0e-d742-7071-81c7-47679d421e61");
+  private static final String SHARED_PLAN_PATH = "/plans/" + PLAN_ID + "/public?intent=join";
   private static final String LOGIN_VIEW = "pages/auth/user/login";
   private static final String REGISTER_VIEW = "pages/auth/user/register";
   private static final String FORGOT_VIEW = "pages/auth/user/forgot-password";
@@ -61,6 +67,7 @@ public class AuthControllerTest {
   private LoginService loginService;
   private RecoverPasswordService recoverPasswordService;
   private ProgrammaticSignIn programmaticSignIn;
+  private PlanService planService;
   private HttpServletRequest httpRequest;
   private HttpServletResponse httpResponse;
   private AuthController controller;
@@ -70,23 +77,25 @@ public class AuthControllerTest {
     loginService = mock(LoginService.class);
     recoverPasswordService = mock(RecoverPasswordService.class);
     programmaticSignIn = mock(ProgrammaticSignIn.class);
+    planService = mock(PlanService.class);
     httpRequest = new MockHttpServletRequest();
     httpResponse = new MockHttpServletResponse();
-    controller = new AuthController(loginService, recoverPasswordService, programmaticSignIn);
+    controller =
+      new AuthController(loginService, recoverPasswordService, programmaticSignIn, planService);
   }
 
   // --- U-01, U-02 ---
 
   @Test
   public void shouldReturnTheLoginView() {
-    assertThat(controller.showLoginForm(null, new ExtendedModelMap(), null), is(LOGIN_VIEW));
+    assertThat(controller.showLoginForm(null, null, new ExtendedModelMap(), null), is(LOGIN_VIEW));
   }
 
   @Test
   public void shouldAddErrorToModelWhenLoginFails() {
     ExtendedModelMap model = new ExtendedModelMap();
 
-    controller.showLoginForm("true", model, null);
+    controller.showLoginForm("true", null, model, null);
 
     assertThat(model.get("error"), is(true));
   }
@@ -96,8 +105,8 @@ public class AuthControllerTest {
     ExtendedModelMap falseModel = new ExtendedModelMap();
     ExtendedModelMap absentModel = new ExtendedModelMap();
 
-    controller.showLoginForm("false", falseModel, null);
-    controller.showLoginForm(null, absentModel, null);
+    controller.showLoginForm("false", null, falseModel, null);
+    controller.showLoginForm(null, null, absentModel, null);
 
     assertThat(falseModel.get("error"), is(false));
     assertThat(absentModel.get("error"), is(false));
@@ -111,6 +120,7 @@ public class AuthControllerTest {
   @Test
   public void shouldRedirectAwayFromTheLoginViewWhenAlreadySignedIn() {
     String view = controller.showLoginForm(
+      null,
       null,
       new ExtendedModelMap(),
       new TestingAuthenticationToken(
@@ -126,6 +136,7 @@ public class AuthControllerTest {
   @Test
   public void shouldRedirectACommonUserToTheLandingFromTheLoginView() {
     String view = controller.showLoginForm(
+      null,
       null,
       new ExtendedModelMap(),
       new TestingAuthenticationToken(
@@ -144,7 +155,7 @@ public class AuthControllerTest {
   public void shouldReturnRegisterViewWithAnEmptyForm() {
     ExtendedModelMap model = new ExtendedModelMap();
 
-    String view = controller.showRegisterForm(model);
+    String view = controller.showRegisterForm(null, model);
 
     assertThat(view, is(REGISTER_VIEW));
     assertThat(
@@ -174,6 +185,7 @@ public class AuthControllerTest {
     String view = controller.handleRegister(
       request,
       noErrors(request),
+      null,
       new ExtendedModelMap(),
       httpRequest,
       httpResponse
@@ -195,6 +207,7 @@ public class AuthControllerTest {
     String view = controller.handleRegister(
       request,
       bindingResult,
+      null,
       new ExtendedModelMap(),
       httpRequest,
       httpResponse
@@ -215,6 +228,7 @@ public class AuthControllerTest {
     String view = controller.handleRegister(
       request,
       bindingResult,
+      null,
       new ExtendedModelMap(),
       httpRequest,
       httpResponse
@@ -234,6 +248,7 @@ public class AuthControllerTest {
     String view = controller.handleRegister(
       request,
       bindingResult,
+      null,
       new ExtendedModelMap(),
       httpRequest,
       httpResponse
@@ -254,6 +269,7 @@ public class AuthControllerTest {
     String view = controller.handleRegister(
       request,
       bindingResult,
+      null,
       new ExtendedModelMap(),
       httpRequest,
       httpResponse
@@ -281,6 +297,7 @@ public class AuthControllerTest {
     String view = controller.handleRegister(
       request,
       noErrors(request),
+      null,
       model,
       httpRequest,
       httpResponse
@@ -290,6 +307,87 @@ public class AuthControllerTest {
     assertThat((String) model.get("errorMessage"), is("Ese correo ya está registrado."));
     // Un registro rechazado no abre sesión: el signIn vive después del register en el try.
     verify(programmaticSignIn, never()).signIn(anyString(), any(), any());
+  }
+
+  // --- U-11..U-16: el destino ---
+
+  @Test
+  public void shouldFollowTheDestinationAfterSuccessfulRegistration() {
+    assertThat(registerWithDestination("/plans/calendar"), is("redirect:/plans/calendar"));
+  }
+
+  /** Las llaves de una vista "redirect:" son variables para Spring: sin escapar, tira al resolverla. */
+  @Test
+  public void shouldEscapeBracesInTheDestination() {
+    assertThat(registerWithDestination("/for-you?q={a}"), is("redirect:/for-you?q=%7Ba%7D"));
+  }
+
+  @Test
+  public void shouldNotFollowAnExternalDestinationAfterRegistration() {
+    assertThat(
+      registerWithDestination("//otro-sitio.com"),
+      is("redirect:" + LoginRedirects.USER_LANDING)
+    );
+  }
+
+  @Test
+  public void shouldFollowTheDestinationFromTheLoginViewWhenAlreadySignedIn() {
+    String view = controller.showLoginForm(
+      null,
+      SHARED_PLAN_PATH,
+      new ExtendedModelMap(),
+      signedInUser()
+    );
+
+    assertThat(view, is("redirect:" + SHARED_PLAN_PATH));
+  }
+
+  @Test
+  public void shouldKeepAnyDataOfAPrivatePlanOutOfTheModel() {
+    Plan plan = new Plan();
+    plan.setName("Asado reservado");
+    plan.setIsPublic(false);
+    when(planService.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    ExtendedModelMap model = new ExtendedModelMap();
+
+    controller.showLoginForm(null, SHARED_PLAN_PATH, model, null);
+
+    assertThat(model.get("planIsPrivate"), is(true));
+    assertThat(model.containsAttribute("planName"), is(false));
+    assertThat(model.containsAttribute("planIntent"), is(false));
+  }
+
+  @Test
+  public void shouldRenderTheFormWithoutNoticeWhenThePlanDoesNotExist() {
+    when(planService.getSharedPlan(PLAN_ID)).thenThrow(new PlanNotFoundException());
+    ExtendedModelMap model = new ExtendedModelMap();
+
+    String view = controller.showLoginForm(null, SHARED_PLAN_PATH, model, null);
+
+    assertThat(view, is(LOGIN_VIEW));
+    assertThat(model.get("destination"), is(SHARED_PLAN_PATH));
+    assertThat(model.containsAttribute("planIsPrivate"), is(false));
+  }
+
+  private String registerWithDestination(String destination) {
+    RegisterRequest request = wellFormedRequest();
+    when(programmaticSignIn.signIn(EMAIL, httpRequest, httpResponse)).thenReturn(signedInUser());
+    return controller.handleRegister(
+      request,
+      noErrors(request),
+      destination,
+      new ExtendedModelMap(),
+      httpRequest,
+      httpResponse
+    );
+  }
+
+  private static TestingAuthenticationToken signedInUser() {
+    return new TestingAuthenticationToken(
+      EMAIL,
+      "n/a",
+      List.of(new SimpleGrantedAuthority("ROLE_USER"))
+    );
   }
 
   // --- U-08, U-09, U-10 ---

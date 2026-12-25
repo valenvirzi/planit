@@ -28,7 +28,48 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:py-8">
+  <!-- pendingIntent: la accion que quedo pendiente antes de entrar (?intent=, la ponen los CTAs sin
+       sesion), solo para quien todavia puede hacerla. Se compara contra join y clone, los unicos
+       dos valores que significan algo; cualquier otro no cambia la pagina. -->
+  <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:py-8"
+    th:with="pendingIntent=${isLogged and !isParticipant and !isPlanAdministrator and param.intent != null ? param.intent[0] : ''}">
+    <!-- Vuelta del login o del registro: quien habia elegido unirse o clonar termina desde aca. Un
+         GET nunca ejecuta la accion: el aviso trae el form de verdad, y mientras esta, ese boton
+         no se repite entre los CTAs de abajo.
+         El foco arranca en el aviso para que un lector de pantalla lo anuncie al cargar, y el
+         siguiente Tab es el boton. Va en el grupo y no en el boton: un Enter de mas en el login no
+         tiene que sumar a nadie. Sin anillo propio: es un destino de lectura, no un control. -->
+    <div th:if="${pendingIntent == 'join' or pendingIntent == 'clone'}" data-return-notice
+      role="group" aria-labelledby="return-notice-text" tabindex="-1"
+      class="notice mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 outline-none!">
+      <p id="return-notice-text" class="text-base">
+        <th:block th:if="${pendingIntent == 'join'}">Ya entraste. ¿Te sumás a este plan?</th:block>
+        <th:block th:if="${pendingIntent == 'clone'}">Ya entraste. ¿Querés clonar este plan? La copia es tuya y la podés editar.</th:block>
+      </p>
+      <form th:if="${pendingIntent == 'join'}" method="post" th:action="@{/plans/join}" class="w-full sm:w-auto">
+        <input type="hidden" name="shortCode" th:value="${shortCode}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit" class="btn-app w-full">Unirme al plan</button>
+      </form>
+      <form th:if="${pendingIntent == 'clone'}" method="post" th:action="@{/plans/{id}/clone(id=${plan.id})}"
+        class="w-full sm:w-auto">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit" class="btn-app w-full">Clonar plan</button>
+      </form>
+      <!-- autofocus no alcanza: la pagina arranca oculta hasta que estan los estilos
+           (layouts/base) y lo que no se ve no toma el foco. Se insiste hasta que lo toma, o hasta
+           que la persona ya lo puso en otro lado. -->
+      <script type="module">
+        const notice = document.querySelector('[data-return-notice]');
+        const focusNotice = () => {
+          if (document.activeElement !== document.body) return;
+          notice.focus({ preventScroll: true });
+          requestAnimationFrame(focusNotice);
+        };
+        focusNotice();
+      </script>
+    </div>
+
     <!-- [DIS] El titulo y sus acciones comparten fila solo si entran: en celular la barra de
          acciones baja completa debajo del nombre (antes se salia del ancho de la pantalla). -->
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
@@ -111,13 +152,14 @@
 
     <!-- CTAs arriba, bajo los datos. Mismo par de acciones en todos los estados: con sesion
          son forms que ejecutan join/clone; sin sesion son links al login con la vuelta a
-         esta misma vista (?redirect=, el mismo mecanismo que el navbar). El anonimo ve los
+         esta misma vista (?redirect=, el mismo mecanismo que el navbar) y la accion elegida
+         (intent), que al volver arma el aviso de arriba (y ahi va su boton). El anonimo ve los
          mismos textos que el logueado, no un texto propio.
          La decision vive en el model (isLogged et al.), no en #authentication: con anonimo
          ese objeto existe y "#authentication != null" seria true.
          [DIS] Sumarse es la accion principal; clonar es la alternativa y va neutra. -->
     <div class="mt-5 flex flex-wrap gap-3">
-      <form th:if="${isLogged and !isParticipant and !isPlanAdministrator}" method="post"
+      <form th:if="${isLogged and !isParticipant and !isPlanAdministrator and pendingIntent != 'join'}" method="post"
         th:action="@{/plans/join}" class="flex-1 sm:flex-none">
         <input type="hidden" name="shortCode" th:value="${shortCode}">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
@@ -132,7 +174,7 @@
         </button>
       </form>
 
-      <form th:if="${isLogged and !isParticipant and !isPlanAdministrator}" method="post"
+      <form th:if="${isLogged and !isParticipant and !isPlanAdministrator and pendingIntent != 'clone'}" method="post"
         th:action="@{/plans/{id}/clone(id=${plan.id})}" class="flex-1 sm:flex-none">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <button type="submit" class="btn-app btn-app--neutral w-full">
@@ -145,7 +187,7 @@
       </form>
 
       <a th:if="${!isLogged}"
-        th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}"
+        th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public?intent=join'})}"
         class="btn-app flex-1 sm:flex-none">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -157,7 +199,7 @@
       </a>
 
       <a th:if="${!isLogged}"
-        th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}"
+        th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public?intent=clone'})}"
         class="btn-app btn-app--neutral flex-1 sm:flex-none">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />

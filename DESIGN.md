@@ -291,7 +291,7 @@ El sistema es plano. El borde de 1px define cada superficie en reposo y el tono 
 
 - **Respuesta** (`0 3px 10px rgb(0 0 0 / 0.06)`): hover de una fila de parada que es link, con 2px de elevación.
 - **Flotante** (`0 8px 30px rgb(0 0 0 / 0.2)`): avisos temporales.
-- **Diálogo** (`0 18px 44px rgb(0 0 0 / 0.35)`): modales del detalle del plan, sobre un fondo negro al 45%.
+- **Diálogo** (`0 18px 44px rgb(0 0 0 / 0.35)`): modales del detalle del plan y la pregunta antes de descartar un borrador, sobre un fondo negro al 45%.
 - **Arrastre** (`0 14px 30px rgb(0 0 0 / 0.18)`): la parada levantada, con contorno de 2px.
 - **Pin** (`0 2px 6px rgb(0 0 0 / 0.3)`): marcadores del mapa, para despegarlos de la cartografía.
 

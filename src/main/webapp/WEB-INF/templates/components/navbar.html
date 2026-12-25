@@ -209,20 +209,24 @@
        brand.css sin capa y le gana a la utilidad hidden. En desktop el set no cambia. El anonimo
        no tiene ningun control de tema: sin sesion, el modo sigue al sistema ([THEME]).
        [NAV] Las utilidades que cada link repetía (min-h-11, text-white/90, subrayado en hover)
-       viven una sola vez en .navbar-link de brand.css, compartida con las variantes con sesión. -->
+       viven una sola vez en .navbar-link de brand.css, compartida con las variantes con sesión.
+       Los dos links de acceso llevan la vuelta a la página actual. En login y registro no hay
+       página a la que volver (currentPath es null) y conservan el destino que ya venía viajando
+       (AuthController). -->
   <div sec:authorize="!isAuthenticated()"
+    th:with="returnPath=${#strings.isEmpty(currentPath) ? destination : currentPath}"
     class="ml-auto flex flex-nowrap items-center justify-end gap-x-2 text-sm">
     <a th:href="@{/for-you}"
       th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
       class="navbar-link focus-ring">
       Planes públicos
     </a>
-    <a th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}"
+    <a th:href="${#strings.isEmpty(returnPath)} ? @{/auth/login} : @{/auth/login(redirect=${returnPath})}"
       class="navbar-link focus-ring">
       Iniciar sesión
     </a>
     <span class="hidden md:inline-flex">
-      <a th:href="@{/auth/register}"
+      <a th:href="${#strings.isEmpty(returnPath)} ? @{/auth/register} : @{/auth/register(redirect=${returnPath})}"
         class="btn-ghost whitespace-nowrap focus-ring">
         Crear cuenta gratis
       </a>

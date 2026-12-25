@@ -6,8 +6,10 @@ import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
 import com.valhalla.infrastructure.security.AppUserDetails;
 import com.valhalla.presentation.shared.LoginRedirects;
+import com.valhalla.presentation.shared.NavbarModel;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,7 +34,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
  * no-área-admin) y ese OR no cae limpio repartido entre {@code sec:authorize} y {@code th:if}.
  */
 @ControllerAdvice
-public class CurrentUserControllerAdvice {
+public class CurrentUserControllerAdvice implements NavbarModel {
 
   /**
    * [NAV] Prefijo de ruta → sección del navbar. Ningún prefijo contiene a otro; la única
@@ -58,6 +60,23 @@ public class CurrentUserControllerAdvice {
   ) {
     this.userService = userService;
     this.notificationService = notificationService;
+  }
+
+  /**
+   * Los mismos valores para una página de error. No lleva {@link #currentPath}: esa página no es un
+   * lugar al que convenga volver después del login.
+   */
+  @Override
+  public Map<String, Object> of(Authentication authentication, HttpServletRequest request) {
+    // LinkedHashMap y no Map.of: sin sesión casi todos los valores son null.
+    Map<String, Object> model = new LinkedHashMap<>();
+    model.put("userInitial", userInitial(authentication));
+    model.put("userDisplayName", userDisplayName(authentication));
+    model.put("userAvatarUrl", userAvatarUrl(authentication));
+    model.put("unreadNotificationCount", unreadNotificationCount(authentication));
+    model.put("userThemePreference", userThemePreference(authentication));
+    model.put("showAdminNav", showAdminNav(authentication, request));
+    return model;
   }
 
   @ModelAttribute("userInitial")

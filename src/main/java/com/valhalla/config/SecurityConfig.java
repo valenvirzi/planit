@@ -3,6 +3,7 @@ package com.valhalla.config;
 import com.valhalla.infrastructure.security.CustomAuthenticationFailureHandler;
 import com.valhalla.infrastructure.security.CustomAuthenticationSuccessHandler;
 import com.valhalla.infrastructure.security.HomeOnAccessDeniedHandler;
+import com.valhalla.infrastructure.security.LoginOrNotFoundEntryPoint;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +17,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
-import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
 @Configuration
 @EnableWebSecurity
@@ -30,6 +30,9 @@ public class SecurityConfig {
 
   @Autowired
   private HomeOnAccessDeniedHandler homeOnAccessDeniedHandler;
+
+  @Autowired
+  private LoginOrNotFoundEntryPoint loginOrNotFoundEntryPoint;
 
   // 1. Cadena para Usuarios Comunes (/auth/**) [AUT-01]
 
@@ -142,9 +145,7 @@ public class SecurityConfig {
           .failureHandler(failureHandler)
           .permitAll()
       )
-      .exceptionHandling(ex ->
-        ex.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login"))
-      )
+      .exceptionHandling(ex -> ex.authenticationEntryPoint(this.loginOrNotFoundEntryPoint))
       .sessionManagement(session ->
         session.maximumSessions(1).sessionRegistry(sessionRegistry).maxSessionsPreventsLogin(false)
       );
@@ -158,7 +159,8 @@ public class SecurityConfig {
 
   /**
    * Superficie publica de la cadena default: solo GETs abiertos; cualquier otro verbo de esas rutas
-   * y el resto del sitio cae en anyRequest().authenticated().
+   * y el resto del sitio cae en anyRequest().authenticated(). Ahi {@link LoginOrNotFoundEntryPoint}
+   * decide que ve quien no tiene sesion: el login si la ruta existe, 404 si no.
    *
    * <p>[PPV] El feed /for-you es visible con y sin sesion (decision de producto posterior al
    * arranque, cuando era /plans/public y exigia sesion); [PVP] la vista publica de un plan
@@ -169,7 +171,7 @@ public class SecurityConfig {
    *
    * <p>[PSHARE] La ficha de un lugar ({@link #PLACE_FICHA_PATH}, GET y HEAD como el plan publico:
    * un scraper tira HEAD primero y con 302 al login descarta el preview) y el GET /sitemap.xml
-   * tambien son abiertos. Con basura en /places el matcher no aplica y manda la sesion; el id
+   * tambien son abiertos. Con basura en /places el matcher no aplica y responde 404; el id
    * inexistente llega a PlaceController y responde 404, no el redirect del ABM.
    */
   private void defaultAuthorizationRules(

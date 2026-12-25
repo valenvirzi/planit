@@ -4,12 +4,14 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +21,7 @@ import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,8 +42,8 @@ import org.springframework.web.context.WebApplicationContext;
  *       visibles con y sin sesion (S-01/S-02) y, ya adentro, no filtran informacion privada de
  *       los planes (S-03).
  *   <li>[PVP] con prefijo {@code PVP_}: la vista {@code GET /plans/{id}/public}, escenarios
- *       S-01..S-04 de 13-PVP.md — {@code permitAll} solo para GET y sin volverse oraculo de ids
- *       ni filtro de datos privados.
+ *       S-01..S-06 de 13-PVP.md — {@code permitAll} solo para GET y sin
+ *       filtrar datos privados; el detalle, solo para quien participa.
  *   <li>[CAL] con prefijo {@code CAL_}: escenarios S-01..S-03 de 16-CAL.md — el voto exige
  *       sesion y la autoria de las calificaciones nunca sale al HTML, solo el agregado.
  * </ul>
@@ -189,7 +192,7 @@ public class PlanPublicSecurityTest {
   }
 
   // ============================================================
-  // [PVP] Vista publica: S-01..S-04 de 13-PVP.md
+  // [PVP] Vista publica: S-01..S-06 de 13-PVP.md
   // ============================================================
 
   /** S-01 (AC-09): the GET is permitAll — 200 without a session and without a login redirect. */
@@ -206,8 +209,7 @@ public class PlanPublicSecurityTest {
         .andExpect(status().is3xxRedirection())
         .andReturn();
     this.mockMvc.perform(get("/plans/" + MISSING_PLAN_ID + "/public"))
-      .andExpect(status().is3xxRedirection())
-      .andReturn();
+      .andExpect(status().isNotFound());
 
     assertThat(
       privateResult.getResponse().getRedirectedUrl(),
@@ -245,22 +247,32 @@ public class PlanPublicSecurityTest {
   }
 
   /**
-   * S-05 (AC-15): el detalle publico anonimo muestra nombre y rol de los participantes, pero
-   * nunca sus correos como texto.
+   * S-05 (AC-10): el detalle es de quien participa. Al resto, con sesión o sin ella, el link del
+   * detalle lo lleva a la vista pública, que no nombra a los participantes.
    */
   @Test
-  public void PVP_S05_getPlanPublicoDetalleNoMuestraEmailsDeParticipantes() throws Exception {
-    String html =
-      this.mockMvc.perform(get("/plans/" + this.publicPlanId))
-        .andExpect(status().isOk())
-        .andReturn()
-        .getResponse()
-        .getContentAsString();
+  public void PVP_S05_getPlanDetalleMandaALaVistaPublicaAQuienNoParticipa() throws Exception {
+    for (UUID id : List.of(this.publicPlanId, this.privatePlanId)) {
+      for (var visitor : List.of(anonymous(), user("visitante@test.com"))) {
+        this.mockMvc.perform(get("/plans/" + id).with(visitor))
+          .andExpect(redirectedUrl("/plans/" + id + "/public"))
+          .andExpect(content().string(""));
+      }
+    }
 
-    assertThat(html, not(containsString(PARTICIPANT_EMAIL)));
-    assertThat(html, not(containsString(OWNER_EMAIL)));
-    assertThat(html, containsString("Participante PVP"));
-    assertThat(html, containsString("Dueno PVP"));
+    this.mockMvc.perform(get("/plans/" + this.publicPlanId + "/public"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(not(containsString("Participante PVP"))));
+  }
+
+  /** S-06 (AC-10): quien participa sigue viendo el detalle, con el resto del grupo. */
+  @Test
+  public void PVP_S06_getPlanDetalleSigueSiendoDeQuienParticipa() throws Exception {
+    for (String member : List.of(OWNER_EMAIL, PARTICIPANT_EMAIL)) {
+      this.mockMvc.perform(get("/plans/" + this.publicPlanId).with(user(member)))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("Participante PVP")));
+    }
   }
 
   // ============================================================

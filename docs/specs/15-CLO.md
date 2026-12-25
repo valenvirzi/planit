@@ -42,7 +42,7 @@ visto en un plan propio.
 | AC-09 | Un plan publico lo puede clonar cualquier usuario autenticado, aunque no sea participant |
 | AC-10 | Un plan privado solo lo clona su administrator o un participant; para el resto la respuesta es identica a la de un id inexistente |
 | AC-11 | Sin sesion, `POST /plans/{id}/clone` redirige a `/auth/login` |
-| AC-12 | El CTA "Clonar plan" aparece en la vista publica [PVP]; sin sesion el CTA lleva a `/auth/login` |
+| AC-12 | El CTA "Clonar plan" aparece en la vista publica [PVP]; sin sesion el CTA lleva a `/auth/login` y, al volver, el plan ofrece terminar de clonarlo sin clonar nada solo (13-PVP, AC-14). Lo mismo desde la tarjeta del feed [PPV] |
 | AC-13 | El CTA "Clonar plan" aparece en la vista detalle (`/plans/{id}`) para todo el que puede verla (administrator y participants); la copia queda en `/plans/{nuevoId}` |
 
 ## Escenarios de Test
@@ -81,6 +81,7 @@ visto en un plan propio.
 | I-05 | Despues de clonar, el plan original sigue con sus participantes y su itinerario | AC-08 |
 | I-06 | `GET /plans/{id}/public` con sesion: el form "Clonar plan" apunta a `POST /plans/{id}/clone` | AC-12 |
 | I-07 | `GET /plans/{id}/public` sin sesion: el CTA lleva a `/auth/login?redirect=...`, sin form de clone | AC-12 |
+| I-08 | Volver con `?intent=clone` muestra el aviso con el form de clone y no crea ninguna copia (`integration/SharedPlanLoginTest.java`) | AC-12 |
 
 ### Tests de Seguridad (`integration/PlanCloneSecurityTest.java`)
 
@@ -109,9 +110,9 @@ visto en un plan propio.
   que se copia es la fila de `PlanPlace` (descripcion, fechas, posicion), no el lugar. Borrar un
   lugar del catalogo sigue teniendo el mismo efecto sobre todas las copias que sobre el original —
   es el mismo contrato que ya rige para los planes normales.
-- **Privado ≡ inexistente, igual que [PVP].** `clonePlan()` lanza `PlanNotFoundException` y
-  `GlobalExceptionHandler` responde como ante un id que no existe; no se devuelve 403 ni "no
-  autorizado".
+- **Privado ≡ inexistente.** `clonePlan()` lanza `PlanNotFoundException` y
+  `GlobalExceptionHandler` responde el mismo 404 que ante un id que no existe; no se devuelve 403 ni
+  "no autorizado".
 - **No se copian participantes ni el shortCode.** El shortCode es la llave de join del plan
   original; heredarlo pondria los joins de ambas copias en la misma canasta.
 - **El clon reutiliza `generateUniqueShortCode()`.** Es private en `PlanServiceImpl`; al estar la

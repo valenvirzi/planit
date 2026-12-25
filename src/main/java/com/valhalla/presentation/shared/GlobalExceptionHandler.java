@@ -1,12 +1,16 @@
 package com.valhalla.presentation.shared;
 
+import com.valhalla.domain.exception.InvitationNotFoundException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.UserNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.ui.ModelMap;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -22,7 +26,17 @@ public class GlobalExceptionHandler {
 
   private static final Logger LOGGER = Logger.getLogger(GlobalExceptionHandler.class.getName());
   private static final String ERROR_KEY = "error";
+  private static final String ERROR_TITLE_KEY = "errorTitle";
   private static final String ERROR_VIEW = "pages/error";
+  private static final String PLAN_PATH = "/plans/";
+  private static final String PLAN_NOT_FOUND_TITLE = "No encontramos este plan";
+  private static final String PLAN_NOT_FOUND = "Este plan ya no existe o el link está incompleto.";
+
+  private final NavbarModel navbarModel;
+
+  public GlobalExceptionHandler(NavbarModel navbarModel) {
+    this.navbarModel = navbarModel;
+  }
 
   @ExceptionHandler(UserNotFoundException.class)
   public ModelAndView handleUserNotFound() {
@@ -40,11 +54,41 @@ public class GlobalExceptionHandler {
     );
   }
 
+  /**
+   * Un plan que no existe y uno ajeno que no se puede tocar responden lo mismo. Al abrir un link, lo
+   * que falló es el link; al mandar un formulario desde la página de un plan, lo que falló es la
+   * acción, y el plan puede seguir ahí.
+   */
   @ExceptionHandler(PlanNotFoundException.class)
-  public ModelAndView handlePlanNotFound() {
-    Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "No encontramos ese plan.");
-    return new ModelAndView("redirect:/plans", model);
+  public ModelAndView handlePlanNotFound(
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
+    if (
+      HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod())
+    ) {
+      return notFound(PLAN_NOT_FOUND_TITLE, PLAN_NOT_FOUND, authentication, request);
+    }
+    return notFound(
+      "No pudimos completar la acción",
+      "El plan cambió, ya no existe o no tenés permiso para hacer esto.",
+      authentication,
+      request
+    );
+  }
+
+  @ExceptionHandler(InvitationNotFoundException.class)
+  public ModelAndView handleInvitationNotFound(
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
+    return notFound(
+      "Esta invitación no está disponible",
+      "Ya se usó, se canceló, es para otra cuenta o el link está incompleto. Si la aceptaste, " +
+      "el plan está en Mis planes.",
+      authentication,
+      request
+    );
   }
 
   /**
@@ -53,6 +97,8 @@ public class GlobalExceptionHandler {
    * because which one fires depends on whether the request reaches the static resource handler.
    * A path variable that cannot convert (e.g. {@code GET /plans/new} matching {@code /plans/{id}})
    * is also a missing resource: {@code MethodArgumentTypeMismatchException} must answer 404, not 500.
+   *
+   * <p>Debajo de {@code /plans/} lo más probable es un link de plan cortado al copiarlo, y se dice.
    */
   @ExceptionHandler(
     {
@@ -61,10 +107,17 @@ public class GlobalExceptionHandler {
       MethodArgumentTypeMismatchException.class,
     }
   )
-  public ModelAndView handleNotFound() {
-    Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "Esta página no existe.");
-    return new ModelAndView(ERROR_VIEW, model, HttpStatus.NOT_FOUND);
+  public ModelAndView handleNotFound(Authentication authentication, HttpServletRequest request) {
+    String path = request.getRequestURI().substring(request.getContextPath().length());
+    if (path.startsWith(PLAN_PATH)) {
+      return notFound(PLAN_NOT_FOUND_TITLE, PLAN_NOT_FOUND, authentication, request);
+    }
+    return notFound(
+      "Esta página no existe",
+      "Puede que el link esté mal escrito o incompleto.",
+      authentication,
+      request
+    );
   }
 
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -95,5 +148,18 @@ public class GlobalExceptionHandler {
     Map<String, Object> model = new ModelMap();
     model.put(ERROR_KEY, "Algo falló de nuestro lado. Probá de nuevo en un rato.");
     return new ModelAndView(ERROR_VIEW, model, HttpStatus.INTERNAL_SERVER_ERROR);
+  }
+
+  private ModelAndView notFound(
+    String title,
+    String message,
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
+    Map<String, Object> model = new ModelMap();
+    model.putAll(navbarModel.of(authentication, request));
+    model.put(ERROR_TITLE_KEY, title);
+    model.put(ERROR_KEY, message);
+    return new ModelAndView(ERROR_VIEW, model, HttpStatus.NOT_FOUND);
   }
 }

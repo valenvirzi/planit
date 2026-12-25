@@ -53,7 +53,7 @@ para el dueño y los editores. La lectura se realiza dentro de una transacción.
 `POST /plans/{id}/participants/unban` recibe `participantEmail` y requiere sesión y
 token CSRF. `PlanServiceImpl.unbanParticipant` verifica permisos mediante
 `getEditablePlan`, elimina únicamente el baneo correspondiente a ese plan y guarda
-el cambio. Una persona que no está baneada se trata como recurso inexistente.
+el cambio. Una persona que no está baneada se trata como recurso inexistente (404).
 El controlador redirige al detalle y muestra un mensaje de confirmación.
 
 ## Implementación
@@ -67,7 +67,8 @@ El controlador redirige al detalle y muestra un mensaje de confirmación.
   con una explicación, sin cargar el detalle en el modelo de la respuesta.
 - `PlanServiceImpl` comprueba el baneo al consultar el detalle editable o legible,
   unirse, aceptar invitaciones y clonar. `PlanController.showPublicPlan` comprueba
-  la identidad autenticada antes de construir el modelo público.
+  la identidad autenticada antes de construir el modelo público, y
+  `PlanController.showPlan` antes de llevar a esa vista a quien no participa.
 - `PlanPlaceServiceImpl.getItinerary` rechaza usuarios baneados. El manejador REST
   existente devuelve HTTP 404 sin datos del itinerario.
 - Los listados públicos y la vista pública inicializan la colección de baneos
