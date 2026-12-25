@@ -4,12 +4,13 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
-import static org.hamcrest.Matchers.startsWith;
 
 import com.valhalla.domain.bookmark.BookmarkEntry;
 import com.valhalla.domain.bookmark.BookmarkStatus;
+import com.valhalla.domain.place.PlaceCategory;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ public class BookmarkCardsTest {
   }
 
   @Test
-  public void theCardCarriesTheSnapshotFieldsAndAGenericCover() {
+  public void theCardCarriesTheSnapshotFieldsAndTheCoverOfItsStops() {
     Map<String, Object> card = BookmarkCards.card(entry(BookmarkStatus.AVAILABLE, true));
 
     assertThat(card.get("bookmarkId"), is(equalTo(BOOKMARK_ID)));
@@ -66,7 +67,7 @@ public class BookmarkCardsTest {
     assertThat(card.get("placeCount"), is(equalTo(3)));
     assertThat(card.get("administratorId"), is(equalTo(ADMIN_ID)));
     assertThat(card.get("administratorName"), is(equalTo("Ada Lovelace")));
-    assertThat(String.valueOf(card.get("cover")), startsWith("/images/plans/cover-"));
+    assertThat(card.get("cover"), is(equalTo("/images/plans/cover-5.svg")));
   }
 
   @Test
@@ -80,6 +81,7 @@ public class BookmarkCardsTest {
         null,
         null,
         3,
+        List.of(),
         ADMIN_ID,
         "Ada Lovelace",
         BookmarkStatus.AVAILABLE,
@@ -99,6 +101,7 @@ public class BookmarkCardsTest {
       LocalDate.of(2026, 12, 31),
       LocalTime.of(9, 0),
       3,
+      List.of(PlaceCategory.BAR, PlaceCategory.BAR, PlaceCategory.PARK),
       ADMIN_ID,
       "Ada Lovelace",
       status,

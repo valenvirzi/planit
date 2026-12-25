@@ -72,9 +72,9 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | AC-04 | La vista publica del perfil muestra el contador real de seguidores y de seguidos, en lugar del placeholder `followerCount = 0` |
 | AC-05 | El perfil tiene una seccion `#follow` con las listas de Seguidores y Seguidos, cada entrada con nombre/avatar y link a `/profile/{id}`; una lista vacia muestra su propio mensaje y la seccion existe tanto en `view.html` como en `edit.html` |
 | AC-06 | En la variante autenticada del modal del navbar, la entrada "Siguiendo" es navegable y lleva a `/profile#follow`; deja de ser un span con "Pronto". La variante anonima no cambia |
-| AC-07 | `GET /for-you` expone dos scopes: "Para vos" (default, comportamiento actual) y "Siguiendo"; el scope viaja como `scope=following` y la URL resultante es compartible |
+| AC-07 | `GET /for-you` expone dos scopes: "Todos" (default, comportamiento actual) y "Siguiendo"; las pestañas se muestran solo con sesion; el scope viaja como `scope=following` y la URL resultante es compartible |
 | AC-08 | El scope Siguiendo muestra solo planes publicos cuyo administrador es un usuario seguido, aplicando los mismos `q`/`category`/`when`/`sort` de [SEARCH] y el mismo orden de [TOP], y nunca incluye planes propios |
-| AC-09 | Un usuario que no sigue a nadie ve en el scope Siguiendo un estado vacio propio ("Todavia no seguis a nadie" con salida al feed completo), distinto de los estados vacios de [PPV]/[SEARCH] |
+| AC-09 | Un usuario que no sigue a nadie ve en el scope Siguiendo un estado vacio propio ("Todavia no seguis a nadie", con "Explorar usuarios" a `/users` como accion principal y salida al feed completo), distinto de los estados vacios de [PPV]/[SEARCH] |
 | AC-10 | Sin sesion, pedir `scope=following` redirige a `/auth/login` con vuelta a `/for-you?scope=following`, y el boton Seguir del perfil es un link al login con vuelta al perfil: no existe follow anonimo |
 | AC-11 | Ningun plan privado de un autor seguido aparece en el scope Siguiendo, ni en el HTML ni en la API de planes publicos |
 | AC-12 | El perfil publico y la seccion `#follow` no exponen email ni rol: solo nombre, avatar y link al perfil |
@@ -144,6 +144,7 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | I-08 | `scope=following` respeta `q`, `category`, `when` y `sort` sobre el conjunto de seguidos | AC-08 |
 | I-09 | Un usuario sin seguidos ve el estado vacio "Todavia no seguis a nadie" | AC-09 |
 | I-10 | El scope Siguiendo no incluye planes privados de los seguidos ni planes propios | AC-08, AC-11 |
+| I-13 | "Limpiar" y "Limpiar filtros" vuelven a `/for-you?scope=following` | AC-07 |
 
 ### Tests de Seguridad (`integration/FollowSecurityTest.java`)
 
@@ -439,7 +440,7 @@ File: `templates/pages/plans/public-list.html` (actualizar): selector de scope s
 ```html
 <nav class="mb-4 flex gap-2" aria-label="Alcance del feed">
   <a th:href="@{/for-you}" th:classappend="${followingScope} ? 'bg-white text-gray-700' : 'bg-primary text-white'"
-    class="rounded-full px-4 py-2 text-sm font-medium">Para vos</a>
+    class="rounded-full px-4 py-2 text-sm font-medium">Todos</a>
   <a th:href="@{/for-you(scope='following')}" th:classappend="${followingScope} ? 'bg-primary text-white' : 'bg-white text-gray-700'"
     class="rounded-full px-4 py-2 text-sm font-medium">Siguiendo</a>
 </nav>

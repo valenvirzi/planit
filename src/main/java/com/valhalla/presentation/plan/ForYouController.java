@@ -27,7 +27,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * [PPV] Feed "Para vos" en {@code GET /for-you}: planes publicos para descubrir, con o sin sesion.
+ * [PPV] Feed "Planes públicos" en {@code GET /for-you}: planes publicos para descubrir, con o sin sesion.
  *
  * <p>Esta ruta vive fuera de {@code PlanController} porque ese controller esta amarrado a
  * {@code @RequestMapping("/plans")} y el feed ya no es una subruta de /plans. Sin sesion se muestran
@@ -199,7 +199,11 @@ public class ForYouController {
     List<Plan> ranked = query.sort() == PlanDiscoveryQuery.Sort.POPULAR
       ? rankPopularIds(filtered)
       : PlanDiscovery.discover(filtered, Map.of(), Map.of(), query, LocalDate.now());
-    List<Plan> discovered = ranked.stream().filter(plan -> !plan.isBanned(currentEmail)).toList();
+    List<Plan> open = ranked.stream().filter(plan -> !plan.isBanned(currentEmail)).toList();
+    // [PABM] Se destaca despues de sacar los baneados: el destacado es uno que la persona puede abrir.
+    List<Plan> discovered = query.sort() == PlanDiscoveryQuery.Sort.POPULAR
+      ? PlanDiscovery.highlightOnePlanIt(open)
+      : open;
 
     // [PAGE] Se recorta DESPUES del ranking y de excluir baneados: total/hasMore describen el
     // feed visible, no la lista intermedia. Una pagina fuera de rango cae en la ultima, para que

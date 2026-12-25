@@ -68,6 +68,7 @@ Esta card es **solo el criterio de orden**. La busqueda y los filtros son [SEARC
 | AC-07 | El orden no altera el contrato de la tarjeta: las mismas claves y los mismos valores de `ratingAverage` / `ratingCount` que antes de esta card |
 | AC-08 | `GET /api/plans/public` conserva su orden por fecha y su limite de 5 tarjetas, sin cambios |
 | AC-09 | Un plan sin participantes y sin calificaciones se ordena igual que el resto: cuenta `0` en ambos insumos, no rompe ni excluye el listado |
+| AC-10 | En este orden se destaca a lo sumo un plan de PlanIt, en el primer lugar y con la etiqueta "De PlanIt" (25-PABM, AC-22) |
 
 ## Escenarios de Test
 
@@ -115,6 +116,7 @@ Esta card es **solo el criterio de orden**. La busqueda y los filtros son [SEARC
 | I-03 | `GET /for-you` con tres planes publicos los muestra en orden de popularidad | AC-01, AC-02 |
 | I-04 | El plan con calificaciones aparece antes que el plan sin calificaciones con mas participantes | AC-02 |
 | I-05 | `GET /for-you` sigue sin mostrar planes privados ni los propios del logueado | AC-06 |
+| I-08 | Con dos planes de PlanIt, solo "Populares" pasa uno al primer lugar; por fecha y por nombre manda el orden elegido, y las tarjetas de PlanIt dicen "De PlanIt" | AC-10, 25-PABM AC-22 |
 
 ### E2E (minimos)
 

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title">
   <title id="title">Cafe break</title>
   <rect width="1200" height="640" fill="#eef3ff" />
-  <circle cx="230" cy="150" r="72" fill="#dbe7fb" />
-  <rect x="880" y="90" width="180" height="140" rx="14" fill="#dbe7fb" />
-  <rect x="910" y="122" width="120" height="76" fill="#004aad" />
-  <rect x="944" y="198" width="52" height="26" fill="#6681fc" />
+  <circle cx="970" cy="150" r="72" fill="#dbe7fb" />
+  <rect x="190" y="90" width="180" height="140" rx="14" fill="#dbe7fb" />
+  <rect x="220" y="122" width="120" height="76" fill="#004aad" />
+  <rect x="254" y="198" width="52" height="26" fill="#6681fc" />
   <path
     d="M520 300c-40 0-70 32-70 74 0 62 46 106 108 106h164c62 0 108-44 108-106 0-42-30-74-70-74z"
     fill="#ffffff"

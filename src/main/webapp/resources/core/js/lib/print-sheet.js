@@ -5,9 +5,7 @@
  */
 import { categoryLabel } from './category-labels.js';
 import { el } from './dom.js';
-import { effectiveMinutes, formatClock, formatDuration, travelMinutes } from './plan-schedule.js';
-
-const MODE_LABELS = { WALK: 'a pie', BIKE: 'en bici', BUS: 'en colectivo', CAR: 'en auto' };
+import { effectiveMinutes, formatClock, formatDuration, legBetween } from './plan-schedule.js';
 
 const scheduleLabel = (visitTime, minutes) => {
   if (!visitTime) return 'Horario por definir';
@@ -18,12 +16,8 @@ const scheduleLabel = (visitTime, minutes) => {
 
 /** Tramo hacia la parada siguiente, solo dentro del mismo día. */
 const legNode = (stop, next, defaultMode) => {
-  if (!next || (stop.visitDate || null) !== (next.visitDate || null)) return null;
-  const mode = stop.transportModeToNext || defaultMode;
-  return el('p', {
-    class: 'print-stop-leg',
-    text: '→ ' + travelMinutes(stop, next, mode) + ' min ' + (MODE_LABELS[mode] || MODE_LABELS.WALK)
-  });
+  const leg = legBetween(stop, next, defaultMode);
+  return leg && el('p', { class: 'print-stop-leg', text: '→ ' + leg.label });
 };
 
 const stopNode = (stop, number, next, defaultMode) => {

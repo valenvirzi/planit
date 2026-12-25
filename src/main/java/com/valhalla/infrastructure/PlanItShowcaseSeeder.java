@@ -28,8 +28,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>Es el mismo tipo de plan que da de alta un admin desde {@code /admin/plans/new}, creado por el
  * camino real ({@link PlanService#createAdminPlan}), asi que el dueño es el usuario de sistema
- * {@code app@planit.com} y el plan aparece primero en los listados, como cualquier plan de PlanIt
- * ({@code PlanDiscovery.planItFirst}).
+ * {@code app@planit.com} y es el que se destaca en el feed ordenado por popularidad
+ * ({@code PlanDiscovery.highlightOnePlanIt}).
  *
  * <p>Va en su propio seeder y no dentro de {@link DemoShowcaseSeeder} por la guarda de idempotencia:
  * aquel sale apenas existe {@code DEMO0001}, y entonces una base ya sembrada nunca recibiria este

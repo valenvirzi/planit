@@ -77,11 +77,13 @@
            perfil (decision 2026-10-21): su unica entrada es el modal del navbar ([PROF+THEME]). -->
       <!-- [MARK] Guardados (AC-08/AC-11/AC-12/AC-16): lista privada del dueno, con la card del
            plan vivo o, si ya no esta disponible, la del snapshot. El badge y el tooltip los arma
-           BookmarkCards en presentacion; aca solo se pinta. Quitar pide confirmacion (el listener
-           vive en layouts/base, data-bookmark-remove). -->
+           BookmarkCards en presentacion; aca solo se pinta. Quitar es inmediato y ofrece
+           "Deshacer" (bookmark-toggle.js). Un plan que ya no es publico no se puede volver a
+           guardar: ahi no hay nada que deshacer, y se pregunta antes. -->
       <section id="bookmarks">
-        <h2 class="text-lg font-semibold text-gray-900">Guardados</h2>
-        <p th:if="${bookmarks.isEmpty()}" class="mt-2 text-sm text-gray-600" data-bookmarks-empty>
+        <h2 class="text-lg font-semibold text-gray-900" tabindex="-1">Guardados</h2>
+        <p th:attr="hidden=${bookmarks.isEmpty() ? null : 'hidden'}" class="mt-2 text-sm text-gray-600"
+          data-bookmarks-empty>
           Todavía no guardaste planes. Tocá el ícono de marcador en cualquier plan público para
           guardarlo y clonarlo cuando quieras.
         </p>
@@ -93,7 +95,7 @@
               class="plan-card-cover" />
             <div class="flex flex-1 flex-col p-4">
               <div class="flex items-start justify-between gap-2">
-                <h3 class="text-base font-semibold text-gray-900">
+                <h3 class="line-clamp-2 min-w-0 break-words text-base font-semibold text-gray-900">
                   <a th:if="${bookmark.openable}"
                     th:href="${bookmark.publicPlan} ? @{/plans/{id}/public(id=${bookmark.planId})} : @{/plans/{id}(id=${bookmark.planId})}"
                     class="hover:underline" th:text="${bookmark.name}">Nombre del plan</a>
@@ -153,7 +155,11 @@
                   </button>
                 </form>
                 <form th:action="@{/bookmarks/{id}/remove(id=${bookmark.planId})}" method="POST"
-                  data-bookmark-remove="true">
+                  th:with="undoable=${bookmark.openable and bookmark.publicPlan}"
+                  th:data-bookmark-card="${undoable ? bookmark.planId : null}"
+                  th:data-confirm-title="${undoable ? null : '¿Quitar “' + bookmark.name + '” de Guardados?'}"
+                  th:data-confirm-message="${undoable ? null : 'El plan ya no es público: si lo quitás, no vas a poder volver a guardarlo.'}"
+                  th:data-confirm-action="${undoable ? null : 'Quitar'}">
                   <input type="hidden" name="returnTo" value="/profile#bookmarks" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <button type="submit"
@@ -294,6 +300,8 @@
         </div>
       </section>
     </div>
+
+    <div th:replace="~{components/confirm-dialog :: dialog}"></div>
   </main>
 
 </body>

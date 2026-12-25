@@ -22,6 +22,7 @@ import com.valhalla.domain.follow.FollowService;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingService;
@@ -121,7 +122,9 @@ public class ForYouControllerTest {
     administrator.setEmail("otra@persona.com");
     plan.setAdministrator(administrator);
     PlanPlace entry = new PlanPlace();
-    entry.setPlace(new Place());
+    Place place = new Place();
+    place.setCategory(PlaceCategory.PARK);
+    entry.setPlace(place);
     plan.addPlanPlace(entry);
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
@@ -136,8 +139,9 @@ public class ForYouControllerTest {
     assertThat(card.get("eventDate"), is(equalTo("2026-12-31")));
     assertThat(card.get("placeCount"), is(equalTo(1)));
     assertThat(card.get("administratorName"), is(equalTo("Ana Perez")));
-    // cover generico deterministico: hash del id fijo 4 -> 4 % 6 + 1 -> cover-5.svg
-    assertThat(card.get("cover"), is(equalTo("/images/plans/cover-5.svg")));
+    // la portada sale de la categoria de sus paradas (PlanCoversTest)
+    assertThat(card.get("cover"), is(equalTo("/images/plans/cover-2.svg")));
+    assertThat(card.get("byPlanIt"), is(false));
     // [CAL] sin calificaciones el agregado es count 0 y promedio null (AC-07)
     assertThat(card.get("ratingAverage"), is(nullValue()));
     assertThat(card.get("ratingCount"), is(equalTo(0L)));
@@ -263,7 +267,8 @@ public class ForYouControllerTest {
             "ratingAverage",
             "ratingCount",
             "bookmarked",
-            "bookmarkCount"
+            "bookmarkCount",
+            "byPlanIt"
           )
         )
       )
@@ -422,6 +427,28 @@ public class ForYouControllerTest {
     // then (AC-09): la vista elige el estado vacio propio de los filtros
     assertThat(cardsOf(view), is(empty()));
     assertThat(view.getModel().get("filtersApplied"), is(equalTo(true)));
+  }
+
+  /** [PABM] El destacado sale de lo que la persona puede abrir, y su tarjeta lo identifica. */
+  @Test
+  public void forYou_enPopularesDestacaUnSoloPlanDePlanItQueLaPersonaPuedeAbrir() {
+    Plan byUser = plan(OTHER_PLAN_ID, "De un usuario");
+    Plan banned = plan(PLAN_ID, "De PlanIt, vedado");
+    banned.setAdministrator(user(VIEWER_ID, PlanDiscovery.PLANIT_EMAIL));
+    banned.getBannedUsers().add(user(FOLLOWED_ID_A, OWNER_EMAIL));
+    Plan highlighted = plan(MUSEUM_PLAN_ID, "De PlanIt");
+    highlighted.setAdministrator(user(VIEWER_ID, PlanDiscovery.PLANIT_EMAIL));
+    when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(byUser, banned, highlighted));
+    when(this.planServiceMock.orderPublicPlanIdsByPopularity(any()))
+      .thenReturn(List.of(OTHER_PLAN_ID, PLAN_ID, MUSEUM_PLAN_ID));
+
+    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+
+    assertThat(cardsOf(view), hasSize(2));
+    assertThat(cardAt(view, 0).get("id"), is(equalTo(MUSEUM_PLAN_ID)));
+    assertThat(cardAt(view, 0).get("byPlanIt"), is(true));
+    assertThat(cardAt(view, 1).get("id"), is(equalTo(OTHER_PLAN_ID)));
+    assertThat(cardAt(view, 1).get("byPlanIt"), is(false));
   }
 
   // --- GET /for-you?scope=following [FOLLOW] ---

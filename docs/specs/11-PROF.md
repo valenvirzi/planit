@@ -430,7 +430,7 @@ public class ProfileController {
 
 `src/main/webapp/resources/images/avatars/avatar-1.svg .. avatar-3.svg` — SVGs simples producidos
 con la paleta de marca (`brand.css`: primary/secondary), misma mecánica que los covers
-(`/images/plans/cover-N.svg` vía `PlanFeedCards`). Sirve el resource handler `/images/**` que ya
+(`/images/plans/cover-N.svg` vía `PlanCovers`). Sirve el resource handler `/images/**` que ya
 existe; sin nuevo config. El picker los referencia como paths absolutos, así el valor persistido
 en `avatarUrl` es estable ante cambios de dominio.
 

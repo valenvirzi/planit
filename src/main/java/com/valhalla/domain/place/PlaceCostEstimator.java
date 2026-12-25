@@ -57,10 +57,10 @@ public final class PlaceCostEstimator {
 
   /**
    * Costo por persona del recorrido completo: el precio de cada lugar mas el traslado de cada
-   * tramo hacia la parada siguiente. El ultimo tramo no existe, asi que no aporta. La lista viaja
-   * en el orden del itinerario.
+   * tramo hacia la parada siguiente, con el modo del tramo o, si no eligio uno, el del plan. El
+   * ultimo tramo no existe, asi que no aporta. La lista viaja en el orden del itinerario.
    */
-  public static BigDecimal tripCost(List<PlanPlace> entries) {
+  public static BigDecimal tripCost(List<PlanPlace> entries, TransportMode planMode) {
     BigDecimal total = BigDecimal.ZERO;
     for (int i = 0; i < entries.size(); i++) {
       PlanPlace entry = entries.get(i);
@@ -68,7 +68,8 @@ public final class PlaceCostEstimator {
         total = total.add(estimate(entry.getPlace()));
       }
       if (i + 1 < entries.size()) {
-        total = total.add(travelCost(entry.getTransportModeToNext()));
+        TransportMode legMode = entry.getTransportModeToNext();
+        total = total.add(travelCost(legMode == null ? planMode : legMode));
       }
     }
     return total;

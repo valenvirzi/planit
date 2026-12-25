@@ -148,6 +148,12 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       plan.getEventDate(),
       plan.getEventTime(),
       plan.getPlanPlaces().size(),
+      plan
+        .getPlanPlaces()
+        .stream()
+        .filter(stop -> stop.getPlace() != null)
+        .map(stop -> stop.getPlace().getCategory())
+        .toList(),
       author == null ? null : author.getId(),
       author == null ? null : PlanBookmark.displayNameOf(author),
       BookmarkStatus.AVAILABLE,
@@ -165,6 +171,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       header.getEventDate(),
       header.getEventTime(),
       header.getPlaceCount(),
+      bookmark.getPlaces().stream().map(PlanBookmarkPlace::getPlaceCategory).toList(),
       header.getAdministratorId(),
       header.getAdministratorName(),
       status,

@@ -13,12 +13,15 @@ import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
 import {
+    LEG_MODE_LABELS,
     MAX_VISIT_MINUTES,
     MIN_VISIT_MINUTES,
     formatClock,
     formatDate,
     formatDuration,
     itineraryHeadline as headlineOf,
+    legBetween,
+    scheduleConflicts,
     scheduleStops
 } from '../lib/plan-schedule.js';
 import {
@@ -56,6 +59,9 @@ const canReorderStops = seed.editable === true;
 const TRAVEL_COSTS = { WALK: 0, BIKE: 0, BUS: 750, CAR: 2000 };
 const travelCostOf = (mode) => TRAVEL_COSTS[mode] || 0;
 
+// El ícono de cada modo en el tramo entre dos paradas.
+const LEG_ICONS = { WALK: 'footprints', BIKE: 'bike', BUS: 'bus', CAR: 'car' };
+
 /** An itinerary entry and a catalogue place arrive in different shapes; both end here. */
 const parsePlace = (p) => {
     if (!p) return null;
@@ -77,6 +83,7 @@ const parsePlace = (p) => {
         travelMinutesToNext: p.travelMinutesToNext ?? null,
         timePinned: p.timePinned === true,
         estimatedCost,
+        placeDescription: p.placeDescription ?? target.description,
         id: target.id || p.placeId,
         name: target.name || 'Sin nombre',
         category,
@@ -91,10 +98,8 @@ const parsePlace = (p) => {
     };
 };
 
-const money = (value) => Number(value || 0).toLocaleString('es-AR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-});
+/** Los importes van sin centavos: son una estimación. */
+const money = (value) => Number(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 
 /* Precio visible al usuario: los lugares gratuitos dicen "Gratis" y el resto viaja con el
    simbolo. Cuando se indico gente, multiplica: "$12.000 × 2". El select de alta y las paradas
@@ -145,14 +150,21 @@ createApp({
     setup() {
         const allPlaces = ref((seed.allPlaces || []).map(parsePlace).filter(p => p && p.id));
         const planPlaces = ref((seed.itineraryPlaces || [])
-            .map((entry, index) => parsePlace({ ...entry, travelMinutesToNext: seed.travelMinutes?.[index] }))
+            .map((entry, index) => parsePlace({
+                ...entry,
+                travelMinutesToNext: seed.travelMinutes?.[index],
+                placeDescription: seed.placeDescriptions?.[index]
+            }))
             .filter(p => p && p.id));
         // [SCH] Fecha de la jornada inicial: una parada que cae en ella no repite la fecha en la
         // lista, y las que se corren a otro día sí la muestran.
         const planDate = ref(seed.planDate || '');
 
         const selectedPlaceId = ref(null);
-        const selectedEntry = ref(null);
+        // La parada abierta en la ficha. Se lee de la lista, así las dos muestran siempre lo mismo.
+        const selectedId = ref(null);
+        const selectedStop = computed(() =>
+            displayStops.value.find((stop) => stop.item.entryId === selectedId.value) || null);
         const requestError = ref('');
         const requestNotice = ref('');
         // Cuántos cambios faltan guardar, contando el que está viajando; ver save().
@@ -272,8 +284,11 @@ createApp({
            se arma con datos viejos ni pisa a otro. Mientras tanto la lista queda bloqueada a la
            vista (saving); lo que se escribe en la ficha o en el nombre espera su turno. */
         let lastSave = Promise.resolve();
+        // Cambia con cada guardado y con cada consulta: lo pedido antes ya no es lo último.
+        let revision = 0;
         const save = (change, failure) => {
             clearNotices();
+            revision++;
             // Una parada levantada sin soltar todavía no es un cambio, y no convive con otro.
             if (draggingIndex.value !== null) cancelDrag();
             pendingSaves.value++;
@@ -286,10 +301,23 @@ createApp({
         // Salir con un cambio sin guardar lo perdería: el navegador pregunta antes.
         window.addEventListener('beforeunload', (event) => { if (saving.value) event.preventDefault(); });
 
+        /** Lo que una respuesta del servidor dice de una parada, copiado sobre la que ya está. */
+        const applyEntry = (item, entry) => {
+            item.visitDate = entry.visitDate;
+            item.visitTime = entry.visitTime;
+            item.durationMinutes = entry.durationMinutes;
+            item.timePinned = entry.timePinned === true;
+            item.travelMinutesToNext = entry.travelMinutesToNext ?? null;
+            item.transportModeToNext = entry.transportModeToNext || '';
+            item.description = entry.description;
+            item.placeDescription = entry.placeDescription;
+            if (entry.estimatedCost != null) item.estimatedCost = Number(entry.estimatedCost);
+        };
+
         /* El servidor recalcula el plan entero después de cada cambio de horario, de un reorden o
-           de una baja: copiar solo los cuatro campos del horario sobre las paradas ya presentes
-           evita reemplazar el array y perder el orden optimista de la UI. Va siempre después de un
-           cambio que el servidor ya guardó: si falla, no lo deshace ni lo da por perdido. */
+           de una baja: copiar los datos sobre las paradas ya presentes evita reemplazar el array y
+           perder el orden optimista de la UI. Va siempre después de un cambio que el servidor ya
+           guardó: si falla, no lo deshace ni lo da por perdido. */
         const refreshSchedule = async () => {
             let entries;
             try { entries = await itineraryRequest(); } catch (error) {
@@ -298,19 +326,16 @@ createApp({
                     : 'El cambio se guardó, pero no se pudo actualizar el horario. Recargá la página.';
                 return;
             }
-            if (!Array.isArray(entries)) return;
+            if (Array.isArray(entries)) applySchedule(entries);
+        };
+
+        const applySchedule = (entries) => {
             const byId = new Map(planPlaces.value.map(p => [p.entryId, p]));
             const ordered = [];
             entries.forEach((entry) => {
                 const item = byId.get(entry.id);
                 if (!item) return;
-                item.visitDate = entry.visitDate;
-                item.visitTime = entry.visitTime;
-                item.durationMinutes = entry.durationMinutes;
-                item.timePinned = entry.timePinned === true;
-                item.travelMinutesToNext = entry.travelMinutesToNext ?? null;
-                item.transportModeToNext = entry.transportModeToNext || '';
-                if (entry.estimatedCost != null) item.estimatedCost = Number(entry.estimatedCost);
+                applyEntry(item, entry);
                 ordered.push(item);
             });
             // Conserva el orden devuelto por el servidor y agrega cualquier entrada local no presente.
@@ -413,16 +438,30 @@ createApp({
             });
         });
 
+        /** Lo que se lee cuando el horario de una parada no se puede cumplir; vacío si está bien. */
+        const conflictText = (conflict, items) => {
+            if (!conflict) return '';
+            return conflict.after === null
+                ? 'Cae antes de la fecha del plan, el ' + formatDate(planDate.value) + '.'
+                : 'Empieza antes de que termine la parada ' + (conflict.after + 1)
+                    + ', ' + items[conflict.after].name + '.';
+        };
+
         /* [REO] Las paradas del reacomodo: el item del preview cuando lo hay (horas derivadas
            del espejo), si no el item real del servidor. Cada una lleva su índice plano (para
            eliminar), su posición visible (numeración) y las marcas del drag. */
         const displayStops = computed(() => {
             const schedule = previewSchedule.value;
-            return displayPlaces.value.map((pair, position) => {
+            const items = displayPlaces.value.map((pair, position) => {
                 const slot = schedule ? schedule[position] : null;
-                const item = slot
+                return slot
                     ? { ...pair.item, visitDate: slot.date, visitTime: formatClock(slot.startMinutes) }
                     : pair.item;
+            });
+            const stops = items.map(scheduleStopOf);
+            const conflicts = scheduleConflicts(stops, planDate.value);
+            return displayPlaces.value.map((pair, position) => {
+                const item = items[position];
                 const isDragged = draggingIndex.value !== null && pair.index === draggingIndex.value;
                 return {
                     item,
@@ -430,6 +469,10 @@ createApp({
                     position,
                     isDragged,
                     dimmed: draggingIndex.value !== null && !isDragged,
+                    isLast: position === items.length - 1,
+                    leg: legBetween(stops[position], stops[position + 1], transportMode),
+                    conflict: conflictText(conflicts[position], items),
+                    collidesWith: conflicts[position]?.after ?? null,
                     ...describeStop(item)
                 };
             });
@@ -462,6 +505,26 @@ createApp({
             return groups;
         });
 
+        /* Un aviso de horario se oye también cuando aparece lejos de donde está el foco: al reordenar,
+           quitar o deshacer. Con la ficha abierta lo dice ella, y mientras se arrastra, nadie. */
+        const conflictAnnouncement = ref('');
+        const conflictSummary = computed(() => displayStops.value
+            .filter((stop) => stop.conflict)
+            .map((stop) => 'Parada ' + (stop.position + 1) + ', ' + stop.item.name + ': ' + stop.conflict)
+            .join(' '));
+        watch(() => (draggingIndex.value === null ? conflictSummary.value : null), (summary) => {
+            if (summary !== null) conflictAnnouncement.value = placeDialog.value?.open ? '' : summary;
+        });
+
+        /** Los avisos de la parada abierta: el propio y los de las que no la dejan terminar. */
+        const selectedConflicts = computed(() => (selectedStop.value ? [
+            selectedStop.value.conflict,
+            ...displayStops.value
+                .filter((stop) => stop.collidesWith === selectedStop.value.position)
+                .map((stop) => 'La parada ' + (stop.position + 1) + ', ' + stop.item.name
+                    + ', empieza antes de que termine esta.')
+        ].filter(Boolean) : []));
+
         const dayCount = computed(() => dayGroups.value.length);
 
         /* [SURPRISE] Costo por persona de todo el recorrido en vivo: el precio de cada lugar
@@ -474,7 +537,7 @@ createApp({
             for (let i = 0; i < stops.length; i++) {
                 total += Number(stops[i].estimatedCost) || 0;
                 if (i + 1 < stops.length) {
-                    total += travelCostOf(stops[i].transportModeToNext);
+                    total += travelCostOf(stops[i].transportModeToNext || transportMode);
                 }
             }
             return total;
@@ -511,6 +574,9 @@ createApp({
             if (over) over.hidden = !(amount > 0);
             if (overAmount) overAmount.textContent = money(amount);
         };
+
+        // Lo que vale en un tramo sin modo propio, dicho en la opción que lo deja así.
+        const defaultModeLabel = LEG_MODE_LABELS[transportMode] || LEG_MODE_LABELS.WALK;
 
         const getCategoryLabel = (category) => category ? categoryLabel(category) : 'Lugar';
 
@@ -631,84 +697,124 @@ createApp({
             renderCatalog();
         };
 
-        const showPlace = async (item) => {
+        /* La ficha se abre en el acto con lo que ya está en la página, que incluye los cambios en
+           viaje, y recién después pregunta si alguien más cambió algo. `field` es el campo que se
+           viene a editar. */
+        const showPlace = async ({ entryId }, field = null) => {
             clearNotices();
-            // La ficha lee lo guardado: con un cambio en viaje mostraría, y repetiría al editar, lo
-            // de antes.
-            await lastSave;
-            try {
-                const entries = await itineraryRequest();
-                const entry = entries.find(candidate => candidate.id === item.entryId);
-                if (!entry) throw new Error('Este lugar ya no pertenece al plan. Recargá la página.');
-                // La ficha muestra el horario ya formateado: el rango, la duración y el día se
-                // calculan acá, igual que en la lista, y no en el template.
-                selectedEntry.value = { ...entry, ...describeStop(entry) };
-                drafts.value = {};
-                durationRejected.value = false;
-                // [MERGE] El spread de describeStop (feature) y el nextTick de main (DIS-B04) no
-                // se pisan: el nextTick va después de montar selectedEntry, que es lo que el
-                // <template v-if> necesita para renderizar antes de showModal.
-                await nextTick();
-                if (!placeDialog.value.open) placeDialog.value.showModal();
-            } catch (error) { requestError.value = error.message || 'No se pudo consultar el lugar.'; }
+            // De la vez anterior solo sigue escrito lo que todavía se está guardando.
+            FIELDS.map((name) => draftKey(entryId, name)).forEach((key) => {
+                if (!saving.value || confirmed[key] !== drafts.value[key]) delete drafts.value[key];
+            });
+            durationRejected.value = false;
+            selectedId.value = entryId;
+            await nextTick();
+            if (!placeDialog.value.open) placeDialog.value.showModal();
+            if (field) placeDialog.value.querySelector('[data-field="' + field + '"]')?.focus();
+            if (!saving.value) await checkForChanges(entryId);
         };
 
-        /* Lo escrito en la ficha y todavía sin guardar, por campo. Cada respuesta del servidor
-           vuelve a pintar la ficha entera: sin esto borraba lo que se estaba escribiendo. */
+        const checkForChanges = async (entryId) => {
+            const asked = ++revision;
+            // Una respuesta que llega tarde, con algo guardado o levantado en el medio, ya es vieja.
+            const stale = () => asked !== revision || draggingIndex.value !== null;
+            let entries;
+            try { entries = await itineraryRequest(); } catch (error) {
+                if (stale() || !placeDialog.value.open) return;
+                requestError.value = error.status === 401
+                    ? error.message
+                    : 'No se pudo consultar si hubo cambios: ves lo último que cargó la página.';
+                return;
+            }
+            if (stale()) return;
+            if (!entries.some((entry) => entry.id === entryId)) {
+                requestError.value = 'Este lugar ya no pertenece al plan. Recargá la página.';
+                return;
+            }
+            applySchedule(entries);
+        };
+
+        /* Al cerrar, el foco vuelve solo al botón que abrió la ficha, salvo que la parada haya
+           cambiado de día: su fila es otra y hay que buscarla. */
+        const onPlaceClosed = () => {
+            const { activeElement } = document;
+            if (activeElement === document.body || placeDialog.value.contains(activeElement)) {
+                focusStop(selectedId.value);
+            }
+        };
+
+        /* Lo escrito en la ficha y todavía sin guardar, por parada y campo: ninguna respuesta del
+           servidor lo pisa. Un día o una hora vaciados se quedan acá mientras el otro dato siga
+           fijando la parada, así vaciar los dos la suelta aunque se haga de a uno. */
+        const FIELDS = [
+            'visitDate', 'visitTime', 'durationMinutes', 'transportModeToNext',
+            'travelMinutesToNext', 'description'
+        ];
         const drafts = ref({});
-        const fieldValue = (field) => drafts.value[field] ?? selectedEntry.value[field] ?? '';
+        const draftKey = (entryId, field) => entryId + ' ' + field;
+        const fieldValue = (field) => {
+            const { item } = selectedStop.value;
+            return drafts.value[draftKey(item.entryId, field)] ?? item[field] ?? '';
+        };
+        const setDraft = (field, value) => { drafts.value[draftKey(selectedId.value, field)] = value; };
         // El último valor confirmado de cada campo: los intermedios que no llegaron a salir (al
         // teclear una hora hay uno por dígito) no viajan.
         const confirmed = {};
 
-        /* El PUT reemplaza los campos del horario, así que el payload viaja completo: el
-           campo editado y los otros tal como están. Los dos de fecha y hora solo se repiten
-           si la parada está fijada a mano o si se está editando justamente uno de ellos; si no,
-           van en null para que cambiar solo la duración no convierta una parada derivada en una
-           fijada. El traslado fijo no tiene pin: viaja como está, y vaciarlo lo devuelve al
-           cálculo (null en el servidor). Se arma recién al salir, con lo que dejó el cambio
-           anterior. */
-        const schedulePayload = (entry, field, value) => {
-            const editsSchedule = field === 'visitDate' || field === 'visitTime';
-            const keepsSchedule = entry.timePinned || editsSchedule;
+        const isSchedule = (field) => field === 'visitDate' || field === 'visitTime';
+
+        /* El PUT reemplaza los campos del horario, así que viaja completo: lo que cambia y lo demás
+           tal como está. El día y la hora solo se repiten si la parada está fijada a mano o si se
+           está eligiendo uno de los dos; si no van en null, para que cambiar otra cosa no fije una
+           parada calculada. La nota es la excepción: sin cambiarla no viaja y queda la que está. Se
+           arma recién al salir, con lo que dejó el cambio anterior. */
+        const visitPayload = (item, changes = {}) => {
+            const next = { ...item, ...changes };
+            const pinned = item.timePinned || Object.keys(changes).some((field) => isSchedule(field) && changes[field]);
+            const number = (value) => (value === '' || value == null ? null : Number(value));
+            const scheduled = (field) => {
+                const emptied = !(field in changes) && drafts.value[draftKey(item.entryId, field)] === '';
+                return pinned && !emptied ? (next[field] || null) : null;
+            };
             return {
-                durationMinutes: field === 'durationMinutes'
-                    ? (value === '' ? null : Number(value))
-                    : (entry.durationMinutes ?? null),
-                transportModeToNext: entry.transportModeToNext || null,
-                travelMinutesToNext: field === 'travelMinutesToNext'
-                    ? (value === '' ? null : Number(value))
-                    : (entry.travelMinutesToNext ?? null),
-                visitDate: field === 'visitDate'
-                    ? (value || null)
-                    : (keepsSchedule ? (entry.visitDate || null) : null),
-                visitTime: field === 'visitTime'
-                    ? (value || null)
-                    : (keepsSchedule ? (entry.visitTime || null) : null)
+                durationMinutes: number(next.durationMinutes),
+                transportModeToNext: next.transportModeToNext || null,
+                travelMinutesToNext: number(next.travelMinutesToNext),
+                visitDate: scheduled('visitDate'),
+                visitTime: scheduled('visitTime'),
+                description: changes.description ?? null
             };
         };
 
         const updateEntry = (field, value) => {
-            const entry = selectedEntry.value;
-            confirmed[field] = value;
+            const entryId = selectedId.value;
+            const key = draftKey(entryId, field);
+            confirmed[key] = value;
+            const settle = () => { if (drafts.value[key] === value) delete drafts.value[key]; };
             save(async () => {
-                if (confirmed[field] !== value) return;
+                const item = planPlaces.value.find((stop) => stop.entryId === entryId);
+                if (!item || confirmed[key] !== value) return;
                 try {
-                    const updated = await itineraryRequest('/' + entry.id, {
+                    applyEntry(item, await itineraryRequest('/' + entryId, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(schedulePayload(entry, field, value))
-                    });
-                    Object.assign(entry, updated);
-                } finally {
-                    // Guardado o rechazado, el campo muestra lo que quedó en el servidor, salvo que
-                    // ya tenga algo más nuevo.
-                    if (drafts.value[field] === value) delete drafts.value[field];
+                        body: JSON.stringify(visitPayload(item, { [field]: value }))
+                    }));
+                } catch (error) {
+                    // Rechazado, el campo muestra lo que quedó en el servidor. La nota no: volver a
+                    // escribirla es bastante más que volver a elegir un número.
+                    if (field !== 'description') settle();
+                    throw error;
                 }
+                if (!item.timePinned) {
+                    ['visitDate', 'visitTime'].forEach((name) => {
+                        if (drafts.value[draftKey(entryId, name)] === '') delete drafts.value[draftKey(entryId, name)];
+                    });
+                }
+                if (!(isSchedule(field) && value === '' && item.timePinned)) settle();
                 // Fijar una parada corre las siguientes: sin este refresco la lista muestra las
                 // horas viejas hasta recargar la página.
                 await refreshSchedule();
-                Object.assign(entry, describeStop(entry));
                 syncEstimatedCost();
             }, 'No se pudo actualizar el lugar.');
         };
@@ -733,18 +839,9 @@ createApp({
             // $2.000: el plan queda como estaba y el mensaje viaja al alert rojo.
             save(async () => {
                 const entry = await itineraryRequest('?placeId=' + place.id, { method: 'POST' });
-                planPlaces.value.push({
-                    ...place,
-                    entryId: entry.id,
-                    description: entry.description,
-                    visitDate: entry.visitDate,
-                    visitTime: entry.visitTime,
-                    durationMinutes: entry.durationMinutes,
-                    timePinned: entry.timePinned === true,
-                    transportModeToNext: entry.transportModeToNext || '',
-                    travelMinutesToNext: entry.travelMinutesToNext ?? null,
-                    estimatedCost: Number(entry.estimatedCost ?? place.estimatedCost ?? 0)
-                });
+                const item = { ...place, entryId: entry.id };
+                applyEntry(item, entry);
+                planPlaces.value.push(item);
                 // Mientras se agregaba este, ya se pudo haber elegido el siguiente.
                 if (selectedPlaceId.value === place.id) selectedPlaceId.value = null;
                 await refreshSchedule();
@@ -757,17 +854,97 @@ createApp({
             }, 'No se pudo agregar el lugar.');
         };
 
-        const removePlace = (index) => {
+        /** Lleva el foco a una parada del recorrido; sin ella, a lo primero que se puede hacer. */
+        const focusStop = async (entryId) => {
+            await nextTick();
+            const target = itineraryList.value.querySelector('[data-stop-row="' + entryId + '"] .stop-title')
+                || itineraryList.value.querySelector('button');
+            target?.focus();
+        };
+
+        // Una parada que cambia de día se dibuja de nuevo en otro grupo: si tenía el foco, lo conserva.
+        watch(() => planPlaces.value.map((stop) => stop.visitDate).join(), async () => {
+            const row = document.activeElement.closest('[data-stop-row]');
+            await nextTick();
+            if (row && document.activeElement === document.body) focusStop(row.dataset.stopRow);
+        });
+
+        /* Las paradas quitadas y, de cada una, la que tenía justo antes, que también puede estar
+           quitada: así vuelven a su lugar aunque se hayan quitado varias y se deshagan en cualquier
+           orden. */
+        const removedAfter = new Map();
+        const forgetPlace = (index) => {
+            const item = planPlaces.value[index];
+            let previous = planPlaces.value[index - 1] || null;
+            let hidden;
+            while ((hidden = [...removedAfter].find(([, before]) => before === previous))) [previous] = hidden;
+            removedAfter.set(item, previous);
+            planPlaces.value = planPlaces.value.filter((stop) => stop !== item);
+        };
+        const positionOfRemoved = (item) => {
+            let previous = removedAfter.get(item);
+            while (removedAfter.has(previous)) previous = removedAfter.get(previous);
+            return planPlaces.value.indexOf(previous) + 1;
+        };
+
+        const removePlace = (index, event) => {
             if (saving.value) return;
-            const { entryId } = planPlaces.value[index];
+            const item = planPlaces.value[index];
+            // Un clic sin puntero es del teclado o de un lector de pantalla.
+            const byKeyboard = event.detail === 0;
             save(async () => {
-                await itineraryRequest('/' + entryId, { method: 'DELETE' });
-                planPlaces.value = planPlaces.value.filter(p => p.entryId !== entryId);
+                await itineraryRequest('/' + item.entryId, { method: 'DELETE' });
+                forgetPlace(planPlaces.value.indexOf(item));
+                offerUndo(item, index, byKeyboard);
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
                 // hora y el refresco las trae.
                 await refreshSchedule();
                 syncEstimatedCost();
             }, 'No se pudo eliminar el lugar.');
+        };
+
+        /* Quitar es de un toque porque se puede deshacer. El botón que tenía el foco se fue con la
+           parada: con teclado el foco pasa a «Deshacer», y al cerrar el aviso, a la parada que quedó
+           en ese lugar. */
+        const offerUndo = (item, index, takeFocus) => {
+            const undoButton = window.planitToast('Quitaste ' + item.name + '.', {
+                label: 'Deshacer',
+                run: () => undoRemoval(item, index),
+                onClose: () => focusStop((planPlaces.value[index] || planPlaces.value.at(-1))?.entryId)
+            });
+            if (takeFocus && document.activeElement === document.body) undoButton.focus();
+        };
+
+        const undoRemoval = (item, index) => {
+            save(async () => {
+                if (planPlaces.value.some((stop) => stop.id === item.id)) {
+                    requestNotice.value = item.name + ' ya está en el recorrido.';
+                    return;
+                }
+                const position = positionOfRemoved(item);
+                let entry;
+                try {
+                    entry = await itineraryRequest('/restore', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            placeId: item.id,
+                            position,
+                            visit: visitPayload(item, { description: item.description })
+                        })
+                    });
+                } catch (error) {
+                    offerUndo(item, index, true);
+                    throw error;
+                }
+                removedAfter.delete(item);
+                item.entryId = entry.id;
+                applyEntry(item, entry);
+                planPlaces.value.splice(position, 0, item);
+                await refreshSchedule();
+                syncEstimatedCost();
+                if (document.activeElement === document.body) await focusStop(item.entryId);
+            }, 'No se pudo volver a poner ' + item.name + '. Probá de nuevo.');
         };
 
         /* [REO] Ranura de inserción bajo el puntero (29-REO, variante B): la primera fila cuyo
@@ -1064,17 +1241,17 @@ createApp({
         watch(() => planPlaces.value.map(p => p.entryId).join(), () => { if (map) frameStops(); });
 
         return {
-            allPlaces, planPlaces, selectedPlaceId, selectedEntry, requestError, requestNotice, saving,
+            allPlaces, planPlaces, selectedPlaceId, selectedStop, selectedConflicts, requestError, requestNotice, saving,
             inviteOpen, addPlaceOpen,
             configDialog, openConfig, bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
             placeDialog, availablePlaces, dayGroups, dayCount, directionsUrl, itineraryList,
             dragSummary,
-            dragAnnouncement, canReorderStops,
+            dragAnnouncement, conflictAnnouncement, canReorderStops, planDate, defaultModeLabel, LEG_ICONS,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
             noticeBox, errorBox, categoryStyle,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
-            drafts, fieldValue, durationRejected, updateDuration, addPlace,
+            formatDate, onPlaceClosed, setDraft, fieldValue, durationRejected, updateDuration, addPlace,
             removePlace, onHandleDown, onHandleKeydown
         };
     }

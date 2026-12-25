@@ -13,10 +13,15 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.domain.place.Place;
+import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.domain.rating.RatingSummary;
 import jakarta.servlet.ServletContext;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -26,11 +31,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -67,14 +71,10 @@ public class PlanOgImageServiceTest {
     return out.toByteArray();
   }
 
-  /** Plan con itinerario perezoso a proposito: el preview ya no lo lee nunca. */
+  /** Plan privado con itinerario perezoso a proposito: su preview no lo lee nunca. */
   private Plan plan() {
-    return planWithId(PLAN_ID);
-  }
-
-  private Plan planWithId(UUID id) {
     Plan plan = mock(Plan.class);
-    lenient().when(plan.getId()).thenReturn(id);
+    lenient().when(plan.getId()).thenReturn(PLAN_ID);
     when(plan.getPlanPlaces()).thenThrow(new RuntimeException("failed to lazily initialize"));
     return plan;
   }
@@ -101,7 +101,7 @@ public class PlanOgImageServiceTest {
   private ServletContext contextWithCover() throws IOException {
     Map<String, byte[]> resources = brandResources();
     resources.put(
-      "/resources" + PlanFeedCards.coverFor(PLAN_ID),
+      "/resources" + PlanCovers.coverFor(PLAN_ID, List.of()),
       ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1200 640\">" +
         "<rect width=\"1200\" height=\"640\" fill=\"#223344\"/></svg>").getBytes(
           StandardCharsets.UTF_8
@@ -134,28 +134,43 @@ public class PlanOgImageServiceTest {
   }
 
   @Test
-  public void thePreviewIsTheCardCoverAndNeverAPlacePhoto() throws Exception {
+  public void thePreviewOfAPrivatePlanIsACoverThatNeverReadsItsPlaces() throws Exception {
     ServletContext context = contextWithCover();
     assertCanvasJpeg(new PlanOgImageService(context).ogImageFor(plan()));
 
-    // La portada pedida es exactamente la que pinta la card; la marca no se toca y el
-    // itinerario ni se lee: un plan privado con el lazy sin calentar funciona igual.
-    verify(context).getResourceAsStream("/resources" + PlanFeedCards.coverFor(PLAN_ID));
+    // La marca no se toca y el itinerario de un plan privado ni se lee: con el lazy sin calentar
+    // funciona igual, y la imagen no depende de sus lugares.
+    verify(context).getResourceAsStream("/resources" + PlanCovers.coverFor(PLAN_ID, List.of()));
     verify(context, never()).getResourceAsStream(startsWith("/resources/images/og-image.png"));
   }
 
   @Test
-  public void everyPlanPreviewsWithTheCoverOfItsOwnCard() throws Exception {
+  public void aPublicPlanPreviewsWithTheCoverOfItsOwnCard() throws Exception {
     // El bug que esto evita: el preview salia con una foto de lugar distinta de la portada que
-    // el usuario ve en la card. Cada portada de la rotacion (cover-1..6.svg) debe aparecer.
-    PlanOgImageService service = new PlanOgImageService(contextWithAllCovers());
-    Set<String> coversSeen = new HashSet<>();
-    for (int guard = 0; guard < 10000 && coversSeen.size() < COVER_COUNT; guard++) {
-      UUID id = UUID.randomUUID();
-      assertCanvasJpeg(service.ogImageFor(planWithId(id)));
-      coversSeen.add(PlanFeedCards.coverFor(id));
+    // el usuario ve en la card.
+    ServletContext context = contextWithAllCovers();
+    PlanOgImageService service = new PlanOgImageService(context);
+    for (PlaceCategory category : PlaceCategory.values()) {
+      Plan plan = publicPlanWith(category);
+      assertCanvasJpeg(service.ogImageFor(plan));
+      String cardCover = PlanFeedCards
+        .card(plan, new RatingSummary(PLAN_ID, null, 0L), false)
+        .cover();
+      // El servicio cachea por portada: pide cada una una sola vez.
+      verify(context, times(1)).getResourceAsStream("/resources" + cardCover);
     }
-    assertThat(coversSeen.size(), is(COVER_COUNT));
+  }
+
+  private static Plan publicPlanWith(PlaceCategory category) {
+    Place place = new Place();
+    place.setCategory(category);
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(place);
+    Plan plan = new Plan();
+    plan.setId(PLAN_ID);
+    plan.setIsPublic(true);
+    plan.addPlanPlace(stop);
+    return plan;
   }
 
   @Test
@@ -206,7 +221,7 @@ public class PlanOgImageServiceTest {
     } catch (IllegalStateException expected) {
       assertThat(
         expected.getMessage(),
-        is("No se pudo convertir la portada " + PlanFeedCards.coverFor(PLAN_ID))
+        is("No se pudo convertir la portada " + PlanCovers.coverFor(PLAN_ID, List.of()))
       );
     }
   }
