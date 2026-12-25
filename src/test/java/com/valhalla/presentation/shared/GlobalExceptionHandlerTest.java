@@ -76,7 +76,7 @@ public class GlobalExceptionHandlerTest {
   public void shouldSayWhyAnInvitationNoLongerWorks() {
     assertNotFound(
       handler.handleInvitationNotFound(null, request("GET", "/plans/1/invitations/t/accept")),
-      "Ya se usó, se canceló, es para otra cuenta o el link está incompleto. Si la aceptaste, " +
+      "Ya se respondió, se canceló, es para otra cuenta o el link está incompleto. Si la aceptaste, " +
       "el plan está en Mis planes."
     );
   }

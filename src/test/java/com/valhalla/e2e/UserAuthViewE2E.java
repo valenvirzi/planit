@@ -18,6 +18,7 @@ import com.valhalla.presentation.shared.LoginRedirects;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
@@ -166,9 +167,9 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldTellTheUserTheEmailIsAlreadyRegistered() throws MalformedURLException {
-    arrange().registerUser(FIRST_NAME, LAST_NAME, EMAIL);
+    givenASignedOutUser();
 
-    RegisterPage registerPage = new RegisterPage(page);
+    RegisterPage registerPage = new RegisterPage(page, "/auth/register?redirect=" + PROTECTED_PAGE);
     registerPage.typeFirstName(FIRST_NAME);
     registerPage.typeLastName(LAST_NAME);
     registerPage.typeEmail(EMAIL);
@@ -178,6 +179,43 @@ public class UserAuthViewE2E extends E2eBase {
 
     assertThat(registerPage.getErrorMessage(), containsString("Ese correo ya está registrado."));
     thenShouldBeOnPath("/auth/register");
+    thenTheFocusIsOn("email");
+    assertThat("las contraseñas no vuelven", page.inputValue("#password"), is(""));
+
+    page.click("p.alert a:has-text('Iniciá sesión con ese correo')");
+    thenShouldBeOnPath("/auth/login");
+    assertThat("la dirección no lleva el correo", page.url(), not(containsString("unlam")));
+    assertThat(page.inputValue("#email"), is(EMAIL));
+    thenTheFocusIsOn("password");
+    page.fill("#password", PASSWORD);
+    page.click("#btn-login");
+    thenShouldBeOnPath(PROTECTED_PAGE);
+  }
+
+  @Test
+  void shouldWarnAboutPasswordsThatDoNotMatchBeforeSending() throws MalformedURLException {
+    AtomicInteger sent = new AtomicInteger();
+    page.onRequest(request -> {
+      if ("POST".equals(request.method())) sent.incrementAndGet();
+    });
+    RegisterPage registerPage = new RegisterPage(page);
+    registerPage.typeFirstName(FIRST_NAME);
+    registerPage.typeLastName(LAST_NAME);
+    registerPage.typeEmail(EMAIL);
+    registerPage.typePassword(PASSWORD);
+    registerPage.typeConfirmPassword(WRONG_PASSWORD);
+    registerPage.clickRegister();
+
+    assertThat(registerPage.getFieldError(), is("Las contraseñas no coinciden"));
+    thenTheFocusIsOn("confirmPassword");
+    assertThat("no salió ningún envío", sent.get(), is(0));
+    assertThat("lo escrito sigue ahí", page.inputValue("#password"), is(PASSWORD));
+
+    registerPage.typeConfirmPassword(PASSWORD);
+    assertThat(page.locator("#confirmPassword-error").isVisible(), is(false));
+    assertThat(page.getAttribute("#confirmPassword", "aria-invalid"), is("false"));
+    registerPage.clickRegister();
+    thenShouldBeOnPath(LoginRedirects.USER_LANDING);
   }
 
   @Test
@@ -196,6 +234,7 @@ public class UserAuthViewE2E extends E2eBase {
       containsString("al menos 6 caracteres")
     );
     thenShouldBeOnPath("/auth/register");
+    thenTheFocusIsOn("password");
   }
 
   @Test
@@ -227,6 +266,9 @@ public class UserAuthViewE2E extends E2eBase {
     // off ?error=true, so re-navigating to /auth/login would drop it.
     assertThat(loginPage.getErrorMessage(), containsString("inválidos"));
     thenShouldBeOnPath("/auth/login");
+    assertThat(page.inputValue("#email"), is(EMAIL));
+    assertThat("la dirección no lleva el correo", page.url(), not(containsString("unlam")));
+    thenTheFocusIsOn("password");
   }
 
   @Test
@@ -298,6 +340,11 @@ public class UserAuthViewE2E extends E2eBase {
     loginPage.typePassword(password);
     loginPage.clickSignIn();
     return loginPage;
+  }
+
+  /** El foco llega al levantarse el escudo de la primera carga (layouts/base.html). */
+  private void thenTheFocusIsOn(String id) {
+    page.waitForFunction("id => document.activeElement?.id === id", id);
   }
 
   private void thenShouldBeOnPath(String path) throws MalformedURLException {

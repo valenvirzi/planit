@@ -2,7 +2,7 @@
   th:with="isCustom=${currentValue != null and #strings.startsWith(currentValue, 'https://')}"
   class="space-y-3" id="avatar-picker">
 
-  <!-- [PROF] AC-23: picker de avatar compartido por /auth/register y el edit del perfil. La
+  <!-- [PROF] AC-24: picker de avatar del edit del perfil (el registro no lo pide, AC-23). La
        galeria son los 3 SVG de marca bundleados en /images/avatars (PROF-012); "ninguno" borra
        el valor. Contrato de submission: el campo que viaja en el form es el input OCULTO
        #avatarUrl (name="avatarUrl"), que carga siempre el valor persistido -sea el path interno
@@ -68,7 +68,7 @@
         return value.indexOf("https://") === 0 || value.indexOf("/images/avatars/") === 0;
       };
       // El preview vive en la pagina: en /profile el avatar junto al nombre. El partial solo lo
-      // refresca si existe; en /auth/register no hay preview y esta funcion es no-op.
+      // refresca si existe.
       // Se alterna con el atributo `hidden` y no con la clase `.hidden`: el circulo de iniciales
       // lleva `inline-flex` y esa utilidad le gana a `.hidden` en la cascada del Tailwind del
       // browser (mismo layer, declarada despues). Preflight fuerza `[hidden]` con !important.

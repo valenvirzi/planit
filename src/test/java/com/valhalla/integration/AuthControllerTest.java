@@ -82,7 +82,9 @@ public class AuthControllerTest {
       .andExpect(view().name("pages/auth/user/register"))
       .andExpect(content().string(containsString("id=\"firstName\"")))
       .andExpect(content().string(containsString("id=\"lastName\"")))
-      .andExpect(content().string(containsString("id=\"confirmPassword\"")));
+      .andExpect(content().string(containsString("id=\"confirmPassword\"")))
+      // [PROF] El avatar se elige en el perfil: al crear la cuenta no se pide.
+      .andExpect(content().string(not(containsString("avatar-picker"))));
   }
 
   // --- I-17 ---
@@ -215,6 +217,36 @@ public class AuthControllerTest {
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/auth/login?error=true"));
+  }
+
+  /**
+   * El correo escrito vuelve puesto, pero nunca en la dirección. Con una cuenta que no existe la
+   * página es la misma: no dice si el correo tiene cuenta.
+   */
+  @Test
+  public void shouldKeepTheTypedEmailAfterAFailedLogin() throws Exception {
+    String unknownEmail = uniqueEmail();
+
+    String known = loginPageAfterFailing(USER_EMAIL);
+    String unknown = loginPageAfterFailing(unknownEmail);
+
+    assertThat(known, containsString("value=\"" + USER_EMAIL + "\""));
+    assertThat(known, containsString("name=\"redirect\" value=\"/plans/calendar\""));
+    assertThat(known, containsString("Correo o contraseña inválidos."));
+    assertThat(known, not(containsString("wrong-password")));
+    assertThat(
+      withoutCsrf(unknown).replace(unknownEmail, "CORREO"),
+      is(withoutCsrf(known).replace(USER_EMAIL, "CORREO"))
+    );
+  }
+
+  @Test
+  public void shouldForgetTheTypedEmailOnceShown() throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    failLogin(session, USER_EMAIL);
+
+    assertThat(loginPage(session), containsString(USER_EMAIL));
+    assertThat(loginPage(session), not(containsString(USER_EMAIL)));
   }
 
   // --- I-06 ---
@@ -369,6 +401,44 @@ public class AuthControllerTest {
   }
 
   // --- helpers ---
+
+  private String loginPageAfterFailing(String email) throws Exception {
+    MockHttpSession session = new MockHttpSession();
+    String address = failLogin(session, email);
+    assertThat(address, is("/auth/login?error=true&redirect=%2Fplans%2Fcalendar"));
+    return loginPage(session);
+  }
+
+  private String failLogin(MockHttpSession session, String email) throws Exception {
+    return this.mockMvc.perform(
+        post(VALIDATE_LOGIN)
+          .session(session)
+          .with(csrf())
+          .param("username", email)
+          .param("password", "wrong-password")
+          .param("redirect", "/plans/calendar")
+      )
+      .andReturn()
+      .getResponse()
+      .getRedirectedUrl();
+  }
+
+  private String loginPage(MockHttpSession session) throws Exception {
+    return this.mockMvc.perform(
+        get("/auth/login")
+          .session(session)
+          .param("error", "true")
+          .param("redirect", "/plans/calendar")
+      )
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
+
+  private static String withoutCsrf(String html) {
+    return html.replaceAll("(name=\"_csrf\" (?:content|value)=\")[^\"]*", "$1");
+  }
 
   private static String uniqueEmail() {
     return "aut-" + java.util.UUID.randomUUID().toString().substring(0, 8) + "@unlam.edu.ar";

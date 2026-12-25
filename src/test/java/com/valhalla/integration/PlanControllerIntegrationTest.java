@@ -31,6 +31,7 @@ import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanBudget;
+import com.valhalla.domain.plan.PlanInvitation;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -46,6 +47,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -203,6 +206,10 @@ public class PlanControllerIntegrationTest {
       .perform(get(url).with(user(OTHER_EMAIL)))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/plans/accept-invitation"));
+    assertInvitationSaysNothing(get(url).with(user(OWNER_EMAIL)));
+    assertInvitationSaysNothing(
+      get("/plans/" + id + "/invitations/otro-token/accept").with(user(OTHER_EMAIL))
+    );
     assertThat(plan.isParticipant(OTHER_EMAIL), is(false));
     mockMvc.perform(post(url).with(user(OTHER_EMAIL))).andExpect(status().isForbidden());
     mockMvc
@@ -224,6 +231,54 @@ public class PlanControllerIntegrationTest {
         .andExpect(status().isNotFound())
         .andExpect(content().string(containsString("Esta invitación no está disponible")));
     }
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "editor, Editor", "guest, Participante" })
+  public void invitationLinkSaysWhatItIsAboutAndCanBeRejected(String role, String roleName)
+    throws Exception {
+    UUID id = givenPlanFor(ownerId, PLAN_NAME);
+    Plan plan = planRepository.findById(id).orElseThrow();
+    plan.setEventDate(LocalDate.of(2031, 8, 14));
+    plan.setEventTime(LocalTime.of(20, 0));
+    User recipient = userRepository.findByEmail(OTHER_EMAIL).orElseThrow();
+    plan.getInvitations().add(new PlanInvitation(plan, recipient, plan.getAdministrator(), role));
+    planRepository.save(plan);
+    entityManager.flush();
+    PlanInvitation invitation = planRepository
+      .findById(id)
+      .orElseThrow()
+      .getInvitations()
+      .getFirst();
+    String url = "/plans/" + id + "/invitations/" + invitation.getToken() + "/accept";
+    String reject = "/plans/" + id + "/invitations/" + invitation.getId() + "/respond";
+
+    mockMvc
+      .perform(get(url).with(user(OTHER_EMAIL)))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Test User te invita a “" + PLAN_NAME + "”")))
+      .andExpect(content().string(containsString("Jueves 14 de agosto de 2031")))
+      .andExpect(content().string(containsString("20:00")))
+      .andExpect(content().string(containsString(">" + roleName + "</dd>")))
+      .andExpect(content().string(containsString("action=\"" + url + "\"")))
+      .andExpect(content().string(containsString("action=\"" + reject + "\"")));
+
+    mockMvc
+      .perform(post(reject).with(user(OTHER_EMAIL)).with(csrf()).param("accept", "false"))
+      .andExpect(redirectedUrl("/plans"));
+    assertThat(plan.isParticipant(OTHER_EMAIL), is(false));
+    assertInvitationSaysNothing(get(url).with(user(OTHER_EMAIL)));
+    assertInvitationSaysNothing(get(url));
+  }
+
+  /** Sin un link vigente para esa cuenta no sale ningún dato del plan, y hay por dónde seguir. */
+  private void assertInvitationSaysNothing(MockHttpServletRequestBuilder request) throws Exception {
+    mockMvc
+      .perform(request)
+      .andExpect(status().isNotFound())
+      .andExpect(content().string(containsString("Esta invitación no está disponible")))
+      .andExpect(content().string(containsString("href=\"/for-you\"")))
+      .andExpect(content().string(not(containsString(PLAN_NAME))));
   }
 
   @Test

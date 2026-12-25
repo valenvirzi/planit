@@ -84,8 +84,8 @@ Decisiones (2026-10-17, con equipo):
 | AC-16 | La configuracion del plan no incluye un boton ni un campo "Compartir link": el detalle no renderiza `#plan-share-link`. Tampoco muestra la leyenda "Datos, solicitudes, roles y baneos en un solo lugar" ni los botones de ancla de la configuracion. En un plan publico la URL es abierta a cualquiera; en uno privado lleva a la landing de solicitud |
 | AC-17 | `inviteParticipant`: el canal **app** valida `inviteInternal` y el canal **email** valida `inviteByEmail`; ademas del front (form habilitado o no), el service responde como inexistente a quien no cumple |
 | AC-18 | Invitacion con canal email: se genera `token` en la `PlanInvitation` y se envia **email real** al usuario registrado con el link de aceptacion; si no hay SMTP configurado el envio cae a un logger y la invitacion queda igualmente pendiente en la app |
-| AC-19 | `GET /plans/{id}/invitations/{token}/accept` (permitAll, el token es la credencial): sin sesion redirige a login con `redirect` de vuelta; con sesion muestra la confirmacion y el POST (con CSRF) acepta si el logueado es el destinatario y cae en `/plans/{id}`; si el logueado no es el destinatario, 404 "Esta invitación no está disponible" sin aceptar nada |
-| AC-20 | El token es de un solo uso: aceptar (o rechazar desde Mis Planes) invalida el link, y abrirlo de nuevo responde 404 "Esta invitación no está disponible", con sesion o sin ella, en vez de pedir login u ofrecer la confirmacion; invitar al mismo usuario dos veces genera tokens distintos |
+| AC-19 | `GET /plans/{id}/invitations/{token}/accept` (permitAll, el token es la credencial): sin sesion redirige a login con `redirect` de vuelta. Con la cuenta invitada dice quien invita, a que plan, cuando es y con que rol, y ofrece **Aceptar** y **Rechazar**; abrirlo no responde nada. Aceptar (POST con CSRF) cae en `/plans/{id}`; rechazar vuelve a `/plans`. Con otra cuenta o un token que no vale, 404 "Esta invitación no está disponible" sin ningun dato del plan, con links a los planes publicos y a Mis planes, y sin aceptar nada. A quien esta baneado del plan se le dice eso, sin datos |
+| AC-20 | El token es de un solo uso: aceptar o rechazar, desde el link o desde Mis Planes, invalida el link, y abrirlo de nuevo responde 404 "Esta invitación no está disponible", con sesion o sin ella, en vez de pedir login u ofrecer la confirmacion; invitar al mismo usuario dos veces genera tokens distintos |
 | AC-21 | Las invitaciones internas responden desde Mis Planes igual que hoy (accept/reject); PET no cambia su flujo, solo agrega el canal email como via de llegada |
 
 ## Escenarios de Test
@@ -145,6 +145,7 @@ Decisiones (2026-10-17, con equipo):
 | I-08 | `GET /plans/{id}/invitations/{token}/accept` con sesion del destinatario lo deja como participant y el token queda invalido (la segunda vez, 404 tambien al abrir el link sin sesion) | AC-19, AC-20 |
 | I-09 | Ni el paso 3 de `/explore` ni el detalle renderizan `shareLink` o "Compartir link"; la configuracion del detalle no expone `#plan-share-link` | AC-01, AC-16 |
 | I-10 | `GET /plans/{id}/public` de un plan publico sigue renderizando la vista publica sin landing | AC-12 |
+| I-11 | El link de invitacion con la cuenta invitada nombra a quien invita, el plan, la fecha y el rol, y ofrece aceptar y rechazar; rechazarlo invalida el link. Con otra cuenta, otro token o ya respondido no aparece ningun dato del plan; con la cuenta baneada tampoco (`PlanBanSecurityTest`) | AC-19, AC-20 |
 
 ### Tests de Seguridad (`integration/PlanJoinRequestSecurityTest.java`)
 
@@ -163,6 +164,7 @@ Decisiones (2026-10-17, con equipo):
 |---|------|-------|-------------|
 | E-01 | `PublicPlanJoinRequestE2E` | Dueño crea un plan privado en `/explore` → comparte `/plans/{id}/public` → extraño registrado la abre: ve resumen sanitizado → "Solicitar participacion" → dueño acepta en la seccion Solicitudes del detalle → el solicitante aparece en los participantes del detalle y su solicitud desaparece | AC-06, AC-11, AC-13, AC-14 |
 | E-02 | `PlanDetailConfigurationE2E` | Dueño crea un plan en `/explore` → desde `#configuracion` del detalle cambia datos basicos y permisos → sigue en `/plans/{id}` y ve "Configuración guardada" | AC-03, AC-04, AC-05 |
+| E-03 | `InvitationLinkE2E` | Abrir el link sin sesion → login → invitacion → Aceptar → `/plans/{id}`; Rechazar → `/plans` y el link deja de servir; otra cuenta no ve ningun dato | AC-19, AC-20 |
 
 ## Notas / decisiones de diseño
 
@@ -471,10 +473,13 @@ File: `src/main/java/com/valhalla/presentation/plan/PlanController.java`
 public ModelAndView acceptInvitationLink(...) {
   String email = currentEmail(authentication);
   if (email == null) {
+    planService.requireInvitationToken(id, token);
     return new ModelAndView(
       "redirect:/auth/login?redirect=/plans/" + id + "/invitations/" + token + "/accept");
   }
-  return new ModelAndView("pages/plans/accept-invitation", Map.of("planId", id, "token", token));
+  return new ModelAndView(
+    "pages/plans/accept-invitation",
+    Map.of("invitation", planService.getInvitation(id, token, email), "token", token));
 }
 
 @PostMapping("/{id}/invitations/{token}/accept") // CSRF; exige la cuenta destinataria
@@ -486,7 +491,9 @@ public ModelAndView acceptInvitationLinkPost(...) {
 
 Abrir el GET no incorpora nada: muestra la confirmacion. El POST valida que el token exista y
 que la sesion sea del destinatario, aplica el rol propuesto y elimina la invitacion (AC-19,
-AC-20). Logueado distinto del destinatario: 404 con el motivo, sin tocar estado (S-05).
+AC-20). Logueado distinto del destinatario: 404 con el motivo, sin tocar estado (S-05), tambien al
+abrir el link: `getInvitation` solo describe el plan a quien fue invitado. Rechazar usa el mismo
+`POST /plans/{id}/invitations/{invitationId}/respond` que Mis Planes.
 `SecurityConfig` agrega `GET /plans/*/invitations/*/accept` a los permitAll; el POST queda
 detras de la sesion y del CSRF.
 
@@ -546,7 +553,7 @@ File: `src/main/webapp/WEB-INF/templates/pages/places/list.html`
 | `config/BaseJpaConfig.java` | Actualizar (paquete de entidades de email/plan) |
 | `components/plan-permissions.html` | Crear (3 selectores reusables en wizard y detalle) |
 | `pages/plans/request.html` | Crear (AC-06/08/10) |
-| `pages/plans/accept-invitation.html` | Crear (confirmacion del token) |
+| `pages/plans/accept-invitation.html` | Crear (la invitacion, con aceptar y rechazar) |
 | `pages/plans/detail.html` | Actualizar (configuracion: datos, roles y bans; solicitudes junto a participantes) |
 | `pages/places/list.html` | Actualizar (paso 3 del wizard, AC-03) |
 | `.env.example` | Actualizar (SMTP_* y APP_BASE_URL) |

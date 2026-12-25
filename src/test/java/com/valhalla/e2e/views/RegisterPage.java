@@ -6,7 +6,12 @@ import com.microsoft.playwright.Page;
 public class RegisterPage extends WebPage {
 
   public RegisterPage(Page page) {
-    super(page, "/auth/register");
+    this(page, "/auth/register");
+  }
+
+  /** @param path the registration page, with whatever query string it has to carry. */
+  public RegisterPage(Page page, String path) {
+    super(page, path);
   }
 
   public String getErrorMessage() {
@@ -14,12 +19,12 @@ public class RegisterPage extends WebPage {
   }
 
   /**
-   * Server-side field error, rendered by {@code th:errors} in a {@code span.text-red-600}. Distinct
+   * Error under a field, from the server or from the check before sending. Distinct
    * from {@link #getErrorMessage()}, which is the whole-form alert the controller puts in the
    * model. Only one field can carry an error per submit, so the selector needs no field name.
    */
   public String getFieldError() {
-    return this.getElementText("span.text-red-600");
+    return this.getElementText("span.text-red-600:visible");
   }
 
   /**

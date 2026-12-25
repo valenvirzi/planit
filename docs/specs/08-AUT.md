@@ -23,10 +23,10 @@ sin sesión redirigen a `/auth/login`.
 | # | Criterio |
 |---|----------|
 | AC-01 | Un visitante puede crear cuenta desde `/auth/register` con email + password. Queda activa inmediatamente con rol `USER`, y el registro deja la sesión abierta (cae en `/explore`, sin pasar por `/auth/login`) |
-| AC-02 | El email debe ser válido y la password mínimo 6 caracteres. Errores visibles en el form |
-| AC-03 | Un email ya registrado no puede volver a registrarse (error en `/auth/register`) |
+| AC-02 | El email debe ser válido y la password mínimo 6 caracteres. Errores visibles en el form, uno solo por campo y siempre el mismo. Si las dos contraseñas no coinciden se avisa antes de enviar, sin perder lo escrito; el servidor lo comprueba igual. El foco va al primer campo por corregir |
+| AC-03 | Un email ya registrado no puede volver a registrarse (error en `/auth/register`). El aviso ofrece "Iniciá sesión con ese correo": lleva al login con el correo escrito y el mismo destino, sin poner el correo en la dirección |
 | AC-04 | Login en `/auth/login` con email + password correctos de una cuenta activa → inicia sesión y redirige a `/` (usuario `USER`). Un `ADMIN` va a `/admin/home` |
-| AC-05 | Login con credenciales inválidas o cuenta desactivada → mensaje de error en `/auth/login` |
+| AC-05 | Login con credenciales inválidas o cuenta desactivada → mensaje de error en `/auth/login`, igual en `/admin/login`. El correo escrito vuelve al form, exista o no la cuenta, y el foco va a la contraseña. El correo no viaja en la dirección y se muestra una sola vez; la contraseña no vuelve nunca |
 | AC-06 | POST `/auth/validate-login` sin token CSRF → 403 Forbidden |
 | AC-07 | Recuperación de contraseña: en `/auth/login`, "¿Olvidaste tu contraseña?" lleva a `/auth/forgot-password`. Se escribe el correo y, si es de una cuenta activa, le llega un link para elegir una contraseña nueva. El link dura 30 minutos y sirve una sola vez; el correo y las pantallas lo dicen. Las cuentas `ADMIN` recuperan por el mismo camino |
 | AC-08 | Con un correo bien escrito la respuesta es siempre la misma pantalla: "Si hay una cuenta con ese correo, te mandamos un link…", el correo que se escribió y qué hacer si no llega. No cambia si no hay cuenta, si está desactivada, si ya se mandó otro hace menos de un minuto o si el correo no pudo salir. Uno mal escrito vuelve al form con el error en el campo |
@@ -44,6 +44,7 @@ sin sesión redirigen a `/auth/login`.
 | AC-20 | Un link vencido, usado, reemplazado por otro más nuevo o mal copiado muestra "Este link venció o ya se usó" con un botón para pedir otro (HTTP 410). Lo mismo si después de pedirlo la cuenta se desactivó, cambió de correo o cambió de contraseña por otro camino |
 | AC-21 | Sale como mucho un correo por minuto para cada cuenta. El último link que salió es el único que vale |
 | AC-22 | Sin SMTP, el link queda en el log solo en desarrollo; en cualquier otro despliegue el log avisa que falta configurar el correo, sin el link |
+| AC-23 | Login, registro y recuperación abren con el foco en su campo principal. No se le saca a quien ya lo movió, y en una pantalla táctil solo se pone en un campo por corregir. Vale para toda página que use `autofocus` (`layouts/base.html`) |
 
 ## Escenarios de Test
 
@@ -57,13 +58,14 @@ sin sesión redirigen a `/auth/login`.
 | U-04 | `register()` con datos válidos → inicia sesión y redirige a `/explore` | AC-01 |
 | U-05 | `register()` con email inválido → error de validación en `email` | AC-02 |
 | U-06 | `register()` con password < 6 chars → error de validación en `password` | AC-02 |
-| U-07 | `register()` con email duplicado → vuelve a `register` con error | AC-03 |
+| U-07 | `register()` con email duplicado → vuelve a `register` con error, y el login siguiente trae ese correo una sola vez | AC-03 |
 | U-11 | `register()` con destino interno → inicia sesión y redirige a ese destino | AC-15 |
 | U-12 | `register()` con llaves en el destino → van escapadas (en una vista `redirect:` serían variables) | AC-15 |
 | U-13 | `register()` con destino externo → landing | AC-15 |
 | U-14 | `showLogin()` con sesión activa y destino → redirige al destino | AC-15 |
 | U-15 | `showLogin()` hacia un plan privado → el model solo dice que es privado | AC-16 |
 | U-16 | `showLogin()` hacia un plan inexistente → formulario sin aviso, con el destino intacto | AC-15, AC-16 |
+| U-21 | Contraseña vacía, con espacios o corta → un solo error, siempre el mismo | AC-02 |
 
 La recuperación tiene sus propias clases: `infrastructure/user/RecoverPasswordServiceTest.java` (lo
 que pasa fuera de la request), `infrastructure/email/PasswordResetNotifierTest.java` (los correos y
@@ -90,6 +92,7 @@ el log) y `domain/user/PasswordResetTest.java`.
 | I-05 | `POST /auth/validate-login` credenciales inválidas → redirige a `/auth/login?error=true` | AC-05 |
 | I-06 | `POST /auth/validate-login` usuario desactivado → redirige a `/auth/login?error=true` | AC-05 |
 | I-07 | `POST /auth/validate-login` sin CSRF → 403 | AC-06 |
+| I-34 | Login fallido y volver al form → el correo está escrito, el destino sigue y la página es la misma con una cuenta que no existe; al abrirla otra vez ya no está. En `/admin/login` también (`LoginControllerTest`) | AC-05, AC-15 |
 | I-10 | `POST /auth/logout` → redirige a `/auth/login`, sesión invalidada | AC-09 |
 | I-11 | Cada ruta que mapea un controller y no es pública, sin sesión → redirige a `/auth/login`; una URL sin controller (`/nope`, `/places`) → 404 | AC-11 |
 | I-12 | `GET /plans` sin sesión → redirige a `/auth/login` | AC-11 |
@@ -108,6 +111,7 @@ El destino y su aviso tienen su propia clase, `integration/SharedPlanLoginTest.j
 | I-20 | `GET /auth/login` y `/auth/register` con destino → va en el form, en el link a la otra página y en los del navbar; el navbar de cualquier página lleva la vuelta también en "Crear cuenta gratis" | AC-15 |
 | I-21 | `POST /auth/register` con destino → redirige ahí, con su query string | AC-15 |
 | I-22 | `POST /auth/register` con error de validación o email duplicado → conserva destino y aviso | AC-15, AC-16 |
+| I-35 | `POST /auth/register` con email duplicado → el aviso lleva al login con el destino, y ese login trae el correo | AC-03, AC-15 |
 | I-23 | `POST /auth/validate-login` fallido con destino que trae query string → vuelve entero en `redirect` | AC-15 |
 | I-24 | Destino externo, `//`, con `\` o con caracteres de control → se descarta en login y registro | AC-15 |
 | I-25 | Destino a un plan público → aviso con el nombre y lo que sigue | AC-16 |
@@ -175,14 +179,16 @@ sobre el email mal formado).
 | E-01 | `shouldRegisterAndLandSignedInOnTheExplorePage` | `/auth/register` → crear cuenta → `/explore` con la sesión ya abierta (navbar de usuario completo) | AC-01, AC-04 |
 | E-02 | `shouldChooseANewPasswordFromTheMailedLink` | pedir el link → abrirlo → un error de confirmación → guardar → la sesión del otro dispositivo se cierra → login con la nueva → `/explore` | AC-07, AC-17, AC-18, AC-19 |
 | E-03 | `shouldSignOutAndReturnToLogin` | registro (sesión abierta) → navbar "Logout" → `/auth/login` con el aviso de sesión cerrada | AC-09 |
-| E-04 | `shouldTellTheUserTheEmailIsAlreadyRegistered` | registrar dos veces el mismo email → alerta en el form | AC-03 |
-| E-05 | `shouldRejectAPasswordShorterThanSixCharacters` | password de 3 chars → error de campo, sin `minlength` que lo frene | AC-02 |
+| E-04 | `shouldTellTheUserTheEmailIsAlreadyRegistered` | registrar un email que ya existe → alerta en el form → "Iniciá sesión con ese correo" → login con el correo escrito → el destino | AC-03, AC-15 |
+| E-05 | `shouldRejectAPasswordShorterThanSixCharacters` | password de 3 chars → error de campo, sin `minlength` que lo frene; el foco queda en la contraseña | AC-02 |
 | E-06 | `shouldNotSendAMalformedEmailToTheServer` | email mal formado → el navegador lo rechaza, el request no sale | AC-02 |
-| E-07 | `shouldTellTheUserTheCredentialsAreWrong` | registro → logout → login con password incorrecta → alerta en `/auth/login?error=true` | AC-05 |
+| E-07 | `shouldTellTheUserTheCredentialsAreWrong` | registro → logout → login con password incorrecta → alerta en `/auth/login?error=true`; el correo sigue escrito y el foco en la contraseña | AC-05 |
 | E-08 | `shouldAnswerTheSameWhenTheEmailHasNoAccount` | recuperación con un correo sin cuenta → "Si hay una cuenta con ese correo…" | AC-08 |
 | E-09 | `PublicPlanViewE2E` | link de un plan en celular → "Unirme al plan" → "Registrate acá" → un error de validación → cuenta creada → vuelve al plan (13-PVP, E-02) | AC-15, AC-16 |
 | E-10 | `shouldOfferAnotherLinkWhenTheOneOpenedWasAlreadyUsed` | el link abierto en dos pestañas → la primera lo usa → la segunda y volver a abrirlo dicen "Este link venció o ya se usó" → "Pedir otro link" | AC-20 |
 | E-11 | `shouldReturnToTheProtectedPageAfterSigningUpAndAfterSigningIn` | `/plans/calendar` sin sesión → login → "Registrate acá" → cuenta creada → `/plans/calendar`; en otro navegador, `/plans/calendar` → login → `/plans/calendar` | AC-11, AC-15 |
+| E-12 | `shouldWarnAboutPasswordsThatDoNotMatchBeforeSending` | contraseñas distintas → aviso en el campo sin enviar nada → corregirla → cuenta creada | AC-02 |
+| E-13 | `FirstLoadE2E` | con los estilos retenidos, el foco llega al mostrarse la página; no se le saca a quien ya lo movió; en pantalla táctil solo va al campo por corregir | AC-23 |
 
 E-02 y E-10 no leen el correo: `ResetDatabase.seedPasswordReset` guarda por JDBC un link de token
 conocido, así que la app no tiene ninguna puerta para los tests.
@@ -261,6 +267,12 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   parámetro una sola vez y lo deja como `destination`; el form, los links entre las dos páginas y
   el navbar leen ese atributo. El navbar lo usa solo donde `currentPath` es null (login y
   registro).
+- **El correo que vuelve al form (AC-03/05)**: `LoginEmail` lo deja en la sesión y la página de login
+  que sigue lo lee y lo olvida. En la dirección quedaría en el historial y en los logs. Lo que se
+  guarda es lo que se escribió, sin mirar si hay una cuenta.
+- **El foco al abrir (AC-23)**: el navegador atiende `autofocus` con la página todavía cubierta
+  mientras compilan los estilos, y lo que no se ve no toma el foco. `layouts/base.html` lo repone al
+  mostrarla, una sola vez para todas las páginas.
 - **Qué se considera abrir una página (AC-11)**: `ReturningLoginEntryPoint` agrega el destino solo a
   un `GET` que el navegador declara como navegación (`Sec-Fetch-Mode: navigate`). Por HTTP sin
   cifrar el navegador no manda ese header; ahí alcanza con que acepte `application/xhtml+xml`, que
@@ -289,7 +301,7 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   por rol — `/auth/logout` está cerrado para `ADMIN` (cadena 1), así que el logout de un admin
   apunta a `/admin/logout` aunque los links de al lado sean los del usuario.
 - **Registro (AC-01/02/03)**: solo email + password, con un DTO propio,
-  `presentation/shared/RegisterRequest` (`@NotBlank` + `@Email` en email, `@Size(min = 6)` en
+  `presentation/shared/RegisterRequest` (`@NotBlank` + `@Email` en email, un mínimo de 6 en
   password). **No** se reusa `NewUserRequest`: ese pide `firstName`/`lastName` y su `@NotBlank`
   está ejercitado por un test del flujo admin, así que reutilizarlo cambiaría el contrato de la
   vista admin. El service es `LoginService.register(email, password)`, que crea rol `USER` activo.
@@ -376,10 +388,10 @@ public class SecurityConfig {
 - Las dos reciben `?redirect=` y dejan en el model `destination` y, si es un plan compartido,
   `planIsPrivate`, `planName` y `planIntent` para `components/plan-notice.html` (AC-15, AC-16).
 - `POST /auth/register` — valida `RegisterRequest` (`@NotBlank` + `@Email` en email,
-  `@Size(min = 6)` en password) → `LoginService.register(email, password)` (crea rol `USER`
+  un mínimo de 6 en password) → `LoginService.register(email, password)` (crea rol `USER`
   activo) → `ProgrammaticSignIn.signIn(...)` y redirige al landing que fija `LoginRedirects`
   (`/explore` para `USER`). El registro entra con la sesión abierta, no manda al login. Email
-  duplicado / fallo → vuelve a `register` con error.
+  duplicado / fallo → vuelve a `register` con error; el correo repetido queda para el login (AC-03).
 
 `PasswordRecoveryController` (`presentation/auth/`):
 
