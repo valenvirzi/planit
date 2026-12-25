@@ -1046,6 +1046,41 @@ public class PlanControllerIntegrationTest {
 
   @Test
   @WithMockUser(username = OWNER_EMAIL)
+  public void I17_postPlans_sinHoraDeInicioGuardaLasParadasEnOrdenYSinHorario() throws Exception {
+    // given
+    UUID first = givenMuseum();
+    UUID second = givenMuseum();
+
+    // when: el campo vacio viaja como texto vacio
+    MvcResult result =
+      this.mockMvc.perform(
+          post("/plans")
+            .with(csrf())
+            .param("name", PLAN_NAME)
+            .param("eventDate", EVENT_DATE.toString())
+            .param("eventTime", "")
+            .param("places[0].placeId", second.toString())
+            .param("places[0].description", "Reservar mesa")
+            .param("places[1].placeId", first.toString())
+        )
+        .andExpect(status().is3xxRedirection())
+        .andReturn();
+
+    // then
+    this.entityManager.flush();
+    this.entityManager.clear();
+    Plan saved =
+      this.planRepository.findById(planIdOf(result.getResponse().getRedirectedUrl())).orElseThrow();
+    assertThat(saved.getEventTime(), is(nullValue()));
+    assertThat(saved.getPlanPlaces(), hasSize(2));
+    assertThat(saved.getPlanPlaces().get(0).getPlace().getId(), is(equalTo(second)));
+    assertThat(saved.getPlanPlaces().get(0).getDescription(), is(equalTo("Reservar mesa")));
+    assertThat(saved.getPlanPlaces().get(0).getVisitTime(), is(nullValue()));
+    assertThat(saved.getPlanPlaces().get(1).getPlace().getId(), is(equalTo(first)));
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
   public void I04_putPlans_cambiarLaFechaCorreLasParadasYConservaLaHoraRelativa() throws Exception {
     // given: un plan con el itinerario ya derivado
     UUID planId = planIdOf(

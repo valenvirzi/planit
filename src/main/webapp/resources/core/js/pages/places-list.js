@@ -15,7 +15,8 @@ import {
   formatDate,
   formatDuration,
   scheduleStops,
-  TRANSPORT_LABELS
+  TRANSPORT_LABELS,
+  travelMinutes
 } from '../lib/plan-schedule.js';
 import {
   buildMarker,
@@ -28,6 +29,9 @@ import {
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
 const PLACEHOLDER_IMAGE = '/images/place-placeholder.svg';
+
+/** El mismo texto que el detalle y la vista pública para una parada sin horario. */
+const NO_SCHEDULE = 'Horario por definir';
 
 /** El trazo del borrador usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
@@ -48,9 +52,16 @@ createApp({
     const plansQuery = ref('');
     const showCreatePlan = ref(false);
     const planNameInput = ref(null);
-    const planDateInput = ref(null);
+    const planPanel = ref(null);
+    const planForm = ref(null);
     const planSteps = ref(null);
     const createPlanButton = ref(null);
+    const createFromDetailButton = ref(null);
+    const discardDialog = ref(null);
+    const discardSummary = ref('');
+    let openedFromDetail = false;
+    let initialPlanData = '';
+    let submittingPlan = false;
     const planStep = ref(1);
     const draftPlaces = ref([]);
     /* Los tres datos de los que sale el horario. La fecha vive en el input nativo, así que su
@@ -170,10 +181,48 @@ createApp({
       return publicPlans.value.filter(plan => !query || plan.name.toLowerCase().includes(query));
     });
 
-    const openCreatePlan = async () => {
+    const planData = () =>
+      JSON.stringify(
+        [...new FormData(planForm.value)].filter(([name]) => !name.startsWith('places['))
+      );
+
+    const openCreatePlan = async (event) => {
+      openedFromDetail = event.currentTarget === createFromDetailButton.value;
       showCreatePlan.value = true;
       await nextTick();
+      initialPlanData = planData();
       if (planNameInput.value) planNameInput.value.focus();
+    };
+
+    /* Lo que se pierde al cerrar, dicho en palabras; vacío si el borrador está como se abrió. */
+    const draftSummary = () => {
+      const count = draftPlaces.value.length;
+      const losses = [];
+      if (planData() !== initialPlanData) losses.push('los datos que cargaste');
+      if (count) losses.push(count === 1 ? '1 parada' : count + ' paradas');
+      if (draftPlaces.value.some(item => item.description.trim())) {
+        losses.push(count === 1 ? 'su nota' : 'sus notas');
+      }
+      return losses.length
+        ? 'Vas a perder ' + new Intl.ListFormat('es').format(losses) + '.'
+        : '';
+    };
+
+    /* La X, Cancelar y Escape pasan por acá. El <dialog> devuelve solo el foco adonde estaba
+       cuando se elige seguir. */
+    const requestCloseCreatePlan = async () => {
+      discardSummary.value = draftSummary();
+      if (!discardSummary.value) {
+        closeCreatePlan();
+        return;
+      }
+      await nextTick();
+      discardDialog.value.showModal();
+    };
+
+    const discardDraft = () => {
+      discardDialog.value.close();
+      closeCreatePlan();
     };
 
     const closeCreatePlan = async () => {
@@ -185,7 +234,8 @@ createApp({
       planTransportMode.value = 'WALK';
       // El wizard se desmonta con el foco adentro: vuelve al boton que lo abrio.
       await nextTick();
-      createPlanButton.value?.focus();
+      const opener = openedFromDetail && createFromDetailButton.value;
+      (opener || createPlanButton.value)?.focus();
     };
 
     /* Al cambiar de paso el boton apretado se desmonta: el foco pasa al paso nuevo. Va con
@@ -295,8 +345,22 @@ createApp({
       }
     };
 
+    /* Escape cierra el wizard solo desde el propio panel (o sin foco en ningún lado), y nunca
+       desde un campo: ahí sirve para salir del calendario o de la lista desplegada. */
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && showCreatePlan.value) closeCreatePlan();
+      if (event.key !== 'Escape' || event.repeat || !showCreatePlan.value) return;
+      if (discardDialog.value.open) return;
+      const { target } = event;
+      if (target !== document.body && !planPanel.value.contains(target)) return;
+      if (target.matches('input, select, textarea')) return;
+      // Sin esto, el mismo Escape que abre el diálogo también lo cierra.
+      event.preventDefault();
+      requestCloseCreatePlan();
+    });
+
+    // Recargar o seguir un link con el borrador a medias: pregunta el navegador.
+    window.addEventListener('beforeunload', (event) => {
+      if (showCreatePlan.value && !submittingPlan && draftSummary()) event.preventDefault();
     });
 
     // The same place may be added repeatedly, so rows are keyed by their own counter.
@@ -339,7 +403,8 @@ createApp({
     };
 
     /* Preview del horario: lo calcula lib/plan-schedule.js, que espeja la calculadora del
-       servidor. El horario que se guarda lo deriva el servidor igual, con estos mismos datos. */
+       servidor. El horario que se guarda lo deriva el servidor igual, con estos mismos datos.
+       Sin hora de inicio (es opcional) no hay horario, y viene vacío. */
     const schedule = computed(() => scheduleStops({
       planDate: planDate.value,
       startTime: planStartTime.value,
@@ -347,22 +412,36 @@ createApp({
       stops: draftPlaces.value
     }));
 
+    /* Las paradas del borrador con su tramo del horario, o `slot: null` si no hay horario: la
+       lista, lo que se envía y el mapa salen de acá, así ninguna parada depende de la hora. */
+    const draftStops = computed(() => draftPlaces.value.map((item, index, items) => {
+      const next = items[index + 1];
+      const mode = item.transportModeToNext || planTransportMode.value;
+      return {
+        item,
+        slot: schedule.value[index] ?? null,
+        minutes: effectiveMinutes(item),
+        legMinutes: next ? travelMinutes(item, next, mode) : null
+      };
+    }));
+
     const shortDate = (isoDate) => isoDate.slice(8, 10) + '/' + isoDate.slice(5, 7);
 
-    /* Las paradas agrupadas por la jornada que les tocó. El último tramo de cada día se omite:
-       cruza a la jornada siguiente, no es un traslado del itinerario. */
+    /* Las paradas agrupadas por la jornada que les tocó; sin horario van todas juntas. El último
+       tramo de cada día se omite: cruza a la jornada siguiente, no es un traslado del
+       itinerario. */
     const dayGroups = computed(() => {
       const groups = [];
-      schedule.value.forEach((slot, index) => {
-        const item = draftPlaces.value[index];
-        const isLastOfDay =
-          index === schedule.value.length - 1 ||
-          schedule.value[index + 1].dayIndex !== slot.dayIndex;
+      const dayOf = (stop) => stop?.slot?.dayIndex ?? 0;
+      draftStops.value.forEach((stop, index) => {
+        const { item, slot, minutes, legMinutes } = stop;
+        const dayIndex = dayOf(stop);
+        const next = draftStops.value[index + 1];
         let group = groups[groups.length - 1];
-        if (!group || group.dayIndex !== slot.dayIndex) {
+        if (!group || group.dayIndex !== dayIndex) {
           group = {
-            dayIndex: slot.dayIndex,
-            label: 'Día ' + (slot.dayIndex + 1) + ' · ' + shortDate(slot.date),
+            dayIndex,
+            label: slot ? 'Día ' + (dayIndex + 1) + ' · ' + shortDate(slot.date) : '',
             stops: []
           };
           groups.push(group);
@@ -372,24 +451,28 @@ createApp({
           index,
           item,
           order: index + 1,
-          timeRange: formatClock(slot.startMinutes) + ' – ' + formatClock(slot.endMinutes),
-          duration: formatDuration(slot.minutes),
-          leg: isLastOfDay ? null : { minutes: slot.legMinutes }
+          timeRange: slot
+            ? formatClock(slot.startMinutes) + ' – ' + formatClock(slot.endMinutes)
+            : NO_SCHEDULE,
+          duration: formatDuration(minutes),
+          leg: next && dayOf(next) === dayIndex ? { minutes: legMinutes } : null
         });
       });
       return groups;
     });
 
-    const dayCount = computed(() => dayGroups.value.length);
+    // Sin horario no se sabe cuántos días lleva: queda en 0 y el resumen no los nombra.
+    const dayCount = computed(() => (schedule.value.length ? dayGroups.value.length : 0));
 
     const totalDuration = computed(() =>
       formatDuration(draftPlaces.value.reduce((total, item) => total + effectiveMinutes(item), 0)));
 
     const nextPlanStep = () => {
-      if (planNameInput.value && !planNameInput.value.reportValidity()) return;
-      if (planStep.value === 1 && planDateInput.value && !planDateInput.value.reportValidity()) {
-        return;
-      }
+      // Un campo inválido se marca en su paso: desde el último, el navegador corta el envío sin
+      // poder mostrar cuál es.
+      const fields = planSteps.value.children[planStep.value - 1]
+        .querySelectorAll('input, select, textarea');
+      if (![...fields].every(field => field.reportValidity())) return;
       if (planStep.value === 2 && draftPlaces.value.length === 0) return;
       planStep.value = Math.min(3, planStep.value + 1);
       focusPlanStep();
@@ -406,6 +489,8 @@ createApp({
         nextPlanStep();
       } else if (draftPlaces.value.length === 0) {
         event.preventDefault();
+      } else {
+        submittingPlan = true;
       }
     };
 
@@ -474,12 +559,12 @@ createApp({
        fitBounds (la vista la elige quien mira el mapa). Los popups se construyen con
        nodos: el nombre viene del ABM/importador, sin sanitizar (guide-js R7). El badge
        NO lleva data-category: el conteo E2E de lugares sigue atado solo a los pines. */
-    const draftPopupContent = (place, slot, index, legMinutes) => el('div', {}, [
-      el('strong', { text: (index + 1) + '. ' + place.name }),
+    const draftPopupContent = ({ item, slot, minutes, legMinutes }, index) => el('div', {}, [
+      el('strong', { text: (index + 1) + '. ' + item.place.name }),
       el('br'),
-      'Llegada ' + formatClock(slot.startMinutes),
+      slot ? 'Llegada ' + formatClock(slot.startMinutes) : NO_SCHEDULE,
       el('br'),
-      'Permanencia ' + formatDuration(slot.minutes),
+      'Permanencia ' + formatDuration(minutes),
       legMinutes === null ? null : el('br'),
       legMinutes === null ? null : 'Traslado ' + legMinutes + ' min'
     ]);
@@ -494,13 +579,11 @@ createApp({
       }
 
       const coordinates = [];
-      schedule.value.forEach((slot, index) => {
-        const place = draftPlaces.value[index].place;
+      draftStops.value.forEach((stop, index) => {
+        const { place } = stop.item;
         if (!place.latitude || !place.longitude) return;
         coordinates.push([place.latitude, place.longitude]);
 
-        const isLast = index === schedule.value.length - 1;
-        const legMinutes = isLast ? null : slot.legMinutes;
         const badge = el('div', {
           class: 'draft-step',
           dataset: { draftStep: String(index + 1) },
@@ -515,7 +598,7 @@ createApp({
         // Los pines de categoria se redibujan con cada filtro y quedaban encima del numero.
         marker.setZIndexOffset(1000);
         marker.getElement()?.setAttribute('aria-label', 'Parada ' + (index + 1) + ': ' + place.name);
-        marker.bindPopup(draftPopupContent(place, slot, index, legMinutes), { autoPan: false });
+        marker.bindPopup(draftPopupContent(stop, index), { autoPan: false });
         draftMarkers.push(marker);
       });
 
@@ -625,10 +708,10 @@ createApp({
       updateMarkers();
     });
 
-    // [ITI] El overlay sigue al borrador: schedule se recalcula con cada cambio de
+    // [ITI] El overlay sigue al borrador: draftStops se recalcula con cada cambio de
     // paradas, fecha, hora de inicio, modo o minutos fijos, así que un solo watch
     // cubre los cinco (y repinta los horarios de los popups al arrancar el día más tarde).
-    watch(schedule, () => {
+    watch(draftStops, () => {
       drawDraftOverlay();
     });
 
@@ -664,19 +747,23 @@ createApp({
       toggleBookmark,
       showCreatePlan,
       planNameInput,
-      planDateInput,
+      planPanel,
+      planForm,
       planSteps,
       createPlanButton,
+      createFromDetailButton,
+      discardDialog,
+      discardSummary,
       onImageError,
       openCreatePlan,
-      closeCreatePlan,
+      requestCloseCreatePlan,
+      discardDraft,
       planStep,
       draftPlaces,
       planDate,
       planStartTime,
       planTransportMode,
       transportLabels: TRANSPORT_LABELS,
-      schedule,
       dayGroups,
       dayCount,
       totalDuration,

@@ -55,6 +55,25 @@
         background: color-mix(in srgb, var(--dark-danger) 16%, var(--dark-card));
       }
 
+      /* El mismo diálogo del detalle del plan, más angosto: acá solo hay una pregunta. */
+      .plan-modal {
+        inset: 0;
+        margin: auto;
+        width: min(28rem, 92vw);
+        max-height: 86dvh;
+        overflow-y: auto;
+        padding: 24px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--white);
+        color: inherit;
+        box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
+      }
+
+      .plan-modal::backdrop { background: rgb(0 0 0 / 0.45); }
+      html[data-theme="dark"] .plan-modal { border: 1px solid var(--dark-border-strong); background: var(--dark-card); }
+      html[data-theme="dark"] .plan-modal::backdrop { background: rgb(0 0 0 / 0.65); }
+
       /* [DIS] Avance del wizard: el texto "Paso N de 3" ya lo dice, las barras lo muestran. */
       .plan-step-bar {
         flex: 1;
@@ -360,7 +379,7 @@
                 <!-- "Crear un plan", no "Crear plan": este texto vive dentro del panel de
                      detalle y un has-text('Crear plan') genérico lo matchearía junto al
                      botón del sidebar y el submit del wizard (strict mode en los e2e). -->
-                <button type="button" @click="openCreatePlan"
+                <button type="button" ref="createFromDetailButton" @click="openCreatePlan"
                   class="btn-app btn-app--sm">
                   Crear un plan
                 </button>
@@ -490,11 +509,11 @@
         </aside>
 
         <!-- Create plan: replaces the Planes aside in place, leaving the map interactive -->
-        <aside v-if="showCreatePlan" id="plans-aside" role="complementary" aria-labelledby="create-plan-title"
+        <aside v-if="showCreatePlan" ref="planPanel" id="plans-aside" role="complementary" aria-labelledby="create-plan-title"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[70vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col overflow-y-auto md:overflow-hidden bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
-            <button type="button" @click="closeCreatePlan" aria-label="Cerrar el formulario"
+            <button type="button" @click="requestCloseCreatePlan" aria-label="Cerrar el formulario"
               class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -511,7 +530,7 @@
                 <span class="plan-step-bar" :class="{ 'is-done': planStep >= 3 }"></span>
               </div>
             </div>
-            <form th:action="@{/plans}" method="POST" @submit="onPlanSubmit" class="flex min-h-0 flex-1 flex-col">
+            <form ref="planForm" th:action="@{/plans}" method="POST" @submit="onPlanSubmit" class="flex min-h-0 flex-1 flex-col">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
               <!-- -mx-1 + px-1 en cada paso: lugar para el anillo de foco sin correr los campos. -->
@@ -540,7 +559,7 @@
                     <div class="mt-4">
                       <label for="plan-date" class="field-label">Fecha</label>
                       <input type="date" id="plan-date" name="eventDate" required v-model="planDate"
-                        ref="planDateInput" th:attr="min=${today}"
+                        th:attr="min=${today}"
                         class="field" />
                     </div>
                     <div class="mt-4 flex gap-3">
@@ -646,9 +665,9 @@
                       </ol>
                     </div>
 
-                    <p v-if="dayCount > 0" class="text-xs tabular-nums text-gray-600">
+                    <p v-if="draftPlaces.length > 0" class="text-xs tabular-nums text-gray-600">
                       {{ draftPlaces.length }} {{ draftPlaces.length === 1 ? 'parada' : 'paradas' }} ·
-                      {{ dayCount }} {{ dayCount === 1 ? 'día' : 'días' }} ·
+                      <template v-if="dayCount > 0">{{ dayCount }} {{ dayCount === 1 ? 'día' : 'días' }} ·</template>
                       {{ totalDuration }} en lugares</p>
                   </div>
                   <div role="group" aria-label="Privacidad y permisos" tabindex="-1"
@@ -671,7 +690,7 @@
 
               <div class="mt-4 flex justify-end gap-2">
                 <template v-if="planStep === 1">
-                  <button type="button" @click="closeCreatePlan"
+                  <button type="button" @click="requestCloseCreatePlan"
                     class="btn-app btn-app--neutral">
                     Cancelar
                   </button>
@@ -725,6 +744,18 @@
           </label>
         </div>
       </div>
+
+      <!-- Cerrar el wizard con algo cargado pregunta antes. El foco arranca en la salida que no
+           pierde nada, y Escape hace lo mismo que ella (nativo del <dialog>). -->
+      <dialog ref="discardDialog" id="discard-draft-dialog" class="plan-modal" role="alertdialog"
+        aria-labelledby="discard-draft-title" aria-describedby="discard-draft-summary">
+        <h2 id="discard-draft-title" class="text-lg font-semibold">¿Descartar este plan?</h2>
+        <p id="discard-draft-summary" class="mt-2 text-gray-700">{{ discardSummary }}</p>
+        <div class="mt-6 flex flex-wrap justify-end gap-2">
+          <button type="button" @click="discardDraft" class="btn-app btn-app--danger">Descartar</button>
+          <button type="button" @click="discardDialog.close()" autofocus class="btn-app">Seguir armando</button>
+        </div>
+      </dialog>
     </div>
 
     <!-- Leaflet JS, vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
