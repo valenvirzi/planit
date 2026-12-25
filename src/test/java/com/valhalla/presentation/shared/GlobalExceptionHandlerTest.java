@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 public class GlobalExceptionHandlerTest {
@@ -22,11 +23,21 @@ public class GlobalExceptionHandlerTest {
 
   @Test
   public void shouldShowErrorViewWithGenericMessage() {
-    ModelAndView modelAndView = handler.handleUnexpectedError(new RuntimeException("boom"));
+    ModelAndView modelAndView = handler.handleUnexpectedError(
+      new RuntimeException("boom"),
+      null,
+      request("GET", "/plans")
+    );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/error"));
+    assertThat(modelAndView.getModel().get("errorTitle"), is("Algo falló de nuestro lado"));
     assertThat(
       modelAndView.getModel().get("error").toString(),
       equalToIgnoringCase("Algo falló de nuestro lado. Probá de nuevo en un rato.")
+    );
+    assertThat(
+      "la barra de quien tiene sesión",
+      modelAndView.getModel().get("userInitial"),
+      is("V")
     );
   }
 
@@ -83,8 +94,65 @@ public class GlobalExceptionHandlerTest {
 
   @Test
   public void shouldAnswerServerErrorForAnUnexpectedFailure() {
-    ModelAndView modelAndView = handler.handleUnexpectedError(new RuntimeException("boom"));
+    ModelAndView modelAndView = handler.handleUnexpectedError(
+      new RuntimeException("boom"),
+      null,
+      null
+    );
     assertThat(modelAndView.getStatus(), is(HttpStatus.INTERNAL_SERVER_ERROR));
+  }
+
+  @Test
+  public void shouldKeepRenderingErrorPageWhenNavbarModelFails() {
+    GlobalExceptionHandler failingNavbar = new GlobalExceptionHandler((auth, req) -> {
+      throw new RuntimeException("db down");
+    });
+    ModelAndView page = failingNavbar.handleUnexpectedError(
+      new RuntimeException("boom"),
+      null,
+      request("GET", "/plans")
+    );
+    assertThat(page.getStatus(), is(HttpStatus.INTERNAL_SERVER_ERROR));
+    assertThat(page.getViewName(), is("pages/error"));
+    assertThat(page.getModel().get("errorTitle"), is("Algo falló de nuestro lado"));
+  }
+
+  @Test
+  public void shouldIncludeTitleAndNavbarChromeOnForbiddenAndMethodNotAllowed() {
+    ModelAndView forbidden = handler.handlePlanBanned(null, request("GET", "/plans/1"));
+    assertThat(forbidden.getStatus(), is(HttpStatus.FORBIDDEN));
+    assertThat(forbidden.getViewName(), is("pages/error"));
+    assertThat(forbidden.getModel().get("errorTitle"), is("No tenés acceso a este plan"));
+    assertThat(forbidden.getModel().get("userInitial"), is("V"));
+
+    ModelAndView notAllowed = handler.handleMethodNotAllowed(
+      null,
+      request("GET", "/notifications/read-all")
+    );
+    assertThat(notAllowed.getStatus(), is(HttpStatus.METHOD_NOT_ALLOWED));
+    assertThat(notAllowed.getViewName(), is("pages/error"));
+    assertThat(notAllowed.getModel().get("errorTitle"), is("Esta acción no está disponible"));
+    assertThat(notAllowed.getModel().get("userInitial"), is("V"));
+  }
+
+  @Test
+  public void shouldIncludeTitleAndNavbarChromeOnResponseStatusException() {
+    ModelAndView withReason = handler.handleResponseStatus(
+      new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta un dato."),
+      null,
+      request("POST", "/plans")
+    );
+    assertThat(withReason.getStatus(), is(HttpStatus.BAD_REQUEST));
+    assertThat(withReason.getModel().get("errorTitle"), is("No pudimos procesar el pedido"));
+    assertThat(withReason.getModel().get("error"), is("Falta un dato."));
+    assertThat(withReason.getModel().get("userInitial"), is("V"));
+
+    ModelAndView withoutReason = handler.handleResponseStatus(
+      new ResponseStatusException(HttpStatus.BAD_REQUEST),
+      null,
+      request("POST", "/plans")
+    );
+    assertThat(withoutReason.getModel().get("error"), is("No pudimos procesar el pedido."));
   }
 
   private static MockHttpServletRequest request(String method, String path) {

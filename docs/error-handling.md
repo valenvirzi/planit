@@ -149,7 +149,9 @@ caught in the controller instead: the global handler has no access to what the u
 redirect the message travels as a flash attribute.
 
 Views rendered from an `@ExceptionHandler` don't get the `@ModelAttribute` values the navbar
-needs. The `404` handlers ask `NavbarModel` for them.
+needs. All `pages/error` handlers (403, 404, 405, `ResponseStatusException`, and 500) ask
+`NavbarModel` for them and pass a specific `errorTitle` so the navbar chrome and `<title>` stay
+consistent for both guests and signed-in users.
 
 ### Missing pages
 
