@@ -8,8 +8,10 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,6 +24,7 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.presentation.notification.NotificationTimes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -56,6 +59,9 @@ public class NotificationIntegrationTest {
 
   @Autowired
   private PlanService planService;
+
+  @Autowired
+  private NotificationTimes notificationTimes;
 
   private MockMvc mockMvc;
 
@@ -549,7 +555,122 @@ public class NotificationIntegrationTest {
     );
   }
 
+  @Test
+  public void I19_elGrupoSeEliminaConUnBotonQueDiceCualEs() throws Exception {
+    follow("ngrp.name.ana@test.com", "Ana", "A");
+    follow("ngrp.name.luis@test.com", "Luis", "B");
+    follow("ngrp.name.marta@test.com", "Marta", "C");
+
+    String html = listHtml();
+
+    assertThat(
+      html,
+      containsString("aria-label=\"Eliminar 3 notificaciones: Ana y 2 más te empezaron a seguir\"")
+    );
+    assertThat(html, containsString("data-confirm-title=\"¿Eliminar estas 3 notificaciones?\""));
+    assertThat(html, containsString("data-confirm-message=\"Ana y 2 más te empezaron a seguir.\""));
+    assertThat(html, containsString("id=\"confirm-dialog\""));
+    // Sin JavaScript abrir el grupo no avisa a nadie: el form trae su propio boton.
+    assertThat(html, containsString("Marcar leídas</button></noscript>"));
+  }
+
+  @Test
+  public void I20_laHoraDiceHaceCuantoFueYLaExactaVaEnElTitulo() throws Exception {
+    followAdaToGrace();
+    Notification created = this.notificationService.list(this.recipientId, 0, 10).getFirst();
+
+    String html = listHtml();
+
+    assertThat(
+      html,
+      containsString(
+        "<time datetime=\"" +
+        created.getCreatedAt() +
+        "\" title=\"" +
+        this.notificationTimes.full(created.getCreatedAt()) +
+        "\">Recién</time>"
+      )
+    );
+  }
+
+  // --- acciones sin recargar: /api/notifications ---
+
+  @Test
+  public void I21_marcarPorApiContestaLosContadoresYNoTocaFilasAjenas() throws Exception {
+    follow("api.ana@test.com", "Ana", "A");
+    follow("api.luis@test.com", "Luis", "B");
+    UUID mine = this.notificationService.list(this.recipientId, 0, 10).getFirst().getId();
+    this.notificationService.notifyNewFollower(
+        this.userRepository.findById(this.recipientId).orElseThrow(),
+        this.userRepository.findById(this.actorId).orElseThrow()
+      );
+    UUID foreign = this.notificationService.list(this.actorId, 0, 10).getFirst().getId();
+
+    this.mockMvc.perform(
+        post("/api/notifications/read")
+          .param("ids", mine + "," + foreign)
+          .with(user(RECIPIENT_EMAIL))
+          .with(csrf())
+      )
+      .andExpect(status().isOk())
+      .andExpect(content().string("{\"unread\":1,\"read\":1}"));
+    assertThat(this.notificationService.unreadCount(this.actorId), is(1L));
+
+    this.mockMvc.perform(
+        post("/api/notifications/read-all").with(user(RECIPIENT_EMAIL)).with(csrf())
+      )
+      .andExpect(content().string("{\"unread\":0,\"read\":2}"));
+    assertThat(this.notificationService.unreadCount(this.actorId), is(1L));
+  }
+
+  @Test
+  public void I22_borrarPorApiContestaLosContadoresYNoTocaFilasAjenas() throws Exception {
+    follow("api.del.ana@test.com", "Ana", "A");
+    follow("api.del.luis@test.com", "Luis", "B");
+    follow("api.del.marta@test.com", "Marta", "C");
+    List<Notification> rows = this.notificationService.list(this.recipientId, 0, 10);
+    this.notificationService.markRead(this.recipientId, rows.get(1).getId());
+    this.notificationService.notifyNewFollower(
+        this.userRepository.findById(this.recipientId).orElseThrow(),
+        this.userRepository.findById(this.actorId).orElseThrow()
+      );
+    UUID foreign = this.notificationService.list(this.actorId, 0, 10).getFirst().getId();
+
+    this.mockMvc.perform(
+        delete("/api/notifications")
+          .param("ids", rows.get(0).getId() + "," + foreign)
+          .with(user(RECIPIENT_EMAIL))
+          .with(csrf())
+      )
+      .andExpect(status().isOk())
+      .andExpect(content().string("{\"unread\":1,\"read\":1}"));
+    assertThat(this.notificationService.count(this.actorId), is(1L));
+
+    this.mockMvc.perform(delete("/api/notifications/read").with(user(RECIPIENT_EMAIL)).with(csrf()))
+      .andExpect(content().string("{\"unread\":1,\"read\":0}"));
+    assertThat(
+      this.notificationService.list(this.recipientId, 0, 10).getFirst().getId(),
+      is(rows.get(2).getId())
+    );
+  }
+
+  @Test
+  public void I23_laApiExigeSesionYCsrf() throws Exception {
+    this.mockMvc.perform(post("/api/notifications/read-all").with(csrf()))
+      .andExpect(status().is3xxRedirection());
+    this.mockMvc.perform(delete("/api/notifications/read").with(user(RECIPIENT_EMAIL)))
+      .andExpect(status().isForbidden());
+  }
+
   // --- helpers ---
+
+  private String listHtml() throws Exception {
+    return this.mockMvc.perform(get("/notifications").with(user(RECIPIENT_EMAIL)))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
 
   private void followAdaToGrace() throws Exception {
     this.mockMvc.perform(

@@ -151,11 +151,13 @@
          WebPage.getNavbarItems toma allTextContents y un "3" suelto cambiaria el set esperado de
          todos los E2E del navbar; el pseudo-elemento es texto generado y no entra ahi. El advice
          global (CurrentUserControllerAdvice.unreadNotificationCount) resuelve la cuenta por
-         request: marcar desde la pagina descuenta en el render del redirect, sin JS. -->
+         request; marcar o borrar en la bandeja la actualiza sin recargar (pages/notifications.js).
+         Lo que pinta el CSS no se lee en voz alta con seguridad: el numero va tambien en el
+         nombre del link. -->
     <a th:href="@{/notifications}" id="navbar-notifications" data-testid="navbar-notifications"
-      aria-label="Notificaciones"
+      th:with="unread=${unreadNotificationCount ?: 0}"
       class="navbar-notifications relative inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10 focus-ring"
-      th:attr="data-notifications-count=${unreadNotificationCount}">
+      th:attr="data-notifications-count=${unread}, aria-label=${unread > 0 ? 'Notificaciones, ' + unread + ' sin leer' : 'Notificaciones'}">
       <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>

@@ -53,6 +53,20 @@ quedan como card separada.
 - **El badge es server-rendered.** `CurrentUserControllerAdvice` expone `unreadNotificationCount`
   en cada request; el render del redirect ya descuenta lo marcado, sin JS ni polling. En 0 no se
   pinta badge.
+- **Las acciones no recargan.** Con JavaScript, `pages/notifications.js` intercepta los forms de la
+  bandeja y usa `/api/notifications`, que contesta los contadores que quedan (`{unread, read}`):
+  el badge cuenta filas que no estan en la pagina que se ve, asi que el cliente no puede deducirlos.
+  Marcar pinta la fila en el lugar; borrar vuelve a pedir el fragmento de la pagina, porque entra
+  una fila de la siguiente y un grupo puede cambiar de nombre o quedar de a uno. Los pedidos van de
+  a uno, en orden. Sin JavaScript los mismos forms postean y redirigen; un grupo abierto muestra
+  entonces su boton "Marcar leídas".
+- **El foco no se pierde.** El boton "Marcar leída" desaparece al usarlo: el foco pasa a su fila y
+  no al tachito de al lado, para que un segundo Enter no borre. Al borrar pasa a la fila mas
+  cercana y, si no queda ninguna, al titulo.
+- **Hace cuanto, no cuando.** La hora se lee como distancia ("Hace 5 min", "Hace 3 h", "Ayer",
+  "Hace 4 días") y desde una semana como fecha; el momento exacto queda en `title`. "Ayer" y la
+  fecha se cuentan en la zona de Buenos Aires, la de los planes, y no en la del servidor (UTC en
+  Docker).
 - **El numero del badge no es texto del DOM.** Viaja en `data-notifications-count` y se pinta con
   CSS `::after { content: attr(...) }` (brand.css): el pinneo E2E `WebPage.getNavbarItems`
   (`allTextContents`) sigue viendo el mismo set de siempre.
@@ -102,7 +116,7 @@ quedan como card separada.
 | AC-03 | Crear un plan publico, o pasar un plan de privado a publico, crea "X publicó un plan nuevo Y" para cada seguidor del autor; editar un plan ya publico no notifica |
 | AC-04 | `GET /notifications` lista las notificaciones del usuario de la sesion, mas nuevas primero, 10 por pagina, con paginacion previa/siguiente por `?page=N` |
 | AC-05 | La navbar autenticada muestra una campana a `/notifications` con el numero de no-leidas; el numero desaparece en 0 |
-| AC-06 | Marcar una leida (individual o "Marcar todas") baja el badge en el render siguiente y es idempotente |
+| AC-06 | Marcar una leida (individual, grupo o "Marcar todas") baja el badge y es idempotente. Con JavaScript la fila, el resumen y todos los badges cambian sin recargar, y el foco queda en la fila; sin JavaScript, en el render siguiente |
 | AC-07 | La notificacion linkia al lugar donde se resuelve: actor → `/profile/{id}`, plan propio → `/plans/{id}`, plan ajeno → `/plans/{id}/public`; cuando la accion vive en una seccion de la pagina, el link lleva su ancla (`/plans/{id}#join-requests-heading`, `/plans#pending-invitations-heading`) |
 | AC-08 | Sin sesion, `/notifications` redirige al login; los POST de marcado exigen CSRF |
 | AC-09 | El destinatario sale siempre de la sesion: marcar el id de una notificacion ajena no la modifica ni revela nada |
@@ -114,10 +128,13 @@ quedan como card separada.
 | AC-15 | Pedir unirse a un plan privado (solicitud o short code) crea "X solicitó unirse a tu plan Y" para el dueño, con link a la seccion Solicitudes del plan; repetir la solicitud no duplica |
 | AC-16 | Aceptar o rechazar una solicitud crea "X aprobó/rechazó tu solicitud para el plan Y" para el solicitante: aceptada abre el plan, rechazada abre el landing publico (donde puede volver a solicitar) |
 | AC-17 | La fila no leida se distingue de la leida (tinte + punto) y el tinte tiene su pareja oscura: ninguna fila queda con texto claro sobre fondo claro |
-| AC-18 | Cada fila tiene un tachito: `POST /notifications/{id}/delete` (con CSRF) saca la fila propia de la bandeja y conserva la pagina; una fila ajena o inexistente es el mismo no-op silencioso de AC-09 |
+| AC-18 | Cada fila tiene un tachito: `POST /notifications/{id}/delete` (con CSRF) saca la fila propia de la bandeja y conserva la pagina; una fila ajena o inexistente es el mismo no-op silencioso de AC-09. Con JavaScript no recarga |
 | AC-19 | Expulsar a un participante crea una notificación para esa persona con el nombre del plan, pero sin `relatedPlanId` ni enlace al plan |
 | AC-20 | Banear a un participante crea una notificación para esa persona con el nombre del plan, pero sin `relatedPlanId` ni enlace al plan |
 | AC-21 | Promover o degradar a un participante crea una notificación con enlace al plan; repetir el rol actual no crea otra |
+| AC-22 | Cada fila dice hace cuanto fue: "Recién" en el primer minuto, minutos y horas en el primer dia, despues "Ayer" y "Hace N días", y desde una semana la fecha (con el año si no es el corriente). Es un `<time datetime>` con la fecha completa en `title` |
+| AC-23 | Si marcar o borrar falla, un aviso lo dice y la fila queda como estaba; con la sesion vencida, el aviso pide iniciar sesion |
+| AC-24 | Un nombre de plan o de persona sin espacios se parte: la bandeja no se ensancha en 320px |
 
 ## Agrupación de lectura ([NGRP])
 
@@ -125,10 +142,11 @@ quedan como card separada.
 |---|----------|
 | NGRP-001 | Las notificaciones no leídas de igual tipo, plan y ventana de 24 horas aparecen como un grupo |
 | NGRP-002 | El texto resume los actores: "Ana y 2 más" o "Ana, Luis y 3 más" |
-| NGRP-003 | Abrir un grupo marca como leídas todas sus filas y mantiene el grupo desplegado |
+| NGRP-003 | Abrir un grupo marca como leídas todas sus filas y mantiene el grupo desplegado, sin recargar ni mover el foco |
 | NGRP-004 | El badge y la paginación cuentan filas, no grupos |
 | NGRP-005 | Solo se agrupan seguidores, participantes y planes de usuarios seguidos; invitaciones, solicitudes y avisos de acceso quedan individuales |
 | NGRP-006 | Cada fila dentro del grupo conserva su borrado individual |
+| NGRP-007 | El grupo entero se elimina con un tachito como el de las filas, cuyo nombre accesible dice cuantas notificaciones y de que grupo; antes pregunta (`components/confirm-dialog.html`) |
 
 ## Escenarios de Test
 
@@ -193,6 +211,22 @@ quedan como card separada.
 | U-25 | `markAllRead` delega la escritura masiva y redirige al centro | AC-06 |
 | U-26 | `delete` saca la fila del destinatario de la sesion y conserva la pagina | AC-18 |
 
+### Tests Unitarios (`presentation/notification/NotificationTimesTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-40 | Menos de un minuto, o un reloj apenas adelantado: "Recién" | AC-22 |
+| U-41 | Menos de un dia: minutos y horas, aunque ya sea otro dia del calendario | AC-22 |
+| U-42 | Desde un dia: "Ayer" y "Hace N días" segun el calendario de Buenos Aires | AC-22 |
+| U-43 | Desde una semana: la fecha, con el año solo si cambia | AC-22 |
+| U-44 | La fecha completa del `title` | AC-22 |
+
+### Tests Unitarios (`presentation/notification/NotificationRestControllerTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-50 a U-53 | Marcar, marcar todas, borrar y borrar leidas operan sobre el usuario de la sesion y contestan los contadores de despues | AC-06, AC-09, AC-18 |
+
 ### Tests Unitarios (`infrastructure/web/CurrentUserControllerAdviceTest.java`)
 
 | # | Test | AC que cubre |
@@ -221,13 +255,21 @@ quedan como card separada.
 | T-NGRP-003 | Abrir un grupo marca todas sus filas como leídas y lo deja desplegado | NGRP-003 |
 | T-NGRP-004 | El badge sigue contando filas; tres seguidores aparecen en un grupo | NGRP-001, NGRP-002, NGRP-004 |
 | T-NGRP-005 | Se puede borrar una fila individual y borrar el grupo completo | NGRP-006 |
+| I-19 | El tachito del grupo dice cual es y lleva su pregunta; el form de marcar trae boton para cuando no hay JavaScript | NGRP-007, NGRP-003 |
+| I-20 | La hora de la fila es relativa y la exacta va en `title` | AC-22 |
+| I-21 | `POST /api/notifications/read` y `/read-all` contestan los contadores y no tocan filas ajenas | AC-06, AC-09 |
+| I-22 | `DELETE /api/notifications` y `/read` contestan los contadores y no tocan filas ajenas | AC-18, AC-09 |
+| I-23 | La API exige sesion y CSRF | AC-08 |
 
 ### E2E (minimos)
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `NotificationE2E` | Seguir a un autor por UI; el autor ve el badge en la campana, navega al centro, marca leida, el badge vuelve a 0 y el tachito deja la bandeja vacia | AC-01, AC-05, AC-06, AC-07, AC-18 |
-| E-02 | `NotificationE2E` | Tres seguidores nuevos aparecen en un grupo "Ana y 2 más"; abrirlo marca las tres filas como leídas y permite borrarlas | NGRP-001..NGRP-006 |
+| E-01 | `NotificationE2E` | Seguir a un autor por UI; el autor ve el badge en la campana, navega al centro, marca leida con el teclado, el badge vuelve a 0 con el foco en la fila, y "Borrar leídas" pregunta y deja la bandeja vacia, todo sin recargar | AC-01, AC-05, AC-06, AC-07, AC-18 |
+| E-02 | `NotificationE2E` | Tres seguidores nuevos aparecen en un grupo "Ana y 2 más"; abrirlo marca las tres filas como leídas; se borra una y despues el grupo, sin recargar | NGRP-001..NGRP-007 |
+| E-03 | `NotificationE2E` | Si el pedido falla, el aviso lo dice, la fila sigue sin leer y se puede reintentar | AC-23 |
+| E-04 | `NotificationE2E` | Sin JavaScript se marca un grupo y se borra una fila con los forms | AC-06, AC-18, NGRP-003 |
+| E-05 | `NotificationE2E` | Un nombre de plan sin espacios no ensancha la bandeja en 320px | AC-24 |
 | T-NGRP-006 | Gate: `pwsh -File scripts/gate.ps1 all` en verde | Todos |
 
 ## Referencia de Implementacion
@@ -315,6 +357,7 @@ void delete(UUID recipientId, UUID notificationId);              // mismo cruce:
 
 `presentation/notification/NotificationController`: `GET /notifications` (page aclampado,
 PAGE_SIZE=10), `POST /notifications/{id}/read` (conserva `?page`), `POST /notifications/read-all`.
+`NotificationRestController` repite las acciones para hacerlas sin recargar, por lista de ids.
 Identidad desde `Authentication` como en [FOLLOW] (AC-09).
 
 `CurrentUserControllerAdvice.unreadNotificationCount` expone el contador a todos los templates;
@@ -344,6 +387,9 @@ boton "Marcar leída" por fila no-leida y paginacion Anteriores/Siguientes.
 | `infrastructure/follow/FollowServiceImpl.java` | Actualizar (hook de nuevo seguidor) |
 | `infrastructure/plan/PlanServiceImpl.java` | Actualizar (hooks de participante y publicacion) |
 | `presentation/notification/NotificationController.java` | Crear (listado + marcado) |
+| `presentation/notification/NotificationRestController.java` | Crear (acciones sin recargar) |
+| `presentation/notification/NotificationTimes.java` | Crear (hace cuanto fue) |
+| `resources/core/js/pages/notifications.js` | Crear (bandeja sin recargar) |
 | `infrastructure/web/CurrentUserControllerAdvice.java` | Actualizar (`unreadNotificationCount`) |
 | `templates/components/navbar.html` | Actualizar (campana con badge) |
 | `templates/components/navbar-menu.html` | Actualizar (item "Notificaciones" mobile) |
