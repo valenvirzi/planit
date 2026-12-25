@@ -153,7 +153,7 @@ Runs `mvn package` without the static-analysis gates, which `lint` already cover
 2. JaCoCo coverage check (80% floor, 100% for domain/presentation)
 3. WAR packaging
 
-### `e2e` , Playwright against a real stack, in 10 shards
+### `e2e` , Playwright against a real stack, in 5 shards
 
 Each shard is a machine of its own that:
 1. Starts the runner's PostgreSQL 16 with a dedicated `valhalla_e2e` database

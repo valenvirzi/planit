@@ -110,7 +110,9 @@ jobs:
       fail-fast: false
       matrix:
         # To change the number of shards, edit this list: the total is taken from its length.
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        # Each machine spends about 45s on setup, and the whole suite is about 100s of tests:
+        # past five, almost all of what another machine adds is setup.
+        shard: [1, 2, 3, 4, 5]
     env:
       DB_HOST: localhost
       DB_PORT: 5432
