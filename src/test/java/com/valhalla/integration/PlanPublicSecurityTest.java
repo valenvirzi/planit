@@ -42,8 +42,8 @@ import org.springframework.web.context.WebApplicationContext;
  *       visibles con y sin sesion (S-01/S-02) y, ya adentro, no filtran informacion privada de
  *       los planes (S-03).
  *   <li>[PVP] con prefijo {@code PVP_}: la vista {@code GET /plans/{id}/public}, escenarios
- *       S-01..S-06 de 13-PVP.md — {@code permitAll} solo para GET y sin volverse oraculo de ids
- *       ni filtro de datos privados.
+ *       S-01..S-06 de 13-PVP.md — {@code permitAll} solo para GET y sin
+ *       filtrar datos privados; el detalle, solo para quien participa.
  *   <li>[CAL] con prefijo {@code CAL_}: escenarios S-01..S-03 de 16-CAL.md — el voto exige
  *       sesion y la autoria de las calificaciones nunca sale al HTML, solo el agregado.
  * </ul>

@@ -32,13 +32,13 @@ sesion a `/auth/login`.
 | AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento |
 | AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre y categoria del lugar, descripcion de la parada y fecha/hora de visita |
 | AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes; nunca la lista de participantes ni sus emails |
-| AC-04 | Un plan con `isPublic = false` responde **exactamente igual** que un id inexistente: la vista publica no revela que el plan exista |
+| AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente o un link cortado responde 404 con "Este plan ya no existe o el link está incompleto" y una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
 | AC-06 | Los CTAs "Unirse al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) estan siempre visibles bajo el titulo, arriba del contenido |
 | AC-07 | Sin sesion se ven los **mismos** CTAs ("Unirse al plan" y "Clonar plan"), pero como links a `/auth/login` conservando a donde volver y que accion se eligio (AC-14); no ejecutan join/clone |
 | AC-08 | Si el usuario logueado ya es administrator o participant, no se muestra "Unirse"; se muestra el link "Ver mi plan" a `/plans/{id}` |
 | AC-09 | `GET /plans/{id}/public` es `permitAll`: responde 200 sin sesion y sin redirigir a login |
-| AC-10 | El resto de `/plans/**` sigue protegido: `GET /plans/{id}` y `POST /plans/{id}/clone` sin sesion siguen redirigiendo a `/auth/login` |
+| AC-10 | El detalle `GET /plans/{id}` es solo de quien creo el plan o participa. A cualquier otra persona, con sesion o sin ella, la lleva a `/plans/{id}/public`; un plan desactivado le responde 404. El resto de `/plans/**` sigue protegido: `POST /plans/{id}/clone` sin sesion redirige a `/auth/login` |
 | AC-11 | El link es copiable y compartible: no lleva tokens, ni shortCode en la URL, ni parametros de sesion |
 | AC-12 | Muestra un mapa (Leaflet) sobre el itinerario con un marcador numerado por parada (mismo estilo de circulo por categoria que el detalle del plan), usando las coordenadas de cada lugar del plan, y una linea que une las paradas en orden cuando hay 2 o mas |
 | AC-13 | Sin sesion el mapa y el itinerario se ven igual: la lectura no depende de la sesion |
@@ -51,13 +51,14 @@ sesion a `/auth/login`.
 | # | Test | AC que cubre |
 |---|------|-------------|
 | U-01 | `showPublicPlan()` con id publico retorna la vista `pages/plans/public` con el plan en el model | AC-01 |
-| U-02 | `showPublicPlan()` con id privado lanza `PlanNotFoundException` | AC-04 |
+| U-02 | `showPublicPlan()` de un plan privado: sin sesion redirige al login con la vuelta y a quien participa lo lleva al detalle | AC-04 |
 | U-03 | `showPublicPlan()` con id inexistente lanza `PlanNotFoundException` | AC-04 |
 | U-04 | `showPublicPlan()` arma `itineraryPlaces` respetando el orden `sortOrder` | AC-02 |
 | U-05 | `showPublicPlan()` sin sesion deja `isLogged`, `isPlanAdministrator` e `isParticipant` en false y no agrega atributos de edicion | AC-05, AC-07, AC-08 |
 | U-06 | `showPublicPlan()` con sesion de no-participante deja `isLogged` en true y el `shortCode` disponible para el form de join | AC-06 |
 | U-11 | `showPublicPlan()` expone `participantCount` con el tamanho de la lista de participantes, sin exponer emails ni la lista | AC-03 |
 | U-12 | `showPublicPlan()` expone `latitude`/`longitude` de cada parada en `itineraryPlaces` (lo que consume el mapa) | AC-12 |
+| U-13 | `showPlan()` redirige a `/plans/{id}/public` a quien no participa, con sesion o sin ella, sin cargar el detalle; a un baneado o ante un plan desactivado no redirige | AC-10 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplTest.java`)
 
@@ -73,12 +74,12 @@ sesion a `/auth/login`.
 | # | Test | AC que cubre |
 |---|------|-------------|
 | I-01 | `GET /plans/{id}/public` anonimo con plan publico → 200 con el nombre del plan | AC-01, AC-09 |
-| I-02 | `GET /plans/{id}/public` anonimo con plan privado → misma respuesta que un id inexistente (mismo status y misma Location) | AC-04 |
+| I-02 | `GET /plans/{id}/public` anonimo con plan privado → login con la vuelta a esta vista; con un id inexistente → 404 | AC-04 |
 | I-03 | `GET /plans/{id}/public` anonimo muestra el itinerario con los lugares del plan | AC-02 |
 | I-04 | `GET /plans/{id}/public` con sesion de no-participante muestra los CTAs "Unirse" y "Clonar" como forms a los endpoints | AC-06 |
 | I-05 | `GET /plans/{id}/public` con sesion de participant no muestra "Unirse" y si el link al detalle | AC-08 |
 | I-06 | `GET /plans/{id}/public` no renderiza el form de edicion ni el boton "Eliminar plan" | AC-05 |
-| I-07 | `GET /plans/{id}` anonimo sigue redirigiendo a `/auth/login` | AC-10 |
+| I-07 | `GET /plans/{id}` anonimo, de un plan publico o privado → `/plans/{id}/public` | AC-10 |
 | I-08 | `GET /plans/{id}/public` anonimo muestra los mismos CTAs pero como links al login con `redirect`, sin forms ni CSRF | AC-07 |
 | I-09 | `GET /plans/{id}/public` muestra el contador de participantes sin exponer emails ni la lista | AC-03 |
 | I-10 | `GET /plans/{id}/public` renderiza el contenedor del mapa y las coordenadas de cada parada del itinerario | AC-12 |
@@ -94,6 +95,15 @@ sesion a `/auth/login`.
 | S-02 | `GET /plans/{id}/public` anonimo con plan privado no responde 200 con contenido | AC-04 |
 | S-03 | `POST /plans/{id}/public` anonimo → redirige a login (el `permitAll` es solo GET) | AC-10 |
 | S-04 | `GET /plans/{id}/public` no filtra informacion privada: ni emails de participants ni datos de planes privados | AC-04 |
+| S-05 | `GET /plans/{id}` de quien no participa (anonimo y con sesion, plan publico y privado) → `/plans/{id}/public`, que no nombra a los participantes | AC-03, AC-10 |
+| S-06 | `GET /plans/{id}` de quien creo el plan y de quien participa → 200 con el detalle | AC-10 |
+
+### Tests de Seguridad (`integration/UnknownRouteSecurityTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| S-07 | Link de plan inexistente, cortado o con texto de mas, sin sesion → 404 con el mensaje y la salida | AC-04 |
+| S-08 | Las rutas protegidas, de `/plans/**` y del resto, siguen redirigiendo al login sin sesion | AC-10 |
 
 ### E2E (minimos)
 
@@ -101,6 +111,7 @@ sesion a `/auth/login`.
 |---|------|-------|-------------|
 | E-01 | `PublicPlanViewE2E` | Sin sesion, abrir el link publico → ver nombre, fecha, itinerario, mapa con marcadores y los CTAs al login; el CTA anonimo te lleva al login y te devuelve al plan | AC-01, AC-02, AC-07, AC-09, AC-12, AC-13 |
 | E-02 | `PublicPlanViewE2E` | En celular y sin cuenta: "Unirme al plan" → "Registrate acá" → un error de validacion → cuenta creada → vuelve al plan con el aviso enfocado → se suma con el teclado | AC-07, AC-14 |
+| E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
 
 ## Notas / decisiones de diseño
 
@@ -108,9 +119,11 @@ sesion a `/auth/login`.
   `GET /plans/{id}/public` para no abrir un namespace paralelo: `/plans` ya es el recurso y
   `/plans/{id}` ya existe. El slug publico es el id, no el `shortCode` (el shortCode es la llave
   de join, no de lectura).
-- **Privado ≡ inexistente.** No se devuelve 403 ni "no autorizado": se lanza `PlanNotFoundException`
-  y `GlobalExceptionHandler` responde igual que ante un id que no existe, así el endpoint no se
-  vuelve un oracle de ids.
+- **Un plan privado se distingue de uno inexistente (decision de producto, revierte la anterior).**
+  Quien recibe un link necesita saber si le falta permiso o si el link esta roto: el privado lleva
+  al login o a la solicitud, el inexistente responde 404. El id es un UUID, no se adivina, y de un
+  plan privado solo se confirma que existe. Las acciones (clonar, calificar, configurar) siguen
+  respondiendo lo mismo en los dos casos.
 - **Sin contador de vistas.** No hay `viewCount` en `Plan` y esta spec no agrega uno: la card
   [PPV] tampoco lo pide aun (ver `14-PPV.md`).
 - **CTA de clonar.** El boton apunta a `POST /plans/{id}/clone`, implementado por [CLO] y ya
