@@ -138,7 +138,9 @@ createApp({
       }
       addPlaceId.value = place.id;
       await nextTick();
-      addForm.value.submit();
+      // requestSubmit y no submit: la pagina de edicion escucha el envio para conservar lo que
+      // quedo sin guardar en los otros forms.
+      addForm.value.requestSubmit();
     };
 
     const refreshArea = () => {
