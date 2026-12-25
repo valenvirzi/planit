@@ -12,6 +12,7 @@
  */
 import { apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
+import { categoryLabel } from '../lib/category-labels.js';
 import {
   coordinatesOf,
   createMap,
@@ -302,7 +303,8 @@ createApp({
       closePreview,
       orDash,
       coordinatesOf,
-      categoryColor
+      categoryColor,
+      categoryLabel
     };
   }
 }).mount('#place-import-app');

@@ -107,7 +107,7 @@ public class PublicPlansListE2E extends E2eBase {
     assertThat(card.count(), is(1));
     String cardText = card.innerText();
     assertThat(cardText, containsString(PLAN_DESCRIPTION));
-    assertThat(cardText, containsString("lugar(es) en el itinerario"));
+    assertThat(cardText, containsString("1 lugar en el itinerario"));
     // AC-09: el seed del E2E reinserta al admin sin nombre, y aun asi la tarjeta no filtra su email.
     assertThat(cardText, not(containsString("test@unlam.edu.ar")));
     assertThat(card.locator("button:text-is('Clonar Plan')").count(), is(1));

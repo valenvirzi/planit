@@ -25,6 +25,10 @@
   --primary: #004aad;
   --secondary: #6681fc;
 
+  /* Borde Accionable: el contorno de lo que responde (campos, botones neutros, píldoras).
+     3.8:1 sobre blanco y 3.4:1 sobre gray-100: cumple el 3:1 de WCAG 1.4.11. */
+  --field-border: #7c848c;
+
   /* Una entrada por categoría. */
   --category-restaurant: #e74c3c;
   --category-bar: #9b59b6;
@@ -83,8 +87,7 @@ body {
  * Por qué los overrides van por nombre de utilidad (.bg-white, .text-gray-900)
  * y no redefiniendo --color-gray-*: las utilidades de Tailwind v4 salen dentro
  * de @layer utilities, y una regla sin layer —como cualquier regla de este
- * archivo— la pisa sin importar la especificidad (el propio detail.html
- * documenta ese comportamiento con el reboot de Bootstrap). Reasignar
+ * archivo— la pisa sin importar la especificidad. Reasignar
  * --color-gray-900 además mezclaría la escala neutra de Tailwind con la mitad
  * oscura adentro de este archivo. La escala clara sigue siendo de Tailwind: lo
  * de abajo es su complemento oscuro, valor por valor, y el test
@@ -113,6 +116,10 @@ html[data-theme="dark"] {
   --dark-border: #374151;
   --dark-border-strong: #4b5563;
   --dark-border-hover: #6b7280;
+  /* El borde de las tarjetas (.panel, .place-card, .plan-card) se declara como
+     "1px solid var(--bs-border-color)". Sin un valor en oscuro la declaración entera era
+     inválida y las tarjetas quedaban sin borde: solo el detalle lo tenía, por Bootstrap. */
+  --bs-border-color: var(--dark-border);
 
   /* Texto: de principal a decorativo */
   --dark-text: #f9fafb;
@@ -127,13 +134,13 @@ html[data-theme="dark"] {
      se queda claro y su texto oscuro sigue leyéndose. */
   --dark-link: #60a5fa;
   --dark-danger: #f87171;
+  --dark-danger-text: #fca5a5;
   --dark-danger-surface: #7f1d1d;
 
   /* Color por defecto del texto. El preflight de Tailwind no declara ninguno, así que
      todo lo sin clase text-* hereda el negro del navegador: en claro está bien, en
      oscuro hay que darlo vuelta desde acá. Las utilidades explícitas siguen ganando
-     (son su propia declaración), y las páginas con su propio color de body
-     (detail.html, vía Bootstrap) también. */
+     (son su propia declaración). */
   color: var(--dark-text);
 }
 
@@ -177,15 +184,19 @@ html[data-theme="dark"] .text-blue-600 { color: var(--dark-link); }
 html[data-theme="dark"] .text-red-600 { color: var(--dark-danger); }
 html[data-theme="dark"] .hover\:text-red-600:hover { color: var(--dark-danger); }
 
-/* [LANDING] --primary es azul de marca para fondo claro: sobre la tarjeta oscura queda en
-   1.81:1. El landing es la unica vista que lo usa como texto suelto (CTA secundario del
-   hero, horas del mock y discos de beneficios), asi que el override se limita a #landing:
-   el resto del sitio conserva el primario de la marca donde ya funciona. */
-html[data-theme="dark"] #landing .text-primary { color: var(--dark-link); }
+/* --primary es azul de marca para fondo claro: como texto sobre la tarjeta oscura queda en
+   1.81:1. Vale para toda la app: los links, las horas del recorrido y los números sueltos
+   pasan al complemento legible. */
+html[data-theme="dark"] .text-primary { color: var(--dark-link); }
+/* Igual como anillo de selección (el día elegido del calendario). */
+html[data-theme="dark"] main .ring-primary { --tw-ring-color: var(--secondary); }
 /* text-black solo donde cae el contenido principal: en el navbar es el avatar
    sobre --secondary, que no cambia de modo, y detail.html además lo re-pinnea
    con !important dentro de nav. */
 html[data-theme="dark"] main .text-black { color: var(--dark-text); }
+/* Sobre --secondary el texto sigue siendo oscuro en los dos temas (iniciales de los avatares):
+   ese fondo no cambia de modo y el blanco ahí mide 3.44:1. */
+html[data-theme="dark"] main .bg-secondary.text-black { color: var(--black); }
 
 /* La lista desplegable de un <select> no hereda el fondo del control: el navegador la
    pinta con el fondo por defecto. Con color-scheme dark ya sale oscura; esto la deja
@@ -302,6 +313,11 @@ html[data-theme="dark"] #landing details {
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
+/* Con descripcion y links adentro la fila crece: el numero queda arriba, junto al nombre. */
+.place-card--top {
+  align-items: flex-start;
+}
+
 /* El hover solo en las cards que son link: en el hero del landing son una lista de lectura
    y levantarlas al pasar el mouse era la falsa affordance mas fuerte de la pagina. */
 a.place-card:hover {
@@ -332,11 +348,12 @@ html[data-theme="dark"] .place-card .bg-gray-100 {
 }
 
 /* --- Etiqueta de categoria: el template pasa el token de la categoria por
- * --category-color. En claro se usa tal cual; en oscuro se mezcla con el texto principal
- * porque los colores de categoria (pensados para fondo claro) no llegan a AA sobre la
- * tarjeta oscura (CULTURE quedaba en 1.58:1). --- */
+ * --category-color. Los tokens son colores de pin, no de texto: sobre blanco ocho de los diez
+ * quedan debajo de 4.5:1 (Parque, 2.10:1). Mezclados al 55% con --black el peor mide 5.23:1
+ * sobre blanco y 4.75:1 sobre gray-100, y cada uno conserva su tono. En oscuro se mezclan con
+ * el texto principal por el mismo motivo (CULTURE quedaba en 1.58:1). --- */
 .place-category-label {
-  color: var(--category-color);
+  color: color-mix(in srgb, var(--category-color) 55%, var(--black));
 }
 
 html[data-theme="dark"] .place-category-label {
@@ -361,9 +378,8 @@ html[data-theme="dark"] .place-category-label {
    catálogo, home, admin y auth sin ninguna separación. Dos llaves, solo tema claro (cada
    utilidad ya tiene su traducción propia en la capa html[data-theme="dark"], que no se
    toca):
-   1) el token --bs-border-color sube de #dee2e6 a #adb5bd: todo lo que pinte Bootstrap
-      (cards, inputs, list-group, tablas, tiles, panel del itinerario) sale con un gris
-      visible en cualquier vista.
+   1) el token --bs-border-color sube de #dee2e6 a #adb5bd: las tarjetas, paneles y tablas
+      que lo leen salen con un gris visible en cualquier vista.
    2) las utilidades faint de Tailwind (.border-gray-200 / .border-gray-300) pasan al
       mismo gris con su hover un paso más oscuro como antes, y las cajas blancas con
       sombra que no traían borde (.bg-white.shadow*) reciben 1px solid. Las <section>
@@ -425,12 +441,12 @@ html:not([data-bs-theme="dark"]) .bg-white.shadow-xl {
   text-decoration-color: var(--primary);
 }
 
-html[data-theme="dark"] #landing .btn-link {
+html[data-theme="dark"] .btn-link {
   color: var(--dark-link);
   text-decoration-color: color-mix(in srgb, var(--dark-link) 70%, transparent);
 }
 
-html[data-theme="dark"] #landing .btn-link:hover {
+html[data-theme="dark"] .btn-link:hover {
   text-decoration-color: var(--dark-link);
 }
 
@@ -443,9 +459,7 @@ html[data-theme="dark"] #landing .btn-link:hover {
  * subrayado de 2px permanente. El subrayado es la señal que no depende del color, así que
  * sobrevive a forced-colors (el navegador repinta el texto pero dibuja la decoración) y a
  * daltonismo. La barra es --black en los dos temas, así que no hay par oscuro que declarar.
- * Sin capa, como todo este archivo: gana a la tira de Tailwind y al reboot de Bootstrap en
- * /plans/{id} (a { color; text-decoration } pesa menos que una clase). Se llama navbar-link
- * y no nav-link para no chocar con el componente .nav-link de Bootstrap en esa misma página. */
+ * Sin capa, como todo este archivo: gana a la tira de Tailwind. */
 .navbar-link {
   display: inline-flex;
   align-items: center;
@@ -501,6 +515,14 @@ html[data-theme="dark"] #landing .btn-link:hover {
  * #1f2937 y 3.44:1 sobre blanco, asi que una sola regla sirve en los dos modos y en
  * cualquier superficie de la pagina. */
 .focus-ring:focus-visible {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+/* El mismo anillo para todo control que no lo pida por clase. Sin capa le gana al
+ * focus:outline-none de Tailwind, y :where() lo deja con la especificidad de una
+ * pseudo-clase: cualquier componente que dibuje su propio foco lo sigue pisando. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--secondary);
   outline-offset: 2px;
 }
@@ -644,10 +666,6 @@ html[data-theme="dark"] details > summary:hover {
   border-color: #dbeafe;
 }
 
-.notification-row:hover {
-  box-shadow: 0 1px 3px rgb(17 24 39 / 0.1);
-}
-
 .notification-dot {
   flex-shrink: 0;
   width: 0.5rem;
@@ -666,9 +684,7 @@ html[data-theme="dark"] .notification-row--unread {
   border-color: rgb(96 165 250 / 0.32);
 }
 
-html[data-theme="dark"] .notification-row:hover {
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
-}
+html[data-theme="dark"] .notification-dot { background-color: var(--secondary); }
 .planit-toasts { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 10000; display: grid; gap: .75rem; width: min(26rem, calc(100vw - 3rem)); pointer-events: none; }
 .planit-toast { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--primary); border-left-width: 4px; border-radius: .75rem; background: var(--white); color: var(--black); box-shadow: 0 8px 30px #0003; pointer-events: auto; overflow-wrap: anywhere; }
 .planit-toast span { flex: 1; }
@@ -738,29 +754,691 @@ html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--w
   .print-sheet-url { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 }
 
-/* Budget: visual emphasis without adding rows or increasing spacing. */
-.plan-budget,
-.plan-budget-editor {
-  background: color-mix(in srgb, var(--primary) 4%, var(--bs-body-bg));
+/* Budget: visual emphasis without adding rows or increasing spacing.
+ * --budget-surface es la superficie sobre la que se tiñe: blanca en claro, la tarjeta en oscuro. */
+.plan-budget {
+  --budget-surface: var(--white);
+  background: color-mix(in srgb, var(--primary) 4%, var(--budget-surface));
   border-inline-start: 3px solid var(--primary) !important;
 }
-.plan-budget-icon { flex-shrink: 0; color: var(--bs-primary-text-emphasis, var(--primary)); }
-.plan-budget-amount {
-  padding-inline: .5rem;
-  border-radius: .375rem;
-  background: color-mix(in srgb, var(--primary) 9%, var(--bs-body-bg));
-  color: var(--bs-primary-text-emphasis, var(--bs-body-color));
-  font-variant-numeric: tabular-nums;
+html[data-theme="dark"] .plan-budget {
+  --budget-surface: var(--dark-card);
+  border-inline-start-color: var(--secondary) !important;
 }
-.plan-budget-notes { color: var(--bs-secondary-color); }
+.plan-budget {
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--bs-border-color, var(--dark-border));
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.plan-budget p { margin: 0; }
+.plan-budget-heading { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.125rem; font-size: 1rem; font-weight: 600; line-height: 1.5; }
+.plan-budget-icon { flex-shrink: 0; color: var(--primary); }
+.plan-budget-muted, .plan-budget-notes { color: #4b5563; }
+.plan-budget-over { color: #b91c1c; font-weight: 600; }
+.plan-budget-more { min-height: 1.5rem; padding: 0; border: 0; background: none; font-size: 0.875rem; cursor: pointer; }
+.plan-budget-more[hidden] { display: none; }
+html[data-theme="dark"] .plan-budget-icon { color: var(--dark-link); }
+html[data-theme="dark"] .plan-budget-muted, html[data-theme="dark"] .plan-budget-notes { color: var(--dark-text-muted); }
+html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 .plan-budget-notes--collapsed {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   overflow: hidden;
 }
-.plan-budget-editor .form-label { font-weight: 600; }
-.plan-budget-editor input { font-variant-numeric: tabular-nums; }
+
+/* ============================ PIEZAS DE LA APP ============================
+ *
+ * [DIS] Los controles de las vistas con sesión y del admin, una declaración por pieza. Antes
+ * cada template repetía su tira de utilidades y convivían tres azules (blue-600, el de
+ * Bootstrap y el de marca) más un gray-900 como cuarto color de acción.
+ *
+ * Sin capa, como todo este archivo: ganan a las utilidades de Tailwind, así que el color, el
+ * alto y el relleno de un botón se deciden acá. El template solo suma layout (w-full, mt-*). */
+
+/* --- Botones ----------------------------------------------------------------
+ * 44px de alto por defecto (el objetivo tocable de las acciones principales); --sm baja a
+ * 36px para filas, tablas y cabeceras de panel, siempre por encima de los 24px de 2.5.8. */
+.btn-app {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--white);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-app:hover {
+  background: color-mix(in srgb, var(--primary) 82%, black);
+  color: var(--white);
+}
+
+.btn-app:active {
+  background: color-mix(in srgb, var(--primary) 70%, black);
+}
+
+.btn-app svg {
+  flex-shrink: 0;
+}
+
+/* Los [hidden] del wizard y de los menús: display: inline-flex sin capa le ganaba al atributo. */
+.btn-app[hidden] {
+  display: none;
+}
+
+.btn-app--sm {
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+/* Solo ícono: cuadrado, con el nombre accesible en aria-label. */
+.btn-app--icon {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.btn-app--icon.btn-app--sm {
+  width: 2.25rem;
+}
+
+/* Neutro: compartir, imprimir, limpiar filtros, volver. */
+.btn-app--neutral {
+  border-color: var(--field-border);
+  background: var(--white);
+  color: #374151;
+}
+
+.btn-app--neutral:hover {
+  background: #f3f4f6;
+  color: var(--black);
+}
+
+.btn-app--neutral:active {
+  background: #e5e7eb;
+}
+
+/* Destructivo: se anuncia con texto y borde, nunca con relleno pleno. */
+.btn-app--danger {
+  border-color: #fca5a5;
+  background: transparent;
+  color: #b91c1c;
+}
+
+.btn-app--danger:hover {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.btn-app--danger:active {
+  background: #fecaca;
+}
+
+/* Sin marco: acciones de apoyo repetidas en filas (marcar leída, quitar, mover). */
+.btn-app--quiet {
+  background: transparent;
+  color: #374151;
+}
+
+.btn-app--quiet:hover {
+  background: rgb(17 24 39 / 0.07);
+  color: var(--black);
+}
+
+.btn-app--quiet:active {
+  background: rgb(17 24 39 / 0.12);
+}
+
+.btn-app:disabled,
+.btn-app[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .btn-app--neutral {
+  border-color: var(--dark-border-hover);
+  background: var(--dark-control);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .btn-app--neutral:hover {
+  background: var(--dark-control-hover);
+}
+
+html[data-theme="dark"] .btn-app--danger {
+  border-color: color-mix(in srgb, var(--dark-danger) 55%, transparent);
+  color: var(--dark-danger-text);
+}
+
+html[data-theme="dark"] .btn-app--danger:hover {
+  background: var(--dark-danger-surface);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .btn-app--quiet {
+  color: var(--dark-text-soft);
+}
+
+html[data-theme="dark"] .btn-app--quiet:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--dark-text);
+}
+
+/* --- Links ------------------------------------------------------------------
+ * El link dentro de un texto o de una fila. .btn-link es su versión de 44px para acciones
+ * sueltas. */
+.link {
+  color: var(--primary);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+html[data-theme="dark"] .link {
+  color: var(--dark-link);
+}
+
+/* --- Campos -----------------------------------------------------------------
+ * El borde es lo único que dice "acá se escribe": usa el Borde Accionable (3.8:1 sobre
+ * blanco) y no el Borde de Ficha (2.07:1). 16px de texto en celular a propósito: con menos,
+ * Safari en iOS hace zoom al enfocar y la página queda corrida. */
+.field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  background-color: var(--white);
+  color: var(--black);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: border-color 0.15s ease;
+}
+
+.field::placeholder {
+  color: var(--gray);
+  opacity: 1;
+}
+
+.field:hover {
+  border-color: #4b5563;
+}
+
+.field:focus {
+  border-color: var(--primary);
+}
+
+.field:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.field[aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+.field--sm {
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+}
+
+@media (min-width: 48rem) {
+  .field--sm {
+    font-size: 0.875rem;
+  }
+}
+
+html[data-theme="dark"] .field {
+  border-color: var(--dark-border-hover);
+  background-color: var(--dark-surface);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .field::placeholder {
+  color: var(--dark-text-faint);
+}
+
+html[data-theme="dark"] .field:hover {
+  border-color: var(--dark-text-faint);
+}
+
+html[data-theme="dark"] .field:focus {
+  border-color: var(--secondary);
+}
+
+html[data-theme="dark"] .field:disabled {
+  background-color: var(--dark-card);
+}
+
+html[data-theme="dark"] .field[aria-invalid="true"] {
+  border-color: var(--dark-danger);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .field-label {
+  color: var(--dark-text-soft);
+}
+
+.checkbox {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--primary);
+}
+
+html[data-theme="dark"] .checkbox {
+  accent-color: var(--secondary);
+}
+
+/* --- Superficie: la tarjeta de siempre, plana y con borde. --- */
+.panel {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+html[data-theme="dark"] .panel {
+  border-color: var(--dark-border);
+  background: var(--dark-card);
+}
+
+/* --- Tarjeta de plan: feed, Mis planes, perfil y Guardados. ---------------------
+ * Toda la tarjeta es un link: el <a> directo es un overlay (HTML no admite un link dentro de
+ * otro) y lo interactivo de adentro va por encima con z-10. isolate evita que esos z-10
+ * compitan con la barra sticky de filtros del feed. En reposo la define el borde; la sombra y
+ * los 4px de elevación son la respuesta al cursor. El foco del overlay se dibuja en la
+ * tarjeta, porque overflow: hidden le cortaría el anillo. --- */
+.plan-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  background: var(--white);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.plan-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.12);
+}
+
+.plan-card:has(> a:focus-visible) {
+  outline: 2px solid var(--secondary);
+  outline-offset: 2px;
+}
+
+.plan-card > a:focus-visible {
+  outline: none;
+}
+
+.plan-card-cover {
+  width: 100%;
+  height: 10rem;
+  border-bottom: 1px solid #f3f4f6;
+  object-fit: cover;
+}
+
+.plan-card-footer {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+html[data-theme="dark"] .plan-card {
+  border-color: var(--dark-border);
+  background: var(--dark-card);
+}
+
+html[data-theme="dark"] .plan-card-cover,
+html[data-theme="dark"] .plan-card-footer { border-color: var(--dark-border); }
+
+/* Botón redondo de solo ícono sobre una portada: compartir y guardar. */
+.cover-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding-inline: 0.5rem;
+  border: 1px solid rgb(17 24 39 / 0.18);
+  border-radius: 9999px;
+  background: var(--white);
+  color: #374151;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.cover-action:hover,
+.cover-action[aria-pressed="true"] { color: var(--primary); }
+
+.cover-action:disabled { opacity: 0.55; cursor: not-allowed; }
+
+html[data-theme="dark"] .cover-action {
+  border-color: var(--dark-border-hover);
+  background: var(--dark-card);
+  color: var(--dark-text-soft);
+}
+
+html[data-theme="dark"] .cover-action:hover,
+html[data-theme="dark"] .cover-action[aria-pressed="true"] { color: var(--dark-link); }
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-card,
+  .place-card { transition: none; }
+
+  .plan-card:hover,
+  a.place-card:hover { transform: none; }
+}
+
+/* --- Galería de avatares: la opción elegida es la que tiene aria-pressed. --- */
+.avatar-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  color: var(--gray);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.avatar-choice--none { border: 2px dashed var(--field-border); }
+.avatar-choice:hover { border-color: var(--primary); }
+.avatar-choice[aria-pressed="true"] { border: 2px solid var(--white); box-shadow: 0 0 0 3px var(--primary); }
+
+html[data-theme="dark"] .avatar-choice { color: var(--dark-text-faint); }
+html[data-theme="dark"] .avatar-choice:hover { border-color: var(--secondary); }
+html[data-theme="dark"] .avatar-choice[aria-pressed="true"] { border-color: var(--dark-card); box-shadow: 0 0 0 3px var(--secondary); }
+
+/* --- Badges de estado: pastel con texto oscuro del mismo tono; en oscuro, tinte translúcido
+ * con texto claro. Un badge nunca lleva relleno pleno de marca: se lee como un botón. --- */
+.badge-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 9999px;
+  background: #e5e7eb;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.badge-app--ok { background: #dcfce7; color: #166534; }
+.badge-app--info { background: color-mix(in srgb, var(--primary) 10%, white); color: var(--primary); }
+.badge-app--warn { background: #fef3c7; color: #92400e; }
+.badge-app--danger { background: #fee2e2; color: #b91c1c; }
+
+html[data-theme="dark"] .badge-app { background: var(--dark-control); color: var(--dark-text-soft); }
+html[data-theme="dark"] .badge-app--ok { background: rgb(34 197 94 / 0.18); color: #86efac; }
+html[data-theme="dark"] .badge-app--info { background: rgb(96 165 250 / 0.18); color: #93c5fd; }
+html[data-theme="dark"] .badge-app--warn { background: rgb(245 158 11 / 0.18); color: #fcd34d; }
+html[data-theme="dark"] .badge-app--danger { background: rgb(248 113 113 / 0.18); color: #fca5a5; }
+
+/* --- Avisos en página: el mismo par de colores que los badges. --- */
+.notice {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 8%, white);
+  color: #1f2937;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.notice--ok { background: #dcfce7; color: #166534; }
+.notice--danger { background: #fee2e2; color: #b91c1c; }
+
+html[data-theme="dark"] .notice { background: rgb(96 165 250 / 0.14); color: var(--dark-text-soft); }
+html[data-theme="dark"] .notice--ok { background: rgb(34 197 94 / 0.16); color: #86efac; }
+html[data-theme="dark"] .notice--danger { background: rgb(248 113 113 / 0.16); color: #fca5a5; }
+
+/* --- Pestañas en píldora (alcance del feed, seguidores). La vigente va con aria-current. --- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--field-border);
+  border-radius: 9999px;
+  background: var(--white);
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.pill:hover { background: #f3f4f6; }
+
+.pill[aria-current="page"],
+.pill[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--white);
+}
+
+html[data-theme="dark"] .pill {
+  border-color: var(--dark-border-hover);
+  background: var(--dark-card);
+  color: var(--dark-text-soft);
+}
+
+html[data-theme="dark"] .pill:hover { background: var(--dark-control); }
+
+html[data-theme="dark"] .pill[aria-current="page"],
+html[data-theme="dark"] .pill[aria-pressed="true"] {
+  border-color: var(--secondary);
+  background: var(--primary);
+  color: var(--white);
+}
+
+/* --- Tablas del admin -------------------------------------------------------
+ * El contenedor scrollea solo; la fila de acciones no se parte ni desarma el <td>. */
+.table-app { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.table-app th { padding: 0.75rem 1rem; background: #f9fafb; color: #374151; font-weight: 600; text-align: left; white-space: nowrap; }
+.table-app td { padding: 0.625rem 1rem; border-top: 1px solid #e5e7eb; vertical-align: middle; }
+.table-app .cell-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+/* "Rotate Password" se partia en dos renglones y estiraba la fila: la tabla ya scrollea sola. */
+.table-app .cell-actions .btn-app { white-space: nowrap; }
+.table-app tbody tr:hover { background: #f9fafb; }
+
+html[data-theme="dark"] .table-app th { background: var(--dark-surface); color: var(--dark-text-soft); }
+html[data-theme="dark"] .table-app td { border-color: var(--dark-border); }
+html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 / 0.03); }
+
+/* --- Número de parada: el círculo que ordena el recorrido en la vista pública y en el alta. --- */
+.stop-number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--white);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Tramo del progreso de un alta por pasos: el JS pone data-filled hasta el paso vigente. --- */
+.step-bar { flex: 1; height: 0.375rem; border-radius: 9999px; background: #e5e7eb; }
+.step-bar[data-filled] { background: var(--primary); }
+
+html[data-theme="dark"] .step-bar { background: var(--dark-control); }
+html[data-theme="dark"] .step-bar[data-filled] { background: var(--secondary); }
+
+/* --- Filtro de categoría (picker de lugares del ABM). El color entra por --category-color, como
+ * en .place-category-label. Va en el punto y no de fondo pleno: texto blanco sobre Parque o
+ * Compras no pasa de 2.2:1. Elegido = tinte del color, aro y texto del mismo tono. --- */
+.category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--field-border);
+  border-radius: 9999px;
+  background: var(--white);
+  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.category-chip::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: var(--category-color, var(--gray));
+}
+
+.category-chip:hover { background: #f3f4f6; }
+
+.category-chip[aria-pressed="true"] {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--category-color) 14%, white);
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: color-mix(in srgb, var(--category-color) 45%, var(--black));
+}
+
+html[data-theme="dark"] .category-chip {
+  border-color: var(--dark-border-hover);
+  background: var(--dark-card);
+  color: var(--dark-text-soft);
+}
+
+html[data-theme="dark"] .category-chip:hover { background: var(--dark-control); }
+
+html[data-theme="dark"] .category-chip[aria-pressed="true"] {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--category-color) 22%, var(--dark-card));
+  color: color-mix(in srgb, var(--category-color) 35%, var(--dark-text));
+}
+
+/* --- Fila elegible de una lista junto a un mapa (importador y picker): la elegida lleva
+ * aria-pressed o aria-current, y es la que tiene la vista previa abierta. --- */
+.choice-row {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  background: var(--white);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.choice-row:hover { background: #f3f4f6; }
+
+.choice-row[aria-pressed="true"],
+.choice-row[aria-current="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+html[data-theme="dark"] .choice-row { border-color: var(--dark-border-strong); background: var(--dark-card); }
+html[data-theme="dark"] .choice-row:hover { background: var(--dark-control); }
+html[data-theme="dark"] .choice-row[aria-pressed="true"],
+html[data-theme="dark"] .choice-row[aria-current="true"] { border-color: var(--secondary); box-shadow: inset 0 0 0 1px var(--secondary); }
+
+/* --- Popup del mapa ---------------------------------------------------------
+ * Leaflet lo pinta blanco siempre: en oscuro era un rectángulo brillante y los links claros
+ * del tema (--dark-link) quedaban ilegibles encima. leaflet.css colorea sus <a> con
+ * .leaflet-container a, que pesa más que una clase sola. --- */
+.leaflet-container a.link {
+  color: var(--primary);
+}
+
+.leaflet-popup-content { font-family: var(--typeface-sans); font-size: 0.875rem; }
+
+html[data-theme="dark"] .leaflet-popup-content-wrapper,
+html[data-theme="dark"] .leaflet-popup-tip {
+  background: var(--dark-card);
+  color: var(--dark-text);
+}
+
+html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
+
+/* --- Pines de un plan (detalle y vista pública) -------------------------------
+ * El color entra por --category-color, que pone el JS con categoryColor(): son los mismos
+ * tokens que /explore, no una segunda paleta. El lugar suelto lleva su ícono blanco sobre el
+ * color. La parada del recorrido invierte el pin (aro del color, centro blanco, número en
+ * --black): blanco sobre los colores claros (Parque, Compras, Otros) no pasa de 2.2:1, y un
+ * número hay que poder leerlo. Además separa de un vistazo el recorrido del catálogo. --- */
+.custom-div-icon {
+  border: 0;
+  background: transparent;
+}
+
+.custom-map-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--category-color, var(--gray));
+  color: var(--white);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.custom-map-icon.in-itinerary {
+  border: 4px solid var(--category-color, var(--gray));
+  background: var(--white);
+  color: var(--black);
+  box-shadow: 0 0 0 2px var(--white), 0 2px 6px 2px rgb(0 0 0 / 0.3);
+}
 
 /* ============================ CHROME EN ALTO CONTRASTE E IMPRESIÓN ============================
  *
@@ -773,7 +1451,8 @@ html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--w
    dibuja. El ghost ya tiene borde; se lo pasa al color de sistema. El link activo del navbar
    conserva su subrayado de 2px, que forced-colors respeta, y no necesita regla propia. */
 @media (forced-colors: active) {
-  .btn-cta {
+  .btn-cta,
+  .btn-app {
     border: 2px solid ButtonText;
   }
 
@@ -792,7 +1471,8 @@ html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--w
   }
 
   .btn-cta,
-  .btn-ghost {
+  .btn-ghost,
+  .btn-app {
     background: none !important;
     border: 1px solid #000 !important;
     color: #000 !important;

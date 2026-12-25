@@ -5,29 +5,28 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex-1 p-4">
+  <main class="flex-1 px-4 py-6">
     <div class="mx-auto max-w-4xl space-y-6">
 
       <!-- ALTA: los tres pasos del alta de usuario (datos, paradas, privacidad y permisos).
            El wizard lo maneja pages/plan-create.js; sin JS el form queda sin pasos visibles. -->
-      <section th:unless="${isEdit}" class="rounded-lg bg-white p-6 shadow-md sm:p-8">
-        <h2 class="mb-2 text-2xl font-semibold text-gray-900">Nuevo plan</h2>
-        <hr class="mb-6 border-gray-200">
+      <section th:unless="${isEdit}" class="panel p-5 sm:p-8">
+        <h1 class="mb-4 text-2xl font-semibold text-gray-900">Nuevo plan</h1>
 
         <!-- AC-02: el alta siempre es a nombre del usuario sistema, no del admin logueado. -->
-        <p class="mb-6 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        <p class="mb-4 notice">
           Este plan va a ser de PlanIt (app@planit.com).
         </p>
 
-        <p th:if="${error}" class="mb-4 rounded-md bg-red-100 px-4 py-3 text-sm text-red-700"
+        <p th:if="${error}" role="alert" class="mb-4 notice notice--danger"
           th:text="${error}">error</p>
 
-        <div class="mb-4 mt-2" aria-live="polite">
-          <p id="plan-step-label" class="mb-1 text-sm text-gray-500">Paso 1 de 3: Datos del plan</p>
+        <div class="mb-6" aria-live="polite">
+          <p id="plan-step-label" class="mb-2 text-sm font-medium text-gray-700">Paso 1 de 3: Datos del plan</p>
           <div class="flex gap-2">
-            <span data-progress="1" class="h-1.5 flex-1 rounded-full bg-blue-600"></span>
-            <span data-progress="2" class="h-1.5 flex-1 rounded-full bg-gray-200"></span>
-            <span data-progress="3" class="h-1.5 flex-1 rounded-full bg-gray-200"></span>
+            <span data-progress="1" data-filled class="step-bar"></span>
+            <span data-progress="2" class="step-bar"></span>
+            <span data-progress="3" class="step-bar"></span>
           </div>
         </div>
 
@@ -37,31 +36,31 @@
           <!-- Paso 1: datos basicos -->
           <div data-step="1" class="space-y-4">
             <div>
-              <label for="name" class="mb-1 block text-sm font-medium text-gray-700">Nombre del plan</label>
+              <label for="name" class="field-label">Nombre del plan</label>
               <input id="name" th:field="*{name}" type="text" required placeholder="Ej: Salida por Buenos Aires"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                class="field" />
             </div>
             <div>
-              <label for="description" class="mb-1 block text-sm font-medium text-gray-700">Descripción</label>
+              <label for="description" class="field-label">Descripción</label>
               <textarea id="description" th:field="*{description}" rows="4"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"></textarea>
+                class="field"></textarea>
             </div>
-            <div class="flex gap-3">
-              <div class="min-w-0 flex-1">
-                <label for="eventDate" class="mb-1 block text-sm font-medium text-gray-700">Fecha</label>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="min-w-0">
+                <label for="eventDate" class="field-label">Fecha</label>
                 <input id="eventDate" th:field="*{eventDate}" type="date" required th:attr="min=${today}"
-                  class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                  class="field" />
               </div>
-              <div class="min-w-0 flex-1">
-                <label for="eventTime" class="mb-1 block text-sm font-medium text-gray-700">Hora de inicio</label>
+              <div class="min-w-0">
+                <label for="eventTime" class="field-label">Hora de inicio</label>
                 <input id="eventTime" th:field="*{eventTime}" type="time" step="300"
-                  class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                  class="field" />
               </div>
             </div>
             <div>
-              <label for="transportMode" class="mb-1 block text-sm font-medium text-gray-700">Cómo se trasladan</label>
+              <label for="transportMode" class="field-label">Cómo se trasladan</label>
               <select id="transportMode" th:field="*{transportMode}"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none">
+                class="field">
                 <option th:each="entry : ${transportLabels}" th:value="${entry.key}" th:text="${entry.value}">A pie</option>
               </select>
             </div>
@@ -69,34 +68,34 @@
 
           <!-- Paso 2: paradas. El picker agrega lugares; aca se ordenan y se anotan. -->
           <div data-step="2" hidden class="space-y-4">
-            <p class="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            <p class="notice">
               Agregue lugares desde el mapa. El horario de cada parada se calcula solo a partir de la fecha,
               la hora de inicio y el modo de traslado.
             </p>
 
             <div th:replace="~{components/plan-places-picker :: picker(null, '')}"></div>
 
-            <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Paradas del plan</h3>
-            <p id="plan-draft-empty" class="text-sm text-gray-500">Todavía no hay paradas.</p>
-            <p id="plan-draft-count" hidden class="text-xs text-gray-500"></p>
-            <ol id="plan-draft-list" class="flex flex-col gap-2"></ol>
-            <p id="plan-draft-hint" role="alert" hidden class="rounded-md bg-red-100 px-3 py-2 text-sm text-red-700"></p>
+            <h2 class="pt-2 text-lg font-semibold text-gray-900">Paradas del plan</h2>
+            <p id="plan-draft-empty" class="text-sm text-gray-600">Todavía no hay paradas.</p>
+            <p id="plan-draft-count" hidden class="text-sm text-gray-600"></p>
+            <ol id="plan-draft-list" class="divide-y divide-gray-200"></ol>
+            <p id="plan-draft-hint" role="alert" hidden class="notice notice--danger"></p>
           </div>
 
           <!-- Paso 3: privacidad y permisos, con los mismos selectores que el usuario -->
           <div data-step="3" hidden class="space-y-4">
-            <h3 class="text-lg font-semibold text-gray-900">Privacidad y permisos</h3>
-            <div class="flex items-center gap-2">
+            <h2 class="text-lg font-semibold text-gray-900">Privacidad y permisos</h2>
+            <div class="flex items-center gap-3">
               <input type="checkbox" id="plan-public" name="isPublic" value="true"
-                class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                class="checkbox" />
               <input type="hidden" name="_isPublic" value="on" />
-              <label for="plan-public" class="text-sm font-medium text-gray-700">Hacer público este plan</label>
+              <label for="plan-public" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">Hacer público este plan</label>
             </div>
             <div th:replace="~{components/plan-permissions :: selectors(${defaultPlanSettings}, 'settings.')}"></div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-3">
               <input id="autoSchedule" name="autoSchedule" type="checkbox" value="true" checked
-                class="h-4 w-4 rounded border-gray-300" />
-              <label for="autoSchedule" class="text-sm font-medium text-gray-700">
+                class="checkbox" />
+              <label for="autoSchedule" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">
                 Horario automático (reordenar recalcula las horas de cada parada)
               </label>
             </div>
@@ -108,22 +107,22 @@
             <option th:each="entry : ${transportLabels}" th:value="${entry.key}" th:text="${entry.value}">A pie</option>
           </template>
 
-          <div class="mt-6 flex items-center justify-between gap-3">
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
             <a th:href="@{/admin/plans}"
-              class="rounded-md bg-gray-200 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-300">
+              class="btn-app btn-app--neutral">
               Cancelar
             </a>
-            <div class="flex gap-2">
+            <div class="ml-auto flex gap-2">
               <button id="plan-prev" type="button" hidden
-                class="rounded-md bg-gray-200 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-300">
+                class="btn-app btn-app--neutral">
                 Atrás
               </button>
               <button id="plan-next" type="button"
-                class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700">
+                class="btn-app">
                 Siguiente
               </button>
               <button id="plan-submit" type="submit" hidden disabled
-                class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                class="btn-app">
                 Crear plan
               </button>
             </div>
@@ -135,69 +134,70 @@
       <th:block th:if="${isEdit}">
 
         <!-- A. Datos basicos -->
-        <section class="rounded-lg bg-white p-6 shadow-md sm:p-8">
-          <h2 class="mb-2 text-2xl font-semibold text-gray-900">Editar plan</h2>
-          <hr class="mb-6 border-gray-200">
+        <section class="panel p-5 sm:p-8">
+          <h1 class="mb-6 text-2xl font-semibold text-gray-900">Editar plan</h1>
 
-          <p th:if="${error}" class="mb-4 rounded-md bg-red-100 px-4 py-3 text-sm text-red-700"
+          <p th:if="${error}" role="alert" class="mb-4 notice notice--danger"
             th:text="${error}">error</p>
 
           <form th:object="${planForm}" th:action="@{/admin/plans/{id}(id=${planId})}" method="POST">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
             <div>
-              <label for="name" class="mb-1 block text-sm font-medium text-gray-700">Nombre del plan</label>
+              <label for="name" class="field-label">Nombre del plan</label>
               <input id="name" th:field="*{name}" type="text" required
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                class="field" />
             </div>
             <div class="mt-4">
-              <label for="description" class="mb-1 block text-sm font-medium text-gray-700">Descripción</label>
+              <label for="description" class="field-label">Descripción</label>
               <textarea id="description" th:field="*{description}" rows="3"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"></textarea>
+                class="field"></textarea>
             </div>
-            <div class="mt-4 flex gap-4">
-              <div class="flex-1">
-                <label for="eventDate" class="mb-1 block text-sm font-medium text-gray-700">Fecha</label>
+            <!-- [DIS] Apilados en celular: el control nativo de fecha tiene un ancho minimo y a 320px
+                 empujaba la hora fuera de la tarjeta. -->
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div class="min-w-0">
+                <label for="eventDate" class="field-label">Fecha</label>
                 <input id="eventDate" th:field="*{eventDate}" type="date" required
-                  class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                  class="field" />
               </div>
-              <div class="flex-1">
-                <label for="eventTime" class="mb-1 block text-sm font-medium text-gray-700">Hora de inicio</label>
+              <div class="min-w-0">
+                <label for="eventTime" class="field-label">Hora de inicio</label>
                 <input id="eventTime" th:field="*{eventTime}" type="time" step="300"
-                  class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                  class="field" />
               </div>
             </div>
             <div class="mt-4">
-              <label for="transportMode" class="mb-1 block text-sm font-medium text-gray-700">Cómo se trasladan</label>
+              <label for="transportMode" class="field-label">Cómo se trasladan</label>
               <select id="transportMode" th:field="*{transportMode}"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none">
+                class="field">
                 <option th:each="entry : ${transportLabels}" th:value="${entry.key}" th:text="${entry.value}">A pie</option>
               </select>
             </div>
             <div class="mt-4">
-              <label for="isPublic" class="mb-1 block text-sm font-medium text-gray-700">Visibilidad</label>
+              <label for="isPublic" class="field-label">Visibilidad</label>
               <select id="isPublic" th:field="*{isPublic}"
-                class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none">
+                class="field">
                 <option value="false">Privado</option>
                 <option value="true">Público</option>
               </select>
             </div>
             <!-- Sin th:field: el formobj sin el campo tiene que renderizar tildado por defecto. -->
-            <div class="mt-4 flex items-center gap-2">
+            <div class="mt-4 flex items-center gap-3">
               <input id="active" name="active" type="checkbox" value="true"
-                th:checked="${planForm.active != false}" class="h-4 w-4 rounded border-gray-300" />
-              <label for="active" class="text-sm font-medium text-gray-700">
+                th:checked="${planForm.active != false}" class="checkbox" />
+              <label for="active" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">
                 Activo (visible en los listados públicos)
               </label>
             </div>
 
             <div class="mt-6 flex gap-3">
               <button type="submit"
-                class="flex-1 rounded-md bg-blue-600 py-2 font-medium text-white transition hover:bg-blue-700">
+                class="btn-app flex-1">
                 Guardar datos
               </button>
               <a th:href="@{/admin/plans}"
-                class="flex-1 rounded-md bg-gray-200 py-2 text-center font-medium text-gray-700 transition hover:bg-gray-300">
+                class="btn-app btn-app--neutral flex-1">
                 Volver al listado
               </a>
             </div>
@@ -205,66 +205,66 @@
         </section>
 
         <!-- B. Participantes: rol, baja e invitaciones (AC-09, AC-10, AC-20) -->
-        <section class="rounded-lg bg-white p-6 shadow-md">
-          <h3 class="mb-4 text-lg font-semibold text-gray-900">Participantes</h3>
+        <section class="panel p-5 sm:p-8">
+          <h2 class="mb-4 text-lg font-semibold text-gray-900">Participantes</h2>
 
-          <p th:if="${invitationError}" role="alert" class="mb-4 rounded-md bg-red-100 px-3 py-2 text-sm text-red-700"
+          <p th:if="${invitationError}" role="alert" class="mb-4 notice notice--danger"
             th:text="${invitationError}">error</p>
 
           <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-sm">
+            <table class="table-app">
               <thead>
-                <tr class="border-b border-gray-200 text-left text-gray-500">
-                  <th class="py-2 pr-4">Nombre</th>
-                  <th class="py-2 pr-4">Correo</th>
-                  <th class="py-2 pr-4">Rol</th>
-                  <th class="py-2 text-right">Acciones</th>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th class="text-right!">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                <tr th:if="${plan.administrator != null}" class="border-b border-gray-100"
+                <tr th:if="${plan.administrator != null}"
                   th:with="owner=${plan.administrator}">
-                  <td class="py-2 pr-4 text-gray-900"
+                  <td class="whitespace-nowrap font-medium text-gray-900"
                     th:with="ownerName=${#strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}"
                     th:text="${ownerName == '' ? owner.email : ownerName}">dueño</td>
-                  <td class="py-2 pr-4 text-gray-700" th:text="${owner.email}">correo</td>
-                  <td class="py-2 pr-4">
-                    <span class="inline-block rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">Dueño</span>
+                  <td class="whitespace-nowrap text-gray-700" th:text="${owner.email}">correo</td>
+                  <td>
+                    <span class="badge-app badge-app--info">Dueño</span>
                   </td>
-                  <td class="py-2 text-right text-gray-400">-</td>
+                  <td class="text-right text-gray-600">—</td>
                 </tr>
-                <tr th:each="participant : ${plan.participants}" class="border-b border-gray-100"
+                <tr th:each="participant : ${plan.participants}"
                   th:with="fullName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                  <td class="py-2 pr-4 text-gray-900"
+                  <td class="whitespace-nowrap font-medium text-gray-900"
                     th:text="${fullName == '' ? participant.email : fullName}">nombre</td>
-                  <td class="py-2 pr-4 text-gray-700" th:text="${participant.email}">correo</td>
-                  <td class="py-2 pr-4">
+                  <td class="whitespace-nowrap text-gray-700" th:text="${participant.email}">correo</td>
+                  <td>
                     <span th:if="${plan.isEditor(participant.email)}"
-                      class="inline-block rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">Editor</span>
+                      class="badge-app badge-app--info">Editor</span>
                     <span th:unless="${plan.isEditor(participant.email)}"
-                      class="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">Invitado</span>
+                      class="badge-app">Invitado</span>
                   </td>
-                  <td class="py-2">
-                    <div class="flex items-center justify-end gap-2">
+                  <td>
+                    <div class="cell-actions">
                       <form th:action="@{/admin/plans/{id}/participants/role(id=${plan.id})}" method="POST"
                         class="flex items-center gap-2">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
-                        <select name="role" aria-label="Rol del participante"
-                          class="rounded border border-gray-300 px-2 py-1 text-sm">
+                        <select name="role" th:attr="aria-label=|Rol de ${participant.email}|"
+                          class="field field--sm w-auto!">
                           <option value="guest" th:selected="${!plan.isEditor(participant.email)}">Invitado</option>
                           <option value="editor" th:selected="${plan.isEditor(participant.email)}">Editor</option>
                         </select>
                         <button type="submit"
-                          class="rounded bg-blue-100 px-3 py-1 text-sm font-medium text-blue-700 transition hover:bg-blue-200">
+                          class="btn-app btn-app--neutral btn-app--sm">
                           Guardar rol
                         </button>
                       </form>
                       <form th:action="@{/admin/plans/{id}/participants/remove(id=${plan.id})}" method="POST">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
-                        <button type="submit"
-                          class="rounded bg-red-100 px-3 py-1 text-sm font-medium text-red-700 transition hover:bg-red-200">
+                        <button type="submit" th:attr="aria-label=|Quitar a ${participant.email}|"
+                          class="btn-app btn-app--danger btn-app--sm">
                           Quitar
                         </button>
                       </form>
@@ -274,86 +274,90 @@
               </tbody>
             </table>
           </div>
-          <p th:if="${#lists.isEmpty(plan.participants)}" class="mt-4 text-sm text-gray-500">
+          <p th:if="${#lists.isEmpty(plan.participants)}" class="mt-4 text-sm text-gray-600">
             Todavía no hay participantes.
           </p>
 
           <!-- Invitacion con la autoridad del dueño del plan (AC-20). -->
           <form th:action="@{/admin/plans/{id}/participants/invite(id=${plan.id})}" method="POST"
-            class="mt-6 flex flex-wrap items-end gap-2 border-t border-gray-100 pt-4">
+            class="mt-6 flex flex-wrap items-end gap-3 border-t border-gray-200 pt-4">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <div class="min-w-[12rem] flex-1">
-              <label for="invite-email" class="mb-1 block text-sm font-medium text-gray-700">Correo de la persona</label>
+              <label for="invite-email" class="field-label">Correo de la persona</label>
               <input id="invite-email" name="participantEmail" type="email" required
-                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+                class="field" />
             </div>
             <div>
-              <label for="invite-role" class="mb-1 block text-sm font-medium text-gray-700">Rol</label>
+              <label for="invite-role" class="field-label">Rol</label>
               <select id="invite-role" name="role"
-                class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm">
+                class="field w-auto!">
                 <option value="guest" selected>Invitado</option>
                 <option value="editor">Editor</option>
               </select>
             </div>
             <button type="submit"
-              class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700">
+              class="btn-app">
               Invitar
             </button>
           </form>
 
           <div th:unless="${#lists.isEmpty(plan.invitations)}" class="mt-6">
-            <h4 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Invitaciones pendientes</h4>
-            <ul class="divide-y divide-gray-100 text-sm">
-              <li th:each="invitation : ${plan.invitations}" class="flex items-center justify-between py-2">
-                <span class="text-gray-900" th:text="${invitation.recipient.email}">correo</span>
-                <span class="text-xs text-gray-500" th:text="${invitation.role == 'editor' ? 'Editor' : 'Invitado'}">rol</span>
+            <h3 class="mb-2 font-semibold text-gray-900">Invitaciones pendientes</h3>
+            <ul class="divide-y divide-gray-200 text-sm">
+              <li th:each="invitation : ${plan.invitations}" class="flex items-center justify-between gap-3 py-2">
+                <span class="min-w-0 break-words text-gray-900" th:text="${invitation.recipient.email}">correo</span>
+                <span class="badge-app" th:text="${invitation.role == 'editor' ? 'Editor' : 'Invitado'}">rol</span>
               </li>
             </ul>
           </div>
         </section>
 
         <!-- C. Lugares: mapa del catalogo (AC-19), alta, baja, reorden y edicion de cada parada -->
-        <section class="rounded-lg bg-white p-6 shadow-md">
-          <h3 class="mb-4 text-lg font-semibold text-gray-900">Lugares</h3>
+        <section class="panel p-5 sm:p-8">
+          <h2 class="mb-4 text-lg font-semibold text-gray-900">Lugares</h2>
 
           <div th:replace="~{components/plan-places-picker :: picker(${planId}, ${#strings.listJoin(planPlaceIds, ',')})}"></div>
 
-          <p th:if="${#lists.isEmpty(plan.planPlaces)}" class="mt-6 text-sm text-gray-500">
+          <p th:if="${#lists.isEmpty(plan.planPlaces)}" class="mt-6 text-sm text-gray-600">
             Este plan todavía no tiene lugares.
           </p>
 
-          <ul th:unless="${#lists.isEmpty(plan.planPlaces)}" class="mt-6 divide-y divide-gray-100">
-            <li th:each="entry, stat : ${plan.planPlaces}" class="py-4">
-              <div class="flex items-start justify-between gap-4">
-                <div>
-                  <p class="text-sm font-medium text-gray-900" th:text="${entry.place.name}">lugar</p>
-                  <p class="text-xs text-gray-500" th:text="${entry.place.category}">categoría</p>
+          <ul th:unless="${#lists.isEmpty(plan.planPlaces)}" class="mt-6 divide-y divide-gray-200 border-t border-gray-200">
+            <li th:each="entry, stat : ${plan.planPlaces}" class="py-5 last:pb-0">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="stop-number" th:text="${stat.count}">1</span>
+                  <div class="min-w-0">
+                    <h3 class="break-words font-medium text-gray-900" th:text="${entry.place.name}">lugar</h3>
+                    <p class="place-category-label text-sm font-medium" th:style="${@categoryLabels.colorStyle(entry.place.category)}"
+                      th:text="${@categoryLabels.of(entry.place.category)}">categoría</p>
+                  </div>
                 </div>
-                <div class="flex shrink-0 items-center gap-1">
+                <div class="ml-auto flex shrink-0 items-center gap-2">
                   <!-- Orden: primera/ultima fila deshabilitada -->
                   <form th:action="@{/admin/plans/{id}/places/{placeId}/move-up(id=${plan.id}, placeId=${entry.id})}"
                     method="POST">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" th:disabled="${stat.first}" aria-label="Subir"
-                      class="rounded border border-gray-300 px-2 py-1 text-sm text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40">
-                      &#9650;
+                    <button type="submit" th:disabled="${stat.first}" th:attr="aria-label=|Subir ${entry.place.name}|"
+                      title="Subir" class="btn-app btn-app--neutral btn-app--sm btn-app--icon">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>
                     </button>
                   </form>
                   <form
                     th:action="@{/admin/plans/{id}/places/{placeId}/move-down(id=${plan.id}, placeId=${entry.id})}"
                     method="POST">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" th:disabled="${stat.last}" aria-label="Bajar"
-                      class="rounded border border-gray-300 px-2 py-1 text-sm text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40">
-                      &#9660;
+                    <button type="submit" th:disabled="${stat.last}" th:attr="aria-label=|Bajar ${entry.place.name}|"
+                      title="Bajar" class="btn-app btn-app--neutral btn-app--sm btn-app--icon">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                     </button>
                   </form>
                   <form th:action="@{/admin/plans/{id}/places/{placeId}/delete(id=${plan.id}, placeId=${entry.id})}"
                     method="POST">
                     <input type="hidden" name="_method" value="DELETE" />
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit"
-                      class="rounded bg-red-100 px-3 py-1 text-sm font-medium text-red-700 transition hover:bg-red-200">
+                    <button type="submit" th:attr="aria-label=|Quitar ${entry.place.name}|"
+                      class="btn-app btn-app--danger btn-app--sm">
                       Quitar
                     </button>
                   </form>
@@ -363,44 +367,46 @@
               <!-- Guardado por fila: cada parada manda sus propios campos -->
               <form
                 th:action="@{/admin/plans/{id}/places/{placeId}/update(id=${plan.id}, placeId=${entry.id})}"
-                method="POST" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-5">
+                method="POST" class="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div>
-                  <label th:for="${'visitDate-' + stat.index}" class="mb-1 block text-xs font-medium text-gray-500">Fecha de visita</label>
+                  <label th:for="${'visitDate-' + stat.index}" class="field-label">Fecha de visita</label>
                   <input th:id="${'visitDate-' + stat.index}" name="visitDate" type="date"
                     th:value="${entry.visitDate}"
-                    class="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                    class="field field--sm" />
                 </div>
                 <div>
-                  <label th:for="${'visitTime-' + stat.index}" class="mb-1 block text-xs font-medium text-gray-500">Hora de visita</label>
+                  <label th:for="${'visitTime-' + stat.index}" class="field-label">Hora de visita</label>
                   <input th:id="${'visitTime-' + stat.index}" name="visitTime" type="time"
                     th:value="${entry.visitTime == null ? '' : #strings.substring(entry.visitTime.toString(), 0, 5)}"
-                    class="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                    class="field field--sm" />
                 </div>
                 <div>
-                  <label th:for="${'duration-' + stat.index}" class="mb-1 block text-xs font-medium text-gray-500">Duración (min)</label>
+                  <label th:for="${'duration-' + stat.index}" class="field-label">Duración (min)</label>
                   <input th:id="${'duration-' + stat.index}" name="durationMinutes" type="number" min="1"
                     th:value="${entry.durationMinutes}"
-                    class="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                    class="field field--sm" />
                 </div>
                 <div>
-                  <label th:for="${'mode-' + stat.index}" class="mb-1 block text-xs font-medium text-gray-500">Traslado a la siguiente</label>
+                  <label th:for="${'mode-' + stat.index}" class="field-label">Traslado a la siguiente</label>
                   <select th:id="${'mode-' + stat.index}" name="transportModeToNext"
-                    class="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none">
+                    class="field field--sm">
                     <option value="">Según el plan</option>
                     <option th:each="mode : ${transportLabels}" th:value="${mode.key}" th:text="${mode.value}"
                       th:selected="${mode.key == entry.transportModeToNext}">A pie</option>
                   </select>
                 </div>
                 <div>
-                  <label th:for="${'travel-' + stat.index}" class="mb-1 block text-xs font-medium text-gray-500">Minutos de traslado</label>
+                  <label th:for="${'travel-' + stat.index}" class="field-label">Minutos de traslado</label>
                   <input th:id="${'travel-' + stat.index}" name="travelMinutesToNext" type="number" min="0"
                     th:value="${entry.travelMinutesToNext}"
-                    class="w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none" />
+                    class="field field--sm" />
                 </div>
-                <div class="flex justify-end sm:col-span-5">
-                  <button type="submit"
-                    class="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-blue-700">
+                <!-- [DIS] Neutro: hay uno por parada, y rellenos competian entre si y con "Guardar
+                     datos". -->
+                <div class="flex justify-end sm:col-span-2 lg:col-span-5">
+                  <button type="submit" th:attr="aria-label=|Guardar parada: ${entry.place.name}|"
+                    class="btn-app btn-app--neutral btn-app--sm">
                     Guardar parada
                   </button>
                 </div>
@@ -410,23 +416,23 @@
         </section>
 
         <!-- D. Configuracion: mismos selectores que el usuario (AC-11) -->
-        <section class="rounded-lg bg-white p-6 shadow-md">
-          <h3 class="mb-4 text-lg font-semibold text-gray-900">Configuración</h3>
+        <section class="panel p-5 sm:p-8">
+          <h2 class="mb-4 text-lg font-semibold text-gray-900">Configuración</h2>
           <form th:action="@{/admin/plans/{id}/settings(id=${plan.id})}" method="POST">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
 
-            <div class="mt-4 flex items-center gap-2">
+            <div class="mt-4 flex items-center gap-3">
               <input id="autoSchedule" name="autoSchedule" type="checkbox" value="true"
-                th:checked="${plan.settings.autoSchedule}" class="h-4 w-4 rounded border-gray-300" />
-              <label for="autoSchedule" class="text-sm font-medium text-gray-700">
+                th:checked="${plan.settings.autoSchedule}" class="checkbox" />
+              <label for="autoSchedule" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">
                 Horario automático (reordenar recalcula las horas de cada parada)
               </label>
             </div>
 
             <div class="mt-4 flex justify-end">
               <button type="submit"
-                class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700">
+                class="btn-app">
                 Guardar configuración
               </button>
             </div>

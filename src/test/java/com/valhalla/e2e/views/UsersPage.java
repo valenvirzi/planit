@@ -14,7 +14,7 @@ public class UsersPage extends WebPage {
   }
 
   public String getHeading() {
-    return this.getElementText("h2");
+    return this.getElementText("main h1");
   }
 
   public int getUserCount() {

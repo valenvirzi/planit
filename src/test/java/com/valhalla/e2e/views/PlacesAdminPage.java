@@ -15,7 +15,7 @@ public class PlacesAdminPage extends WebPage {
   }
 
   public String getHeading() {
-    return this.getElementText("h2");
+    return this.getElementText("main h1");
   }
 
   public void clickNewPlace() {

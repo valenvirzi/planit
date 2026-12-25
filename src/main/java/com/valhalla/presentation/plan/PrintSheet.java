@@ -1,11 +1,11 @@
 package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.place.Place;
-import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.presentation.place.CategoryLabels;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -31,19 +31,6 @@ public record PrintSheet(List<Day> days) {
   private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
   private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd/MM");
   private static final int MINUTES_PER_HOUR = 60;
-
-  private static final Map<PlaceCategory, String> CATEGORY_LABELS = Map.ofEntries(
-    Map.entry(PlaceCategory.RESTAURANT, "Restaurante"),
-    Map.entry(PlaceCategory.BAR, "Bar"),
-    Map.entry(PlaceCategory.CAFE, "Café"),
-    Map.entry(PlaceCategory.MUSEUM, "Museo"),
-    Map.entry(PlaceCategory.PARK, "Parque"),
-    Map.entry(PlaceCategory.SHOPPING, "Compras"),
-    Map.entry(PlaceCategory.NIGHTLIFE, "Vida nocturna"),
-    Map.entry(PlaceCategory.CULTURE, "Cultura"),
-    Map.entry(PlaceCategory.SPORT, "Deporte"),
-    Map.entry(PlaceCategory.OTHER, "Otro")
-  );
 
   private static final Map<TransportMode, String> MODE_LABELS = Map.of(
     TransportMode.WALK,
@@ -120,7 +107,7 @@ public record PrintSheet(List<Day> days) {
     return new Stop(
       number,
       place == null ? "" : blankToEmpty(place.getName()),
-      categoryLabel(place == null ? null : place.getCategory()),
+      CategoryLabels.labelOf(place == null ? null : place.getCategory()),
       schedule(entry.getVisitTime(), duration),
       formatDuration(duration),
       place == null ? "" : blankToEmpty(place.getAddress()),
@@ -149,12 +136,6 @@ public record PrintSheet(List<Day> days) {
       return rest + "m";
     }
     return rest == 0 ? hours + "h" : hours + "h " + rest + "m";
-  }
-
-  private static String categoryLabel(PlaceCategory category) {
-    return category == null
-      ? CATEGORY_LABELS.get(PlaceCategory.OTHER)
-      : CATEGORY_LABELS.getOrDefault(category, CATEGORY_LABELS.get(PlaceCategory.OTHER));
   }
 
   /**

@@ -191,10 +191,9 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [DIS-B01] /plans/{id} carga Bootstrap en su propio &lt;head&gt; y las utilidades de Tailwind
-   * del navbar compartido quedan por debajo. El navbar tiene que lucir igual que en el resto del
-   * sitio: avatar redondo con la serif de la marca, fondo de token, gap real de gap-4 y wordmark
-   * en text-xl.
+   * [DIS-B01] /plans/{id} trae su propio &lt;head&gt; (hasta el rediseño, con Bootstrap adentro).
+   * El navbar compartido tiene que lucir igual que en el resto del sitio: avatar redondo con la
+   * serif de la marca, fondo de token, gap real de gap-4 y wordmark en text-xl.
    */
   @Test
   void keepsTheSharedNavbarOnThePlanDetailPage() {
@@ -223,7 +222,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     );
     assertTrue(
       nav.get("avatarFont").toString().contains("Bree Serif"),
-      "el avatar hereda la serif de la marca, no la sans del body de Bootstrap"
+      "el avatar hereda la serif de la marca, no la sans del body"
     );
     assertEquals("rgb(17, 24, 39)", nav.get("navBg"), "fondo de token del nav, como en el resto");
     assertEquals(
@@ -234,12 +233,12 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertEquals(
       72.0,
       ((Number) nav.get("navHeight")).doubleValue(),
-      "[NAV] la barra mide 72px como en el resto: el .navbar-brand de Bootstrap le sacaba el padding"
+      "[NAV] la barra mide 72px como en el resto"
     );
     assertEquals(
       "rgb(102, 129, 252)",
       nav.get("activeColor"),
-      "[NAV] /plans/{id} marca Mis planes en --secondary, sin que el reboot de Bootstrap lo pise"
+      "[NAV] /plans/{id} marca Mis planes en --secondary"
     );
     assertEquals("20px", nav.get("brandSize"), "wordmark en text-xl, como en el resto del sitio");
   }
@@ -416,7 +415,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(summary).containsText(dateLabel(eventDate));
     assertThat(summary).containsText(START_TIME);
     assertThat(summary).containsText("Privado");
-    assertThat(summary).containsText("CÓDIGO");
+    assertThat(summary).containsText("Código");
     assertThat(summary).containsText("parada");
     String lineClamp = (String) page.evaluate(
       "() => getComputedStyle(document.querySelector('#plan-description')).webkitLineClamp"
@@ -654,7 +653,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
       addToggle.click();
     }
     page.getByLabel("Lugar para agregar al plan").selectOption(new SelectOption().setIndex(1));
-    page.getByText("+ Agregar", new Page.GetByTextOptions().setExact(true)).click();
+    page.locator("#add-place-panel button").click();
   }
 
   private Locator openStopDetails(int index) {

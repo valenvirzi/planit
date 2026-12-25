@@ -266,8 +266,8 @@ Libraries are vendored under `/js/` and `/css/`. A remote `<script src>` or styl
 else's release schedule. It also fails silently in the worst way: a missing stylesheet is a
 page that renders, just wrong.
 
-Every one of them is local now: Leaflet's script and stylesheet, Bootstrap 5.3 for
-`plans/detail`, Lucide, Vue and the Tailwind browser build. Font Awesome was not vendored --
+Every one of them is local now: Leaflet's script and stylesheet,
+Lucide, Vue and the Tailwind browser build. Font Awesome was not vendored --
 `plans/detail` draws its 16 glyphs with the Lucide library every other page already uses.
 
 The one accepted exception is Google Fonts, because `brand.css` declares a local fallback

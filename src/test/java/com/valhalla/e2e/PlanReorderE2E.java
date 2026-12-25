@@ -107,6 +107,8 @@ public class PlanReorderE2E extends E2eBase {
     // ↓ mueve la ranura a la posición siguiente: el anuncio la sigue en vivo.
     handle.press("ArrowDown");
     assertThat(page.locator("#reorder-live")).containsText("posición 2 de 3");
+    // El foco viaja con la fila: si queda en el body, la flecha siguiente no mueve nada.
+    assertThat(page.locator(".drag-handle").nth(1)).isFocused();
 
     // Enter suelta: el drop persiste con el mismo POST /reorder del drag por puntero.
     Response reorder = page.waitForResponse("**/reorder", () -> handle.press("Enter"));

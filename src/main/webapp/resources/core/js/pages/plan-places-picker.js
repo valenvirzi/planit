@@ -111,16 +111,6 @@ createApp({
         : [...chosen.value, category];
     };
 
-    /* Borde y texto del chip con el color de la categoria: el mismo token que el mapa. */
-    const chipStyle = (category) => {
-      const color = categoryColor(category);
-      return {
-        borderColor: color,
-        backgroundColor: isChosen(category) ? color : '#ffffff',
-        color: isChosen(category) ? '#ffffff' : '#374151'
-      };
-    };
-
     const drawMarkers = () => {
       markers = drawPoiMarkers(map, markers, results.value, selectPlace);
     };
@@ -188,7 +178,6 @@ createApp({
       chosen,
       isChosen,
       toggleCategory,
-      chipStyle,
       search,
       statusText,
       error,

@@ -9,6 +9,7 @@ public class PlansPage extends WebPage {
 
   private static final String LIST_PATH = "/plans";
   private static final String EXPLORE_PATH = "/explore";
+  private static final String OWN_PLAN_CARD = "[data-plan-group='own'] [data-plan-card]";
 
   public PlansPage(Page page) {
     super(page);
@@ -169,27 +170,37 @@ public class PlansPage extends WebPage {
     }
   }
 
-  /** Rows of the listing table. Zero is the only value that proves a delete really deleted. */
+  /**
+   * [DIS] Cards of the user's own plans. Zero is the only value that proves a delete really
+   * deleted.
+   */
   public int getPlanCount() {
-    return this.page.locator("tbody tr").count();
+    return this.page.locator(OWN_PLAN_CARD).count();
   }
 
   public boolean hasPlanNamed(String name) {
     return (
-      this.page.locator("tbody tr").filter(new Locator.FilterOptions().setHasText(name)).count() > 0
+      this.page.locator(OWN_PLAN_CARD)
+        .filter(new Locator.FilterOptions().setHasText(name))
+        .count() >
+      0
     );
   }
 
-  public void clickDetailOnRow(String name) {
-    this.rowWith(name).locator("a:has-text('Ver detalle')").click();
+  public void clickDetailOnCard(String name) {
+    this.cardWith(name).locator("a:has-text('Ver detalle')").click();
   }
 
-  /** The per-row delete form, which posts {@code _method=DELETE} to {@code /plans/{id}/delete}. */
+  /**
+   * The per-card delete form, which posts {@code _method=DELETE} to {@code /plans/{id}/delete}.
+   * It asks for confirmation first, and Playwright dismisses unhandled dialogs.
+   */
   public void deletePlanNamed(String name) {
-    this.rowWith(name).locator("form button[type=submit]").click();
+    this.page.onceDialog(dialog -> dialog.accept());
+    this.cardWith(name).locator("form button[type=submit]").click();
   }
 
-  private Locator rowWith(String name) {
-    return this.page.locator("tbody tr").filter(new Locator.FilterOptions().setHasText(name));
+  private Locator cardWith(String name) {
+    return this.page.locator(OWN_PLAN_CARD).filter(new Locator.FilterOptions().setHasText(name));
   }
 }

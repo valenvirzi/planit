@@ -52,7 +52,7 @@ public class UserSearchE2E extends E2eBase {
       .locator("[data-user-result]")
       .filter(new Locator.FilterOptions().setHasText("Admin Test"));
     assertEquals(1, row.count());
-    assertTrue(row.textContent().replaceAll("\\s+", " ").contains("1 plan publico"));
+    assertTrue(row.textContent().replaceAll("\\s+", " ").contains("1 plan público"));
     row.locator("button:text-is('Seguir')").click();
 
     // El POST redirige a la misma busqueda: la espera es el boton re-renderizado.

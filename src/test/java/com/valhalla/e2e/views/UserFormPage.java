@@ -9,7 +9,7 @@ public class UserFormPage extends WebPage {
   }
 
   public String getHeading() {
-    return this.getElementText("h3");
+    return this.getElementText("main h1");
   }
 
   public void typeFirstName(String name) {

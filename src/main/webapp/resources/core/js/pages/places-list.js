@@ -27,6 +27,12 @@ import {
 
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
+const PLACEHOLDER_IMAGE = '/images/place-placeholder.svg';
+
+/** El trazo del borrador usa el azul de la marca, leido del token como los de categoria. */
+const routeColor = () =>
+  getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+
 createApp({
   setup() {
     // [APL] Sesión server-side vía data-* (guide-js R3): /api/plans devuelve [] igual para
@@ -43,6 +49,8 @@ createApp({
     const showCreatePlan = ref(false);
     const planNameInput = ref(null);
     const planDateInput = ref(null);
+    const planSteps = ref(null);
+    const createPlanButton = ref(null);
     const planStep = ref(1);
     const draftPlaces = ref([]);
     /* Los tres datos de los que sale el horario. La fecha vive en el input nativo, así que su
@@ -113,6 +121,13 @@ createApp({
       searchQuery.value = '';
     };
 
+    /* [DIS] La foto puede venir de un sitio ajeno que no responde: en vez del icono roto se
+       muestra la misma ilustracion que un lugar sin foto. La guarda evita el bucle si tambien
+       fallara el respaldo. */
+    const onImageError = ({ target }) => {
+      if (!target.src.endsWith(PLACEHOLDER_IMAGE)) target.src = PLACEHOLDER_IMAGE;
+    };
+
     const applyFilters = () => {
       updateMarkers();
     };
@@ -143,6 +158,13 @@ createApp({
       focusPlace(place);
     };
 
+    // El "+" vive adentro de la tarjeta y su listener está delegado en document
+    // (add-to-plan.js), o sea que corta la propagación tarde: sin este filtro sumar un lugar
+    // también abría su detalle, que en celular tapa el wizard.
+    const onCardClick = (event, place) => {
+      if (!event.target.closest('[data-add-to-plan]')) selectPlace(place);
+    };
+
     const filteredPlans = computed(() => {
       const query = plansQuery.value.trim().toLowerCase();
       return publicPlans.value.filter(plan => !query || plan.name.toLowerCase().includes(query));
@@ -154,13 +176,24 @@ createApp({
       if (planNameInput.value) planNameInput.value.focus();
     };
 
-    const closeCreatePlan = () => {
+    const closeCreatePlan = async () => {
       showCreatePlan.value = false;
       planStep.value = 1;
       draftPlaces.value = [];
       planDate.value = '';
       planStartTime.value = '10:00';
       planTransportMode.value = 'WALK';
+      // El wizard se desmonta con el foco adentro: vuelve al boton que lo abrio.
+      await nextTick();
+      createPlanButton.value?.focus();
+    };
+
+    /* Al cambiar de paso el boton apretado se desmonta: el foco pasa al paso nuevo. Va con
+       preventScroll porque los tres pasos estan en fila dentro de un overflow hidden, y el
+       scroll automatico hasta uno que todavia se esta deslizando descuadra la fila. */
+    const focusPlanStep = async () => {
+      await nextTick();
+      planSteps.value?.children[planStep.value - 1]?.focus({ preventScroll: true });
     };
 
     const activePlan = ref(null);
@@ -332,13 +365,22 @@ createApp({
 
     const removeDraft = (index) => {
       draftPlaces.value.splice(index, 1);
+      focusPlanStep();
     };
 
-    const moveDraft = (index, offset) => {
+    /* Mover la fila en el DOM le saca el foco al boton: se lo devuelve para poder apretar
+       "arriba" varias veces seguidas. En la punta ese boton queda deshabilitado y el foco pasa
+       a la flecha contraria. */
+    const moveDraft = async (index, offset, event) => {
       const target = index + offset;
       if (target < 0 || target >= draftPlaces.value.length) return;
       const [item] = draftPlaces.value.splice(index, 1);
       draftPlaces.value.splice(target, 0, item);
+      const button = event?.currentTarget;
+      await nextTick();
+      if (!button?.isConnected) return;
+      const next = button.disabled ? button.parentElement.querySelector('button:enabled') : button;
+      next?.focus();
     };
 
     /* Preview del horario: lo calcula lib/plan-schedule.js, que espeja la calculadora del
@@ -395,6 +437,12 @@ createApp({
       }
       if (planStep.value === 2 && draftPlaces.value.length === 0) return;
       planStep.value = Math.min(3, planStep.value + 1);
+      focusPlanStep();
+    };
+
+    const previousPlanStep = () => {
+      planStep.value = Math.max(1, planStep.value - 1);
+      focusPlanStep();
     };
 
     const onPlanSubmit = (event) => {
@@ -421,14 +469,14 @@ createApp({
       // direccion de texto (no la coordenada) para no mandar a otra calle, con el
       // nombre delante para desambiguar.
       el('br'),
-      directionsLink(place, { class: 'text-primary fw-medium d-inline-block mt-1' }),
+      directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' }),
       // [PSHARE-004] Ver ficha: desde el popup del mapa se llega a la pagina compartible
       // /places/{id} del lugar, sin salir del listado (el href es relativo a la raiz).
       el('br'),
       el('a', {
         href: '/places/' + place.id,
         text: 'Ver ficha',
-        class: 'text-primary fw-medium d-inline-block mt-1'
+        class: 'link inline-block py-1 font-medium'
       })
     ]);
 
@@ -454,6 +502,8 @@ createApp({
 
           const marker = buildMarker(place, { badge, className: 'custom-marker', size: 32, popupAnchor: [0, -16] }).addTo(map);
 
+          // Leaflet le da foco de teclado y role="button", pero un divIcon no trae nombre.
+          marker.getElement()?.setAttribute('aria-label', place.name + ', ' + categoryLabel(place.category));
           marker.bindPopup(popupContent(place), { autoPan: false });
           marker.on('click', () => {
             selectedPlace.value = place;
@@ -504,17 +554,20 @@ createApp({
         const marker = buildMarker(place, {
           badge,
           className: 'draft-marker',
-          size: 26,
-          popupAnchor: [0, -13]
+          size: 32,
+          popupAnchor: [0, -16]
         }).addTo(map);
+        // Los pines de categoria se redibujan con cada filtro y quedaban encima del numero.
+        marker.setZIndexOffset(1000);
+        marker.getElement()?.setAttribute('aria-label', 'Parada ' + (index + 1) + ': ' + place.name);
         marker.bindPopup(draftPopupContent(place, slot, index, legMinutes), { autoPan: false });
         draftMarkers.push(marker);
       });
 
       if (coordinates.length > 1) {
-        // Mismas opciones de la polyline punteada del detalle del plan (plans-detail.js).
+        // Misma polyline punteada que la vista publica del plan (plans-public.js).
         draftRouteLine = L.polyline(coordinates, {
-          color: '#0d6efd',
+          color: routeColor(),
           weight: 3,
           opacity: 0.8,
           dashArray: '6, 6'
@@ -653,6 +706,7 @@ createApp({
       applyFilters,
       focusPlace,
       selectPlace,
+      onCardClick,
       closeDetails,
       plansQuery,
       filteredPlans,
@@ -660,6 +714,9 @@ createApp({
       showCreatePlan,
       planNameInput,
       planDateInput,
+      planSteps,
+      createPlanButton,
+      onImageError,
       openCreatePlan,
       closeCreatePlan,
       planStep,
@@ -678,6 +735,7 @@ createApp({
       removeDraft,
       moveDraft,
       nextPlanStep,
+      previousPlanStep,
       onPlanSubmit,
       availablePlans,
       planContainsPlace,

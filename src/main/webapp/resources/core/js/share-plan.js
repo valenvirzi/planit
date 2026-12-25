@@ -34,9 +34,14 @@ async function copyLink(url, button) {
     document.execCommand('copy');
     input.remove();
   }
-  const original = button.textContent;
+  // Se guardan los nodos, no el texto: el ícono es un <svg> y con textContent no volvía. Un
+  // segundo click mientras dice "Link copiado" no pisa el contenido original.
+  if (button.dataset.shareCopied) return;
+  const original = [...button.childNodes];
+  button.dataset.shareCopied = 'true';
   button.textContent = 'Link copiado';
   setTimeout(() => {
-    button.textContent = original;
+    button.replaceChildren(...original);
+    delete button.dataset.shareCopied;
   }, 2000);
 }

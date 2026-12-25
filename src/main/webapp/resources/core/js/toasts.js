@@ -14,7 +14,18 @@
     text.textContent = message;
     const close = document.createElement('button');
     close.type = 'button';
-    close.textContent = '\u00d7';
+    // Un <svg> creado con createElement no se dibuja: necesita su namespace.
+    const svgNode = (tag, attributes) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+      return node;
+    };
+    const icon = svgNode('svg', {
+      viewBox: '0 0 24 24', width: '20', height: '20', fill: 'none', stroke: 'currentColor',
+      'stroke-width': '2', 'stroke-linecap': 'round', 'aria-hidden': 'true'
+    });
+    icon.append(svgNode('path', { d: 'M18 6 6 18M6 6l12 12' }));
+    close.append(icon);
     close.setAttribute('aria-label', 'Cerrar aviso');
     const progress = document.createElement('div');
     progress.className = 'planit-toast-progress';

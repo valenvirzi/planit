@@ -8,10 +8,10 @@
 
   <!-- [PROF] Vista publica de un perfil (AC-13): read-only, SIN email ni rol, abierta tambien a
        anonimos (v2.3). La superficie propia vive en edit.html, este es solo el escaparate. -->
-  <main class="flex-1 p-4">
+  <main class="flex-1 px-4 py-6">
     <div class="mx-auto max-w-3xl space-y-6">
 
-      <div class="rounded-lg bg-white p-8 shadow-md">
+      <div class="panel p-6 sm:p-8">
         <div class="flex flex-wrap items-center gap-4">
           <!-- [PROF] Avatar: la inicial va siempre en el disco y la foto encima, absoluta. Si la
                URL persistida no responde (una galeria fuera del contexto, un https caido) el
@@ -25,7 +25,7 @@
           <div class="flex-1">
             <h1 class="text-2xl font-semibold text-gray-900" th:text="${profileName}">Nombre</h1>
             <!-- [FOLLOW] AC-04: los dos contadores son los reales, no el placeholder de [PROF]. -->
-            <p class="text-sm text-gray-500">
+            <p class="text-sm text-gray-600">
               <span th:text="${followerCount}">0</span> seguidores ·
               <span th:text="${followingCount}">0</span> seguidos
             </p>
@@ -38,55 +38,58 @@
               th:action="${isFollowing} ? @{/profile/{id}/unfollow(id=${owner.id})} : @{/profile/{id}/follow(id=${owner.id})}">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
               <button type="submit" id="btn-follow"
-                class="rounded-md bg-primary px-4 py-2 font-medium text-white transition hover:bg-secondary"
+                class="btn-app" th:classappend="${isFollowing} ? 'btn-app--neutral'"
                 th:text="${isFollowing} ? 'Dejar de seguir' : 'Seguir'">Seguir</button>
             </form>
           </div>
           <a sec:authorize="!isAuthenticated()" id="btn-follow-anon"
             th:href="@{/auth/login(redirect=${'/profile/' + owner.id})}"
-            class="rounded-md bg-primary px-4 py-2 font-medium text-white transition hover:bg-secondary">
+            class="btn-app">
             Seguir
           </a>
         </div>
       </div>
 
       <section class="space-y-4">
-        <h2 class="text-lg font-semibold text-gray-900">Planes publicos</h2>
+        <h2 class="text-lg font-semibold text-gray-900">Planes públicos</h2>
 
         <!-- [PROF] AC-15: unicamente los plans PUBLICOS del dueno (PlanFeedCards.planCard, el
              mismo payload del feed /for-you), con el link a la vista publica del plan. -->
         <div th:if="${!profilePlans.isEmpty()}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <article th:each="plan : ${profilePlans}"
-            class="relative flex flex-col overflow-hidden rounded-lg bg-white shadow-md transition duration-200 hover:-translate-y-1 hover:shadow-xl">
+            class="plan-card">
             <!-- [MARK] Guardar para clonar despues. Fuera del <a> (un form dentro de un anchor es
                  HTML invalido); sin sesion el fragmento no se monta (AC-05). -->
             <div class="absolute right-3 top-3 z-10 flex items-center gap-2">
-              <div th:if="${canBookmark}">
-                <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${plan.bookmarked}, ${currentUrl}, ${plan.bookmarkCount})}"></div>
-              </div>
               <button type="button" data-share-plan
                 th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}, aria-label='Compartir plan', title='Compartir plan'"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow ring-1 ring-black/10 transition hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+                class="cover-action">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
                 <span class="sr-only">Compartir plan</span>
               </button>
+              <div th:if="${canBookmark}">
+                <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${plan.bookmarked}, ${currentUrl}, ${plan.bookmarkCount})}"></div>
+              </div>
             </div>
-            <a th:href="@{/plans/{id}/public(id=${plan.id})}" class="flex flex-1 flex-col">
+            <a th:href="@{/plans/{id}/public(id=${plan.id})}" class="absolute inset-0 z-0">
+              <span class="sr-only" th:text="${plan.name}">Ver plan</span>
+            </a>
+            <div class="flex flex-1 flex-col">
               <img th:src="${plan.cover}" th:alt="${plan.name}" loading="lazy"
-                class="h-40 w-full border-b border-gray-100 object-cover" />
-              <div class="flex flex-1 flex-col p-5">
+                class="plan-card-cover" />
+              <div class="flex flex-1 flex-col p-4">
                 <h3 class="text-lg font-semibold text-gray-900" th:text="${plan.name}">Nombre del plan</h3>
                 <p class="mt-1 line-clamp-3 text-sm text-gray-600" th:text="${plan.description}">
                   Descripcion
                 </p>
-                <div class="mt-auto space-y-1 pt-3 text-xs text-gray-500">
+                <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
                   <!-- [DIS] La card sale del mismo payload del feed (fecha como string ISO):
                        se parsea aca para mostrarla dd/MM/yyyy, igual que el resto de la app. -->
                   <p th:if="${plan.eventDate != null}">
                     Fecha: <span th:text="${#temporals.format(T(java.time.LocalDate).parse(plan.eventDate), 'dd/MM/yyyy')}">15/11/2026</span>
                   </p>
                   <p>
-                    <span th:text="${plan.placeCount}">0</span> lugar(es) en el itinerario
+                    <span th:text="${plan.placeCount}">0</span> <span th:text="${plan.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario
                   </p>
                   <p th:if="${plan.ratingAverage != null}" class="rating-line flex items-center gap-1.5">
                     <th:block th:replace="~{components/rating :: indicator(${plan.ratingAverage}, ${plan.ratingCount}, 'text-base', 'text-xs', true)}"></th:block>
@@ -102,20 +105,20 @@
                   </p>
                 </div>
               </div>
-            </a>
+            </div>
           </article>
         </div>
 
-        <div th:if="${profilePlans.isEmpty()}" class="rounded-md bg-white p-10 text-center shadow-md">
-          <p class="text-lg text-gray-600">Este usuario todavia no comparte planes publicos.</p>
+        <div th:if="${profilePlans.isEmpty()}" class="panel px-6 py-10 text-center">
+          <p class="text-lg text-gray-700">Este usuario todavía no comparte planes públicos.</p>
         </div>
       </section>
 
       <!-- [FOLLOW] AC-05: las dos listas del perfil, cada entrada con avatar, nombre y link al
            perfil del usuario. Sin email ni rol (AC-12) y sin paginacion (limitacion aceptada). -->
-      <section id="follow" class="rounded-lg bg-white p-8 shadow-md">
+      <section id="follow" class="panel p-6 sm:p-8">
         <h2 class="text-lg font-semibold text-gray-900">Seguidores y seguidos</h2>
-        <p class="mt-1 text-sm text-gray-500">
+        <p class="mt-1 text-sm text-gray-600">
           <span th:text="${followerCount}">0</span> seguidores ·
           <span th:text="${followingCount}">0</span> seguidos
         </p>
@@ -123,10 +126,10 @@
         <div class="mt-6 grid gap-6 sm:grid-cols-2">
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidores</h3>
-            <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-2">
+            <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-1">
               <li th:each="follower : ${followers}">
                 <a th:href="@{/profile/{id}(id=${follower.id})}"
-                  class="flex items-center gap-2 text-sm text-blue-600 hover:underline">
+                  class="link flex min-h-11 items-center gap-2 text-sm">
                   <span class="navbar-avatar relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-sm font-bold text-black"
                     aria-hidden="true">
                     <span
@@ -139,17 +142,17 @@
                 </a>
               </li>
             </ul>
-            <p th:if="${followers.isEmpty()}" class="text-sm text-gray-500">
+            <p th:if="${followers.isEmpty()}" class="text-sm text-gray-600">
               Todavía no tiene seguidores.
             </p>
           </div>
 
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidos</h3>
-            <ul th:if="${!following.isEmpty()}" data-testid="following-list" class="space-y-2">
+            <ul th:if="${!following.isEmpty()}" data-testid="following-list" class="space-y-1">
               <li th:each="seguido : ${following}">
                 <a th:href="@{/profile/{id}(id=${seguido.id})}"
-                  class="flex items-center gap-2 text-sm text-blue-600 hover:underline">
+                  class="link flex min-h-11 items-center gap-2 text-sm">
                   <span class="navbar-avatar relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-sm font-bold text-black"
                     aria-hidden="true">
                     <span
@@ -162,7 +165,7 @@
                 </a>
               </li>
             </ul>
-            <p th:if="${following.isEmpty()}" class="text-sm text-gray-500">
+            <p th:if="${following.isEmpty()}" class="text-sm text-gray-600">
               Todavía no sigue a nadie.
             </p>
           </div>

@@ -19,22 +19,89 @@
         overflow: hidden;
       }
 
-      /* [ITI] Marcador numerado del borrador sobre el mapa: círculo oscuro, a diferencia
-         de los pines de categoría (badge lleva su color). Sin data-category: el E2E de
-         conteo de lugares se ata a ese atributo y el overlay queda fuera. */
+      /* [ITI] Marcador numerado del borrador sobre el mapa. [DIS] Es el mismo círculo de marca
+         que .stop-number en la lista del wizard, así la parada 2 del panel y la 2 del mapa se
+         reconocen como la misma. Mide lo mismo que el pin de categoría y lo tapa entero: antes,
+         con 26px, asomaba el aro del pin de abajo. El número y el azul lo separan de los pines,
+         que llevan ícono. Sin data-category: el E2E de conteo de lugares se ata a ese atributo y
+         el overlay queda fuera. */
       .draft-marker .draft-step {
-        width: 26px;
-        height: 26px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
-        background-color: #111827;
-        color: #fff;
-        border: 2px solid #fff;
+        background-color: var(--primary);
+        color: var(--white);
+        border: 2px solid var(--white);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 13px;
+        font-family: var(--typeface-sans);
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+
+      /* [DIS] El aviso flota sobre el mapa y la barra: .notice--danger es translúcido en oscuro
+         y ahí se leería el mapa por detrás, así que el tinte se mezcla con la tarjeta. */
+      .explore-error {
+        border: 1px solid #fca5a5;
+        box-shadow: 0 8px 30px rgb(0 0 0 / 0.2);
+      }
+
+      html[data-theme="dark"] .explore-error {
+        border-color: color-mix(in srgb, var(--dark-danger) 55%, transparent);
+        background: color-mix(in srgb, var(--dark-danger) 16%, var(--dark-card));
+      }
+
+      /* [DIS] Avance del wizard: el texto "Paso N de 3" ya lo dice, las barras lo muestran. */
+      .plan-step-bar {
+        flex: 1;
+        height: 6px;
+        border-radius: 9999px;
+        background: #d1d5db;
+        transition: background-color 0.2s ease;
+      }
+
+      .plan-step-bar.is-done { background: var(--primary); }
+
+      html[data-theme="dark"] .plan-step-bar { background: var(--dark-control-hover); }
+      html[data-theme="dark"] .plan-step-bar.is-done { background: var(--secondary); }
+
+      /* [DIS] Pestañas inferiores del celular. La activa lleva el tinte de marca y peso: con
+         peer-checked:text-primary el azul no pasaba por el complemento oscuro de brand.css. */
+      .explore-tab {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.25rem;
+        padding-inline: 1.25rem;
+        border-radius: 9999px;
+        color: #374151;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      input:checked + .explore-tab {
+        background: color-mix(in srgb, var(--primary) 10%, white);
+        color: var(--primary);
         font-weight: 600;
+      }
+
+      input:focus-visible + .explore-tab {
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+      }
+
+      /* tab-none no tiene pestaña propia: su foco se dibuja en la barra entera. */
+      .explore-tabs:has(#tab-none:focus-visible) {
+        outline: 2px solid var(--secondary);
+        outline-offset: -2px;
+      }
+
+      html[data-theme="dark"] .explore-tab { color: var(--dark-text-soft); }
+      html[data-theme="dark"] input:checked + .explore-tab {
+        background: rgb(96 165 250 / 0.18);
+        color: #93c5fd;
       }
     </style>
 
@@ -62,10 +129,15 @@
            module all report here instead of opening a browser alert box. role="alert"
            announces it to a screen reader. -->
       <div v-if="error" role="alert"
-        class="fixed left-1/2 top-4 z-[2500] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg">
-        <span class="flex-1">{{ error }}</span>
+        class="notice notice--danger explore-error fixed left-1/2 top-4 z-[2500] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-2">
+        <span class="min-w-0 flex-1 py-1.5">{{ error }}</span>
         <button type="button" @click="error = ''" aria-label="Cerrar el aviso"
-          class="shrink-0 text-lg leading-none text-red-500 hover:text-red-700">&times;</button>
+          class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-black/10">
+          <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       <!-- Sidebar -->
@@ -76,7 +148,7 @@
           <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile,
                donde el panel es una pestaña. En desktop no existe la barra de tabs. -->
           <label for="tab-none" title="Cerrar el panel"
-            class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900 md:hidden">
+            class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 md:hidden">
             <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round">
               <path d="M18 6 6 18M6 6l12 12" />
@@ -85,9 +157,9 @@
         </div>
 
         <!-- Filters -->
-        <div class="flex flex-col gap-3">
+        <div class="grid shrink-0 gap-2 min-[22.5rem]:grid-cols-2 md:grid-cols-1! md:gap-3">
           <select v-model="selectedCategory" @change="applyFilters" aria-label="Categoría"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm">
+            class="field field--sm">
             <option value="">Todas las categorías</option>
             <option v-for="cat in categories" :key="cat" :value="cat">
               {{ categoryLabel(cat) }}
@@ -95,23 +167,26 @@
           </select>
           <input v-model="searchQuery" @input="applyFilters" type="text" placeholder="Buscar por nombre"
             aria-label="Buscar lugares por nombre"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" />
-          <button @click="clearFilters"
-            class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 font-medium hover:bg-gray-50">
+            class="field field--sm" />
+        </div>
+
+        <!-- Results count -->
+        <!-- [DIS] El conteo y "Limpiar filtros" comparten renglón: en celular el panel mide 40vh y
+             cada fila de controles es una tarjeta menos a la vista. -->
+        <div class="flex shrink-0 items-center justify-between gap-3">
+          <p role="status" class="text-sm text-gray-600"><template v-if="placesStatus === 'ready'">{{ filteredPlaces.length }} {{ filteredPlaces.length === 1 ? 'lugar' : 'lugares' }}</template></p>
+          <button type="button" @click="clearFilters"
+            class="btn-app btn-app--neutral btn-app--sm">
             Limpiar filtros
           </button>
         </div>
 
-        <!-- Results count -->
-        <p v-if="placesStatus === 'ready'" class="text-sm text-gray-500">
-          {{ filteredPlaces.length }} {{ filteredPlaces.length === 1 ? 'lugar' : 'lugares' }}</p>
-
         <!-- Place cards -->
         <div class="flex flex-col gap-3">
           <article v-for="place in filteredPlaces" :key="place.id" role="button" tabindex="0"
-            @click="selectPlace(place)" @keydown.enter.self.prevent="selectPlace(place)"
+            @click="onCardClick($event, place)" @keydown.enter.self.prevent="selectPlace(place)"
             @keydown.space.self.prevent="selectPlace(place)" :aria-label="'Ver detalle de ' + place.name"
-            class="relative cursor-pointer rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+            class="relative cursor-pointer rounded-lg bg-white border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
             :style="{ borderLeftWidth: '4px', borderLeftColor: categoryColor(place.category) }">
             <div class="flex items-stretch">
               <div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
@@ -119,27 +194,30 @@
                 <span class="place-category-label text-xs font-semibold" :style="{ '--category-color': categoryColor(place.category) }">{{ categoryLabel(place.category)
                   }}</span>
                 <p class="text-sm text-gray-600 line-clamp-2">{{ place.address }}</p>
-                <span class="mt-1 self-start text-sm font-medium text-gray-500">Ver detalle &rarr;</span>
+                <span class="mt-1 self-start text-sm font-medium text-gray-600">Ver detalle &rarr;</span>
               </div>
               <img :src="place.imageUrl || '/images/place-placeholder.svg'" :alt="place.name"
-                loading="lazy" decoding="async"
+                loading="lazy" decoding="async" @error="onImageError"
                 class="w-28 shrink-0 self-stretch bg-gray-100 object-cover" />
             </div>
             <button v-if="showCreatePlan || activePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
               :data-place-category="place.category" :data-place-latitude="place.latitude"
               :data-place-longitude="place.longitude" :aria-label="'Agregar ' + place.name + ' al plan'"
-              class="absolute bottom-3 right-3 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-white shadow-lg ring-2 ring-white transition hover:scale-110 hover:bg-blue-600 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-              <img src="/images/add-to-list.svg" alt="" aria-hidden="true" class="h-5 w-5 invert" />
+              class="btn-app btn-app--icon absolute bottom-2 right-2 z-10 rounded-full! shadow-md ring-2 ring-white">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
             </button>
           </article>
         </div>
 
         <!-- Cargando, sin catálogo, sin coincidencias y error son cuatro cosas distintas. -->
-        <p v-if="placesStatus === 'loading'" class="text-gray-500 text-sm">Cargando lugares…</p>
-        <p v-else-if="placesStatus === 'failed'" class="text-gray-500 text-sm">
+        <p v-if="placesStatus === 'loading'" role="status" class="text-sm text-gray-600">Cargando lugares…</p>
+        <p v-else-if="placesStatus === 'failed'" class="notice notice--danger">
           No se pudieron cargar los lugares. Recargá la página.</p>
-        <p v-else-if="places.length === 0" class="text-gray-500 text-sm">Todavía no hay lugares en el catálogo.</p>
-        <p v-else-if="filteredPlaces.length === 0" class="text-gray-500 text-sm">
+        <p v-else-if="places.length === 0" class="text-sm text-gray-600">Todavía no hay lugares en el catálogo.</p>
+        <p v-else-if="filteredPlaces.length === 0" class="text-sm text-gray-600">
           Ningún lugar coincide con los filtros. Probá con otro nombre o categoría.</p>
       </aside>
 
@@ -154,9 +232,10 @@
           :style="{ borderLeft: '5px solid ' + categoryColor(selectedPlace.category) }">
           <div class="relative shrink-0">
             <img :src="selectedPlace.imageUrl || '/images/place-placeholder.svg'" :alt="selectedPlace.name"
-              class="h-48 w-full bg-gray-100 object-cover" />
+              @error="onImageError"
+              class="h-32 w-full bg-gray-100 object-cover md:h-48" />
             <button type="button" @click="closeDetails" aria-label="Cerrar el detalle"
-              class="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-gray-700 shadow hover:bg-white">
+              class="cover-action absolute right-3 top-3">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
                 <path d="M18 6 6 18M6 6l12 12" />
@@ -169,7 +248,9 @@
               <h2 class="text-xl font-semibold text-gray-900">{{ selectedPlace.name }}</h2>
               <div class="place-category-label flex items-center gap-2 text-sm font-medium"
                 :style="{ '--category-color': categoryColor(selectedPlace.category) }">
+                <!-- El ícono lleva el color puro, el mismo del pin; la mezcla es para el texto. -->
                 <span class="flex h-5 w-5 items-center justify-center"
+                  :style="{ color: categoryColor(selectedPlace.category) }"
                   v-html="categoryIcon(selectedPlace.category)"></span>
                 <span>{{ categoryLabel(selectedPlace.category) }}</span>
               </div>
@@ -181,19 +262,19 @@
             <dl v-if="selectedPlace.openingHours || selectedPlace.phone || selectedPlace.website || (selectedPlace.latitude && selectedPlace.longitude)"
               class="flex flex-col gap-2 border-t border-gray-100 pt-4 text-sm text-gray-700">
               <div v-if="selectedPlace.openingHours" class="flex gap-2">
-                <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Clock')"></span>
+                <span class="mt-0.5 shrink-0 text-gray-600" v-html="lucideIcon('Clock')"></span>
                 <div>
                   <dt class="sr-only">Horarios</dt>
                   <dd class="whitespace-pre-line">{{ selectedPlace.openingHours }}</dd>
                 </div>
               </div>
               <div v-if="selectedPlace.phone" class="flex gap-2">
-                <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Phone')"></span>
+                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Phone')"></span>
                 <div>
                   <dt class="sr-only">Teléfono</dt>
                   <dd>
                     <a :href="telHref(selectedPlace.phone)"
-                      class="text-gray-900 underline-offset-2 hover:underline">
+                      class="link inline-block py-1">
                       {{ selectedPlace.phone }}
                     </a>
                   </dd>
@@ -201,13 +282,13 @@
               </div>
               <!-- v-if por href: una web que no se puede abrir no se muestra como link roto. -->
               <div v-if="websiteHref(selectedPlace.website)" class="flex gap-2">
-                <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Globe')"></span>
+                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Globe')"></span>
                 <div class="min-w-0">
                   <dt class="sr-only">Sitio web</dt>
                   <dd>
                     <a :href="websiteHref(selectedPlace.website)" target="_blank"
                       rel="noopener noreferrer"
-                      class="block truncate text-gray-900 underline-offset-2 hover:underline">
+                      class="link block truncate py-1">
                       {{ websiteLabel(selectedPlace.website) }}
                     </a>
                   </dd>
@@ -218,13 +299,13 @@
                    coinciden, asi que el link sigue el texto para no mandar a otra calle. El
                    nombre desambigua direcciones vagas (ej. "Palermo"). -->
               <div v-if="selectedPlace.address" class="flex gap-2">
-                <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Navigation')"></span>
+                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Navigation')"></span>
                 <div class="min-w-0">
                   <dt class="sr-only">Cómo llegar</dt>
                   <dd>
                     <a :href="directionsUrl(selectedPlace)"
                       target="_blank" rel="noopener noreferrer"
-                      class="block text-gray-900 underline-offset-2 hover:underline">Cómo llegar</a>
+                      class="link inline-block py-1">Cómo llegar</a>
                   </dd>
                 </div>
               </div>
@@ -237,7 +318,7 @@
                  planes publicos que lo incluyen. Fuera del <dl> para que aparezca
                  aunque el lugar no tenga horarios, telefono, web ni coordenadas. -->
             <a :href="'/places/' + selectedPlace.id"
-              class="self-start text-sm font-medium text-blue-600 underline-offset-2 hover:underline">Ver ficha</a>
+              class="link self-start py-1 text-sm font-medium">Ver ficha</a>
             <!-- [APL] Picker de plan inline en el panel de detalle: select + boton, sin
                  modal (AC3). El boton vive fuera del <article> de la tarjeta para no
                  chocar con el selector de e2e de addDraftPlace
@@ -254,14 +335,14 @@
                 <p class="text-sm text-gray-600">Se agregará al plan que estás creando.</p>
                 <button type="button" @click="addSelectedToDraft"
                   aria-label="Agregar al plan"
-                  class="h-10 rounded-md bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700">
+                  class="btn-app btn-app--sm">
                   Agregar al plan
                 </button>
               </template>
               <template v-else-if="availablePlans.length">
-                <label for="plan-picker" class="text-sm font-medium text-gray-700">Plan</label>
+                <label for="plan-picker" class="field-label mb-0!">Plan</label>
                 <select id="plan-picker" v-model="planPickId" :disabled="planBusy"
-                  class="h-10 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-900 disabled:opacity-60">
+                  class="field field--sm w-auto!">
                   <option v-for="plan in availablePlans" :key="plan.id" :value="plan.id"
                     :disabled="planContainsPlace(plan)">
                     {{ planContainsPlace(plan) ? plan.name + ' (ya contiene el lugar)' : plan.name }}
@@ -269,7 +350,7 @@
                 </select>
                 <button type="button" @click="addSelectedToPlan" :disabled="planBusy || !planPickId"
                   aria-label="Agregar al plan"
-                  class="h-10 rounded-md bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+                  class="btn-app btn-app--sm">
                   <span v-if="!planBusy">Agregar al plan</span>
                   <span v-else>Agregando…</span>
                 </button>
@@ -280,12 +361,12 @@
                      detalle y un has-text('Crear plan') genérico lo matchearía junto al
                      botón del sidebar y el submit del wizard (strict mode en los e2e). -->
                 <button type="button" @click="openCreatePlan"
-                  class="h-10 rounded-md bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700">
+                  class="btn-app btn-app--sm">
                   Crear un plan
                 </button>
               </template>
               <p v-if="planMessage" role="status"
-                class="text-sm" :class="planError ? 'text-red-600' : 'text-green-700'">{{ planMessage }}</p>
+                class="notice" :class="planError ? 'notice--danger' : 'notice--ok'">{{ planMessage }}</p>
             </div>
           </div>
         </aside>
@@ -297,7 +378,7 @@
             <h2 class="text-xl font-semibold text-gray-900">Planes</h2>
             <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile. -->
             <label for="tab-none" title="Cerrar el panel"
-              class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900 md:hidden">
+              class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 md:hidden">
               <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
                 <path d="M18 6 6 18M6 6l12 12" />
@@ -306,34 +387,45 @@
           </div>
           <input v-model="plansQuery" type="search" placeholder="Buscar planes públicos"
             aria-label="Buscar planes públicos"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" />
+            class="field field--sm" />
           <!-- [APL/T12] Sin sesión el "+" no abre el wizard: manda al login conservando a
                dónde volver (mismo patrón que el CTA anónimo de la vista pública, T_PVP_007).
                Con sesión sigue abriendo la creación. th:if es server-side (guide-js R3). -->
           <a th:if="${!isLogged}" th:href="@{/auth/login?redirect=/explore}"
-            class="inline-flex items-center gap-2 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
+            class="btn-app btn-app--sm">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
             Crear plan
           </a>
-          <button th:if="${isLogged}" type="button" @click="openCreatePlan"
-            class="inline-flex items-center gap-2 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
+          <button th:if="${isLogged}" type="button" ref="createPlanButton" @click="openCreatePlan"
+            class="btn-app btn-app--sm">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
             Crear plan
           </button>
-          <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Próximos planes públicos</h3>
+          <h3 class="text-base font-semibold text-gray-900">Próximos planes públicos</h3>
           <ul class="flex flex-col gap-3">
             <li v-for="plan in filteredPlans" :key="plan.id" class="relative">
               <!-- [MARK] Toggle de Guardados del sidebar. Vue renderiza las cards, asi que el
                    estado viene de GET /api/plans/public y el click pega contra
                    POST/DELETE /api/plans/{id}/bookmarks sin recargar. Sin sesion el boton no se
-                   renderiza (sec:authorize, mismo criterio que el resto de CTAs). -->
+                   renderiza (sec:authorize, mismo criterio que el resto de CTAs).
+                   [DIS] Mismo orden y mismos círculos que las cards del feed: compartir y después
+                   guardar. El color de "guardado" sale de .cover-action[aria-pressed]. -->
               <div class="absolute right-2 top-2 z-10 flex items-center gap-2">
+                <!-- El listener es delegado en document (share-plan.js), asi que este boton
+                     montado por Vue comparte igual que los server-rendered. -->
+                <button type="button" data-share-plan
+                  :data-share-url="'/plans/' + plan.id + '/public'"
+                  aria-label="Compartir plan" title="Compartir plan"
+                  class="cover-action">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
+                  <span class="sr-only">Compartir plan</span>
+                </button>
                 <button type="button" sec:authorize="isAuthenticated()"
                   @click.stop.prevent="toggleBookmark(plan)"
                   :disabled="plan.bookmarking === true"
@@ -341,8 +433,7 @@
                   :aria-pressed="plan.bookmarked ? 'true' : 'false'"
                   :aria-label="plan.bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'"
                   :title="plan.bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'"
-                  :class="plan.bookmarked ? 'text-primary' : 'text-gray-600 hover:text-primary'"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow ring-1 ring-black/10 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                  class="cover-action"
                   data-bookmark-toggle="true" :data-bookmarked="plan.bookmarked ? 'true' : 'false'">
                   <svg v-if="plan.bookmarked" data-bookmark-icon="filled" class="h-4 w-4"
                     viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -354,24 +445,16 @@
                     <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
                   </svg>
                 </button>
-                <!-- El listener es delegado en document (share-plan.js), asi que este boton
-                     montado por Vue comparte igual que los server-rendered. -->
-                <button type="button" data-share-plan
-                  :data-share-url="'/plans/' + plan.id + '/public'"
-                  aria-label="Compartir plan" title="Compartir plan"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow ring-1 ring-black/10 transition hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
-                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-                  <span class="sr-only">Compartir plan</span>
-                </button>
               </div>
               <a :href="'/plans/' + plan.id + '/public'"
-                class="block rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:bg-gray-50">
-                <!-- [MARK][59] Los botones flotantes (Guardar + Compartir, 32px cada uno + gap)
+                class="block rounded-lg border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 hover:bg-gray-50">
+                <!-- [MARK][59] Los botones flotantes (Compartir + Guardar, 36px cada uno + gap)
                      tapan solo la primera linea, asi que el espacio se reserva aca y no en toda
                      la card: con pr-20 en el <a> la fila de estrellas se quedaba sin ancho y
-                     se partia en dos lineas dentro del sidebar de 320px. -->
-                <h4 class="pr-20 text-base font-medium text-gray-900">{{ plan.name }}</h4>
-                <p class="text-xs text-gray-500">{{ formatDate(plan.eventDate) || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
+                     se partia en dos lineas dentro del sidebar de 320px. Sin sesion hay un solo
+                     boton y el titulo recupera ese ancho. -->
+                <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="text-base font-medium text-gray-900">{{ plan.name }}</h4>
+                <p class="text-xs text-gray-600">{{ formatDate(plan.eventDate) || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
                 <!-- [CAL] Indicador read-only del agregado (16-CAL.md, AC-10): la version Vue
                      del fragment components/rating :: indicator, con los mismos estilos de
                      base.html. Solo lectura: el voto vive en la vista del plan. Sin
@@ -388,8 +471,7 @@
                     </span>
                   </span>
                   <span class="text-xs whitespace-nowrap">
-                    <strong class="text-gray-700">{{ plan.ratingAverage.toFixed(1) }}</strong>
-                    <span aria-hidden="true">&middot;</span>
+                    <strong class="text-gray-700">{{ plan.ratingAverage.toFixed(1) }}</strong> <span aria-hidden="true">&middot;</span>
                     {{ plan.ratingCount }}
                     {{ plan.ratingCount === 1 ? 'calificación' : 'calificaciones' }}
                   </span>
@@ -398,12 +480,12 @@
               </a>
             </li>
           </ul>
-          <p v-if="plansStatus === 'loading'" class="text-sm text-gray-500">Cargando planes…</p>
-          <p v-else-if="plansStatus === 'failed'" class="text-sm text-gray-500">
+          <p v-if="plansStatus === 'loading'" role="status" class="text-sm text-gray-600">Cargando planes…</p>
+          <p v-else-if="plansStatus === 'failed'" role="alert" class="notice notice--danger">
             No se pudieron cargar los planes públicos. Recargá la página.</p>
-          <p v-else-if="publicPlans.length === 0" class="text-sm text-gray-500">
+          <p v-else-if="publicPlans.length === 0" class="text-sm text-gray-600">
             Todavía no hay planes públicos próximos.</p>
-          <p v-else-if="filteredPlans.length === 0" class="text-sm text-gray-500">
+          <p v-else-if="filteredPlans.length === 0" class="text-sm text-gray-600">
             Ningún plan coincide con la búsqueda. Probá con otro nombre.</p>
         </aside>
 
@@ -413,31 +495,31 @@
           <div class="flex items-center justify-between gap-2">
             <h2 id="active-plan-title" class="min-w-0 truncate text-xl font-semibold text-gray-900">{{ activePlan.name }}</h2>
             <button type="button" @click="closeActivePlan" aria-label="Cerrar el plan"
-              class="rounded-full p-1 text-gray-600 hover:bg-gray-100">
+              class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
                 <path d="M18 6 6 18M6 6l12 12" />
               </svg>
             </button>
           </div>
-          <p class="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
+          <p class="notice">
             Usá el botón + del panel Lugares para sumar paradas a este plan.</p>
-          <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">
+          <h3 class="text-base font-semibold text-gray-900">
             Itinerario ({{ activePlan.entries.length }})</h3>
-          <p v-if="activePlan.entries.length === 0" class="text-sm text-gray-500">Este plan todavía no tiene lugares.</p>
+          <p v-if="activePlan.entries.length === 0" class="text-sm text-gray-600">Este plan todavía no tiene lugares.</p>
           <ol class="flex flex-col gap-2">
             <li v-for="(entry, index) in activePlan.entries" :key="entry.id"
-              class="rounded-md border border-gray-200 bg-gray-50 p-3">
-              <div class="flex items-center gap-2">
-                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-medium text-white">{{ index + 1 }}</span>
-                <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-900">{{ entry.name }}</span>
+              class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3">
+              <span class="stop-number">{{ index + 1 }}</span>
+              <div class="min-w-0 flex-1">
+                <p class="break-words text-sm font-medium text-gray-900">{{ entry.name }}</p>
+                <p v-if="entry.visitDate || entry.visitTime" class="text-xs tabular-nums text-gray-600">
+                  {{ formatDate(entry.visitDate) }} {{ entry.visitTime }}</p>
               </div>
-              <p v-if="entry.visitDate || entry.visitTime" class="mt-1 text-xs text-gray-500">
-                {{ formatDate(entry.visitDate) }} {{ entry.visitTime }}</p>
             </li>
           </ol>
           <a :href="'/plans/' + activePlan.id"
-            class="mt-auto rounded-md bg-gray-900 px-4 py-2 text-center text-sm font-medium text-white hover:bg-gray-700">
+            class="btn-app btn-app--sm mt-auto">
             Ver detalle del plan
           </a>
         </aside>
@@ -448,7 +530,7 @@
           <div class="flex items-center justify-between gap-2">
             <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
             <button type="button" @click="closeCreatePlan" aria-label="Cerrar el formulario"
-              class="rounded-full p-1 text-gray-600 hover:bg-gray-100">
+              class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
                 <path d="M18 6 6 18M6 6l12 12" />
@@ -456,55 +538,60 @@
             </button>
           </div>
             <div class="mb-4 mt-2" aria-live="polite">
-              <p class="mb-1 text-sm text-gray-500">Paso {{ planStep }} de 3:
+              <p class="mb-2 text-sm text-gray-600">Paso {{ planStep }} de 3:
                 {{ planStep === 1 ? 'Datos del plan' : planStep === 2 ? 'Lugares' : 'Privacidad y permisos' }}</p>
               <div class="flex gap-2">
-                <span class="h-1.5 flex-1 rounded-full" :class="planStep >= 1 ? 'bg-blue-600' : 'bg-gray-200'"></span>
-                <span class="h-1.5 flex-1 rounded-full" :class="planStep >= 2 ? 'bg-blue-600' : 'bg-gray-200'"></span>
-                <span class="h-1.5 flex-1 rounded-full" :class="planStep >= 3 ? 'bg-blue-600' : 'bg-gray-200'"></span>
+                <span class="plan-step-bar" :class="{ 'is-done': planStep >= 1 }"></span>
+                <span class="plan-step-bar" :class="{ 'is-done': planStep >= 2 }"></span>
+                <span class="plan-step-bar" :class="{ 'is-done': planStep >= 3 }"></span>
               </div>
             </div>
             <form th:action="@{/plans}" method="POST" @submit="onPlanSubmit" class="flex min-h-0 flex-1 flex-col">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-              <div class="flex min-h-0 flex-1 overflow-hidden">
-                <div class="flex w-[300%] shrink-0 transition-transform duration-300 ease-in-out"
+              <!-- -mx-1 + px-1 en cada paso: lugar para el anillo de foco sin correr los campos. -->
+              <div class="-mx-1 flex min-h-0 flex-1 overflow-hidden">
+                <div ref="planSteps" class="flex w-[300%] shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none"
                   :style="{ transform: 'translateX(-' + ((planStep - 1) * 100 / 3) + '%)' }">
+                  <!-- [DIS] Cada paso es un grupo con nombre y tabindex -1: al avanzar o volver, el botón
+                       que se apretó desaparece y el foco caía al body. Ahora pasa al paso nuevo.
+                       Sin anillo propio: es un destino de lectura, no un control. -->
                   <!-- Step 1 -->
-                  <div class="w-1/3 shrink-0 overflow-y-auto px-1" :inert="planStep !== 1 ? '' : null">
+                  <div role="group" aria-label="Datos del plan" tabindex="-1"
+                    class="w-1/3 shrink-0 overflow-y-auto px-1 outline-none!" :inert="planStep !== 1 ? '' : null">
                     <div>
-                      <label for="plan-name" class="mb-1 block text-sm font-medium text-gray-700">Nombre del
+                      <label for="plan-name" class="field-label">Nombre del
                         plan</label>
                       <input type="text" id="plan-name" name="name" required ref="planNameInput"
                         placeholder="Ej: Salida por Buenos Aires"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                        class="field" />
                     </div>
                     <div class="mt-4">
                       <label for="plan-description"
-                        class="mb-1 block text-sm font-medium text-gray-700">Descripción</label>
+                        class="field-label">Descripción</label>
                       <textarea id="plan-description" name="description" rows="4"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"></textarea>
+                        class="field"></textarea>
                     </div>
                     <div class="mt-4">
-                      <label for="plan-date" class="mb-1 block text-sm font-medium text-gray-700">Fecha</label>
+                      <label for="plan-date" class="field-label">Fecha</label>
                       <input type="date" id="plan-date" name="eventDate" required v-model="planDate"
                         ref="planDateInput" th:attr="min=${today}"
-                        class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                        class="field" />
                     </div>
                     <div class="mt-4 flex gap-3">
                       <div class="min-w-0 flex-1">
-                        <label for="plan-start-time" class="mb-1 block text-sm font-medium text-gray-700">Hora
+                        <label for="plan-start-time" class="field-label">Hora
                           de inicio</label>
                         <input type="time" id="plan-start-time" name="eventTime" step="300"
                           v-model="planStartTime"
-                          class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none" />
+                          class="field" />
                       </div>
                     </div>
                     <div class="mt-4">
                       <label for="plan-transport"
-                        class="mb-1 block text-sm font-medium text-gray-700">Cómo se trasladan</label>
+                        class="field-label">Cómo se trasladan</label>
                       <select id="plan-transport" name="transportMode" v-model="planTransportMode"
-                        class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none">
+                        class="field">
                         <option value="WALK">A pie</option>
                         <option value="BIKE">Bicicleta</option>
                         <option value="BUS">Colectivo</option>
@@ -515,48 +602,69 @@
                   </div>
 
                   <!-- Step 2 -->
-                  <div class="flex w-1/3 shrink-0 flex-col gap-3 overflow-y-auto px-1"
+                  <div role="group" aria-label="Lugares" tabindex="-1"
+                    class="flex w-1/3 shrink-0 flex-col gap-3 overflow-y-auto px-1 outline-none!"
                     :inert="planStep !== 2 ? '' : null">
-                    <p v-if="draftPlaces.length === 0" class="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
+                    <p v-if="draftPlaces.length === 0" class="notice">
                       Agregá lugares con el botón + del panel Lugares. El horario de cada parada se
                       calcula solo a partir de la fecha, la hora de inicio y el modo de traslado.</p>
 
                     <div v-for="group in dayGroups" :key="group.dayIndex" class="flex flex-col gap-2">
                       <h3 v-if="dayGroups.length > 1"
-                        class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ group.label }}</h3>
+                        class="text-sm font-semibold text-gray-900">{{ group.label }}</h3>
                       <ol class="flex flex-col gap-2">
                         <li v-for="stop in group.stops" :key="stop.key">
-                          <div class="rounded-md border border-gray-200 bg-gray-50 p-3">
+                          <!-- [DIS] El nombre se lee entero y los controles se reparten en dos renglones:
+                               los tres botones en fila le dejaban menos de 100px al nombre. Quitar
+                               queda lejos de las flechas para no tocarlo de más. -->
+                          <div class="rounded-lg border border-gray-200 bg-white p-3">
                             <input type="hidden" :name="'places[' + stop.index + '].placeId'"
                               :value="stop.item.place.id" />
-                            <div class="flex items-center gap-2">
-                              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-medium text-white">{{ stop.order }}</span>
-                              <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-900">{{ stop.item.place.name }}</span>
-                              <button type="button" @click="moveDraft(stop.index, -1)" :disabled="stop.index === 0"
-                                aria-label="Mover arriba"
-                                class="rounded p-1 text-gray-600 hover:bg-gray-200 disabled:opacity-30">&uarr;</button>
-                              <button type="button" @click="moveDraft(stop.index, 1)"
-                                :disabled="stop.index === draftPlaces.length - 1" aria-label="Mover abajo"
-                                class="rounded p-1 text-gray-600 hover:bg-gray-200 disabled:opacity-30">&darr;</button>
+                            <div class="flex items-start gap-2">
+                              <span class="stop-number">{{ stop.order }}</span>
+                              <span class="min-w-0 flex-1 break-words py-1.5 text-sm font-medium text-gray-900">{{ stop.item.place.name }}</span>
                               <button type="button" @click="removeDraft(stop.index)" aria-label="Quitar lugar"
-                                class="rounded p-1 text-red-600 hover:bg-red-100">&times;</button>
+                                class="btn-app btn-app--quiet btn-app--icon btn-app--sm -mr-1 -mt-0.5 shrink-0">
+                                <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                  <path d="M18 6 6 18M6 6l12 12" />
+                                </svg>
+                              </button>
                             </div>
-                            <p class="mt-1 text-xs text-gray-600">
-                              {{ categoryLabel(stop.item.place.category) }} · {{ stop.timeRange }} ·
-                              {{ stop.duration }}</p>
+                            <div class="mt-1 flex items-center gap-2">
+                              <p class="min-w-0 flex-1 text-xs tabular-nums text-gray-600">
+                                {{ categoryLabel(stop.item.place.category) }} · <span class="whitespace-nowrap">{{ stop.timeRange }}</span> · <span class="whitespace-nowrap">{{ stop.duration }}</span></p>
+                              <div class="-mr-1 flex shrink-0">
+                                <button type="button" @click="moveDraft(stop.index, -1, $event)" :disabled="stop.index === 0"
+                                  aria-label="Mover arriba" class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
+                                  <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 19V5M5 12l7-7 7 7" />
+                                  </svg>
+                                </button>
+                                <button type="button" @click="moveDraft(stop.index, 1, $event)"
+                                  :disabled="stop.index === draftPlaces.length - 1" aria-label="Mover abajo"
+                                  class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
+                                  <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 5v14M19 12l-7 7-7-7" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </div>
                             <input type="text" v-model="stop.item.description"
                               :name="'places[' + stop.index + '].description'" placeholder="Nota (opcional)"
                               aria-label="Nota"
-                              class="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm" />
+                              class="field field--sm mt-2" />
                           </div>
                           <!-- [SCH] El tramo es UNA linea: selector de modo + input de minutos,
                                con el default calculado en el placeholder. Sin rotulo propio ni
                                hint "≈ N min calculado": los inputs ya dicen lo mismo. -->
-                          <div v-if="stop.leg" class="mt-1 flex items-center gap-2 pl-8 text-xs text-gray-500">
+                          <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 border-l-2 border-dashed border-gray-300 py-1 pl-4">
                             <select v-model="stop.item.transportModeToNext"
                               :name="'places[' + stop.index + '].transportModeToNext'"
                               aria-label="Traslado hacia la parada siguiente"
-                              class="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs">
+                              class="field field--sm w-auto!">
                               <option value="">Según el plan</option>
                               <option v-for="(label, mode) in transportLabels" :key="mode" :value="mode">{{ label }}</option>
                             </select>
@@ -567,27 +675,31 @@
                               :name="'places[' + stop.index + '].travelMinutesToNext'"
                               :placeholder="stop.leg.minutes + ' min'"
                               aria-label="Minutos de traslado a la parada siguiente"
-                              class="w-24 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs" />
+                              class="field field--sm w-24!" />
                           </div>
                         </li>
                       </ol>
                     </div>
 
-                    <p v-if="dayCount > 0" class="text-xs text-gray-500">
+                    <p v-if="dayCount > 0" class="text-xs tabular-nums text-gray-600">
                       {{ draftPlaces.length }} {{ draftPlaces.length === 1 ? 'parada' : 'paradas' }} ·
                       {{ dayCount }} {{ dayCount === 1 ? 'día' : 'días' }} ·
                       {{ totalDuration }} en lugares</p>
                   </div>
-                  <div class="w-1/3 shrink-0 overflow-y-auto px-1" :inert="planStep !== 3 ? '' : null">
-                    <h3 class="font-semibold">Privacidad y permisos</h3>
+                  <div role="group" aria-label="Privacidad y permisos" tabindex="-1"
+                    class="w-1/3 shrink-0 overflow-y-auto px-1 outline-none!" :inert="planStep !== 3 ? '' : null">
+                    <h3 class="text-base font-semibold text-gray-900">Privacidad y permisos</h3>
                     <div class="mt-4 flex items-center gap-2">
                       <input type="checkbox" id="plan-public" name="isPublic" value="true"
-                        class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                        class="checkbox" />
                       <input type="hidden" name="_isPublic" value="on" />
-                      <label for="plan-public" class="text-sm font-medium text-gray-700">Hacer público este
+                      <label for="plan-public" class="py-1 text-sm font-medium text-gray-700">Hacer público este
                         plan</label>
                     </div>
-                    <div class="mt-4" th:replace="~{components/plan-permissions :: selectors(${defaultPlanSettings}, 'settings.')}"></div>
+                    <!-- El margen va en un envoltorio: th:replace se lleva puesta la clase del host. -->
+                    <div class="mt-4">
+                      <div th:replace="~{components/plan-permissions :: selectors(${defaultPlanSettings}, 'settings.')}"></div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -595,22 +707,22 @@
               <div class="mt-4 flex justify-end gap-2">
                 <template v-if="planStep === 1">
                   <button type="button" @click="closeCreatePlan"
-                    class="rounded-md bg-gray-200 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-300">
+                    class="btn-app btn-app--neutral">
                     Cancelar
                   </button>
                   <button type="button" @click="nextPlanStep"
-                    class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700">
+                    class="btn-app">
                     Siguiente
                   </button>
                 </template>
                 <template v-else>
-                  <button type="button" @click="planStep--"
-                    class="rounded-md bg-gray-200 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-300">
+                  <button type="button" @click="previousPlanStep"
+                    class="btn-app btn-app--neutral">
                     Atrás
                   </button>
-                  <button v-if="planStep === 2" type="button" @click="nextPlanStep" :disabled="draftPlaces.length === 0" class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">Siguiente</button>
+                  <button v-if="planStep === 2" type="button" @click="nextPlanStep" :disabled="draftPlaces.length === 0" class="btn-app">Siguiente</button>
                   <button v-if="planStep === 3" type="submit" :disabled="draftPlaces.length === 0"
-                    class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    class="btn-app">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M5 12h14" />
                       <path d="M12 5v14" />
@@ -623,28 +735,26 @@
         </aside>
 
         <!-- [MOBILE] Barra de pestañas: Lugares y Planes despliegan su panel sobre el mapa. Los
-             radios viven dentro de su label (el activo se pinta con peer-checked en el span) y
+             radios viven dentro de su label (el activo se pinta con input:checked + .explore-tab) y
              los paneles, que estan en otros puntos del arbol, se enteran por las variantes
              group-has-[#id:checked] declaradas en #explore-app. Cero JS (AC-08); md:hidden la deja fuera
              de escritorio. -->
-        <div class="absolute inset-x-0 bottom-0 z-[1050] flex h-12 border-t border-gray-200 bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.10)] md:hidden">
+        <div class="explore-tabs absolute inset-x-0 bottom-0 z-[1050] flex h-12 border-t border-gray-200 bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.10)] md:hidden">
           <!-- Tercer estado del grupo: tildado = ninguna tab activa y ambos paneles ocultos.
                Las cruzes de cada panel apuntan aca, porque un radio no se puede destildar con
                su propio label pero si cambiarse por otro del mismo grupo. -->
-          <input type="radio" name="explore-tab" id="tab-none" class="sr-only" />
+          <input type="radio" name="explore-tab" id="tab-none" class="sr-only" aria-label="Solo el mapa" />
           <label for="tab-places"
-            class="flex flex-1 cursor-pointer items-center justify-center border-r border-gray-200 text-sm font-medium text-gray-500 hover:text-gray-900">
-            <input type="radio" name="explore-tab" id="tab-places" class="peer sr-only" />
-            <span
-              class="rounded-md px-3 py-1.5 text-gray-500 transition-colors peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600">
+            class="flex flex-1 cursor-pointer items-center justify-center border-r border-gray-200 text-sm font-medium">
+            <input type="radio" name="explore-tab" id="tab-places" class="sr-only" />
+            <span class="explore-tab">
               Lugares
             </span>
           </label>
           <label for="tab-plans"
-            class="flex flex-1 cursor-pointer items-center justify-center text-sm font-medium text-gray-500 hover:text-gray-900">
-            <input type="radio" name="explore-tab" id="tab-plans" class="peer sr-only" />
-            <span
-              class="rounded-md px-3 py-1.5 text-gray-500 transition-colors peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600">
+            class="flex flex-1 cursor-pointer items-center justify-center text-sm font-medium">
+            <input type="radio" name="explore-tab" id="tab-plans" class="sr-only" />
+            <span class="explore-tab">
               Planes
             </span>
           </label>

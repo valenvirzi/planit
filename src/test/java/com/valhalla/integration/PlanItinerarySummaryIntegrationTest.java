@@ -76,7 +76,7 @@ public class PlanItinerarySummaryIntegrationTest {
     String html = html("/plans/" + planId);
 
     // 90 + 60 de visitas y 40 de traslado a pie entre dos lugares a 2,9 km con rodeo
-    assertThat(html, containsString("ITINERARIO"));
+    assertThat(html, containsString(">Itinerario</small>"));
     assertThat(html, containsString("2 paradas · 3 h 10 min · 2,9 km"));
   }
 
@@ -98,7 +98,7 @@ public class PlanItinerarySummaryIntegrationTest {
 
     String html = html("/plans/" + planId);
 
-    assertThat(html, not(containsString("ITINERARIO")));
+    assertThat(html, not(containsString(">Itinerario</small>")));
   }
 
   private String html(String url) throws Exception {

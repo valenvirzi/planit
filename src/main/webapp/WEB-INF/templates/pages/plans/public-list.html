@@ -9,44 +9,45 @@
   <head th:replace="~{layouts/base :: head('Para vos')}"></head>
 
   <body th:replace="~{layouts/base :: layout(~{::main})}">
-    <main class="flex-1 p-4">
+    <main class="flex-1 px-4 py-6">
       <div class="mx-auto max-w-5xl">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-2xl font-semibold text-gray-900">Encontrar Planes</h2>
+            <h1 class="text-2xl font-semibold text-gray-900">Encontrar Planes</h1>
             <p class="mt-1 text-gray-600">
               Planes que alguien decidió compartir con todo el mundo.
             </p>
           </div>
           <!-- Como en un muro: si nada de lo que hay te interesa, armás el tuyo desde cero.
                La creacion vive en el modal de /explore. -->
+          <div class="flex flex-wrap gap-2">
+          <!-- [SURPRISE] Atajo del feed: preguntas mínimas y plan privado generado. Es una accion y
+               no un alcance del feed, por eso va junto a "Crear plan" y no entre las pestañas. -->
+          <a th:href="@{/plans/surprise}" sec:authorize="isAuthenticated()" class="btn-app btn-app--neutral">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+            </svg>
+            Sorprendeme
+          </a>
           <a th:href="@{/explore}"
-            class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-medium text-white transition hover:bg-secondary">
+            class="btn-app">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
             Crear plan
           </a>
+          </div>
         </div>
 
         <!-- [FOLLOW] AC-07: dos scopes del mismo feed. El scope viaja en la URL (compartible) y
              "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana (AC-10). -->
         <nav class="mb-4 flex gap-2" aria-label="Alcance del feed">
-          <a th:href="@{/for-you}"
-            th:classappend="${followingScope} ? 'bg-white text-gray-700' : 'bg-primary text-white'"
-            class="rounded-full px-4 py-2 text-sm font-medium transition hover:bg-secondary">
+          <a th:href="@{/for-you}" th:attr="aria-current=${followingScope ? null : 'page'}" class="pill">
             Para vos
           </a>
-          <a th:href="@{/for-you(scope='following')}"
-            th:classappend="${followingScope} ? 'bg-primary text-white' : 'bg-white text-gray-700'"
-            class="rounded-full px-4 py-2 text-sm font-medium transition hover:bg-secondary">
+          <a th:href="@{/for-you(scope='following')}" th:attr="aria-current=${followingScope ? 'page' : null}" class="pill">
             Siguiendo
-          </a>
-          <!-- [SURPRISE] Atajo del feed: preguntas mínimas y plan privado generado. -->
-          <a th:href="@{/plans/surprise}" sec:authorize="isAuthenticated()"
-            class="rounded-full bg-secondary px-4 py-2 text-sm font-medium text-gray-800 transition hover:bg-primary hover:text-white">
-            Sorprendeme
           </a>
         </nav>
 
@@ -56,39 +57,42 @@
              [NAV] Desde md la barra de navegación también es sticky: con top-0 los filtros se
              pegaban DEBAJO de ella y quedaban tapados. md:top-[var(--nav-h)] los cuelga del
              canto inferior de la barra; en phone la barra scrollea y top-0 sigue siendo el borde. -->
-        <div class="sticky top-0 z-10 mb-6 bg-gray-100 pb-3 pt-1 md:top-[var(--nav-h)]">
-          <form method="get" th:action="@{/for-you}" class="flex flex-wrap items-end gap-3">
+        <!-- [DIS] En celular los filtros van en grilla de dos columnas y no quedan pegados: con
+             cuatro campos la barra ocupaba un tercio de la pantalla durante todo el scroll. -->
+        <div class="sticky z-10 mb-6 bg-gray-100 pb-3 pt-1 max-md:static md:top-[var(--nav-h)]">
+          <form method="get" th:action="@{/for-you}"
+            class="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
             <!-- [FOLLOW] El scope no se pierde al buscar: viaja como hidden en el mismo GET. -->
             <input type="hidden" name="scope" value="following" th:if="${followingScope}" />
-            <label class="flex flex-1 flex-col text-sm text-gray-600">
+            <label class="field-label col-span-2 mb-0! md:min-w-48 md:flex-1">
               Buscar
               <input type="search" name="q" th:value="${q}"
-                placeholder="Nombre o descripcion"
-                class="mt-1 rounded-md border border-gray-300 px-3 py-2" />
+                placeholder="Nombre o descripción"
+                class="field mt-1" />
             </label>
 
-            <label class="flex flex-col text-sm text-gray-600">
-              Categoria
-              <select name="category" class="mt-1 rounded-md border border-gray-300 px-3 py-2">
+            <label class="field-label mb-0!">
+              Categoría
+              <select name="category" class="field mt-1">
                 <option value="">Todas</option>
                 <option th:each="category : ${categories}" th:value="${category.name()}"
-                  th:text="${category.name()}"
+                  th:text="${@categoryLabels.of(category)}"
                   th:selected="${category.name() == selectedCategory}"></option>
               </select>
             </label>
 
-            <label class="flex flex-col text-sm text-gray-600">
+            <label class="field-label mb-0!">
               Fecha
-              <select name="when" class="mt-1 rounded-md border border-gray-300 px-3 py-2">
+              <select name="when" class="field mt-1">
                 <option value="all" th:selected="${selectedWhen == 'all'}">Cualquier fecha</option>
-                <option value="upcoming" th:selected="${selectedWhen == 'upcoming'}">Proximos</option>
+                <option value="upcoming" th:selected="${selectedWhen == 'upcoming'}">Próximos</option>
                 <option value="past" th:selected="${selectedWhen == 'past'}">Pasados</option>
               </select>
             </label>
 
-            <label class="flex flex-col text-sm text-gray-600">
+            <label class="field-label mb-0!">
               Ordenar por
-              <select name="sort" class="mt-1 rounded-md border border-gray-300 px-3 py-2">
+              <select name="sort" class="field mt-1">
                 <option value="popular" th:selected="${selectedSort == 'popular'}">Populares</option>
                 <option value="date" th:selected="${selectedSort == 'date'}">Fecha</option>
                 <option value="name" th:selected="${selectedSort == 'name'}">Nombre</option>
@@ -96,7 +100,7 @@
             </label>
 
             <button type="submit"
-              class="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-medium text-white">
+              class="btn-app btn-app--neutral">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
@@ -108,7 +112,7 @@
                  cuando la URL ya es la default, para no ofrecer limpiar lo que no esta sucio. -->
             <a th:if="${filtersApplied or selectedSort != 'popular'}" th:href="@{/for-you}"
               data-testid="clear-filters"
-              class="rounded-md px-3 py-2 font-medium text-gray-600 underline hover:text-gray-900">
+              class="btn-link col-span-2 justify-self-center">
               Limpiar
             </a>
           </form>
@@ -126,13 +130,13 @@
         <!-- [FOLLOW] AC-09: estado vacio propio del scope Siguiendo, distinto del de filtros de
              [SEARCH] y del historico de [PPV]. Sin seguidos el problema no son los filtros. -->
         <div th:if="${followingScope and followsNobody}"
-          data-testid="following-empty" class="rounded-md bg-white p-10 text-center shadow-md">
-          <p class="mb-4 text-lg text-gray-600">Todavía no seguís a nadie.</p>
-          <p class="mb-4 text-sm text-gray-500">
+          data-testid="following-empty" class="panel px-6 py-10 text-center">
+          <p class="mb-4 text-lg text-gray-700">Todavía no seguís a nadie.</p>
+          <p class="mb-4 text-sm text-gray-600">
             Seguí a otros usuarios desde su perfil y sus planes públicos aparecen acá.
           </p>
           <a th:href="@{/for-you}"
-            class="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-medium text-white transition hover:bg-secondary">
+            class="btn-app">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
               <circle cx="12" cy="12" r="3" />
@@ -140,7 +144,7 @@
             Ver todos los planes
           </a>
           <a th:href="@{/explore}"
-            class="ml-2 inline-block rounded-md px-6 py-3 font-medium text-gray-700 underline hover:text-gray-900">
+            class="btn-link ml-3">
             Explorar usuarios
           </a>
         </div>
@@ -148,17 +152,17 @@
         <!-- [FOLLOW] AC-09: los seguidos existen pero no publicaron nada publico todavia. -->
         <div
           th:if="${publicPlans.isEmpty() and followingScope and !followsNobody and !filtersApplied}"
-          data-testid="following-no-plans" class="rounded-md bg-white p-10 text-center shadow-md">
-          <p class="text-lg text-gray-600">Los usuarios que seguís no tienen planes públicos.</p>
+          data-testid="following-no-plans" class="panel px-6 py-10 text-center">
+          <p class="text-lg text-gray-700">Los usuarios que seguís no tienen planes públicos.</p>
         </div>
 
         <!-- Estado vacio con filtros activos (AC-09): no es lo mismo que una base sin planes
              publicos, asi que ofrece la salida de limpiar el query string. -->
         <div th:if="${publicPlans.isEmpty() and filtersApplied and !(followingScope and followsNobody)}"
-          class="rounded-md bg-white p-10 text-center shadow-md">
-          <p class="mb-4 text-lg text-gray-600">No encontramos planes con esos filtros.</p>
+          class="panel px-6 py-10 text-center">
+          <p class="mb-4 text-lg text-gray-700">No encontramos planes con esos filtros.</p>
           <a th:href="@{/for-you}"
-            class="inline-block rounded-md bg-primary px-6 py-3 font-medium text-white transition hover:bg-secondary">
+            class="btn-app">
             Limpiar filtros
           </a>
         </div>
@@ -166,10 +170,10 @@
         <!-- Estado vacio historico (AC-06): amigable y con salida a la creacion, ya que quien llega
              aca tiene sesion y no necesita registrarse de nuevo. -->
         <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
-          class="rounded-md bg-white p-10 text-center shadow-md">
-          <p class="mb-4 text-lg text-gray-600">Todavía no hay planes públicos.</p>
+          class="panel px-6 py-10 text-center">
+          <p class="mb-4 text-lg text-gray-700">Todavía no hay planes públicos.</p>
           <a th:href="@{/explore}"
-            class="inline-block rounded-md bg-primary px-6 py-3 font-medium text-white transition hover:bg-secondary">
+            class="btn-app">
             Sé el primero en crear uno
           </a>
         </div>

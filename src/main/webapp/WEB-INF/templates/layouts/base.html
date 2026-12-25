@@ -6,7 +6,7 @@
      navbar. Pages call: layouts/base :: layout(~{::main})
 
      The head's body is exposed separately as headContent(pageTitle) so a page that owns
-     its <head> (pages/plans/detail.html, which needs Bootstrap and leaflet before the
+     its <head> (pages/plans/detail.html, which needs leaflet before the
      Tailwind stack) can keep its own tags first and still inherit the shared metas,
      tokens and scripts. head(pageTitle) delegates to it. -->
 
@@ -82,8 +82,8 @@
          "planit-theme"; si nunca eligió, sigue al sistema. El anónimo no tiene control de
          tema: no hay botón en el navbar.
        Escribe dos atributos con el mismo valor: data-theme es el que encienden los overrides
-       de brand.css, y data-bs-theme es la misma llave en la sintaxis que lee Bootstrap (solo
-       pages/plans/detail.html carga Bootstrap). El click del toggle del navbar (solo sesión
+       de brand.css, y data-bs-theme es la misma llave con el nombre que usaba Bootstrap (ya no se
+       carga en ninguna vista; brand.css todavía cuelga de ella el borde claro). El click del toggle del navbar (solo sesión
        iniciada) se atiende por delegación de eventos: el botón se renderiza después y así el
        script no se repite en el body. Ese toggle no persiste acá: su form hace un POST a
        /profile/theme, porque la preferencia del servidor manda sobre localStorage. El handler

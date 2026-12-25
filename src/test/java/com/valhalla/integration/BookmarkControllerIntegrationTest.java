@@ -195,7 +195,7 @@ public class BookmarkControllerIntegrationTest {
     this.mockMvc.perform(get("/profile/" + this.selfId))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/profile/edit"))
-      .andExpect(content().string(containsString("Todavia no guardaste planes")))
+      .andExpect(content().string(containsString("Todavía no guardaste planes")))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
 
     UUID planId = givenPublicPlan(PLAN_NAME, 1);
@@ -207,7 +207,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Clonar plan")))
       .andExpect(content().string(containsString("Quitar")))
       .andExpect(content().string(containsString("action=\"/bookmarks/" + planId + "/remove\"")))
-      .andExpect(content().string(not(containsString("Todavia no guardaste planes"))))
+      .andExpect(content().string(not(containsString("Todavía no guardaste planes"))))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
   }
 

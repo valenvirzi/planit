@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <!-- This page owns its <head> and inherits layouts/base :: headContent, which deliberately
@@ -8,456 +8,139 @@
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
 
-    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}" />
-    <!-- Font Awesome se saco: era un webfont entero por 16 glifos, y Lucide ya estaba
-         vendorizado para los iconos de categoria. Dos lenguajes de iconos en un mismo head era
-         justamente el "conflicto Bootstrap/Font Awesome" que anota docs/guide-js.md. -->
     <!-- Leaflet CSS, vendorizado con la version fija (1.9.4) en el repo. Ya no viene de CDN:
          un CDN caido dejaba el mapa muerto, y divIcon({ html: elemento }) depende del contrato
          de 1.9, asi que la version no puede quedar en manos de un origen remoto. -->
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
 
-    <style>
-        [v-cloak] { display: none; }
-        /* [STD-014/AC-13] El diálogo de la ficha del lugar comparte el chrome de las cards del
-           tablero: radio 16, padding 24, superficie --bs-*, sombra y backdrop. El reset de
-           Tailwind (margin:0 en *) pisa el margin:auto nativo del <dialog>: sin esta regla el
-           modal queda pegado al borde superior izquierdo (0 / 720 px de aire). */
-        .plan-modal {
-            inset: 0;
-            margin: auto;
-            width: min(560px, 92vw);
-            max-height: 86dvh;
-            overflow-y: auto;
-            padding: 24px;
-            border: 0;
-            border-radius: 16px;
-            background: var(--bs-body-bg);
-            color: var(--bs-body-color);
-            box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
-        }
-        .plan-modal::backdrop { background: rgb(0 0 0 / 0.45); }
-        /* [STD-011] Variante C: el mapa es la celda central del tablero (no el fondo del stage);
-           su alto lo da la grilla y el radius/recorte queda aca. */
-        #map {
-            grid-area: map;
-            position: relative;
-            width: 100%;
-            height: 100%;
-            min-height: 0;
-            border-radius: 16px;
-            overflow: hidden;
-        }
-        /* [A11Y] La region aria-live del reorden es visually-hidden (position: absolute).
-           Sin un ancestro posicionado, su posicion estatica queda al final del documento y
-           suma scroll fantasma a la pagina. El panel es el contenedor correcto. */
-        .itinerary-panel {
-            position: relative;
-            background: var(--bs-body-bg);
-            border: 1px solid var(--bs-border-color);
-            border-radius: 8px;
-            padding: 20px;
-        }
-        .itinerary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-        .itinerary-heading { color: var(--bs-body-color); letter-spacing: -0.03em; }
-        .itinerary-count { background: var(--bs-secondary-bg); color: var(--bs-body-color); border-radius: 20px; padding: 6px 12px; font-size: .8rem; font-weight: 600; }
-        /* [REO] D-9: chip del resumen en vivo durante el arrastre, bajo la cabecera del panel. */
-        .drag-summary { display: flex; align-items: center; margin: 8px 0 0; color: var(--bs-secondary-color); font-size: .78rem; font-weight: 600; }
-        .drag-summary > span { display: inline-flex; align-items: center; }
-        .itinerary-list { list-style: none; padding: 0; margin: 12px 0 0; }
-        .place-item { position: relative; display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
-        .place-item:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 50%; bottom: -50%; border-left: 2px dashed var(--bs-border-color); }
-        .itinerary-step { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--bs-primary); color: #fff; font-weight: 700; z-index: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
-        /* [DIS] AC-01: la cara visual (borde, radius, padding, superficie, hover, transicion)
-             vive en .place-card de brand.css y la card la comparte con el landing; aca queda
-             solo el layout propio del detalle (la card crece dentro de .place-item). El
-             fondo que re-colorea Bootstrap, mobile y reduced-motion van en el bloque de
-             style de abajo, despues del link de brand.css. */
-        .itinerary-stop { flex: 1; }
-        /* [REO] D-1/D-7/D-8: la manija es un botón real (enfocable, con teclado en el slice 4)
-             y el único origen del arrastre. Conserva la cara visual del handle decorativo y
-             suma cursor grab / grabbing, touch-action none (el drag funciona en táctil sin
-             romper el scroll de la página) y foco visible para el manejo por teclado. */
-        .drag-handle {
-            flex: 0 0 auto; display: inline-flex; align-self: center; padding: 2px; margin: 0;
-            border: 0; background: none; color: var(--gray); opacity: 0.8;
-            cursor: grab; touch-action: none;
-        }
-        .draggable-stop { cursor: grab; touch-action: none; }
-        .draggable-stop:active { cursor: grabbing; }
-        .draggable-stop a, .draggable-stop button, .draggable-stop input, .draggable-stop select, .draggable-stop textarea { cursor: pointer; touch-action: auto; }
-        .draggable-stop .drag-handle { cursor: grab; touch-action: none; }
-        .drag-handle:active { cursor: grabbing; opacity: 1; }
-        .drag-handle:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
-        /* [REO] D-2: estados del reacomodo en vivo. La fila levantada destaca con anillo y
-           sombra (igual que la variante B del prototipo) y las demás bajan la opacidad; las
-           transiciones suaves hacen legible el salto entre ranuras. */
-        .place-item.is-drag-source { opacity: 0.55; transition: opacity 120ms ease; }
-        .place-item.is-dragged { opacity: 1; }
-        .place-item.is-dragged .itinerary-stop {
-            outline: 2px solid var(--bs-primary);
-            outline-offset: -1px;
-            box-shadow: 0 14px 30px rgb(0 0 0 / 0.18);
-        }
-        .stop-content { flex: 1; min-width: 0; }
-        .stop-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 4px; }
-        .place-item:last-child { padding-bottom: 0; }
-        .stop-actions button { white-space: nowrap; }
-        .stop-category { display: inline-flex; align-items: center; gap: 7px; color: var(--bs-secondary-color); background: var(--bs-light); border-radius: 4px; padding: 2px 6px; font-size: .72rem; font-weight: 600; }
-        .stop-title { display: block; border: 0; padding: 0; margin: 0; background: none; color: var(--bs-body-color); font-size: 1rem; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
-        .stop-title:hover { color: var(--bs-secondary); }
-        .stop-schedule { display: flex; flex-wrap: wrap; gap: 12px; color: var(--bs-secondary-color); font-size: .82rem; }
-        /* [DIS] Todo par icono+texto del itinerario queda a la misma altura (icono al lado, no
-           encima): inline-flex + center fuerza el SVG inline contra el texto sin depender del
-           baseline. Aplica a Cómo llegar, Eliminar y los datos de fecha/hora. */
-        .stop-schedule > span { display: inline-flex; align-items: center; }
-        /* [DIS-B02] Modal "Ver más": ficha de lugar con jerarquía. El chip de categoría se
-           apoya en los .cat-* del mapa (mismos colores, definidos más abajo en este style, así
-           que ganan al fondo base del chip). Los bloques usan variables --bs-* para que
-           Bootstrap re-coloree en modo oscuro como el resto de la página. */
-        .place-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
-        .place-head-text { min-width: 0; }
-        .place-head h4 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; }
-        .place-chip { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background-color: #6c757d; color: #fff; font-size: .72rem; font-weight: 700; letter-spacing: .02em; }
-        /* [STD-014/AC-13] Los bloques del dl se leen como los chips de la ficha del plan:
-           misma superficie --bs-secondary-bg y mismo radio, sin líneas separadoras. En >= 576 px
-           van en dos columnas; las descripciones largas ocupan la fila entera. */
-        .place-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
-        .place-fact { padding: 10px 12px; border-radius: 10px; background: var(--bs-secondary-bg); }
-        .place-fact--wide { grid-column: 1 / -1; }
-        .place-fact dt { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--bs-secondary-color); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-        .place-fact dt svg { flex: 0 0 auto; }
-        .place-fact dd { margin: 0; color: var(--bs-body-color); font-size: .95rem; overflow-wrap: anywhere; }
-        .place-schedule { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-        .visit-editor { margin-top: 16px; padding: 12px; border: 1px solid var(--bs-border-color); border-radius: 12px; background: var(--bs-tertiary-bg); }
-        .visit-editor-heading { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin-bottom: 8px; }
-        @media (max-width: 575px) {
-            .place-facts { grid-template-columns: minmax(0, 1fr); }
-        }
-        .stop-description { color: var(--bs-secondary-color); font-size: .85rem; margin: 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .stop-directions { display: inline-flex; align-items: center; margin-top: 6px; color: var(--bs-primary); font-size: .85rem; font-weight: 600; text-decoration: none; }
-        .stop-directions:hover { text-decoration: underline; }
-        .stop-directions:focus-visible { outline: 3px solid var(--bs-primary); outline-offset: 2px; }
-        .stop-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
-        .stop-details { border: 1px solid var(--bs-secondary); border-radius: 6px; background: var(--bs-secondary); color: white; padding: 5px 10px; font-size: .8rem; font-weight: 600; }
-        .stop-details:hover { background: #5c636a; }
-        .stop-remove { display: inline-flex; align-items: center; border: 0; border-radius: 20px; background: transparent; color: var(--bs-danger); padding: 5px 6px; font-size: .8rem; }
-        .stop-remove:hover { background: var(--bs-light); }
-        .stop-title:focus-visible, .stop-details:focus-visible, .stop-remove:focus-visible { outline: 3px solid var(--bs-primary); outline-offset: 4px; }
-        .itinerary-empty { padding: 28px 18px; margin-top: 20px; text-align: center; background: var(--bs-light); border-radius: 16px; color: var(--bs-secondary-color); }
-        /* [SCH] Un plan de varios días se lee por jornadas: la separación entre grupos y el
-           encabezado en mayúsculas chico marcan el corte sin competir con el título del panel. */
-        .itinerary-day + .itinerary-day { margin-top: 16px; }
-        .itinerary-day-heading { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin: 0 0 8px; }
-        /* [SCH] El pin distingue la hora elegida a mano de la derivada; el color de marca lo
-           separa de la categoría, que también es un chip. */
-        .stop-pinned { display: inline-flex; align-items: center; gap: 4px; color: var(--bs-primary); font-size: .72rem; font-weight: 700; }
-        @media (max-width: 575px) {
-            #plan-app { padding-left: 16px !important; padding-right: 16px !important; }
-            #plan-app > .d-flex:first-child { flex-wrap: wrap; gap: 12px; }
-            #plan-app h2 { overflow-wrap: anywhere; max-width: 100%; }
-            /* [MOBILE] Con px-5 (48px) del container + 32 de #plan-app + 36 del panel, la parada
-               quedaba en ~156px y las acciones (flex: 0 0 auto) le robaban ~70: el titulo, con
-               overflow-wrap: anywhere, se partia letra por letra. Aflojo los paddings y las
-               acciones bajan a su propia fila debajo del contenido. */
-            /* El px-5 de Bootstrap es !important: sin lo propio el override pierde y sobran
-               48px por costado. */
-            main.container-fluid { padding-left: 12px !important; padding-right: 12px !important; }
-            .itinerary-panel { padding: 14px; }
-            .place-item { gap: 8px; }
-            .stop-content { flex: 1 1 100%; }
-            .stop-actions { flex: 1 1 100%; flex-direction: row; justify-content: flex-start; gap: 6px; }
-        }
-        .custom-div-icon {
-            background: transparent !important;
-            border: none !important;
-        }
-
-        .custom-map-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            color: #fff;
-            font-weight: 800;
-            background-color: #6c757d;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-            border: 2px solid #fff;
-            font-size: 14px;
-            line-height: 1;
-            margin-top: -16px;
-            margin-left: -16px;
-            transition: transform 0.2s ease-in-out;
-        }
-        .custom-map-icon span {
-            text-shadow: 0 1px 2px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.6);
-        }
-
-        .cat-RESTAURANT { background-color: #dc3545; }
-        .cat-NIGHTLIFE  { background-color: #6f42c1; }
-        .cat-MUSEUM     { background-color: #0d6efd; }
-        .cat-SHOPPING   { background-color: #fd7e14; }
-        .cat-CAFE       { background-color: #d63384; }
-        .cat-PARK       { background-color: #198754; }
-        .cat-CULTURE    { background-color: #0dcaf0; }
-        .cat-BAR        { background-color: #ffc107; color: #000; }
-        .cat-SPORT      { background-color: #20c997; }
-        .cat-DEFAULT    { background-color: #6c757d; }
-
-        .in-itinerary {
-            border: 3px solid #ffc107 !important;
-            transform: scale(1.2);
-            z-index: 1000 !important;
-            box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 3px 8px rgba(0,0,0,0.45);
-        }
-
-        @keyframes pulse-ring {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.7); }
-            70% { transform: scale(1.15); box-shadow: 0 0 0 12px rgba(13, 110, 253, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(13, 110, 253, 0); }
-        }
-
-        .single-place-pulse {
-            animation: pulse-ring 1.8s infinite ease-in-out;
-            border: 3px solid #0d6efd !important;
-            z-index: 1000 !important;
-        }
-    </style>
-
-    <!-- Bootstrap's utilities ship !important, so on a page that owns its <head> (Bootstrap has
-         to load before the Tailwind stack) source order alone cannot re-pin brand tokens on the
-         nav. This block lands last in the head, unlayered, and re-asserts them, plus the heading
-         scale that Tailwind preflight would otherwise squash down to inherit. -->
+    <!-- [DIS] El detalle ya no carga Bootstrap. Su reboot sin capa y sus utilidades con
+         !important obligaban a re-clavar el navbar, el menu y cada superficie a mano, y dejaban
+         un segundo azul, un verde y un gris de accion que no son de PlanIt. Botones, campos,
+         badges, avisos y pines salen de las piezas compartidas de brand.css; aca queda solo el
+         tablero, que no existe en otra pagina. -->
     <th:block th:replace="~{layouts/base :: headContent(${plan.name})}"></th:block>
 
     <style>
-        nav .text-secondary { color: var(--secondary) !important; }
-        nav .bg-primary { background-color: var(--primary) !important; }
-        nav .bg-secondary { background-color: var(--secondary) !important; }
-        nav.bg-black { background-color: var(--black) !important; }
-        nav .hover\:bg-primary:hover { background-color: var(--primary) !important; }
-        nav .hover\:bg-secondary:hover { background-color: var(--secondary) !important; }
-        nav .hover\:text-white:hover { color: var(--white) !important; }
-        nav .text-black { color: var(--black) !important; }
-        /* Bootstrap's reboot is unlayered, so it beats the layered Tailwind utilities: it paints
-           every <a> with the link color and an underline, and squares every button. Scoped to the
-           nav so the Bootstrap-styled page body keeps its own reboot styling. */
-        /* [NAV] Los links de texto (.navbar-link) traen su propio color, subrayado y estado
-           activo desde brand.css; el pin genérico con !important en hover les borraba el
-           --secondary de aria-current. Se acota al resto de los <a> (marca, campana). */
-        nav a:not(.navbar-link) { color: inherit; text-decoration: none; }
-        nav a:not(.navbar-link):hover { color: var(--white) !important; }
-        /* [DIS-B01] El radius va por utilidad y no por elemento: el pin anterior
-           ("nav button { border-radius }") vivia sin capa y le ganaba a .rounded-full de
-           Tailwind, convirtiendo el avatar del navbar en un rectangulo de 6px en detalle. */
-        nav .rounded-full { border-radius: 9999px; }
-        nav .rounded-md { border-radius: 0.375rem; }
-        /* [DIS-B01] Reboot tambien pisa el font-size del wordmark (quedaba en 1rem en vez del
-           text-xl del resto del sitio) y el font-family de todo <button>: el avatar del navbar
-           perdia la serif de la marca. */
-        nav .navbar-brand { font-size: var(--text-xl); }
-        /* [NAV] .navbar-brand de Bootstrap (sin capa) pone padding-block desde
-           --bs-navbar-brand-padding-y, que fuera de un .navbar no existe: el padding caía a 0 y
-           la barra medía 48px en vez de 72 desde md. Se repiten py-1.5 / md:py-3 del fragmento. */
-        nav .navbar-brand { padding-top: 0.375rem; padding-bottom: 0.375rem; margin-right: 0; }
-        @media (min-width: 48rem) {
-            nav .navbar-brand { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        /* [DIS] Tres papeles que se repiten en toda la vista: el fondo de los datos, el texto de
+           apoyo y el filete. En oscuro el fondo baja a --dark-surface: sobre --dark-control el
+           link "Abrir en Google Maps" mide 4.05:1. */
+        #plan-app {
+            --plan-inset: #f3f4f6;
+            --plan-muted: #4b5563;
+            --plan-line: var(--bs-border-color);
+            color: var(--black);
         }
-        /* [NAV] El reboot pone button { margin: 0 } sin capa y le gana al ml-auto de la
-           hamburguesa: en phone quedaba centrada en vez de contra el canto derecho. */
-        #navbar-menu-btn { margin-left: auto; }
-        /* [NAV] .rounded y .border de Bootstrap llevan !important: la marca pasaba a 6px de
-           radio y el buscador a un borde #dee2e6 (casi blanco) sobre la barra negra. */
-        nav .rounded { border-radius: 0.25rem !important; }
-        nav .border-gray-600 { border-color: var(--color-gray-600) !important; }
-        nav .focus\:border-secondary:focus { border-color: var(--secondary) !important; }
-        /* [NAV] Bootstrap 5.3 también tiene un helper .focus-ring que en :focus pinta un
-           box-shadow azul propio; el anillo de la marca es el outline de brand.css. */
-        nav .focus-ring:focus { box-shadow: none; }
-        nav .font-serif { font-family: var(--font-serif); }
-        nav.px-4 { padding-left: 1rem !important; padding-right: 1rem !important; }
-        nav .px-3 { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
-        nav.shadow { box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1) !important; }
-        /* [NAV] El pin de arriba lleva !important y tapaba la línea inferior que brand.css le
-           da a la barra en oscuro: se repite acá con la misma fuerza. */
-        html[data-theme="dark"] nav.shadow { box-shadow: inset 0 -1px 0 var(--dark-border-strong) !important; }
-        /* [DIS-B01] #navbar-menu es hermano del <nav> (layouts/base), asi que vive fuera de los
-           pins de arriba, pero en esta pagina Bootstrap tambien lo pisa: el reboot azula y
-           subraya los links (sus .text-gray-700 solo viven en la capa de utilidades),
-           .px-4/.py-3/.gap-3 escalan a los valores de Bootstrap y el reset de <button> le
-           cuadra el radius al logout. a.text-gray-700 gana al reboot por especificidad y
-           pierde ante html[data-theme="dark"] .text-gray-700 en oscuro, como en el resto. */
-        a.text-gray-700 { color: var(--color-gray-700); text-decoration: none; }
-        #navbar-menu .px-4 { padding-left: 1rem !important; padding-right: 1rem !important; }
-        #navbar-menu .py-3 { padding-top: 0.75rem !important; padding-bottom: 0.75rem !important; }
-        #navbar-menu .gap-3 { gap: 0.75rem !important; }
-        #navbar-menu .rounded-md { border-radius: 0.375rem; }
-        #navbar-menu .bg-secondary { background-color: var(--secondary) !important; }
-        #navbar-menu .text-black { color: var(--black) !important; }
-        /* [DIS-B01] Bootstrap declara .bg-white con !important y le gana al remapeo
-           html[data-theme="dark"] .bg-white de brand.css (sin !important): en esta pagina el
-           menu del navbar quedaba blanco en modo oscuro (rgb(255,255,255) en vez de
-           --dark-card rgb(31,41,55), medido contra /for-you). Se repite el valor de brand con
-           !important para que el remapeo gane en esta pagina; en claro no hace falta (los dos
-           pintan blanco) y tambien cubre los .bg-white del toast del layout. */
-        html[data-theme="dark"] .bg-white { background-color: var(--dark-card) !important; }
-        main h2 { font-size: 2rem; }
-        main h4 { font-size: 1.5rem; }
-        main h5 { font-size: 1.25rem; }
-        /* [MAPS] El popup del mapa separa el texto del link "Cómo llegar" que se agrega al final. */
-        .leaflet-popup-content a { display: inline-block; margin-top: 0.35rem; }
-
-        /* Modo oscuro. data-bs-theme lo escribe el script temprano de layouts/base ::
-           headContent con el mismo valor que data-theme, así que Bootstrap re-colorea por su
-           cuenta body, bordes, formularios, cards y chips (el background de
-           .itinerary-stop sale de --bs-body-bg: blanco en claro, #212529 en oscuro, igual
-           que el panel donde vive). La excepción es --bs-light, que Bootstrap no redefine
-           en dark y se queda en #f8f9fa: las tres superficies que lo usan pasarían a ser
-           manchas blancas. --bs-tertiary-bg sí cambia (#2b3035). */
-        [data-bs-theme="dark"] .stop-category,
-        [data-bs-theme="dark"] .itinerary-empty,
-        [data-bs-theme="dark"] .stop-remove:hover { background: var(--bs-tertiary-bg); }
-        /* [25-STD] La regla que re-coloreaba los tiles .bg-light del resumen se retiro con los
-           tiles: la ficha ahora son chips sobre --bs-secondary-bg, que si cambia en dark. */
-
-        /* ===================== [DIS] 17-DIS =====================
-           Van en el bloque de despues de headContent: tiene que pisar a brand.css (su <link>
-           entra por headContent, mas arriba) el fondo que re-colorea Bootstrap, el ajuste
-           mobile de 22-MOBILE y el reduced-motion. */
-
-        /* [DIS] AC-01: el fondo de la card lo manda --bs-body-bg (blanco en claro, #212529 en
-           oscuro, igual que el panel donde vive) — la pieza que clava ThemeModeTest. */
-        .itinerary-stop { background: var(--bs-body-bg); }
-
-        /* [DIS] AC-01/22-MOBILE: ajuste angosto de la parada, despues del link de tokens para
-           que el padding/gap compartido no lo tape. */
-        @media (max-width: 575px) {
-            .itinerary-stop { padding: 8px; gap: 8px; flex-wrap: wrap; }
+        html[data-theme="dark"] #plan-app {
+            --plan-inset: var(--dark-surface);
+            --plan-muted: var(--dark-text-muted);
+            --plan-line: var(--dark-border-strong);
+            color: var(--dark-text);
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .itinerary-stop { transition: none; }
-            .itinerary-stop:hover { transform: none; }
-            /* [REO] D-12: el FLIP del reorden también se apaga (el JS ya no lo anima; esta
-               regla es el cinturón: ningún translateY queda aplicado a las filas). */
-            .place-item { transform: none !important; transition: none; }
-        }
-
-        /* [DIS] AC-14 (decisión final de revisión, 2026-10-25): banda de color SOLIDO de
-           marca (--primary) detrás del título. El ticket pedía imagen por defecto en este
-           slot: se implementó (cover-3.svg + overlay de tokens, recorte anclado al 65%) y
-           en la revisión la usuaria la descartó —"la barra no se ve bien"— pidiendo color
-           sólido. El min-height conserva la presencia de la franja y el título en blanco
-           con sombra de texto mantiene el contraste a cualquier ancho y en ambos temas.
-           La imagen decorativa queda para la card [IMG]. Sin backend. */
-        .plan-header {
-            background-color: var(--primary);
-            /* [STD-009] Banda más baja: con el título chico (1.35 rem) no hace falta la altura
-               de 96 px, y la fila de acciones gana aire sin desplazar el stage. */
-            min-height: 72px;
-            border-radius: 0.5rem;
-        }
-
-        .plan-header h2 {
-            /* [STD-009/AC-09] Título sin protagonismo: 2 rem (main h2) → 1.35 rem, para que
-               Compartir/Eliminar respiren en la misma fila. */
-            font-size: 1.35rem;
-            color: var(--white);
-            text-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-        }
+        /* ===================== Cabecera ===================== */
 
         /* [STD-015/AC-14] La cabecera usa la misma grilla de tres columnas que el tablero: la
            banda ocupa las dos primeras (así termina exactamente donde termina el mapa) y las
-           acciones viven en la tercera, sobre "Tu recorrido". Los dos botones comparten alto y
-           el destructivo va en outline para no competir con la banda. */
+           acciones viven en la tercera, sobre "Tu recorrido". Las columnas laterales ceden con
+           el viewport: con anchos fijos, a 1024px el mapa quedaba en ~150px. */
+        #plan-app { --plan-columns: clamp(260px, 23vw, 340px) minmax(0, 1fr) clamp(300px, 29vw, 420px); }
         .plan-toolbar {
             display: grid;
-            grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(280px, 360px);
-            align-items: stretch;
+            grid-template-columns: var(--plan-columns);
+            align-items: center;
             gap: 16px;
+            margin-bottom: 16px;
         }
-        .plan-toolbar .plan-header { grid-column: 1 / 3; }
-        .plan-toolbar-actions { grid-column: 3; justify-content: flex-end; }
-        .plan-toolbar-actions .btn { min-height: 40px; font-weight: 600; }
-
-        /* [PRINT] Imprimir, Compartir y el boton destructivo en una sola fila. La columna de
-           acciones mide 360 px y los tres botones a tamano normal no entraban: el destructivo
-           caia a una segunda linea. Compactos entran justos; si aparece una cuarta accion o el
-           ancho no alcanza, el grupo envuelve entero. */
-        .plan-primary-actions {
+        /* [DIS] AC-14 (decisión final de revisión, 2026-10-25): banda de color SOLIDO de marca
+           detrás del título. El ticket pedía imagen por defecto en este slot y en la revisión la
+           usuaria la descartó —"la barra no se ve bien"— pidiendo color sólido. */
+        .plan-header {
+            grid-column: 1 / 3;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            min-height: 72px;
+            padding: 12px 20px;
+            border-radius: 16px;
+            background-color: var(--primary);
+            color: var(--white);
+        }
+        .plan-header h2 { min-width: 0; overflow-wrap: anywhere; }
+        .plan-header-tools { display: flex; flex-shrink: 0; align-items: center; gap: 8px; margin-left: auto; }
+        /* El anillo --secondary sobre la banda azul mide 2.4:1: acá el foco va en blanco. */
+        .plan-header :is(button, input):focus-visible { outline-color: var(--white); }
+        .plan-rename {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            /* [PRINT] En desktop el grupo no se parte: si la tipografia del sistema es mas
-               ancha (CI Linux), se corre unos px sobre el gap de 16 px en vez de bajar el
-               boton destructivo a una segunda fila. En mobile vuelve a envolver. */
-            flex-wrap: nowrap;
-            justify-content: flex-end;
+            justify-content: center;
+            min-width: 36px;
+            height: 36px;
+            border-radius: 6px;
+            color: var(--white);
+            cursor: pointer;
         }
-        .plan-toolbar-actions .plan-primary-actions .btn {
-            min-height: 34px;
-            padding: 0.2rem 0.45rem;
-            font-size: 0.8rem;
-            gap: 0.25rem;
-            white-space: nowrap;
-        }
-        /* 14 px en vez de los 16 de .h-4/.w-4: con la tipografia de Linux, que es mas ancha,
-           los tres botones seguian entrando en los 360 px de la columna. */
-        .plan-toolbar-actions .plan-primary-actions .btn svg {
-            width: 0.875rem;
-            height: 0.875rem;
+        .plan-rename:hover { background: rgb(255 255 255 / 0.16); }
+        /* [PRINT] Las acciones van en una sola fila. En desktop el grupo no se parte: si la
+           tipografia del sistema es mas ancha (CI Linux), se corre unos px sobre el gap en vez
+           de bajar el boton destructivo a una segunda fila. */
+        .plan-primary-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+        .plan-primary-actions .btn-app { padding-inline: 0.625rem; white-space: nowrap; }
+        /* Hasta tres acciones van en una fila. Quien participa sin administrar tiene cuatro
+           (Clonar y Salir): no entran en la columna y se montaban sobre Guardados. */
+        @media (min-width: 78rem) {
+            .plan-primary-actions:not(:has(> :nth-child(4))) { flex-wrap: nowrap; }
         }
 
-        /* [DIS] AC-10: switch con la paleta (knob blanco saliendo de --primary, inactivo de
-           los grises) y el estado a la vista: el span que dice Privado/Publico es uno solo,
-           el que corresponde al estado del input (:has puro, sin JS). */
-        .visibility-state {
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: var(--bs-secondary-bg);
-            color: var(--primary);
-            font-size: 0.72rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
+        /* ===================== Tablero ===================== */
+
+        /* [STD-011] Variante C (AC-10): tablero de tres columnas dentro de un stage con el alto
+             restante del viewport. Izquierda: la ficha y debajo Solicitudes y Participantes.
+             Centro: el mapa, que ocupa las dos filas. Derecha: "Tu recorrido", con scroll propio
+             en toda la altura.
+             [DIS] El alto del viewport es un minimo: si la columna izquierda no entra, el tablero
+             crece con ella. Con alto fijo, en una notebook de 768px Participantes quedaba en una
+             ranura de 55px, y a 1024x768 directamente en cero.
+             En < 1024 px se apila en el orden pedido: ficha -> mapa -> solicitudes ->
+             participantes -> recorrido. El DOM no se mueve (los recortes de integracion dependen
+             de su orden): las areas de la grilla son las que ubican cada card. */
+        .plan-stage {
+            display: grid;
+            grid-template-columns: var(--plan-columns);
+            grid-template-rows: auto 1fr;
+            grid-template-areas:
+                'ficha map recorrido'
+                'side  map recorrido';
+            gap: 16px;
+            min-height: clamp(520px, calc(100dvh - var(--nav-h) - 9rem), 980px);
         }
-
-        html:has(#isPublic:not(:checked)) .visibility-state--public,
-        html:has(#isPublic:checked) .visibility-state--private { display: none; }
-
-        #isPublic { background-color: var(--gray); border-color: var(--gray); }
-
-        #isPublic:checked { background-color: var(--primary); border-color: var(--primary); }
-
-        /* ===================== [STD] 25-STD ===================== */
-
-        /* [STD] AC-01: chips de lectura de la ficha — label chico sobre el valor dentro de la
-             misma pildora. Todo por --bs-*: data-bs-theme re-colorea en oscuro sin reglas extra. */
-        .plan-chip {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 1px;
-            padding: 6px 12px;
-            border-radius: 10px;
-            background: var(--bs-secondary-bg);
-            line-height: 1.2;
+        .plan-sheet { min-height: 0; overflow-y: auto; padding: 20px; border-radius: 16px; }
+        #plan-summary { grid-area: ficha; }
+        /* height 0 + min-height 100%: ocupa el alto del tablero sin estirarlo, asi un recorrido
+           largo scrollea adentro. */
+        #itinerary-panel { grid-area: recorrido; height: 0; min-height: 100%; }
+        /* [STD-011] El mapa es la celda central del tablero: su alto lo da la grilla. */
+        #map {
+            grid-area: map;
+            width: 100%;
+            height: 0;
+            min-height: 100%;
+            overflow: hidden;
+            border: 1px solid var(--plan-line);
+            border-radius: 16px;
         }
-        .plan-chip__label {
-            font-size: .65rem;
-            font-weight: 700;
-            letter-spacing: .05em;
-            text-transform: uppercase;
-            color: var(--bs-secondary-color);
-        }
-        .plan-chip__value {
-            font-size: .95rem;
-            font-weight: 600;
-            color: var(--bs-body-color);
-            white-space: nowrap;
-        }
+        .plan-side { grid-area: side; display: flex; flex-direction: column; gap: 16px; }
+        /* [STD] Cards resumen de la columna: muestran el vistazo y el detalle completo se abre en
+           una card centrada. Sin scroll interno, así ninguna queda recortada. */
+        .plan-summary-card { flex: 0 0 auto; overflow: visible; }
+
+        /* [STD] AC-01: chips de lectura de la ficha, rotulo chico sobre el valor. El resumen del
+           itinerario es el unico valor que no entra en media columna: ocupa la fila entera. */
+        .plan-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; }
+        .plan-chip { display: flex; flex-direction: column; min-width: 0; padding: 8px 12px; border-radius: 10px; background: var(--plan-inset); }
+        .plan-chip--wide { grid-column: 1 / -1; }
+        .plan-chip__label { color: var(--plan-muted); font-size: 0.75rem; line-height: 1.25; }
+        .plan-chip__value { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
         /* [STD] AC-01: clamp de 3 lineas para la descripcion de la ficha. -webkit-line-clamp es
              el valor que clava el test E2E via getComputedStyle; pre-wrap conserva los saltos. */
@@ -467,165 +150,246 @@
             -webkit-box-orient: vertical;
             overflow: hidden;
             white-space: pre-wrap;
+            overflow-wrap: anywhere;
         }
 
-        /* [STD-011] Variante C (AC-10): tablero de tres columnas dentro de un stage con el alto
-             restante del viewport. Izquierda: la ficha (fila auto, siempre visible) y
-             Participantes debajo (fila 1fr con scroll propio), asi la ficha queda quieta mientras
-             scrollea la lista de participantes sin usar position: fixed. Centro: el mapa, que
-             ocupa las dos filas. Derecha: "Tu recorrido", con scroll propio en toda la altura.
-             En < 992 px se apila en el orden pedido: ficha -> mapa -> solicitudes ->
-             participantes -> recorrido. El DOM no se mueve (los recortes de integracion dependen
-             de su orden): las areas de la grilla son las que ubican cada card. */
-        .plan-stage {
-            display: grid;
-            grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(280px, 360px);
-            /* La ficha se lleva su alto de contenido (el clamp de la descripción lo acota) y
-               Participantes todo el resto con scroll propio: por eso la ficha queda quieta. */
-            grid-template-rows: auto minmax(0, 1fr);
-            grid-template-areas:
-                'ficha map recorrido'
-                'side  map recorrido';
-            gap: 16px;
-            height: calc(100dvh - 15rem);
-            min-height: 520px;
-            max-height: 980px;
+        /* ===================== Recorrido ===================== */
+
+        /* [A11Y] La region aria-live del reorden es sr-only (position: absolute). Sin un ancestro
+           posicionado, su posicion estatica queda al final del documento y suma scroll fantasma
+           a la pagina. El panel es el contenedor correcto. */
+        .itinerary-panel { position: relative; }
+        /* [REO] D-9: el resumen en vivo comparte celda con la ayuda y la reemplaza durante el
+           arrastre: como fila propia empujaba la lista ~28px debajo del puntero recién apoyado. */
+        .itinerary-hint { display: grid; color: var(--plan-muted); font-size: 0.875rem; }
+        .itinerary-hint > * { grid-area: 1 / 1; }
+        .drag-summary { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+        /* [DIS] La fila: manija, numero y tarjeta alineados arriba, a la altura del nombre. La
+           linea punteada une un numero con el siguiente; --rail es el centro del circulo, que se
+           corre cuando la fila trae la manija (antes la linea pasaba por la manija). */
+        .place-item { --rail: 15px; position: relative; display: flex; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
+        .place-item:has(.drag-handle) { --rail: 47px; }
+        .place-item:last-child { padding-bottom: 0; }
+        .place-item:not(:last-child)::before { content: ''; position: absolute; top: 45px; bottom: -5px; left: var(--rail); border-left: 2px dashed var(--plan-line); }
+        .place-item > .stop-number { margin-top: 9px; }
+        .itinerary-stop { flex: 1; flex-wrap: wrap; gap: 8px; padding: 12px; }
+        html[data-theme="dark"] .itinerary-stop { border-color: var(--dark-border-strong); }
+        /* [REO] D-1/D-7/D-8: la manija es un botón real (enfocable y con teclado). touch-action
+           none va solo en ella: el drag funciona en táctil sin robarle el scroll a la página. */
+        .drag-handle {
+            display: inline-flex;
+            flex: 0 0 24px;
+            align-items: center;
+            justify-content: center;
+            height: 44px;
+            margin-top: 3px;
+            border-radius: 6px;
+            color: var(--plan-muted);
+            cursor: grab;
+            touch-action: none;
         }
-        #plan-summary { grid-area: ficha; }
-        #itinerary-panel { grid-area: recorrido; }
-        .plan-side {
-            grid-area: side;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            min-height: 0;
-            overflow-y: auto;
+        .drag-handle:hover { background: var(--plan-inset); }
+        .drag-handle:active { cursor: grabbing; }
+        .drag-handle:disabled { opacity: 0.55; cursor: not-allowed; }
+        /* Con mouse también se arrastra desde la fila; en táctil solo desde la manija. */
+        @media (pointer: fine) {
+            .draggable-stop { cursor: grab; }
+            .draggable-stop:active { cursor: grabbing; }
         }
-        .plan-sheet {
-            min-height: 0;
+        /* [REO] D-2: estados del reacomodo en vivo. La fila levantada destaca con anillo y sombra
+           y las demás bajan la opacidad. */
+        .place-item.is-drag-source { opacity: 0.55; transition: opacity 120ms ease; }
+        .place-item.is-dragged .itinerary-stop { outline: 2px solid var(--secondary); outline-offset: -1px; box-shadow: 0 14px 30px rgb(0 0 0 / 0.18); }
+        .stop-content { flex: 1 1 100%; min-width: 0; }
+        .stop-title { min-height: 24px; font-weight: 600; line-height: 1.5; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+        .stop-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+        /* [DIS] Todo par icono+texto del itinerario queda a la misma altura. */
+        .stop-schedule { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--plan-muted); font-size: 0.875rem; }
+        .stop-schedule > span { display: inline-flex; align-items: center; gap: 5px; }
+        .stop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .stop-description { margin-top: 6px; overflow: hidden; color: var(--plan-muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+        /* [STD-011/AC-11] Las acciones de la parada van en su propia fila: al lado del contenido
+           se aplastaban. "Cómo llegar" a la izquierda, lo que edita a la derecha. */
+        .stop-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
+        .stop-directions { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; margin-right: auto; font-size: 0.875rem; font-weight: 500; }
+        .stop-remove { color: #b91c1c; }
+        html[data-theme="dark"] .stop-remove { color: var(--dark-danger-text); }
+        .stop-remove:hover { background: #fee2e2; color: #991b1b; }
+        html[data-theme="dark"] .stop-remove:hover { background: var(--dark-danger-surface); color: var(--dark-text); }
+        /* [SCH] Un plan de varios días se lee por jornadas. */
+        .itinerary-day + .itinerary-day { margin-top: 20px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            /* [REO] D-12: el FLIP del reorden también se apaga (el JS ya no lo anima; esta
+               regla es el cinturón: ningún translateY queda aplicado a las filas). */
+            .place-item { transform: none !important; transition: none !important; }
+        }
+
+        /* ===================== Diálogos ===================== */
+
+        /* [STD-014/AC-13] Cards centradas: radio 16, padding 24, sombra y backdrop. El reset de
+           Tailwind (margin:0 en *) pisa el margin:auto nativo del <dialog>: sin esta regla el
+           modal queda pegado al borde superior izquierdo. */
+        .plan-modal {
+            inset: 0;
+            margin: auto;
+            width: min(560px, 92vw);
+            max-height: 86dvh;
             overflow-y: auto;
+            padding: 24px;
+            border: 0;
             border-radius: 16px;
-            /* El .mb-4 del markup sumaria 24 px dentro de una celda de grilla: el aire lo da
-               el gap del tablero. */
-            margin-bottom: 0 !important;
+            background: var(--white);
+            color: inherit;
+            box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
         }
-        #config-solicitudes.plan-sheet { background: var(--bs-body-bg); }
-        /* [STD] Cards resumen de la columna: muestran el vistazo y el detalle completo se abre en
-           una card centrada. Sin scroll interno, así ninguna queda recortada. */
-        .plan-summary-card { overflow: visible; flex: 0 0 auto; }
-        .plan-summary-card .list-group-item { background: transparent; }
-        .plan-request-notice {
+        html[data-theme="dark"] .plan-modal { border: 1px solid var(--dark-border-strong); background: var(--dark-card); }
+        .plan-modal::backdrop { background: rgb(0 0 0 / 0.45); }
+        html[data-theme="dark"] .plan-modal::backdrop { background: rgb(0 0 0 / 0.65); }
+        .plan-modal:focus-visible { outline: none; }
+        /* La cabecera queda fija: la configuración mide varias pantallas en celular y la X se
+           perdía arriba. Se come el padding del diálogo (el top negativo es
+           porque sticky se mide desde adentro de ese padding) para que nada asome por encima. */
+        .modal-head {
+            position: sticky;
+            top: -24px;
+            z-index: 1;
             display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        /* Aviso de solicitud pendiente: la card resumen se destaca y abre la card centrada. */
-        .plan-summary-card--alert {
-            box-shadow: 0 0 0 2px rgb(255 193 7 / 0.6);
-        }
-        /* [STD-012] Claro y oscuro: .btn-outline-secondary hereda --bs-secondary, que sobre la
-           card oscura queda casi ilegible. En oscuro se aclara al color de texto. */
-        html[data-theme="dark"] .plan-stage .btn-outline-secondary {
-            color: var(--bs-body-color);
-            border-color: var(--bs-border-color);
-        }
-        /* [STD-011/AC-11] Las acciones de la parada bajan a su propia fila: en una columna de
-           ~360 px, al lado del contenido se aplastaban. El bloque mobile de mas abajo repite la
-           idea con su propia alineacion. */
-        .itinerary-stop { flex-wrap: wrap; }
-        .stop-actions { flex: 1 1 100%; justify-content: flex-end; }
-        /* [STD-011/AC-11] Ficha: chips en grilla de dos columnas y el boton Editar al pie, en su
-           propia fila, para que no compita con los chips. */
-        .plan-chips {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-        }
-        .plan-chips .plan-chip { min-width: 0; }
-        /* El resumen del itinerario es el unico valor que no entra en media columna
-           (paradas + duracion + distancia). Ocupa la fila entera para no salirse de la
-           pildora; el resto de los chips mantiene la grilla de dos columnas. */
-        .plan-chips .plan-chip--wide { grid-column: 1 / -1; }
-        /* [STD-011/AC-11] Participantes: nombre y badge arriba, acciones en su fila debajo. */
-        .participants-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-        /* La card resumen de participantes no estira: el detalle vive en la card centrada. */
-        #participants-section { flex: 0 0 auto; }
-        .participant-row {
-            display: flex;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 8px;
-        }
-        .participant-main {
-            display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: space-between;
-            gap: 8px;
-            min-width: 0;
+            gap: 12px;
+            margin: -24px -24px 0;
+            padding: 24px 24px 12px;
+            background: inherit;
         }
-        .participant-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
+        .modal-head > :first-child { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
+        .modal-head .btn-close { flex-shrink: 0; margin-right: -8px; }
+        /* Secciones de la configuración: un filete, no una tarjeta adentro de otra. */
+        /* scroll-margin: el encabezado del dialogo es sticky y tapaba el titulo al saltar aca. */
+        .config-section { scroll-margin-top: 52px; }
+        .config-section + .config-section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--plan-line); }
+
+        /* [DIS-B02] Ficha del lugar: cada dato se lee como un chip de la ficha del plan. En
+           >= 640 px van en dos columnas; las descripciones largas ocupan la fila entera. */
+        .place-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .place-fact { padding: 10px 12px; border-radius: 10px; background: var(--plan-inset); }
+        .place-fact--wide { grid-column: 1 / -1; }
+        .place-fact dt { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--plan-muted); font-size: 0.8125rem; }
+        .place-fact dt svg { flex: 0 0 auto; }
+        .place-fact dd { font-size: 0.9375rem; overflow-wrap: anywhere; }
+        .visit-editor { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--plan-line); }
+
+        /* [DIS] AC-10: switch con la paleta (inactivo gris, activo --primary) y el estado a la
+           vista: el badge que dice Privado/Publico es uno solo, el que corresponde al estado del
+           input (:has puro, sin JS). */
+        .switch {
+            flex-shrink: 0;
+            width: 44px;
+            height: 24px;
+            border-radius: 9999px;
+            background: var(--gray);
+            cursor: pointer;
+            appearance: none;
+            transition: background-color 0.15s ease;
         }
-        @media (max-width: 991.98px) {
+        .switch::before {
+            content: '';
+            display: block;
+            width: 18px;
+            height: 18px;
+            margin: 3px;
+            border-radius: 9999px;
+            background: var(--white);
+            transition: transform 0.15s ease;
+        }
+        .switch:checked { background: var(--primary); }
+        .switch:checked::before { transform: translateX(20px); }
+        html[data-theme="dark"] .switch:checked { background: var(--secondary); }
+        html:has(#isPublic:not(:checked)) .visibility-state--public,
+        html:has(#isPublic:checked) .visibility-state--private { display: none; }
+        @media (prefers-reduced-motion: reduce) {
+            .switch, .switch::before { transition: none; }
+        }
+
+        /* ===================== Celular y tablet ===================== */
+
+        @media (max-width: 63.9375rem) {
             .plan-stage {
                 grid-template-columns: minmax(0, 1fr);
                 grid-template-rows: auto;
                 grid-template-areas: 'ficha' 'map' 'side' 'recorrido';
-                height: auto;
                 min-height: 0;
-                max-height: none;
             }
-            #map { height: 320px; }
-            .plan-sheet, .plan-side { overflow: visible; }
-            /* [STD-015] La cabecera apila la banda y las acciones, y las acciones se alinean a
-               la izquierda como el resto de la vista angosta. */
+            #map { height: 320px; min-height: 0; }
+            #itinerary-panel { height: auto; min-height: 0; }
+            .plan-sheet { overflow: visible; }
             .plan-toolbar { grid-template-columns: minmax(0, 1fr); }
-            .plan-toolbar .plan-header, .plan-toolbar-actions { grid-column: 1 / -1; }
-            .plan-toolbar-actions { justify-content: flex-start; }
-            /* En mobile el ancho alcanza para las tres acciones en una fila; si el telefono
-               es mas angosto que eso, el grupo envuelve en vez de desbordar. */
-            .plan-primary-actions { flex-wrap: wrap; justify-content: flex-start; }
+            .plan-header { grid-column: 1 / -1; }
+            .plan-primary-actions { justify-content: flex-start; }
+            /* [MOBILE] Sin columna no hace falta la hoja: las paradas quedan sobre la página, como
+               en la vista pública, y a 320px la tarjeta gana los 42px que se llevaba el marco. */
+            .itinerary-panel { margin-top: 8px; padding: 0; border: 0; background: none; }
+            html[data-theme="dark"] .itinerary-panel { background: none; }
+        }
+        @media (max-width: 39.9375rem) {
+            .plan-header { min-height: 60px; padding: 12px 16px; border-radius: 12px; }
+            .place-facts { grid-template-columns: minmax(0, 1fr); }
+            .plan-modal { padding: 20px 16px; }
+            .modal-head { top: -20px; margin: -20px -16px 0; padding: 20px 16px 12px; }
+        }
+        /* A 320px las tres acciones de la parada entran en una fila si el link cede su ícono. */
+        @media (max-width: 22.5rem), (min-width: 64rem) and (max-width: 79.9375rem) {
+            .stop-directions > span { display: none; }
+            .stop-actions { gap: 4px; }
+            .stop-details { padding-inline: 0.5rem; }
         }
     </style>
 </head>
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-<!-- [DIS] AC-11: pb-5 para que la ultima seccion no pegue con el borde inferior. -->
-<main class="container-fluid px-5 pb-5">
+<main class="w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
     <div id="plan-app" v-cloak>
     <!-- [DIS] AC-08/AC-14: una sola fila de cabecera. [STD-015/AC-14] La fila usa la grilla del
          tablero: la banda ocupa las dos primeras columnas (termina donde termina el mapa) y las
          acciones quedan en la tercera, alineadas con la columna derecha.
          AC-13: Clonar plan solo para participantes que no administran — el plan recien
          clonado lo tiene el clonador como admin, asi que su propia copia no lo muestra. -->
-    <div class="plan-toolbar mb-4 mt-4">
-        <div class="plan-header d-flex align-items-center px-3 py-2 rounded">
-            <h2 class="fw-bold m-0" th:id="${plan.id}" th:text="${plan.name}">Nombre del plan</h2>
-            <!-- [SORPRENDME] Botón para editar el título, solo visible en planes sorpresa -->
-            <span th:if="${plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}"
-              class="text-primary cursor-pointer px-2"
-              th:onclick="toggleEditName(event)">✏️</span>
-        </div>
-        <div class="plan-toolbar-actions d-flex flex-wrap align-items-center gap-2">
+    <div class="plan-toolbar">
+        <div class="plan-header">
+            <h2 ref="planHeading" v-show="!renaming" class="text-2xl font-semibold" th:id="${plan.id}" th:text="${plan.name}">Nombre del plan</h2>
+            <!-- [SORPRENDME] Editar el título en el lugar: solo en planes sorpresa y para quien
+                 puede editar (el PUT rechaza al resto). -->
+            <th:block th:if="${canEditPlan and plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}">
+            <button ref="renameButton" v-show="!renaming" type="button" class="plan-rename" aria-label="Editar el nombre del plan" title="Editar el nombre del plan" @click="startRename">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
+            </button>
+            <form v-if="renaming" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
+                <input ref="nameInput" v-model="nameDraft" type="text" required aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
+                <button type="submit" class="btn-app btn-app--sm btn-app--neutral" :disabled="saving">Guardar</button>
+                <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
+            </form>
+            </th:block>
+            <!-- [DIS] El aviso y Guardados viven en la banda, que tiene lugar de sobra: en la
+                 columna de acciones empujaban Compartir, Imprimir y Eliminar a otra fila. -->
+            <div class="plan-header-tools" th:if="${canBookmark or (canHandleRequests and !#lists.isEmpty(joinRequests))}">
             <!-- [STD] AC-03: el aviso de solicitudes vive en la cabecera y solo se pinta con >=1.
                  Es un botón: abre la card centrada de solicitudes, sin saltos dentro del tablero. -->
             <button th:if="${canHandleRequests and !#lists.isEmpty(joinRequests)}" type="button"
-                    class="badge rounded-pill text-bg-warning border-0 flex-shrink-0"
+                    class="btn-app btn-app--sm btn-app--neutral"
                     aria-haspopup="dialog" aria-controls="join-requests-dialog"
-                    data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span th:text="${#lists.size(joinRequests)}">1</span></button>
+                    data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
             <!-- [MARK] Guardar para clonar despues: solo planes publicos y con sesion. -->
-            <div th:if="${canBookmark}" class="flex-shrink-0">
+            <th:block th:if="${canBookmark}">
                 <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${isBookmarked}, ${currentPath}, 0)}"></div>
+            </th:block>
             </div>
-            <!-- [PRINT] Las acciones de la derecha van agrupadas para que Imprimir, Compartir y
-                 Eliminar queden siempre en la misma fila (el grupo envuelve entero en mobile). -->
-            <div class="plan-primary-actions">
+        </div>
+        <!-- [PRINT] Las acciones de la derecha van agrupadas para que Imprimir, Compartir y
+             Eliminar queden siempre en la misma fila. -->
+        <div class="plan-primary-actions">
             <button th:if="${canShare}" type="button" data-share-plan
                 th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}"
-                class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+                class="btn-app btn-app--sm btn-app--neutral">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
                 Compartir
             </button>
@@ -633,23 +397,22 @@
                  "Guardar como PDF". La hoja impresa reemplaza al tablero (brand.css), asi que el
                  boton no se imprime: vive fuera de .print-sheet. -->
             <button type="button" data-print-plan onclick="window.print()"
-                class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 print-hide">
+                class="btn-app btn-app--sm btn-app--neutral print-hide">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></svg>
                 Imprimir
             </button>
+            <form th:if="${isPlanParticipant == true and isPlanAdministrator != true}" th:action="@{/plans/{id}/clone(id=${plan.id})}" method="POST">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <button type="submit" class="btn-app btn-app--sm btn-app--neutral"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>Clonar plan</button>
+            </form>
             <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn btn-outline-danger d-inline-flex align-items-center gap-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>Eliminar plan</button>
+                <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>Eliminar plan</button>
             </form>
             <form th:if="${isPlanParticipant == true and isPlanAdministrator != true}" th:action="@{/plans/{id}/leave(id=${plan.id})}" method="POST">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn btn-outline-danger d-inline-flex align-items-center gap-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>Salir del plan</button>
+                <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>Salir del plan</button>
             </form>
-            <form th:if="${isPlanParticipant == true and isPlanAdministrator != true}" th:action="@{/plans/{id}/clone(id=${plan.id})}" method="POST">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn btn-outline-primary d-inline-flex align-items-center gap-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>Clonar plan</button>
-            </form>
-            </div>
         </div>
     </div>
 
@@ -660,24 +423,24 @@
          es el que esperan los recortes de integración: no escribir acá los literales que esos
          tests usan como anclas. -->
     <div class="plan-stage">
-        <div id="plan-summary" class="card border-0 shadow-sm p-4 mb-4 plan-sheet">
-            <div class="plan-chips mb-3">
+        <div id="plan-summary" class="panel plan-sheet">
+            <div class="plan-chips">
                 <span class="plan-chip">
-                    <small class="plan-chip__label">FECHA</small>
+                    <small class="plan-chip__label">Fecha</small>
                     <!-- [SCH] dd/mm/yyyy, el mismo formato visible que la vista pública y el
                          itinerario; el input del form de edición sigue pidiendo ISO. -->
                     <span class="plan-chip__value" th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, 'dd/MM/yyyy') : 'Sin fecha'}">01/12/2026</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">HORA</small>
+                    <small class="plan-chip__label">Hora</small>
                     <span class="plan-chip__value" th:text="${plan.eventTime != null ? #temporals.format(plan.eventTime, 'HH:mm') : 'Sin hora'}">18:30</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">VISIBILIDAD</small>
+                    <small class="plan-chip__label">Visibilidad</small>
                     <span class="plan-chip__value" th:text="${plan.isPublic != null && plan.isPublic ? 'Público' : 'Privado'}">Privado</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">CÓDIGO</small>
+                    <small class="plan-chip__label">Código</small>
                     <span class="plan-chip__value" th:text="${plan.shortCode}">BD0F615A</span>
                 </span>
                 <!-- [SCH] Resumen del itinerario derivado, con la misma calculadora del horario.
@@ -687,79 +450,80 @@
                      (compiler-56, la pagina queda en v-cloak). El sync lo hace plans-detail.js
                      via itineraryHeadline en el watch de paradas/costo. -->
                 <span class="plan-chip plan-chip--wide" th:if="${itinerarySummary.stopCount > 0}" v-if="planPlaces.length > 0">
-                    <small class="plan-chip__label">ITINERARIO</small>
+                    <small class="plan-chip__label">Itinerario</small>
                     <span class="plan-chip__value" th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</span>
                 </span>
             </div>
-            <p id="plan-description" class="mb-0 text-break plan-description-clamp small"
+            <p id="plan-description" class="plan-description-clamp mt-4 text-sm"
                th:if="${plan.budget == null or plan.budget.notes == null or !plan.budget.notes.startsWith('Sorprendeme:')}"
                th:text="${#strings.isEmpty(plan.description) ? 'Sin descripci&oacute;n' : plan.description}">Descripci&oacute;n del plan</p>
             <th:block th:replace="~{components/plan-budget :: summary}"></th:block>
             <!-- Alertas del itinerario (alta bloqueada, aviso de presupuesto, fallos de red):
                  junto a la card de presupuesto, que es donde se mira el costo, y no al pie de
                  la pagina donde nunca se ven. -->
-            <p v-if="requestNotice" class="alert alert-warning mt-2 py-2 small" role="alert">{{ requestNotice }}</p>
-            <p v-if="requestError" class="alert alert-danger mt-2 py-2 small" role="alert">{{ requestError }}</p>
-            <!-- [SURPRISE] Otra sugerencia con la misma idea, compacto. -->
-            <form th:if="${canEditPlan and surpriseAgain != null and not #maps.isEmpty(surpriseAgain)}" method="post" th:action="@{/plans/surprise}" class="mt-2 mb-0">
-                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <input type="hidden" th:each="entry : ${surpriseAgain.entrySet()}" th:name="${entry.key}" th:value="${entry.value}" />
-                <button type="submit" class="btn btn-outline-primary btn-sm">Otra sugerencia</button>
-            </form>
-            <!-- [STD-011/AC-11] El boton de edicion vive al pie de la ficha: en una columna de
-                 ~360 px, al lado de los chips quedaba aplastado. [STD] Abre la card de
-                 configuración centrada, sin sumar scroll a la página. -->
-            <div th:if="${canEditPlan}" class="d-flex justify-content-end mt-3">
-                <button type="button" class="btn btn-outline-secondary btn-sm"
+            <p v-if="requestNotice" ref="noticeBox" class="notice mt-3" role="alert">{{ requestNotice }}</p>
+            <p v-if="requestError" ref="errorBox" class="notice notice--danger mt-3" role="alert">{{ requestError }}</p>
+            <div th:if="${canEditPlan}" class="mt-4 flex flex-wrap justify-end gap-2">
+                <!-- [SURPRISE] Otra sugerencia con la misma idea, compacto. -->
+                <form th:if="${surpriseAgain != null and not #maps.isEmpty(surpriseAgain)}" method="post" th:action="@{/plans/surprise}">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" th:each="entry : ${surpriseAgain.entrySet()}" th:name="${entry.key}" th:value="${entry.value}" />
+                    <button type="submit" class="btn-app btn-app--sm btn-app--neutral">Otra sugerencia</button>
+                </form>
+                <!-- [STD-011/AC-11] El boton de edicion vive al pie de la ficha: al lado de los
+                     chips quedaba aplastado. [STD] Abre la card de configuración centrada, sin
+                     sumar scroll a la página. -->
+                <button type="button" class="btn-app btn-app--sm btn-app--neutral"
                         aria-haspopup="dialog" aria-controls="plan-config-dialog" data-dialog="plan-config-dialog"
                         @click="openConfig">Editar</button>
             </div>
         </div>
 
-        <div id="map"></div>
+        <div id="map" role="region" aria-label="Mapa del recorrido"></div>
 
-        <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel plan-sheet" aria-labelledby="itinerary-heading">
-            <div class="itinerary-head">
-                <h5 id="itinerary-heading" class="itinerary-heading fw-bold m-0">Tu recorrido</h5>
-                <span class="itinerary-count">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
+        <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel panel plan-sheet" aria-labelledby="itinerary-heading">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="itinerary-heading" class="text-lg font-semibold">Tu recorrido</h3>
+                <span class="badge-app">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
+            </div>
+            <!-- [STD] AC-05: agregar lugar es una accion del recorrido, no una card propia: el
+             boton vive en la cabecera del panel y el picker se despliega colapsado debajo,
+             sin consumir layout hasta que se pide. [DIS] Es la accion principal de la vista;
+             con el picker abierto el relleno pasa al Agregar de adentro. -->
+            <button th:if="${canEditPlan}" type="button" class="btn-app mt-3 w-full"
+                :class="{ 'btn-app--neutral': addPlaceOpen }"
+                aria-controls="add-place-panel" :aria-expanded="addPlaceOpen"
+                @click="addPlaceOpen = !addPlaceOpen"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path v-if="!addPlaceOpen" d="M12 5v14" /></svg>Agregar lugar al plan</button>
+            <div th:if="${canEditPlan}" id="add-place-panel" v-cloak v-show="addPlaceOpen">
+                <div class="mt-3 flex gap-2">
+                    <select v-model="selectedPlaceId" class="field flex-1" aria-label="Lugar para agregar al plan">
+                        <option :value="null" disabled>Seleccionar un lugar disponible</option>
+                        <option v-for="place in availablePlaces" :key="place.id" :value="place.id">
+                            {{ place.name }} ({{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }})
+                        </option>
+                    </select>
+                    <button @click="addPlace" type="button" class="btn-app" :disabled="!selectedPlaceId || saving">Agregar</button>
+                </div>
             </div>
             <!-- [REO] D-9: resumen del recorrido en vivo, solo mientras la manija está agarrada:
                  misma cuenta que el itinerario (paradas, minutos totales con tramos, km con coma
                  decimal). Es efímero y va oculto al lector de pantalla: el canal de anuncios del
                  drag es el aria-live, y al soltar confirma el resumen que recalcula el servidor. -->
-            <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
-                <span class="me-1" v-html="iconHtml('route', 14)"></span>
-                {{ dragSummary.count }} {{ dragSummary.count === 1 ? 'parada' : 'paradas' }} &middot;
-                {{ dragSummary.timeLabel }} &middot; {{ dragSummary.kmLabel }}
-            </p>
-            <!-- [STD] AC-05: agregar lugar es una accion del recorrido, no una card propia: el
-             boton vive en la cabecera del panel y el picker se despliega colapsado debajo,
-             sin consumir layout hasta que se pide. [STD-011/AC-11] A todo el ancho: la
-             columna del recorrido mide ~360 px. -->
-            <button th:if="${canEditPlan}" type="button" class="btn btn-outline-success btn-sm w-100 mt-2"
-                aria-controls="add-place-panel" :aria-expanded="addPlaceOpen"
-                @click="addPlaceOpen = !addPlaceOpen">Agregar lugar al plan</button>
-            <div th:if="${canEditPlan}" id="add-place-panel" v-cloak v-show="addPlaceOpen">
-                <div class="d-flex flex-column gap-2 mt-3">
-                    <select v-model="selectedPlaceId" class="form-select" aria-label="Lugar para agregar al plan">
-                        <option :value="null" disabled>-- Seleccionar un lugar disponible --</option>
-                        <option v-for="place in availablePlaces" :key="place.id" :value="place.id">
-                            {{ place.name }} ({{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }})
-                        </option>
-                    </select>
-                    <button @click="addPlace" type="button" class="btn btn-success w-100 fw-bold" :disabled="!selectedPlaceId || saving">
-                        + Agregar
-                    </button>
-                </div>
+            <div th:if="${canEditPlan}" v-if="planPlaces.length > 0" class="itinerary-hint mt-3">
+                <p :class="{ invisible: dragSummary }">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</p>
+                <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
+                    <span v-html="iconHtml('route', 14)"></span>
+                    <span>{{ dragSummary.count }} {{ dragSummary.count === 1 ? 'parada' : 'paradas' }} &middot;
+                    {{ dragSummary.timeLabel }} &middot; {{ dragSummary.kmLabel }}</span>
+                </p>
             </div>
-            <p class="text-muted small mt-2 mb-0" th:if="${canEditPlan}">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</p>
-            <div v-if="planPlaces.length === 0" class="itinerary-empty">
-                <span class="mb-3 d-inline-block" v-html="iconHtml('map-pinned', 28)"></span>
-                <p class="fw-semibold mb-1">El recorrido est&aacute; por comenzar</p>
-                <span class="small">Los lugares del plan aparecer&aacute;n ac&aacute;.</span>
+            <div v-if="planPlaces.length === 0" class="itinerary-empty flex flex-col items-center px-4 py-8 text-center">
+                <span class="mb-3 text-gray-500" v-html="iconHtml('map-pinned', 28)"></span>
+                <p class="font-semibold">El recorrido est&aacute; por comenzar</p>
+                <p class="mt-1 text-sm text-gray-600">Los lugares del plan aparecer&aacute;n ac&aacute;.</p>
             </div>
-            <div v-for="group in dayGroups" :key="group.key" class="itinerary-day">
-                <h6 v-if="dayCount > 1" class="itinerary-day-heading">{{ group.label }}</h6>
+            <div v-for="group in dayGroups" :key="group.key" class="itinerary-day mt-4">
+                <h4 v-if="dayCount > 1" class="mb-2 text-sm font-semibold">{{ group.label }}</h4>
                 <ol class="itinerary-list">
                     <li v-for="stop in group.stops"
                         :key="stop.item.entryId || stop.planIndex"
@@ -767,16 +531,16 @@
                         :data-stop-row="stop.item.entryId || String(stop.planIndex)"
                         :class="{ 'is-dragged': stop.isDragged, 'is-drag-source': stop.dimmed, 'draggable-stop': canReorderStops }"
                         @pointerdown="onHandleDown($event, stop.planIndex)">
-                        <!-- [REO] D-1/D-7/D-8: la manija es un botón real y el único origen del
-                             arrastre: pointerdown + setPointerCapture acá, y el <li> deja de ser
-                             draggable (fin de los drags accidentales). El SVG de 6 puntos se
-                             conserva; el botón lleva cursor grab y touch-action none solo acá,
-                             para que el drag táctil no scrollee la página. -->
+                        <!-- [REO] D-1/D-7/D-8: la manija es un botón real, el origen del arrastre
+                             táctil y por teclado: pointerdown + setPointerCapture acá, y el <li>
+                             deja de ser draggable (fin de los drags accidentales). El botón
+                             lleva cursor grab y touch-action none solo acá, para que el drag
+                             táctil no scrollee la página. -->
                         <button th:if="${canEditPlan}" type="button" class="drag-handle"
                             :disabled="saving" aria-label="Arrastrar para reordenar la parada"
                             @pointerdown="onHandleDown($event, stop.planIndex)"
                             @keydown="onHandleKeydown($event, stop.planIndex)">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="9" cy="12" r="1" />
                                 <circle cx="9" cy="5" r="1" />
                                 <circle cx="9" cy="19" r="1" />
@@ -788,40 +552,46 @@
                         <!-- La numeración es global (no por día): es la misma que usan los
                              marcadores del mapa. [REO] Durante el drag es la posición visible
                              del reacomodo, no la del array guardado. -->
-                        <span class="itinerary-step">{{ stop.position + 1 }}</span>
+                        <span class="stop-number">{{ stop.position + 1 }}</span>
                         <!-- [DIS] AC-01: clase doble — .place-card aporta el chrome compartido
-                             con el landing; .itinerary-stop conserva las reglas propias del
-                             detalle (fondo --bs-body-bg, ajuste mobile, reduced-motion). -->
+                             con el landing y la vista pública; .itinerary-stop, el layout propio
+                             del detalle. -->
                         <div class="itinerary-stop place-card">
                             <div class="stop-content">
-                                <div class="stop-heading">
-                                    <button type="button" class="stop-title" @click="showPlace(stop.item)">{{ stop.item.name }}</button>
-                                    <span class="stop-category"><span v-html="categoryIconHtml(stop.item.category, 14)"></span>{{ getCategoryLabel(stop.item.category) }}</span>
-                                    <span class="stop-category">{{ costLabel(stop.item.estimatedCost) }}</span>
-                                    <span v-if="stop.item.timePinned" class="stop-pinned" title="Horario fijado a mano">
+                                <button type="button" class="stop-title" aria-haspopup="dialog" @click="showPlace(stop.item)">{{ stop.item.name }}</button>
+                                <div class="stop-schedule">
+                                    <span v-if="stop.timeRange" class="font-mono font-semibold text-primary"><span v-html="iconHtml('clock', 14)"></span>{{ stop.timeRange }}</span>
+                                    <span v-else>Horario por definir</span>
+                                    <span v-if="stop.durationLabel"><span v-html="iconHtml('hourglass', 14)"></span>{{ stop.durationLabel }}</span>
+                                    <!-- La fecha solo aparece cuando la parada cae fuera de la
+                                         jornada del plan: repetir el Día 1 en cada parada sobra. -->
+                                    <span v-if="stop.dateLabel"><span v-html="iconHtml('calendar', 14)"></span>{{ stop.dateLabel }}</span>
+                                </div>
+                                <div class="stop-tags">
+                                    <!-- El color de la categoría va en el ícono, mezclado para que
+                                         se lea; el nombre queda en el gris del chip. -->
+                                    <span class="stop-category badge-app"><span class="place-category-label" :style="categoryStyle(stop.item.category)" v-html="categoryIconHtml(stop.item.category, 14)"></span>{{ getCategoryLabel(stop.item.category) }}</span>
+                                    <span class="stop-category badge-app tabular-nums">{{ costLabel(stop.item.estimatedCost) }}</span>
+                                    <!-- [SCH] El pin distingue la hora elegida a mano de la derivada. -->
+                                    <span v-if="stop.item.timePinned" class="stop-pinned badge-app badge-app--info" title="Horario fijado a mano">
                                         <span v-html="iconHtml('pin', 12)"></span>Fijado
                                     </span>
                                 </div>
-                                <div class="stop-schedule">
-                                    <span v-if="stop.timeRange"><span class="me-1" v-html="iconHtml('clock', 14)"></span>{{ stop.timeRange }}</span>
-                                    <span v-if="stop.durationLabel"><span class="me-1" v-html="iconHtml('hourglass', 14)"></span>{{ stop.durationLabel }}</span>
-                                    <!-- La fecha solo aparece cuando la parada cae fuera de la
-                                         jornada del plan: repetir el Día 1 en cada parada sobra. -->
-                                    <span v-if="stop.dateLabel"><span class="me-1" v-html="iconHtml('calendar', 14)"></span>{{ stop.dateLabel }}</span>
-                                    <span v-if="!stop.timeRange">Horario por definir</span>
-                                </div>
                                 <p v-if="stop.item.description && !stop.item.description.startsWith('Costo estimado')" class="stop-description">{{ stop.item.description }}</p>
-                                <!-- [MAPS] Como llegar en la lista del itinerario, ademas del mapa:
-                                     mismo link que la ficha y el popup (direccion de texto). -->
-                                <a v-if="stop.item.address" class="stop-directions" :href="directionsUrl(stop.item)"
-                                    target="_blank" rel="noopener">
-                                    <span class="me-1" v-html="iconHtml('navigation', 14)"></span>C&oacute;mo llegar
-                                </a>
                             </div>
                             <div class="stop-actions">
-                                <button type="button" class="stop-details" @click="showPlace(stop.item)">Ver m&aacute;s</button>
-                                <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex)" type="button" class="stop-remove" :disabled="saving">
-                                    <span class="me-1" v-html="iconHtml('trash-2', 14)"></span>Eliminar
+                                <!-- [MAPS] Como llegar en la lista del itinerario, ademas del mapa:
+                                     mismo link que la ficha y el popup (direccion de texto). -->
+                                <a v-if="stop.item.address" class="stop-directions link" :href="directionsUrl(stop.item)"
+                                    target="_blank" rel="noopener">
+                                    <span v-html="iconHtml('navigation', 14)"></span>C&oacute;mo llegar
+                                </a>
+                                <button type="button" class="stop-details btn-app btn-app--sm btn-app--neutral" aria-haspopup="dialog" @click="showPlace(stop.item)">Ver m&aacute;s</button>
+                                <!-- "Quitar" y no "Eliminar" en el nombre accesible: el plan tiene su
+                                     propio boton de borrar el plan y son acciones distintas. -->
+                                <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex)" type="button" class="stop-remove btn-app btn-app--sm btn-app--icon btn-app--quiet" :disabled="saving"
+                                    :aria-label="'Quitar ' + stop.item.name + ' del recorrido'" title="Quitar del recorrido">
+                                    <span v-html="iconHtml('trash-2', 16)"></span>
                                 </button>
                             </div>
                         </div>
@@ -831,54 +601,52 @@
             <!-- [REO] D-12: canal de anuncios del drag (teclado y táctil): la región vive
                  off-screen y solo habla cuando dragAnnouncement cambia. La posición visible y
                  el nombre de la parada se componen en el JS; vacío no anuncia nada. -->
-            <p id="reorder-live" class="visually-hidden" aria-live="polite">{{ dragAnnouncement }}</p>
+            <p id="reorder-live" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
         </section>
 
-        <aside class="plan-side">
+        <aside class="plan-side" aria-label="Personas del plan">
             <!-- [STD] Solicitudes y Participantes quedan como cards resumen en la columna: el
                  contenido completo se abre en una card centrada, sin scroll interno que las
                  recorte. Cuando hay pedidos pendientes, Solicitudes avisa y abre la card. -->
-            <section th:if="${canHandleRequests}" id="config-solicitudes" class="card border-0 shadow-sm p-4 mb-4 plan-sheet plan-summary-card"
-                     th:classappend="${!#lists.isEmpty(joinRequests)} ? 'plan-summary-card--alert'" aria-labelledby="join-requests-heading">
-                <div class="d-flex align-items-center justify-content-between gap-3">
-                    <h5 id="join-requests-heading" class="fw-bold m-0">
+            <section th:if="${canHandleRequests}" id="config-solicitudes" class="panel plan-sheet plan-summary-card"
+                     aria-labelledby="join-requests-heading">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 id="join-requests-heading" class="flex items-center gap-2 text-lg font-semibold">
                         Solicitudes
-                        <span th:if="${!#lists.isEmpty(joinRequests)}" class="badge text-bg-warning ms-1" th:text="${#lists.size(joinRequests)}">1</span>
-                    </h5>
-                    <button th:if="${!#lists.isEmpty(joinRequests)}" type="button" class="btn btn-outline-secondary btn-sm text-nowrap"
-                            aria-haspopup="dialog" aria-controls="join-requests-dialog" data-dialog="join-requests-dialog" @click="openRequests">Ver</button>
+                        <span th:if="${!#lists.isEmpty(joinRequests)}" class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span>
+                    </h3>
+                    <button th:if="${!#lists.isEmpty(joinRequests)}" type="button" class="btn-app btn-app--sm btn-app--neutral"
+                            aria-haspopup="dialog" aria-controls="join-requests-dialog" data-dialog="join-requests-dialog" @click="openRequests">Ver<span class="sr-only">solicitudes</span></button>
                 </div>
-                <p th:if="${#lists.isEmpty(joinRequests)}" class="text-muted mb-0 mt-2">No hay solicitudes pendientes.</p>
-                <p th:unless="${#lists.isEmpty(joinRequests)}" class="plan-request-notice mb-0 mt-2">
-                    <span class="badge text-bg-warning">Nueva</span>
-                    <span th:text="${#lists.size(joinRequests) == 1 ? 'Tenés 1 solicitud para responder.' : 'Tenés ' + #lists.size(joinRequests) + ' solicitudes para responder.'}">Tenés 1 solicitud para responder.</span>
-                </p>
+                <p th:if="${#lists.isEmpty(joinRequests)}" class="mt-1 text-sm text-gray-600">No hay solicitudes pendientes.</p>
+                <p th:unless="${#lists.isEmpty(joinRequests)}" class="mt-1 text-sm"
+                   th:text="${#lists.size(joinRequests) == 1 ? 'Tenés 1 solicitud para responder.' : 'Tenés ' + #lists.size(joinRequests) + ' solicitudes para responder.'}">Tenés 1 solicitud para responder.</p>
             </section>
 
-            <section id="participants-section" class="card border-0 shadow-sm p-4 mb-4 plan-sheet plan-summary-card" aria-labelledby="participants-heading">
+            <section id="participants-section" class="panel plan-sheet plan-summary-card" aria-labelledby="participants-heading">
                 <!-- [TOA] Los avisos de éxito son toasts: se ven tras el redirect aunque la card
                      centrada esté cerrada. -->
                 <span hidden data-toast th:if="${participantSuccess}" th:text="${participantSuccess}"></span>
                 <span hidden data-toast th:if="${invitationSuccess}" th:text="${invitationSuccess}"></span>
-                <div th:if="${invitationError}" class="alert alert-danger" role="alert" th:text="${invitationError}"></div>
-                <div class="d-flex align-items-center justify-content-between gap-3">
-                    <h5 id="participants-heading" class="fw-bold m-0">
-                        Participantes <span class="badge bg-secondary" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
-                    </h5>
-                    <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap"
-                            aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants">Ver</button>
+                <div th:if="${invitationError}" class="notice notice--danger mb-3" role="alert" th:text="${invitationError}"></div>
+                <div class="flex items-center justify-between gap-3">
+                    <h3 id="participants-heading" class="flex items-center gap-2 text-lg font-semibold">
+                        Participantes <span class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
+                    </h3>
+                    <button type="button" class="btn-app btn-app--sm btn-app--neutral"
+                            aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants">Ver<span class="sr-only">participantes</span></button>
                 </div>
-                <ul th:unless="${#lists.isEmpty(participantEmails)}" class="list-group list-group-flush mt-1">
+                <ul th:unless="${#lists.isEmpty(participantEmails)}" class="mt-2 space-y-2 text-sm">
                     <li th:each="participant, stat : ${participants}" th:if="${stat.count lt 4}"
-                        class="list-group-item px-0 py-1 border-0 d-flex align-items-center gap-2 text-break"
+                        class="flex items-center justify-between gap-2"
                         th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                        <span th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre</span>
-                        <span th:if="${plan.isAdministrator(email)}" class="badge bg-primary flex-shrink-0">Due&ntilde;o</span>
-                        <span th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge bg-secondary flex-shrink-0" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
+                        <span class="min-w-0 break-words" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre</span>
+                        <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
+                        <span th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
                     </li>
                 </ul>
-                <p th:if="${#lists.size(participants) gt 3}" class="text-muted small mb-0 mt-1" th:text="${'+' + (#lists.size(participants) - 3) + ' más'}">+2 más</p>
-                <p th:if="${#lists.isEmpty(participantEmails)}" class="text-muted small mb-0 mt-2">Todav&iacute;a no se ha unido nadie al plan.</p>
+                <p th:if="${#lists.size(participants) gt 3}" class="mt-2 text-sm text-gray-600" th:text="${'+' + (#lists.size(participants) - 3) + ' más'}">+2 más</p>
+                <p th:if="${#lists.isEmpty(participantEmails)}" class="mt-1 text-sm text-gray-600">Todav&iacute;a no se ha unido nadie al plan.</p>
             </section>
         </aside>
     </div>
@@ -886,111 +654,110 @@
     <!-- [STD] Participantes en card centrada: lista completa, invitar y baneados. -->
     <dialog id="participants-dialog" ref="participantsDialog" class="plan-modal"
             aria-labelledby="participants-dialog-heading" tabindex="-1">
-        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-            <h5 id="participants-dialog-heading" class="fw-bold m-0">
-                Participantes <span class="badge bg-secondary" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
-            </h5>
-            <div class="d-flex align-items-center gap-2">
-                <button th:if="${canInvite}" type="button" class="btn btn-outline-primary btn-sm text-nowrap"
-                        aria-controls="invite-panel" :aria-expanded="inviteOpen"
-                        @click="inviteOpen = !inviteOpen">Invitar a alguien</button>
-                <button type="button" class="btn-close flex-shrink-0" aria-label="Cerrar participantes"
-                        data-close-dialog @click="participantsDialog.close()"></button>
-            </div>
+        <div class="modal-head">
+            <h3 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold">
+                Participantes <span class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
+            </h3>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar participantes"
+                    data-close-dialog @click="participantsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-        <div class="participants-dialog-body">
-                <div th:if="${canInvite}" id="invite-panel" v-cloak v-show="inviteOpen" class="mb-4 border-top">
-                    <form th:action="@{/plans/{id}/participants/invite(id=${plan.id})}" method="POST" class="pt-3">
+        <button th:if="${canInvite}" type="button" class="btn-app mb-2 w-full sm:w-auto"
+                :class="{ 'btn-app--neutral': inviteOpen }"
+                aria-controls="invite-panel" :aria-expanded="inviteOpen"
+                @click="inviteOpen = !inviteOpen">Invitar a alguien</button>
+        <div th:if="${canInvite}" id="invite-panel" v-cloak v-show="inviteOpen">
+            <form th:action="@{/plans/{id}/participants/invite(id=${plan.id})}" method="POST" class="space-y-4 border-b border-gray-200 pb-6 pt-3">
+                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <div>
+                    <label for="invitation-email" class="field-label">Correo electr&oacute;nico</label>
+                    <input id="invitation-email" name="participantEmail" type="email" required class="field" placeholder="persona@ejemplo.com" autocomplete="off" aria-describedby="invitation-help" />
+                    <p id="invitation-help" class="mt-1 text-sm text-gray-600">La persona debe tener una cuenta registrada. Podr&aacute; aceptar o rechazar la invitaci&oacute;n en Mis planes.</p>
+                </div>
+                <div th:if="${canEditPlan}">
+                    <label for="invitation-role" class="field-label">Rol</label>
+                    <select id="invitation-role" name="role" class="field">
+                        <option value="guest">Participante</option>
+                        <option value="editor">Editor</option>
+                    </select>
+                </div>
+                <input th:unless="${canEditPlan}" type="hidden" name="role" value="guest" />
+                <div>
+                    <label for="invitation-channel" class="field-label">Enviar invitación</label>
+                    <select id="invitation-channel" name="channel" class="field">
+                        <option th:if="${canInviteInternal}" value="app">Dentro de la app</option>
+                        <option th:if="${canInviteByEmail}" value="email">Por email y en Mis planes</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-app w-full sm:w-auto">Invitar</button>
+            </form>
+        </div>
+        <p class="text-sm text-gray-600" th:if="${#lists.isEmpty(participantEmails)}">Todav&iacute;a no se ha unido nadie al plan.</p>
+        <ul class="divide-y divide-gray-200" th:unless="${#lists.isEmpty(participantEmails)}">
+            <li class="py-3" th:each="participant : ${participants}" th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
+                <div class="flex items-center justify-between gap-3">
+                    <!-- [PROF] AC-22/PROF-014: el nombre del participante linkea a su
+                         perfil publico. El email es interno: no se muestra como texto,
+                         solo viaja en los inputs hidden de las acciones autorizadas. -->
+                    <a th:href="@{/profile/{id}(id=${participant.id})}" class="link min-w-0 break-words py-1 font-medium"
+                      th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</a>
+                    <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
+                    <!-- El dueño es el único que reasigna roles existentes; los editores ven el
+                         rol como badge (siguen pudiendo invitar y proponer Editor). -->
+                    <span th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
+                </div>
+                <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="mt-2 flex flex-wrap items-center gap-2">
+                    <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex items-center gap-2">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                        <label for="invitation-email" class="form-label">Correo electr&oacute;nico</label>
-                        <input id="invitation-email" name="participantEmail" type="email" required class="form-control mb-2" placeholder="persona@ejemplo.com" />
-                        <p class="text-muted small">La persona debe tener una cuenta registrada. Podr&aacute; aceptar o rechazar la invitaci&oacute;n en Mis planes.</p>
-                        <div th:if="${canEditPlan}" class="mb-3">
-                            <label for="invitation-role" class="form-label">Rol</label>
-                            <select id="invitation-role" name="role" class="form-select">
-                                <option value="guest">Participante</option>
-                                <option value="editor">Editor</option>
-                            </select>
-                        </div>
-                        <input th:unless="${canEditPlan}" type="hidden" name="role" value="guest" />
-                        <label for="invitation-channel" class="form-label">Enviar invitación</label>
-                        <select id="invitation-channel" name="channel" class="form-select mb-3">
-                            <option th:if="${canInviteInternal}" value="app">Dentro de la app</option>
-                            <option th:if="${canInviteByEmail}" value="email">Por email y en Mis planes</option>
+                        <input type="hidden" name="participantEmail" th:value="${email}" />
+                        <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}">
+                            <option value="guest" th:selected="${!plan.isEditor(email)}">Participante</option>
+                            <option value="editor" th:selected="${plan.isEditor(email)}">Editor</option>
                         </select>
-                        <button type="submit" class="btn btn-primary">Invitar</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral whitespace-nowrap">Guardar rol</button>
+                    </form>
+                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST">
+                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="participantEmail" th:value="${email}" />
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Eliminar del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="Puede volver a unirse al plan">Eliminar del plan</button>
+                    </form>
+                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST">
+                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="participantEmail" th:value="${email}" />
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Banear del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="No podr&aacute; volver a unirse al plan">Banear</button>
                     </form>
                 </div>
-                <p class="text-muted small mb-0" th:if="${#lists.isEmpty(participantEmails)}">Todav&iacute;a no se ha unido nadie al plan.</p>
-                <ol class="list-group list-group-numbered" th:unless="${#lists.isEmpty(participantEmails)}">
-                    <li class="list-group-item participant-row" th:each="participant : ${participants}" th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                        <div class="participant-main">
-                            <div class="text-break" style="min-width: 0;">
-                            <!-- [PROF] AC-22/PROF-014: el nombre del participante linkea a su
-                                 perfil publico. El email es interno: no se muestra como texto,
-                                 solo viaja en los inputs hidden de las acciones autorizadas. -->
-                            <a th:href="@{/profile/{id}(id=${participant.id})}" class="text-decoration-none"
-                              th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</a>
-                            </div>
-                        <span th:if="${plan.isAdministrator(email)}" class="badge bg-primary flex-shrink-0">Due&ntilde;o</span>
-                        <!-- El dueño es el único que reasigna roles existentes; los editores ven el
-                             rol como badge (siguen pudiendo invitar y proponer Editor). -->
-                        <span th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge bg-secondary flex-shrink-0" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
-                        </div>
-                        <div class="participant-actions">
-                        <form th:if="${isPlanAdministrator and !plan.isAdministrator(email)}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="d-flex align-items-center gap-2 flex-shrink-0 mb-0">
-                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                            <input type="hidden" name="participantEmail" th:value="${email}" />
-                            <select name="role" class="form-select form-select-sm w-auto" aria-label="Rol del participante">
-                                <option value="guest" th:selected="${!plan.isEditor(email)}">Participante</option>
-                                <option value="editor" th:selected="${plan.isEditor(email)}">Editor</option>
-                            </select>
-                            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Guardar rol</button>
-                        </form>
-                        <form th:if="${canEditPlan and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST" class="mb-0">
-                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                            <input type="hidden" name="participantEmail" th:value="${email}" />
-                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" th:aria-label="${'Eliminar del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="Puede volver a unirse al plan">Eliminar del plan</button>
-                        </form>
-                        <form th:if="${canEditPlan and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST" class="mb-0">
-                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                            <input type="hidden" name="participantEmail" th:value="${email}" />
-                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" th:aria-label="${'Banear del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="No podr&aacute; volver a unirse al plan">Banear</button>
-                        </form>
-                        </div>
-                    </li>
-                </ol>
-                <!-- [STD-010/AC-09] "Ver miembros baneados" sale de "Más opciones" (fuera de la
-                     cabecera) y vive al pie de Participantes: abre su propio diálogo, el mismo
-                     retorno de foco con Escape (bannedTrigger). -->
-                <div th:if="${canEditPlan}" class="mt-3 pt-3 border-top">
-                    <button ref="bannedTrigger" type="button" class="btn btn-outline-secondary btn-sm"
-                            aria-haspopup="dialog" aria-controls="banned-participants"
-                            data-dialog="banned-participants" @click="openBanned">
-                        Ver miembros baneados
-                        <span th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
-                              class="badge bg-secondary ms-1" th:text="${#lists.size(bannedParticipants)}">0</span>
-                    </button>
-                </div>
+            </li>
+        </ul>
+        <!-- [STD-010/AC-09] "Ver miembros baneados" sale de "Más opciones" (fuera de la
+             cabecera) y vive al pie de Participantes: abre su propio diálogo, el mismo
+             retorno de foco con Escape (bannedTrigger). -->
+        <div th:if="${canEditPlan}" class="border-t border-gray-200 pt-4">
+            <button ref="bannedTrigger" type="button" class="btn-app btn-app--sm btn-app--neutral"
+                    aria-haspopup="dialog" aria-controls="banned-participants"
+                    data-dialog="banned-participants" @click="openBanned">
+                Ver miembros baneados
+                <span th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
+                      class="badge-app" th:text="${#lists.size(bannedParticipants)}">0</span>
+            </button>
         </div>
     </dialog>
 
     <!-- [STD] Solicitudes en card centrada: aceptar o rechazar sin recortes. -->
     <dialog th:if="${canHandleRequests}" id="join-requests-dialog" ref="requestsDialog" class="plan-modal"
             aria-labelledby="join-requests-dialog-heading" tabindex="-1">
-        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-            <h5 id="join-requests-dialog-heading" class="fw-bold m-0">Solicitudes</h5>
-            <button type="button" class="btn-close flex-shrink-0" aria-label="Cerrar solicitudes"
-                    data-close-dialog @click="requestsDialog.close()"></button>
+        <div class="modal-head">
+            <h3 id="join-requests-dialog-heading" class="text-lg font-semibold">Solicitudes</h3>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar solicitudes"
+                    data-close-dialog @click="requestsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-        <p th:if="${#lists.isEmpty(joinRequests)}" class="text-muted mb-0">No hay solicitudes pendientes.</p>
-        <ul th:unless="${#lists.isEmpty(joinRequests)}" class="list-group list-group-flush">
-            <li th:each="request : ${joinRequests}" class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3 px-0">
-                <a th:href="@{/profile/{id}(id=${request.requesterId})}" th:text="${request.requesterName}">Ver perfil</a>
-                <form th:action="@{/plans/{id}/join-requests/{rid}/respond(id=${plan.id},rid=${request.id})}" method="post" class="d-flex gap-2 mb-0">
+        <p th:if="${#lists.isEmpty(joinRequests)}" class="text-sm text-gray-600">No hay solicitudes pendientes.</p>
+        <ul th:unless="${#lists.isEmpty(joinRequests)}" class="divide-y divide-gray-200">
+            <li th:each="request : ${joinRequests}" class="flex flex-wrap items-center justify-between gap-3 py-3">
+                <a th:href="@{/profile/{id}(id=${request.requesterId})}" class="link min-w-0 break-words py-1 font-medium" th:text="${request.requesterName}">Ver perfil</a>
+                <form th:action="@{/plans/{id}/join-requests/{rid}/respond(id=${plan.id},rid=${request.id})}" method="post" class="flex gap-2">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" name="action" value="accept" class="btn btn-primary btn-sm">Aceptar</button>
-                    <button type="submit" name="action" value="reject" class="btn btn-outline-danger btn-sm">Rechazar</button>
+                    <button type="submit" name="action" value="accept" class="btn-app btn-app--sm">Aceptar</button>
+                    <button type="submit" name="action" value="reject" class="btn-app btn-app--sm btn-app--danger">Rechazar</button>
                 </form>
             </li>
         </ul>
@@ -1001,47 +768,47 @@
     <dialog th:if="${canEditPlan}" id="plan-config-dialog" ref="configDialog" class="plan-modal"
             aria-labelledby="configuracion-heading" tabindex="-1"
             th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')}">
-        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-            <h5 id="configuracion-heading" class="fw-bold m-0">Configuración del plan</h5>
-            <button type="button" class="btn-close flex-shrink-0" aria-label="Cerrar la configuración"
-                    data-close-dialog @click="configDialog.close()"></button>
+        <div class="modal-head">
+            <h3 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h3>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar la configuración"
+                    data-close-dialog @click="configDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
         <div id="configuracion">
-            <div th:if="${settingsSaved}" class="alert alert-success" role="status" th:text="${settingsSaved}"></div>
-            <div class="d-flex flex-column gap-4">
-<article id="config-datos" class="border rounded p-3" aria-labelledby="config-datos-heading">
-                <h6 id="config-datos-heading" class="fw-bold mb-3">Datos básicos</h6>
+            <!-- .alert-success no trae estilo: es la marca que busca el E2E de la configuración. -->
+            <div th:if="${settingsSaved}" class="alert-success notice notice--ok mb-4" role="status" th:text="${settingsSaved}"></div>
+            <section id="config-datos" class="config-section" aria-labelledby="config-datos-heading">
+                <h4 id="config-datos-heading" class="mb-3 font-semibold">Datos básicos</h4>
 
-                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${plan}" method="POST">
+                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${plan}" method="POST" class="space-y-4">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
-                    <div class="mb-3">
-                        <label class="form-label text-muted small">Nombre del plan</label>
-                        <input type="text" th:field="*{name}" class="form-control" />
+                    <div>
+                        <label for="name" class="field-label">Nombre del plan</label>
+                        <input type="text" th:field="*{name}" class="field" />
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label text-muted small">Descripción</label>
-                        <textarea th:field="*{description}" class="form-control" rows="3"></textarea>
+                    <div>
+                        <label for="description" class="field-label">Descripción</label>
+                        <textarea th:field="*{description}" class="field" rows="3"></textarea>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label text-muted small">Fecha</label>
-                            <input type="date" th:field="*{eventDate}" class="form-control" required />
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="eventDate" class="field-label">Fecha</label>
+                            <input type="date" th:field="*{eventDate}" class="field" required />
                         </div>
-                        <div class="col-md-6">
-                            <label for="eventTime" class="form-label text-muted small">Hora</label>
-                            <input type="time" th:field="*{eventTime}" class="form-control" />
+                        <div>
+                            <label for="eventTime" class="field-label">Hora</label>
+                            <input type="time" th:field="*{eventTime}" class="field" />
                         </div>
                     </div>
 
                     <!-- [SCH] El modo del plan es uno de los datos que usa el planificador para
                          derivar el horario. El cierre de la jornada es el default fijo 23:00:
                          ya no se expone como campo editable. -->
-                    <div class="mb-3">
-                        <label for="transportMode" class="form-label text-muted small">Cómo se trasladan</label>
-                        <select th:field="*{transportMode}" class="form-select">
+                    <div>
+                        <label for="transportMode" class="field-label">Cómo se trasladan</label>
+                        <select th:field="*{transportMode}" class="field">
                             <option value="WALK">A pie</option>
                             <option value="BIKE">Bicicleta</option>
                             <option value="BUS">Colectivo</option>
@@ -1049,95 +816,95 @@
                         </select>
                     </div>
 
-                    <!-- [DIS] AC-10: switch estilo iOS con la paleta del sitio y los dos
-                         estados a la vista. El estado lo decide el CSS (:has, sin JS): segun
-                         el input se renderiza el span Privado o el Publico. aria-hidden porque
-                         el estado real lo anuncia el propio checkbox. -->
-                    <div class="visibility-row mb-4 d-flex flex-wrap align-items-center gap-2">
-                        <span class="visibility-state visibility-state--private" aria-hidden="true">Privado</span>
-                        <input class="form-check-input form-switch" type="checkbox" id="isPublic" th:field="*{isPublic}" />
-                        <span class="visibility-state visibility-state--public" aria-hidden="true">Público</span>
-                        <label class="form-check-label text-secondary small ms-1" for="isPublic">
-                            Hacer público este plan
-                        </label>
+                    <!-- [DIS] AC-10: switch con la paleta del sitio y el estado escrito al lado.
+                         Lo decide el CSS (:has, sin JS): segun el input se ve el span Privado o el
+                         Publico. aria-hidden porque el estado real lo anuncia el checkbox. -->
+                    <div class="visibility-row flex min-h-11 flex-wrap items-center gap-3">
+                        <input class="switch" type="checkbox" role="switch" id="isPublic" th:field="*{isPublic}" />
+                        <label for="isPublic">Hacer público este plan</label>
+                        <span class="visibility-state--private badge-app" aria-hidden="true">Privado</span>
+                        <span class="visibility-state--public badge-app badge-app--ok" aria-hidden="true">Público</span>
                     </div>
 
                     <!-- Las paradas se editan por el REST del itinerario (agregar, quitar,
                          reordenar, horario): este form ya no manda filas places[], así que no
                          lleva los inputs hidden que las representaban. -->
 
-                    <div class="d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary px-4 fw-bold d-inline-flex align-items-center gap-2" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar cambios</button>
+                    <div class="flex justify-end">
+                        <button type="submit" class="btn-app w-full sm:w-auto" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar cambios</button>
                     </div>
                 </form>
-            </article>
+            </section>
 
-            <article id="config-presupuesto" class="plan-budget-editor border rounded p-3" aria-labelledby="config-presupuesto-heading">
-                <h6 id="config-presupuesto-heading" class="fw-bold mb-1">Presupuesto estimado</h6>
-                <p class="small text-muted mb-2">ARS por persona, para todo el recorrido.</p>
-                <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}">
-                    <div th:if="${#fields.hasAnyErrors()}" role="alert" class="alert alert-danger small">
+            <section id="config-presupuesto" class="config-section" aria-labelledby="config-presupuesto-heading">
+                <h4 id="config-presupuesto-heading" class="font-semibold">Presupuesto estimado</h4>
+                <p class="mb-3 mt-1 text-sm text-gray-600">ARS por persona, para todo el recorrido.</p>
+                <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}" class="space-y-4">
+                    <div th:if="${#fields.hasAnyErrors()}" role="alert" class="notice notice--danger">
                         Revis&aacute; los importes: complet&aacute; ambos o dej&aacute; ambos vac&iacute;os, con hasta dos decimales. El m&aacute;ximo debe ser mayor o igual al m&iacute;nimo. La aclaraci&oacute;n admite hasta 500 caracteres.
                     </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label for="budget-min" class="form-label small mb-1">Desde</label>
-                            <input id="budget-min" type="number" th:field="*{minimum}" min="0" max="9999999999.99" step="0.01" class="form-control form-control-sm" aria-describedby="budget-help">
+                    <div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="budget-min" class="field-label">Desde</label>
+                                <input id="budget-min" type="number" th:field="*{minimum}" min="0" max="9999999999.99" step="0.01" class="field tabular-nums" aria-describedby="budget-help">
+                            </div>
+                            <div>
+                                <label for="budget-max" class="field-label">Hasta</label>
+                                <input id="budget-max" type="number" th:field="*{maximum}" min="0" max="9999999999.99" step="0.01" class="field tabular-nums" aria-describedby="budget-help">
+                            </div>
                         </div>
-                        <div class="col-6">
-                            <label for="budget-max" class="form-label small mb-1">Hasta</label>
-                            <input id="budget-max" type="number" th:field="*{maximum}" min="0" max="9999999999.99" step="0.01" class="form-control form-control-sm" aria-describedby="budget-help">
-                        </div>
+                        <p id="budget-help" class="mt-1 text-sm text-gray-600">Monto fijo: repet&iacute; el valor. Sin estimar: vaci&aacute; ambos.</p>
                     </div>
-                    <label for="budget-notes" class="form-label small mb-1">Qu&eacute; incluye (opcional)</label>
-                    <textarea id="budget-notes" th:field="*{notes}" maxlength="500" rows="1" placeholder="Comida, entradas, transporte..." class="form-control form-control-sm mb-2"></textarea>
-                    <p id="budget-help" class="small text-muted mb-2">Monto fijo: repet&iacute; el valor. Sin estimar: vaci&aacute; ambos.</p>
-                    <button class="btn btn-primary btn-sm" type="submit">Guardar presupuesto</button>
+                    <div>
+                        <label for="budget-notes" class="field-label">Qu&eacute; incluye (opcional)</label>
+                        <textarea id="budget-notes" th:field="*{notes}" maxlength="500" rows="2" placeholder="Comida, entradas, transporte..." class="field"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button class="btn-app w-full sm:w-auto" type="submit">Guardar presupuesto</button>
+                    </div>
                 </form>
-            </article>
+            </section>
 
-            <article id="config-roles" class="border rounded p-3" aria-labelledby="config-roles-heading">
-                <h6 id="config-roles-heading" class="fw-bold mb-3">Roles y permisos</h6>
+            <section id="config-roles" class="config-section" aria-labelledby="config-roles-heading">
+                <h4 id="config-roles-heading" class="mb-3 font-semibold">Roles y permisos</h4>
                 <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/settings(id=${plan.id})}" method="POST">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
-                    <div class="d-flex justify-content-end mt-3">
-                        <button type="submit" class="btn btn-primary px-4 fw-bold d-inline-flex align-items-center gap-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar permisos</button>
+                    <div class="mt-4 flex justify-end">
+                        <button type="submit" class="btn-app w-full sm:w-auto"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar permisos</button>
                     </div>
                 </form>
-                <p th:unless="${isPlanAdministrator}" class="text-muted mb-0">Solo el dueño del plan puede cambiar estas capacidades.</p>
-            </article>
-            </div>
+                <p th:unless="${isPlanAdministrator}" class="text-sm text-gray-600">Solo el dueño del plan puede cambiar estas capacidades.</p>
+            </section>
         </div>
     </dialog>
 
     <!-- [STD-010/AC-09] Miembros baneados: diálogo propio que se abre desde Participantes. -->
     <dialog th:if="${canEditPlan}" id="banned-participants" ref="bannedDialog" class="plan-modal"
             aria-labelledby="banned-participants-title" tabindex="-1">
-        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-            <h6 id="banned-participants-title" class="fw-bold m-0">Miembros baneados
-                <span class="badge bg-secondary" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
-            </h6>
-            <button type="button" class="btn-close flex-shrink-0" aria-label="Cerrar miembros baneados"
-                    data-close-dialog @click="bannedDialog.close()"></button>
+        <div class="modal-head">
+            <h3 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold">Miembros baneados
+                <span class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
+            </h3>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar miembros baneados"
+                    data-close-dialog @click="bannedDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-<p th:if="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}" class="text-muted small mb-0">No hay usuarios baneados en este plan.</p>
-                <div th:unless="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}">
-                    <p class="text-muted small">Al quitar el baneo, la persona podrá volver a unirse. No recuperará su participación ni su rol anterior automáticamente.</p>
-                    <ul class="list-group list-group-flush">
-                        <li th:each="participant : ${bannedParticipants}" th:with="displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}" class="list-group-item d-flex flex-wrap align-items-center gap-2 px-0">
-                            <div class="flex-grow-1 text-break" style="min-width: 0;">
-                                <!-- [PLN] AC-15: el email del miembro baneado es interno; solo viaja en el campo oculto. -->
-                                <strong class="d-block" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</strong>
-                            </div>
-                            <form th:action="@{/plans/{id}/participants/unban(id=${plan.id})}" method="POST" class="mb-0">
-                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                                <input type="hidden" name="participantEmail" th:value="${participant.email}" />
-                                <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap" th:aria-label="${'Quitar baneo a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}">Quitar baneo</button>
-                            </form>
-                        </li>
-                    </ul>
-                </div>
+        <p th:if="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}" class="text-sm text-gray-600">No hay usuarios baneados en este plan.</p>
+        <div th:unless="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}">
+            <p class="text-sm text-gray-600">Al quitar el baneo, la persona podrá volver a unirse. No recuperará su participación ni su rol anterior automáticamente.</p>
+            <ul class="mt-2 divide-y divide-gray-200">
+                <li th:each="participant : ${bannedParticipants}" th:with="displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}" class="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <!-- [PLN] AC-15: el email del miembro baneado es interno; solo viaja en el campo oculto. -->
+                    <strong class="min-w-0 break-words font-medium" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</strong>
+                    <form th:action="@{/plans/{id}/participants/unban(id=${plan.id})}" method="POST">
+                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                        <input type="hidden" name="participantEmail" th:value="${participant.email}" />
+                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral" th:aria-label="${'Quitar baneo a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}">Quitar baneo</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
     </dialog>
 
     <!-- [DIS-B02/B04] Ficha del lugar: título + chip de categoría arriba, bloques con icono
@@ -1147,12 +914,14 @@
          resuelve y el foco cae dentro; Escape lo cierra (nativo del <dialog>). -->
     <dialog ref="placeDialog" aria-labelledby="place-detail-title" tabindex="-1" class="plan-modal">
         <template v-if="selectedEntry">
-            <div class="place-head">
-                <div class="place-head-text">
-                    <h4 id="place-detail-title" class="m-0">{{ selectedEntry.name }}</h4>
-                    <span class="place-chip" :class="'cat-' + (selectedEntry.category || 'DEFAULT')"><span v-html="categoryIconHtml(selectedEntry.category, 12)"></span>{{ getCategoryLabel(selectedEntry.category) }}</span>
+            <div class="modal-head">
+                <div>
+                    <h3 id="place-detail-title" class="text-xl font-semibold">{{ selectedEntry.name }}</h3>
+                    <!-- cat-* no pinta nada: es la marca de la categoría que lee el E2E. El color
+                         entra por el token, como en la fila y en el pin. -->
+                    <span class="place-chip badge-app mt-1" :class="'cat-' + (selectedEntry.category || 'OTHER')"><span class="place-category-label" :style="categoryStyle(selectedEntry.category)" v-html="categoryIconHtml(selectedEntry.category, 14)"></span>{{ getCategoryLabel(selectedEntry.category) }}</span>
                 </div>
-                <button type="button" class="btn-close" aria-label="Cerrar" data-close-dialog @click="placeDialog.close()"></button>
+                <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar" data-close-dialog @click="placeDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
             </div>
             <dl class="place-facts">
                 <div class="place-fact">
@@ -1166,7 +935,7 @@
                 <template v-if="selectedEntry.address">
                     <div class="place-fact">
                         <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>Cómo llegar</dt>
-                        <dd><a class="text-primary underline-offset-4 hover:underline"
+                        <dd><a class="link inline-block py-0.5"
                             :href="'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent((selectedEntry.name + ' ' + selectedEntry.address).trim())"
                             target="_blank" rel="noopener">Abrir en Google Maps</a></dd>
                     </div>
@@ -1185,7 +954,7 @@
                      (el chip de categoría de arriba ya la cubre y el ISO vive en el editor). -->
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>Horario de visita</dt>
-                    <dd class="place-schedule"><span>{{ selectedEntry.timeRange || 'Sin horario' }}</span></dd>
+                    <dd>{{ selectedEntry.timeRange || 'Sin horario' }}</dd>
                 </div>
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></svg>Duración</dt>
@@ -1203,40 +972,40 @@
             <!-- [SCH] AC-15 + [DIS-B03] (MERGE): el editor de horario está detrás de canEditPlan
                  (owner O editor), la misma condición que el resto de la edición del itinerario. -->
             <div th:if="${canEditPlan}" class="visit-editor">
-                <p class="visit-editor-heading">Editar horario de la visita</p>
-                <div class="row g-2">
-                    <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1" :for="'visit-duration-' + selectedEntry.id">Duración (min)</label>
-                        <input type="number" min="5" step="5" class="form-control form-control-sm" :id="'visit-duration-' + selectedEntry.id"
-                            :value="selectedEntry.durationMinutes || ''" placeholder="Según el lugar"
-                            @change="updateEntry(selectedEntry, 'durationMinutes', $event.target.value)">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1" :for="'visit-date-' + selectedEntry.id">Día</label>
-                        <input type="date" class="form-control form-control-sm" :id="'visit-date-' + selectedEntry.id"
+                <h4 class="mb-3 font-semibold">Editar horario de la visita</h4>
+                <!-- El aviso de la ficha del plan queda detrás del diálogo: acá se repite. -->
+                <p v-if="requestError" class="notice notice--danger mb-3" role="alert">{{ requestError }}</p>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="field-label" :for="'visit-date-' + selectedEntry.id">Día</label>
+                        <input type="date" class="field" :id="'visit-date-' + selectedEntry.id"
                             :value="selectedEntry.visitDate || ''"
                             @change="updateEntry(selectedEntry, 'visitDate', $event.target.value)">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1" :for="'visit-time-' + selectedEntry.id">Hora</label>
-                        <input type="time" class="form-control form-control-sm" :id="'visit-time-' + selectedEntry.id"
+                    <div>
+                        <label class="field-label" :for="'visit-time-' + selectedEntry.id">Hora</label>
+                        <input type="time" class="field" :id="'visit-time-' + selectedEntry.id"
                             :value="selectedEntry.visitTime || ''"
                             @change="updateEntry(selectedEntry, 'visitTime', $event.target.value)">
                     </div>
-                </div>
-                <!-- [SCH] Minutos del tramo a la parada siguiente; vacío = calculado por
-                     distancia y modo. El servidor lo aplica con piso de 1 al rederivar. -->
-                <div class="row g-2 mt-1">
-                    <div class="col-md-4">
-                        <label class="form-label small text-muted mb-1" :for="'travel-minutes-' + selectedEntry.id">Traslado a la siguiente (min)</label>
-                        <input type="number" min="1" class="form-control form-control-sm" :id="'travel-minutes-' + selectedEntry.id"
+                    <div>
+                        <label class="field-label" :for="'visit-duration-' + selectedEntry.id">Duración (min)</label>
+                        <input type="number" min="5" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
+                            :value="selectedEntry.durationMinutes || ''" placeholder="Según el lugar"
+                            @change="updateEntry(selectedEntry, 'durationMinutes', $event.target.value)">
+                    </div>
+                    <!-- [SCH] Minutos del tramo a la parada siguiente; vacío = calculado por
+                         distancia y modo. El servidor lo aplica con piso de 1 al rederivar. -->
+                    <div>
+                        <label class="field-label" :for="'travel-minutes-' + selectedEntry.id">Traslado a la siguiente (min)</label>
+                        <input type="number" min="1" class="field" :id="'travel-minutes-' + selectedEntry.id"
                             :value="selectedEntry.travelMinutesToNext ?? ''" placeholder="Según el cálculo"
                             @change="updateEntry(selectedEntry, 'travelMinutesToNext', $event.target.value)">
                     </div>
                 </div>
                 <!-- AC-06/AC-07 sin botones nuevos: el texto explica que fijar corre la cadena y
                      que vaciar los dos campos devuelve la parada al cálculo automático. -->
-                <p class="form-text small mt-2 mb-0">Fijar el día o la hora recalcula las paradas siguientes. Si vaciás los dos, el horario vuelve a calcularse solo.</p>
+                <p class="mt-3 text-sm text-gray-600">Fijar el día o la hora recalcula las paradas siguientes. Si vaciás los dos, el horario vuelve a calcularse solo.</p>
             </div>
         </template>
     </dialog>
@@ -1274,83 +1043,8 @@
          `th:inline` is the accepted literal form (docs/guide-js.md R3): the lists/maps are
          object graphs, not strings a data-* attribute could carry. -->
     <script th:inline="javascript">
-      // @tags [SORPRENDME] Editar título del plan sorpresa (solo dueño, botón lápiz).
-      function toggleEditName(event) {
-        event.stopPropagation();
-        const icon = event.currentTarget || event.target.closest('span');
-        if (!icon || icon.dataset.editing === '1') return;
-        const header = icon.parentElement;
-        const h2 = header.querySelector('h2');
-        if (!h2) return;
-
-        icon.dataset.editing = '1';
-        const original = h2.textContent;
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.value = original;
-        input.className = 'form-control form-control-sm d-inline-block w-auto ms-2';
-
-        const saveBtn = document.createElement('button');
-        saveBtn.type = 'button';
-        saveBtn.className = 'btn btn-sm btn-success ms-1';
-        saveBtn.textContent = 'Guardar';
-
-        const cancelBtn = document.createElement('button');
-        cancelBtn.type = 'button';
-        cancelBtn.className = 'btn btn-sm btn-outline-secondary ms-1';
-        cancelBtn.textContent = 'Cancelar';
-
-        const editor = document.createElement('span');
-        editor.className = 'd-inline-flex align-items-center flex-wrap gap-1 ms-2';
-        editor.appendChild(input);
-        editor.appendChild(saveBtn);
-        editor.appendChild(cancelBtn);
-
-        h2.style.display = 'none';
-        icon.style.display = 'none';
-        header.appendChild(editor);
-        input.focus();
-        input.select();
-
-        function finish(newName) {
-          h2.textContent = newName || original;
-          h2.style.display = '';
-          icon.style.display = '';
-          icon.dataset.editing = '0';
-          editor.remove();
-        }
-
-        async function saveName() {
-          const newName = input.value.trim();
-          if (!newName || newName === original) {
-            finish(original);
-            return;
-          }
-          const csrfMeta = document.querySelector('meta[name="_csrf"]');
-          const headers = { 'X-CSRF-TOKEN': csrfMeta ? csrfMeta.content : '' };
-          try {
-            const res = await fetch(`/plans/${h2.id}/name?name=${encodeURIComponent(newName)}`, {
-              method: 'PUT',
-              headers
-            });
-            if (!res.ok) throw new Error();
-            finish(newName);
-          } catch (e) {
-            finish(original);
-          }
-        }
-
-        saveBtn.onclick = saveName;
-        cancelBtn.onclick = () => finish(original);
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); saveName(); }
-          if (e.key === 'Escape') { e.preventDefault(); finish(original); }
-        });
-      }
-
-      // El lápiz usa th:onclick inline; no duplicar listeners acá.
-
       window.PLAN_DETAIL_SEED = {
+        nameUrl: /*[[@{/plans/{id}/name(id=${plan.id})}]]*/ '',
         itineraryUrl: /*[[@{/api/plans/{id}/places(id=${plan.id})}]]*/ '',
         catalogUrl: /*[[@{/api/places}]]*/ '',
         allPlaces: /*[[${allPlaces}]]*/ [],

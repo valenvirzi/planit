@@ -5,97 +5,103 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex-1 p-4">
-    <div id="users-app" v-cloak class="mx-auto max-w-4xl" th:attr="data-error=${error}">
-      <div class="mb-6 flex items-center justify-between">
-        <h2 class="text-2xl font-semibold text-gray-900">Users</h2>
-        <a th:href="@{/admin/users/new}"
-          class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700">
-          + New User
+  <main class="flex-1 px-4 py-6">
+    <div id="users-app" v-cloak class="mx-auto max-w-6xl" th:attr="data-error=${error}">
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold text-gray-900">Users</h1>
+        <a th:href="@{/admin/users/new}" class="btn-app">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+          New User
         </a>
       </div>
 
-      <div th:if="${generatedPassword}" class="mb-4 rounded-md bg-green-100 p-4 text-sm text-green-800">
+      <div th:if="${generatedPassword}" role="status" class="mb-4 notice notice--ok">
         <p class="font-semibold">Password generated (shown only once):</p>
-        <code th:text="${generatedPassword}"
-          class="mt-1 inline-block rounded bg-green-200 px-2 py-1 font-mono text-green-900">password</code>
-        <button onclick="navigator.clipboard.writeText(this.previousElementSibling.textContent)"
-          class="ml-2 rounded bg-green-200 px-2 py-1 text-xs font-medium text-green-700 hover:bg-green-300">
-          Copy
-        </button>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <code ref="password" th:text="${generatedPassword}"
+            class="select-all break-all rounded bg-white px-2 py-1 font-mono text-base text-gray-900">password</code>
+          <button type="button" @click="copyPassword" aria-live="polite" class="btn-app btn-app--neutral btn-app--sm">
+            {{ copyLabel }}
+          </button>
+        </div>
       </div>
 
-      <p v-if="error" class="mb-4 rounded-md bg-red-100 px-4 py-3 text-sm text-red-700">{{ error }}</p>
+      <p v-if="error" role="alert" class="mb-4 notice notice--danger">{{ error }}</p>
 
       <!-- [MOBILE] AC-04: scroll horizontal propio de la tabla; la pagina no se desborda. -->
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse bg-white shadow-md">
+      <div th:unless="${#lists.isEmpty(users)}" class="panel overflow-x-auto">
+        <table class="table-app">
         <thead>
-          <tr class="border-b border-gray-200 bg-gray-50 text-left text-sm font-medium text-gray-600">
-            <th class="px-4 py-3">Name</th>
-            <th class="px-4 py-3">Email</th>
-            <th class="px-4 py-3">Role</th>
-            <th class="px-4 py-3">Active</th>
-            <th class="px-4 py-3 text-right">Actions</th>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Active</th>
+            <th class="text-right!">Actions</th>
           </tr>
         </thead>
         <tbody>
-          <tr th:each="u : ${users}" class="border-b border-gray-100 hover:bg-gray-50">
-            <td class="px-4 py-3 text-sm text-gray-900" th:text="${(u.firstName != null ? u.firstName : '') + ' ' + (u.lastName != null ? u.lastName : '')}">name</td>
-            <td class="px-4 py-3 text-sm text-gray-900" th:text="${u.email}">email</td>
-            <td class="px-4 py-3 text-sm text-gray-700" th:text="${u.role}">role</td>
-            <td class="px-4 py-3 text-sm">
-              <span th:if="${u.active}" class="inline-block rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Active</span>
-              <span th:unless="${u.active}" class="inline-block rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Inactive</span>
+          <tr th:each="u : ${users}">
+            <td class="whitespace-nowrap font-medium text-gray-900" th:text="${(u.firstName != null ? u.firstName : '') + ' ' + (u.lastName != null ? u.lastName : '')}">name</td>
+            <td class="whitespace-nowrap text-gray-700" th:text="${u.email}">email</td>
+            <td class="text-gray-700" th:text="${u.role}">role</td>
+            <td>
+              <span th:if="${u.active}" class="badge-app badge-app--ok">Active</span>
+              <span th:unless="${u.active}" class="badge-app">Inactive</span>
             </td>
-            <td class="flex justify-end gap-2 px-4 py-3">
-              <a th:href="@{/admin/users/{id}/edit(id=${u.id})}"
-                class="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 transition hover:bg-gray-300">
-                Edit
-              </a>
-              <form th:action="@{/admin/users/{id}/rotate-password(id=${u.id})}" method="POST"
-                th:if="${u.email != currentUserEmail}">
-                <input type="hidden" name="_method" value="PUT" />
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit"
-                  class="rounded bg-blue-100 px-3 py-1 text-sm font-medium text-blue-700 transition hover:bg-blue-200">
-                  Rotate Password
-                </button>
-              </form>
-              <form th:action="@{/admin/users/{id}/deactivate(id=${u.id})}" method="POST"
-                th:if="${u.active and u.email != currentUserEmail}">
-                <input type="hidden" name="_method" value="PUT" />
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit"
-                  class="rounded bg-yellow-100 px-3 py-1 text-sm font-medium text-yellow-700 transition hover:bg-yellow-200">
-                  Deactivate
-                </button>
-              </form>
-              <form th:action="@{/admin/users/{id}/activate(id=${u.id})}" method="POST"
-                th:if="${!u.active and u.email != currentUserEmail}">
-                <input type="hidden" name="_method" value="PUT" />
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit"
-                  class="rounded bg-green-100 px-3 py-1 text-sm font-medium text-green-700 transition hover:bg-green-200">
-                  Activate
-                </button>
-              </form>
-              <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="POST"
-                th:if="${u.email != currentUserEmail}">
-                <input type="hidden" name="_method" value="DELETE" />
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit"
-                  class="rounded bg-red-100 px-3 py-1 text-sm font-medium text-red-700 transition hover:bg-red-200">
-                  Delete
-                </button>
-              </form>
+            <!-- [DIS] El flex va en un div: en el <td> saca la celda de la tabla y la fila
+                 deja de compartir alto y borde. Solo Edit lleva marco; lo demas es de apoyo y
+                 lo destructivo se distingue por el rojo, no por el relleno. -->
+            <td>
+              <div class="cell-actions">
+                <a th:href="@{/admin/users/{id}/edit(id=${u.id})}" th:attr="aria-label=|Edit ${u.email}|"
+                  class="btn-app btn-app--neutral btn-app--sm">
+                  Edit
+                </a>
+                <form th:action="@{/admin/users/{id}/rotate-password(id=${u.id})}" method="POST"
+                  th:if="${u.email != currentUserEmail}">
+                  <input type="hidden" name="_method" value="PUT" />
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <button type="submit" th:attr="aria-label=|Rotate Password: ${u.email}|"
+                    class="btn-app btn-app--quiet btn-app--sm">
+                    Rotate Password
+                  </button>
+                </form>
+                <form th:action="@{/admin/users/{id}/deactivate(id=${u.id})}" method="POST"
+                  th:if="${u.active and u.email != currentUserEmail}">
+                  <input type="hidden" name="_method" value="PUT" />
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <button type="submit" th:attr="aria-label=|Deactivate ${u.email}|"
+                    class="btn-app btn-app--quiet btn-app--sm min-w-26">
+                    Deactivate
+                  </button>
+                </form>
+                <form th:action="@{/admin/users/{id}/activate(id=${u.id})}" method="POST"
+                  th:if="${!u.active and u.email != currentUserEmail}">
+                  <input type="hidden" name="_method" value="PUT" />
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <button type="submit" th:attr="aria-label=|Activate ${u.email}|"
+                    class="btn-app btn-app--quiet btn-app--sm min-w-26">
+                    Activate
+                  </button>
+                </form>
+                <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="POST"
+                  th:if="${u.email != currentUserEmail}">
+                  <input type="hidden" name="_method" value="DELETE" />
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                  <button type="submit" th:attr="aria-label=|Delete ${u.email}|"
+                    class="btn-app btn-app--danger btn-app--sm">
+                    Delete
+                  </button>
+                </form>
+              </div>
             </td>
           </tr>
         </tbody>
         </table>
       </div>
 
-      <p th:if="${#lists.isEmpty(users)}" class="mt-8 text-center text-gray-500">No users found.</p>
+      <p th:if="${#lists.isEmpty(users)}" class="panel px-6 py-10 text-center text-gray-700">No users found.</p>
     </div>
 
     <script>
@@ -103,9 +109,17 @@
 
       createApp({
         setup() {
-          const data = document.getElementById('users-app').dataset;
-          const error = ref(data.error || '');
-          return { error };
+          const error = ref(document.getElementById('users-app').dataset.error || '');
+          const password = ref(null);
+          const copyLabel = ref('Copy');
+          // Sin https el navegador no expone el portapapeles: el boton lo dice y la clave queda a mano.
+          const copyPassword = async () => {
+            try {
+              await navigator.clipboard.writeText(password.value.textContent);
+              copyLabel.value = 'Copied';
+            } catch (failure) { copyLabel.value = 'Copy it by hand'; }
+          };
+          return { error, password, copyLabel, copyPassword };
         }
       }).mount('#users-app');
     </script>

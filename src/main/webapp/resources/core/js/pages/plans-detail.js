@@ -7,6 +7,7 @@
  * object graphs that a data-* attribute cannot carry without a serializer.
  */
 import { apiFetch } from '../lib/api.js';
+import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
@@ -28,6 +29,7 @@ import {
 
 const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 const seed = window.PLAN_DETAIL_SEED || {};
+const nameUrl = seed.nameUrl || '';
 const itineraryUrl = seed.itineraryUrl || '';
 const catalogUrl = seed.catalogUrl || '';
 // [REO] Los cuatro valores del planificador (29-REO D-3): el preview del horario durante el
@@ -113,6 +115,10 @@ function travelMinutesOf(from, to) {
     return Math.max(5, Math.min(90, minutes));
 }
 
+/** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
+const routeColor = () =>
+    getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+
 createApp({
     setup() {
         const allPlaces = ref((seed.allPlaces || []).map(parsePlace).filter(p => p && p.id));
@@ -145,6 +151,58 @@ createApp({
         // para que la vista base no pinte formularios ni consuma scroll.
         const inviteOpen = ref(false);
         const addPlaceOpen = ref(false);
+
+        /* [SORPRENDME] Editar el título del plan sorpresa en el lugar. El h2 lo pinta el servidor:
+           al guardar se actualiza ese mismo nodo, y un rechazo se avisa y deja el campo abierto
+           para reintentar. */
+        const planHeading = ref(null);
+        const nameInput = ref(null);
+        const renaming = ref(false);
+        const nameDraft = ref('');
+        const startRename = async () => {
+            nameDraft.value = planHeading.value.textContent;
+            renaming.value = true;
+            await nextTick();
+            nameInput.value.focus();
+            nameInput.value.select();
+        };
+        const renameButton = ref(null);
+        // El campo desaparece al cerrar: sin devolver el foco al lápiz, el teclado queda en el body.
+        const cancelRename = async () => {
+            renaming.value = false;
+            await nextTick();
+            renameButton.value.focus();
+        };
+        const saveName = async () => {
+            const name = nameDraft.value.trim();
+            if (saving.value || !name) return;
+            if (name === planHeading.value.textContent) { cancelRename(); return; }
+            saving.value = true;
+            requestError.value = '';
+            try {
+                await apiFetch(nameUrl + '?name=' + encodeURIComponent(name), { method: 'PUT' });
+                planHeading.value.textContent = name;
+                document.title = name;
+                // La configuración manda el nombre entero: con el viejo adentro, guardarla
+                // deshacía el cambio. La hoja impresa también lo repite.
+                configDialog.value.querySelector('[name="name"]').value = name;
+                const printTitle = document.querySelector('.print-sheet-title');
+                if (printTitle) printTitle.textContent = name;
+                await cancelRename();
+            } catch (error) { requestError.value = error.message || 'No se pudo cambiar el nombre.'; }
+            finally { saving.value = false; }
+        };
+
+        /* En celular la ficha queda varias pantallas arriba del recorrido, que es donde se hace
+           la accion: sin esto un alta rechazada no mostraba nada. En desktop ya esta a la vista
+           y 'nearest' no mueve la pagina. Con un dialogo abierto el aviso se repite adentro. */
+        const noticeBox = ref(null);
+        const errorBox = ref(null);
+        watch([requestError, requestNotice], async () => {
+            await nextTick();
+            const box = errorBox.value || noticeBox.value;
+            if (box && !document.querySelector('dialog[open]')) box.scrollIntoView({ block: 'nearest' });
+        });
 
         // Leaflet owns these three and the template never reads them, so they are not refs.
         let map = null;
@@ -368,7 +426,11 @@ createApp({
                 let group = groups[groups.length - 1];
                 if (!group || group.date !== date) {
                     group = {
-                        key: 'day-' + groups.length + (date || ''),
+                        // [DIS] La clave es solo el orden del día. Con la fecha adentro, el
+                        // preview (que le pone fecha a un plan que no la tenía) remontaba el
+                        // grupo al levantar una parada: se perdían el foco y el puntero, y el
+                        // arrastre quedaba trabado a mitad de camino.
+                        key: 'day-' + groups.length,
                         date,
                         label: 'Día ' + (groups.length + 1) + (date ? ' · ' + shortDate(date) : ''),
                         stops: []
@@ -433,6 +495,9 @@ createApp({
 
         const getCategoryLabel = (category) => category ? categoryLabel(category) : 'Lugar';
 
+        /** El token de la categoría como variable CSS, para el ícono de los chips. */
+        const categoryStyle = (category) => ({ '--category-color': categoryColor(category) });
+
         /* A Lucide icon as markup for the template's v-html slots. Trusted: our own SVG.
            The template names icons the way HTML does ("map-pinned", "trash-2"), while
            `lucide.icons` keys are PascalCase: normalise before the lookup, or Lucide builds
@@ -455,7 +520,6 @@ createApp({
             }
 
             const ordered = Array.isArray(orderedPlaces) ? orderedPlaces : planPlaces.value;
-            const isSinglePlace = ordered.length === 1;
             const routeLatLngs = [];
             const bounds = [];
 
@@ -465,18 +529,16 @@ createApp({
                         const itineraryIndex = ordered.findIndex(p => p.id === place.id);
                         const isInPlan = itineraryIndex !== -1;
 
-                        const categoryClass = 'cat-' + place.category;
-                        const isNumbered = isInPlan && !isSinglePlace;
-
-                        let activeClass = '';
-                        if (isInPlan) {
-                            activeClass = isSinglePlace ? 'single-place-pulse' : 'in-itinerary';
-                        }
-
+                        /* Mismo pin que la vista pública (.custom-map-icon en brand.css): el
+                           color de la categoría entra por --category-color y la parada lleva su
+                           número. Una parada sola también es la 1. */
                         const badge = el(
                             'div',
-                            { class: 'custom-map-icon ' + categoryClass + ' ' + activeClass },
-                            [isNumbered
+                            {
+                                class: 'custom-map-icon' + (isInPlan ? ' in-itinerary' : ''),
+                                style: '--category-color: ' + categoryColor(place.category)
+                            },
+                            [isInPlan
                                 ? el('span', { text: String(itineraryIndex + 1) })
                                 : categoryIconNode(place.category, 15)]
                         );
@@ -484,45 +546,35 @@ createApp({
                         /* Leaflet parses a String popup as HTML, and both the name and the
                            category come from the catalogue: the popup is a node, never markup.
                            R7, and the reason lib/dom.js exists. */
-                        let head;
-                        if (isInPlan && isSinglePlace) {
-                            head = [
-                                el('b', { text: '📍 Único lugar seleccionado:' }),
-                                el('br'),
-                                el('strong', { text: place.name })
-                            ];
-                        } else if (isInPlan) {
-                            head = [
-                                el('b', { text: 'Paso ' + (itineraryIndex + 1) + ': ' + place.name }),
-                                el('br'),
-                                el('small', { class: 'text-success', text: '✔ En el itinerario' })
-                            ];
-                        } else {
-                            head = [el('b', { text: place.name }), el('br'),
-                                el('small', { text: place.category })];
-                        }
-
                         const popup = el('div', {}, [
-                            ...head,
+                            el('strong', { text: place.name }),
+                            el('br'),
+                            el('small', {
+                                text: (isInPlan ? 'Parada ' + (itineraryIndex + 1) + ' · ' : '')
+                                    + getCategoryLabel(place.category)
+                            }),
                             // [MAPS] Como llegar desde el propio popup del mapa: usa la
                             // direccion de texto (no la coordenada, que el dataset trae
                             // desfasada), con el nombre delante para desambiguar; mismo
                             // criterio que el resto.
                             el('br'),
-                            directionsLink(place, { class: 'text-primary underline-offset-4 text-decoration-none fw-medium' })
+                            directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' })
                         ]);
 
-                        const marker = buildMarker(place, { badge, size: isNumbered ? 32 : 30 })
-                            .addTo(map)
-                            .bindPopup(popup);
-                        if (isNumbered) {
+                        const marker = buildMarker(place, { badge }).addTo(map).bindPopup(popup);
+                        // Leaflet hace del pin un botón enfocable, pero sin nombre.
+                        marker.getElement()?.setAttribute(
+                            'aria-label',
+                            (isInPlan ? 'Parada ' + (itineraryIndex + 1) + ': ' : '') + place.name
+                        );
+                        if (isInPlan) {
                             marker.setZIndexOffset(500 + itineraryIndex);
                         }
 
                         markers.push(marker);
                         bounds.push([place.latitude, place.longitude]);
 
-                        if ((focusPlaceId && place.id === focusPlaceId) || (isSinglePlace && isInPlan && focusPlaceId)) {
+                        if (focusPlaceId && place.id === focusPlaceId) {
                             map.flyTo([place.latitude, place.longitude], 13, { duration: 1.0 });
                             setTimeout(() => marker.openPopup(), 1000);
                         }
@@ -538,7 +590,7 @@ createApp({
                 });
 
                 routeLine = L.polyline(routeLatLngs, {
-                    color: '#0d6efd',
+                    color: routeColor(),
                     weight: 3,
                     opacity: 0.8,
                     dashArray: '6, 6'
@@ -700,7 +752,7 @@ createApp({
         };
 
         /* [REO] D-1: la manija es el único origen del arrastre. pointerdown sobre el botón más
-           setPointerCapture encamina los movimientos a la manija aunque el puntero salga de la
+           setPointerCapture mantiene vivos los movimientos aunque el puntero salga de la
            card, y es la base del táctil (D-8: touch-action none solo acá). saving vuelve la
            manija inerte: sin drag mientras hay un guardado en curso. pointercancel restaura
            como un drop cancelado. */
@@ -710,22 +762,27 @@ createApp({
             const interactive = event.target && event.target.closest ? event.target.closest('a, button, input, select, textarea, label') : null;
             const isHandle = event.target && event.target.closest ? event.target.closest('.drag-handle') : null;
             if (interactive && !isHandle) return;
+            // [REO] Con el dedo se arrastra solo desde la manija: levantar la fila entera le
+            // robaba el scroll a la página, y en celular el recorrido ocupa toda la pantalla.
+            if (event.pointerType === 'touch' && !isHandle) return;
             event.preventDefault();
             event.stopPropagation();
             draggingIndex.value = index;
             hoverSlot.value = index;
-            const handle = event.currentTarget;
+            /* [DIS] La captura va en el panel y los listeners en window: una parada que cruza de
+               día se remonta en otro <ol>, y con todo colgado de la fila el drag moría ahí. */
+            const panel = itineraryList.value;
             /* [REO] La captura es lo que mantiene vivo el drag cuando el puntero sale de la
                card. Con un puntero real siempre está activa al momento del down; con el
                PointerEvent sintético del E2E no lo está y setPointerCapture rechaza, lo que
-               mataría el pointerdown entero. Sin captura el drag igual funciona acá: los
-               listeners viven en la manija y el dispatch va sobre ella. */
-            try { handle.setPointerCapture(event.pointerId); } catch (error) { /* sin captura */ }
+               mataría el pointerdown entero. Sin captura el drag igual funciona acá: el
+               dispatch va sobre la manija y burbujea hasta window. */
+            try { panel.setPointerCapture(event.pointerId); } catch (error) { /* sin captura */ }
             const onMove = (moveEvent) => { hoverSlot.value = slotFromPointer(moveEvent.clientY); };
             const detach = () => {
-                handle.removeEventListener('pointermove', onMove);
-                handle.removeEventListener('pointerup', onUp);
-                handle.removeEventListener('pointercancel', onCancel);
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onCancel);
             };
             const onUp = () => { detach(); finishDrag(); };
             const onCancel = () => {
@@ -733,9 +790,9 @@ createApp({
                 draggingIndex.value = null;
                 hoverSlot.value = null;
             };
-            handle.addEventListener('pointermove', onMove);
-            handle.addEventListener('pointerup', onUp);
-            handle.addEventListener('pointercancel', onCancel);
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onCancel);
         };
 
         /* [REO] D-12: texto del aria-live mientras se arrastra: nombre de la parada (el lector
@@ -801,6 +858,7 @@ createApp({
                     draggingIndex.value = index;
                     hoverSlot.value = index;
                     announcePosition(' Usá las flechas para moverla y Enter para soltar.');
+                    refocusHandle(planPlaces.value[index].entryId);
                 } else {
                     finishDrag();
                 }
@@ -813,6 +871,8 @@ createApp({
                 if (next !== hoverSlot.value) {
                     hoverSlot.value = next;
                     announcePosition();
+                    // Mover la fila en el DOM le saca el foco a su manija.
+                    refocusHandle(planPlaces.value[draggingIndex.value].entryId);
                 }
                 return;
             }
@@ -821,6 +881,7 @@ createApp({
                 draggingIndex.value = null;
                 hoverSlot.value = null;
                 dragAnnouncement.value = 'Reorden cancelado.';
+                refocusHandle(planPlaces.value[index].entryId);
             }
         };
 
@@ -884,8 +945,11 @@ createApp({
 
         onMounted(async () => {
             if (configDialog.value?.dataset.budgetInvalid === 'true') {
+                // Vue saca v-cloak recién después de montar: antes el diálogo no tiene layout y se
+                // perdían el foco y el salto hasta el error.
+                await nextTick();
                 openConfig();
-                document.getElementById('config-presupuesto')?.scrollIntoView({ block: 'nearest' });
+                document.getElementById('config-presupuesto')?.scrollIntoView({ block: 'start' });
             }
 
             try {
@@ -930,6 +994,8 @@ createApp({
             placeDialog, availablePlaces, dayGroups, dayCount, directionsUrl, itineraryList,
             dragSummary, itineraryHeadline,
             dragAnnouncement, canReorderStops,
+            planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
+            noticeBox, errorBox, categoryStyle,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry, addPlace,
             removePlace, onHandleDown, onHandleKeydown
         };

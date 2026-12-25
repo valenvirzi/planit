@@ -232,14 +232,19 @@ public class ThemeModeTest {
       containsString("html[data-theme=\"dark\"].reveal-ready .tagline-word")
     );
     assertThat(
-      "Bootstrap no redefine --bs-light en dark: las superficies que lo usan sí cambian",
+      "el detalle cambia sus superficies propias en dark",
       detail,
-      containsString("[data-bs-theme=\"dark\"] .stop-category")
+      containsString("html[data-theme=\"dark\"] #plan-app")
     );
     assertThat(
-      "las paradas leen su fondo a la variable que Bootstrap sí re-colorea",
+      "las paradas usan la tarjeta compartida, que ya tiene su override en brand.css",
       detail,
-      matchesPattern("(?s).*\\.itinerary-stop\\s*\\{[^}]*var\\(--bs-body-bg\\).*")
+      containsString("class=\"itinerary-stop place-card\"")
+    );
+    assertThat(
+      "el detalle ya no carga Bootstrap: con él volvían sus azules y sus grises",
+      detail,
+      not(containsString("bootstrap.min.css"))
     );
   }
 

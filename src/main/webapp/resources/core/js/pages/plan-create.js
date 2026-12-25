@@ -7,6 +7,7 @@
  * El picker de lugares (pages/plan-places-picker.js) habla con este wizard por dos eventos en
  * window: plan-places:add trae el lugar elegido y plan-places:changed devuelve los ids del draft.
  */
+import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 
 const EVENT_ADD = 'plan-places:add';
@@ -14,9 +15,37 @@ const EVENT_CHANGED = 'plan-places:changed';
 const STEP_NAMES = ['Datos del plan', 'Lugares', 'Privacidad y permisos'];
 const LAST_STEP = 3;
 const MSG_NO_PLACES = 'Agregue al menos un lugar desde el mapa antes de continuar.';
-const INPUT_CLASS = 'w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs';
-const ICON_CLASS =
-  'rounded p-1 text-gray-600 hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent';
+const INPUT_CLASS = 'field field--sm';
+/* [DIS] Iconos de la fila (Lucide, los mismos trazos que el edit) en vez de las flechas y la cruz
+   Unicode, que cambian de dibujo segun la fuente. `el` solo crea HTML y un <svg> nace en su propio
+   namespace, o el navegador no lo dibuja. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_UP = ['m18 15-6-6-6 6'];
+const ICON_DOWN = ['m6 9 6 6 6-6'];
+const ICON_CLOSE = ['M18 6 6 18', 'm6 6 12 12'];
+
+const svgNode = (tag, attributes, children = []) => {
+  const node = document.createElementNS(SVG_NS, tag);
+  Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+  node.append(...children);
+  return node;
+};
+
+const svgIcon = (paths) =>
+  svgNode(
+    'svg',
+    {
+      class: 'h-4 w-4',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true'
+    },
+    paths.map((d) => svgNode('path', { d }))
+  );
 
 const form = document.getElementById('plan-create-form');
 if (form) {
@@ -25,7 +54,8 @@ if (form) {
 
 function setupWizard(root) {
   const steps = [...root.querySelectorAll('[data-step]')];
-  const bars = [...root.querySelectorAll('[data-progress]')];
+  // El progreso esta arriba del form, no adentro: buscado en root la barra nunca avanzaba.
+  const bars = [...document.querySelectorAll('[data-progress]')];
   const label = document.getElementById('plan-step-label');
   const list = document.getElementById('plan-draft-list');
   const emptyHint = document.getElementById('plan-draft-empty');
@@ -53,9 +83,7 @@ function setupWizard(root) {
       section.hidden = Number(section.dataset.step) !== number;
     });
     bars.forEach((bar) => {
-      const filled = Number(bar.dataset.progress) <= number;
-      bar.classList.toggle('bg-blue-600', filled);
-      bar.classList.toggle('bg-gray-200', !filled);
+      bar.toggleAttribute('data-filled', Number(bar.dataset.progress) <= number);
     });
     label.textContent = 'Paso ' + number + ' de ' + LAST_STEP + ': ' + STEP_NAMES[number - 1];
     prev.hidden = number === 1;
@@ -79,16 +107,22 @@ function setupWizard(root) {
     countText.textContent =
       draft.length + (draft.length === 1 ? ' parada' : ' paradas');
     submit.disabled = !hasPlaces();
+    // El aviso de "falta un lugar" deja de ser cierto con la primera parada.
+    if (hasPlaces()) hint.hidden = true;
   };
 
-  const iconButton = (name, glyph, disabled, onClick, extraClass = '') => {
-    const button = el('button', {
-      type: 'button',
-      'aria-label': name,
-      class: ICON_CLASS + ' ' + extraClass,
-      text: glyph,
-      disabled: disabled ? '' : null
-    });
+  const iconButton = (name, paths, disabled, onClick, variant = 'btn-app--neutral') => {
+    const button = el(
+      'button',
+      {
+        type: 'button',
+        'aria-label': name,
+        title: name,
+        class: 'btn-app btn-app--sm btn-app--icon ' + variant,
+        disabled: disabled ? '' : null
+      },
+      [svgIcon(paths)]
+    );
     button.addEventListener('click', onClick);
     return button;
   };
@@ -137,7 +171,7 @@ function setupWizard(root) {
       name: prefix + 'travelMinutesToNext',
       placeholder: 'Automático',
       'aria-label': 'Minutos de traslado a la parada siguiente',
-      class: INPUT_CLASS + ' w-24',
+      class: INPUT_CLASS + ' w-32!',
       value: item.travelMinutesToNext
     });
     travel.addEventListener('input', () => {
@@ -145,33 +179,24 @@ function setupWizard(root) {
     });
 
     const place = item.place;
-    const details = [place.category, place.address].filter(Boolean).join(' · ');
-    return el('li', {}, [
-      el('div', { class: 'rounded-md border border-gray-200 bg-gray-50 p-3' }, [
-        el('input', { type: 'hidden', name: prefix + 'placeId', value: place.id }),
-        el('div', { class: 'flex items-center gap-2' }, [
-          el('span', {
-            class:
-              'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-900 text-xs font-medium text-white',
-            text: String(index + 1)
-          }),
-          el('span', {
-            class: 'min-w-0 flex-1 truncate text-sm font-medium text-gray-900',
-            text: place.name
-          }),
-          iconButton('Mover arriba', '\u2191', index === 0, () => move(index, -1)),
-          iconButton(
-            'Mover abajo',
-            '\u2193',
-            index === draft.length - 1,
-            () => move(index, 1)
-          ),
-          iconButton('Quitar lugar', '\u00d7', false, () => remove(index), 'text-red-600 hover:bg-red-100')
+    const details = [categoryLabel(place.category), place.address].filter(Boolean).join(' · ');
+    const isLast = index === draft.length - 1;
+    return el('li', { class: 'py-4 first:pt-0' }, [
+      el('input', { type: 'hidden', name: prefix + 'placeId', value: place.id }),
+      el('div', { class: 'flex flex-wrap items-center gap-3' }, [
+        el('span', { class: 'stop-number', text: String(index + 1) }),
+        el('div', { class: 'min-w-0 flex-1 basis-40' }, [
+          el('p', { class: 'break-words font-medium text-gray-900', text: place.name }),
+          el('p', { class: 'break-words text-sm text-gray-600', text: details })
         ]),
-        el('p', { class: 'mt-1 text-xs text-gray-600', text: details }),
-        el('div', { class: 'mt-2' }, [description])
+        el('div', { class: 'ml-auto flex shrink-0 gap-2' }, [
+          iconButton('Mover arriba', ICON_UP, index === 0, () => move(index, -1)),
+          iconButton('Mover abajo', ICON_DOWN, isLast, () => move(index, 1)),
+          iconButton('Quitar lugar', ICON_CLOSE, false, () => remove(index), 'btn-app--danger')
+        ])
       ]),
-      el('div', { class: 'mt-1 flex items-center gap-2 pl-8 text-xs text-gray-500' }, [mode, travel])
+      el('div', { class: 'mt-3' }, [description]),
+      el('div', { class: 'mt-2 flex items-center gap-2' }, [mode, travel])
     ]);
   };
 
