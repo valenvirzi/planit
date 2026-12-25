@@ -99,6 +99,63 @@ public class UserViewABME2E extends E2eBase {
     usersPage.acceptConfirmation();
     newPassword.waitFor();
     assertThat(newPassword.textContent().isBlank(), is(false));
+    assertThat(
+      page.locator("main [role=status]").textContent(),
+      containsString("Contraseña nueva de " + email)
+    );
+  }
+
+  /** Buscar, editar y desactivar no sacan al admin de los resultados que estaba mirando. */
+  @Test
+  void shouldKeepTheSearchWhileEditingAndDeactivating() {
+    givenAUserExists("buscada@unlam.edu.ar");
+    givenAUserExists("otra@unlam.edu.ar");
+    open("/admin/users");
+    page.selectOption("select[name=role]", "USER");
+    page.fill("input[name=q]", "BUSCADA@");
+    page.keyboard().press("Enter");
+    page.waitForURL("**/admin/users?q=BUSCADA%40&role=USER&status=");
+    assertThat(usersPage.getUserCount(), is(1));
+
+    usersPage.clickEditOnRow("buscada@unlam.edu.ar");
+    page.fill("#firstName", "Renombrada");
+    page.click("#btn-create");
+    thenShouldBeBackOnTheSearch("Usuario actualizado.");
+
+    usersPage.clickDeactivateOnRow("buscada@unlam.edu.ar");
+    thenShouldBeBackOnTheSearch("Usuario desactivado.");
+    assertThat(page.locator("tbody tr").textContent(), containsString("Renombrada"));
+
+    page.click("main a:has-text('Limpiar')");
+    page.waitForURL("**/admin/users");
+    assertThat(usersPage.hasRowWithEmail("otra@unlam.edu.ar"), is(true));
+  }
+
+  /** Un rechazo marca el campo, le da el foco y conserva el resto. */
+  @Test
+  void shouldPointAtTheRejectedFieldAndKeepTheRest() {
+    open("/admin/users/new");
+    whenAdminFillsForm("test@unlam.edu.ar", "ADMIN");
+    whenAdminClicksCreate();
+
+    page.locator("#email-error").waitFor();
+    assertThat(page.locator("#email-error").textContent(), is("Ese correo ya está registrado."));
+    awaitStyles();
+    page.waitForFunction("() => document.activeElement.id === 'email'");
+    assertThat(page.getAttribute("#email", "aria-describedby"), is("email-error"));
+    assertThat(page.inputValue("#email"), is("test@unlam.edu.ar"));
+    assertThat(page.inputValue("#firstName"), is("Test"));
+    assertThat(page.inputValue("#role"), is("ADMIN"));
+  }
+
+  @Test
+  void shouldSayWhenTheUserDoesNotExist() {
+    open("/admin/users/00000000-0000-0000-0000-000000000000/edit");
+    page.waitForURL("**/admin/users");
+    assertThat(
+      page.locator("main [role=alert]").textContent(),
+      containsString("No encontramos ese usuario.")
+    );
   }
 
   // --- given ---
@@ -189,6 +246,12 @@ public class UserViewABME2E extends E2eBase {
 
   private void thenShouldBeRedirectedToUsersList() {
     usersPage.waitForPath("/admin/users");
+  }
+
+  private void thenShouldBeBackOnTheSearch(String toast) {
+    page.locator(".planit-toast", new Page.LocatorOptions().setHasText(toast)).waitFor();
+    assertThat(page.url(), containsString("/admin/users?q=BUSCADA%40&role=USER"));
+    assertThat(page.inputValue("input[name=q]"), is("BUSCADA@"));
   }
 
   private void thenShouldSeeInactiveOnRow(String email) {

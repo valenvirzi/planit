@@ -224,23 +224,35 @@ public class MobileLayoutE2E extends E2eBase {
     );
   }
 
+  /** Debajo de 640px cada fila es una tarjeta con sus acciones a la vista; desde ahi, una tabla. */
   @Test
-  void T_MOB_005_adminTablasConScrollPropioEnPhone() {
+  void T_MOB_005_adminFilasComoTarjetasConAccionesALaVistaEnPhone() {
     arrange().signInAsAdmin();
-    page.setViewportSize(PHONE_W, PHONE_H);
+    arrange().createPlan(PlanDraft.named("Plan en tarjeta"));
     WebPage web = new WebPage(page);
 
-    for (String path : new String[] { "/admin/users", "/admin/places" }) {
-      web.navigate(web.baseUrl() + path);
-      page.waitForSelector("main table");
-      awaitStyles();
+    for (String path : new String[] { "/admin/users", "/admin/places", "/admin/plans" }) {
+      for (int width : new int[] { 320, PHONE_W }) {
+        page.setViewportSize(width, PHONE_H);
+        web.navigate(web.baseUrl() + path);
+        awaitStyles();
+        assertNoSideScroll(path);
+        assertThat(
+          path + " a " + width + "px: cada accion entra entera y mide 44px",
+          page
+            .locator(".cell-actions a, .cell-actions button")
+            .evaluateAll(
+              "els => els.length > 0 && els.every(el => { const r = el.getBoundingClientRect();" +
+              " return r.left >= 0 && r.right <= innerWidth && r.height >= 44; })"
+            ),
+          is(true)
+        );
+      }
+      page.setViewportSize(640, PHONE_H);
       assertNoSideScroll(path);
-      Object overflow = page
-        .locator("main table")
-        .evaluate("el => getComputedStyle(el.parentElement).overflowX");
       assertThat(
-        path + ": la tabla vive en un contenedor con scroll propio",
-        "auto".equals(overflow),
+        path + ": desde 640px vuelve la tabla con sus titulos",
+        page.locator("main thead").isVisible(),
         is(true)
       );
     }
