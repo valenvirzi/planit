@@ -215,6 +215,12 @@ createApp({
 
     const openCreatePlan = async (event) => {
       openedFromDetail = event.currentTarget === createFromDetailButton.value;
+      if (openedFromDetail) {
+        // En celular el formulario vive en la pestaña Planes.
+        document.getElementById('tab-plans').checked = true;
+        // El detalle y el formulario recién entran juntos desde xl: antes, uno tapa al otro.
+        if (window.innerWidth < 1280) await closeDetails();
+      }
       await showWizard();
       if (planNameInput.value) planNameInput.value.focus();
     };

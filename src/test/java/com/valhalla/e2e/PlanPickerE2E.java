@@ -108,6 +108,34 @@ public class PlanPickerE2E extends E2eBase {
     assertTrue(page.locator("#create-plan-title").isVisible());
   }
 
+  /** Debajo de 1280px el detalle y el formulario ocupan el mismo lugar: uno tapaba al otro. */
+  @Test
+  void E05_createFromTheDetailShowsTheFormWhenBothShareTheColumn() {
+    arrange().signInAsAdmin();
+    PlansPage plans = new PlansPage(page);
+    for (int width : new int[] { 1024, 390 }) {
+      page.setViewportSize(width, 800);
+      plans.navigateToExplore();
+      if (width < 768) page.click("label[for='tab-places']");
+      page.locator("#explore-app > aside article button:text-is('Ver detalle →')").first().click();
+      waitForDetailsPanel();
+      page.click("#place-details-aside button:has-text('Crear un plan')");
+
+      // elementFromPoint: visible para Playwright no alcanza, el detalle podía estar encima.
+      page.waitForFunction(
+        """
+        () => {
+          const name = document.querySelector('#plan-name');
+          if (!name || document.activeElement !== name) return false;
+          const box = name.getBoundingClientRect();
+          return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === name;
+        }
+        """
+      );
+      assertEquals(0, page.locator("#place-details-aside").count());
+    }
+  }
+
   /**
    * [T10] Regresión del reporte del usuario: con el wizard de creación abierto el botón del
    * panel de detalle debe agregar el lugar al plan EN PROCESO (borrador), no ofrecer crear
