@@ -1,14 +1,40 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head><th:block th:replace="~{layouts/base :: headContent('Aceptar invitación')}"></th:block></head>
+<head><th:block th:replace="~{layouts/base :: headContent('Invitación a un plan - PlanIt')}"></th:block></head>
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 <main class="mx-auto w-full max-w-md flex-1 px-4 py-6 sm:py-8">
+  <!-- Solo se llega con un link vigente y con la cuenta invitada: el resto ve que la invitación no
+       está disponible, sin ningún dato del plan (PlanService.getInvitation). -->
   <section class="panel p-6 sm:p-8">
-    <h1 class="text-2xl font-semibold text-gray-900">Aceptar invitación</h1>
-    <p class="mt-2 text-gray-600">Confirmá tu participación con la cuenta que recibió la invitación.</p>
-    <form th:action="@{/plans/{id}/invitations/{token}/accept(id=${planId},token=${token})}" method="post" class="mt-6">
+    <h1 class="text-2xl font-semibold text-gray-900 wrap-anywhere"
+      th:with="inviter=${#strings.isEmpty(invitation.inviterName) ? invitation.inviterEmail : invitation.inviterName}"
+      th:text="|${inviter} te invita a “${invitation.planName}”|">Lucía te invita a “Noche de cine”</h1>
+    <dl class="mt-5 space-y-4">
+      <!-- El año solo se escribe cuando no es el corriente. -->
+      <div th:if="${invitation.eventDate != null}"
+        th:with="es=${T(java.util.Locale).forLanguageTag('es-AR')},
+          datePattern=${invitation.eventDate.year == #temporals.createToday().year
+            ? 'EEEE d ''de'' MMMM' : 'EEEE d ''de'' MMMM ''de'' yyyy'}">
+        <dt class="text-sm font-medium text-gray-700">Cuándo</dt>
+        <dd class="mt-1 text-gray-900 tabular-nums"><time th:datetime="${invitation.eventDate}"
+            th:text="${#strings.capitalize(#temporals.format(invitation.eventDate, datePattern, es))}">Lunes 4 de enero</time><th:block
+            th:if="${invitation.eventTime != null}"> · <time
+              th:text="${#temporals.format(invitation.eventTime, 'HH:mm')}">11:00</time></th:block></dd>
+      </div>
+      <div th:with="isEditor=${invitation.role == 'editor'}">
+        <dt class="text-sm font-medium text-gray-700">Tu rol</dt>
+        <dd class="mt-1 text-gray-900" th:text="${isEditor ? 'Editor' : 'Participante'}">Editor</dd>
+        <dd class="text-sm text-gray-600"
+          th:text="${isEditor ? 'Podés cambiar el plan y el recorrido.' : 'Ves el plan y el recorrido, sin cambiarlos.'}">Podés cambiar el plan y el recorrido.</dd>
+      </div>
+    </dl>
+    <form th:action="@{/plans/{id}/invitations/{token}/accept(id=${invitation.planId},token=${token})}" method="post" class="mt-6">
       <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-      <button type="submit" class="btn-app w-full">Aceptar invitación</button>
+      <button type="submit" class="btn-app w-full">Aceptar</button>
+    </form>
+    <form th:action="@{/plans/{id}/invitations/{invitationId}/respond(id=${invitation.planId},invitationId=${invitation.id})}" method="post" class="mt-3">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <button type="submit" name="accept" value="false" class="btn-app btn-app--neutral w-full">Rechazar</button>
     </form>
   </section>
   <a th:href="@{/plans}" class="btn-link mt-4">Volver a Mis planes</a>

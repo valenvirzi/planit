@@ -671,15 +671,18 @@ public class PlanController {
     @PathVariable String token,
     Authentication authentication
   ) {
-    // Antes de pedir login o de ofrecer el botón: un link que ya no sirve se avisa al abrirlo.
-    planService.requireInvitationToken(id, token);
     String email = currentEmail(authentication);
     if (email == null) {
+      // Antes de pedir login: un link que ya no sirve se avisa al abrirlo.
+      planService.requireInvitationToken(id, token);
       return new ModelAndView(
         "redirect:/auth/login?redirect=/plans/" + id + "/invitations/" + token + "/accept"
       );
     }
-    return new ModelAndView("pages/plans/accept-invitation", Map.of("planId", id, "token", token));
+    return new ModelAndView(
+      "pages/plans/accept-invitation",
+      Map.of("invitation", planService.getInvitation(id, token, email), "token", token)
+    );
   }
 
   @PostMapping("/{id}/invitations/{token}/accept")
