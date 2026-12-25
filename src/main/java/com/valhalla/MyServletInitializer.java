@@ -3,6 +3,7 @@ package com.valhalla;
 import com.valhalla.config.JpaConfig;
 import com.valhalla.config.SecurityConfig;
 import com.valhalla.config.SpringWebConfig;
+import com.valhalla.config.WholeTextFilter;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
@@ -16,6 +17,7 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
 
   private static final String HIDDEN_HTTP_METHOD_FILTER = "hiddenHttpMethodFilter";
   private static final String FORWARDED_HEADER_FILTER = "forwardedHeaderFilter";
+  private static final String WHOLE_TEXT_FILTER = "wholeTextFilter";
 
   // services and data sources
   @Override
@@ -34,6 +36,7 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
     registerForwardedHeaderFilter(servletContext);
     super.onStartup(servletContext);
     registerHiddenHttpMethodFilter(servletContext);
+    registerWholeTextFilter(servletContext);
     // Track session create/destroy so Spring Security's SessionRegistry can
     // enforce maximumSessions(1) (AC-13). Without this listener, expired or
     // logged-out sessions are never removed from the registry.
@@ -71,6 +74,23 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
     servletContext
       .addFilter(HIDDEN_HTTP_METHOD_FILTER, new HiddenHttpMethodFilter())
       .addMappingForUrlPatterns(EnumSet.allOf(DispatcherType.class), false);
+  }
+
+  /** Las rutas de texto de {@code BaseWebConfig.addResourceHandlers}; el resto no lo atraviesa. */
+  private void registerWholeTextFilter(ServletContext servletContext) {
+    if (servletContext.getFilterRegistration(WHOLE_TEXT_FILTER) != null) {
+      return;
+    }
+    servletContext
+      .addFilter(WHOLE_TEXT_FILTER, new WholeTextFilter())
+      .addMappingForUrlPatterns(
+        EnumSet.of(DispatcherType.REQUEST),
+        true,
+        "/css/*",
+        "/js/*",
+        "*.svg",
+        "/manifest.json"
+      );
   }
 
   @Override
