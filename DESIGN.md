@@ -271,13 +271,15 @@ La grilla parte de una escala de 4px. Los valores que más se repiten son 8px en
 El ancho depende de la tarea:
 
 - **28rem:** formularios de acceso, centrados en la página.
-- **48rem:** lectura y listas personales (plan público, ficha de lugar, perfil, notificaciones, FAQ).
+- **48rem:** lectura y listas personales (ficha de lugar, perfil, notificaciones, FAQ).
 - **64rem:** feed y calendario.
-- **72rem:** landing.
+- **72rem:** landing y plan público, que debajo de 1024px baja a 48rem.
 - **80rem:** Mis planes, con una columna lateral de 20rem.
 - **Ancho completo:** `/explore` y el detalle del plan, donde manda el mapa.
 
 El landing tiene dos ritmos verticales: 64px para las secciones de apoyo, y 80px para el hero y el cierre, que suben a 112px desde 1024px. El feed pasa de una a dos columnas en 640px y a tres en 1024px.
+
+El plan público pone el recorrido primero. Desde 1024px lleva las paradas a la izquierda y una columna de 24rem con el mapa, el resto y las acciones; debajo de ese ancho es una sola columna en el mismo orden, con las acciones en una barra pegada al borde inferior.
 
 El detalle del plan es un tablero de tres columnas (ficha, mapa, recorrido) que se apila debajo de 1024px. En `/explore`, debajo de 768px, el mapa ocupa la pantalla y los paneles se abren desde pestañas inferiores.
 
