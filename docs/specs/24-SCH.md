@@ -137,7 +137,7 @@ presentarse como tal.
 ## Resumen del itinerario
 
 Sobre la misma derivación, el plan expone un resumen de lectura rápida junto a los
-chips de fecha/hora del header, en el detalle y en la vista pública:
+chips de fecha/hora del header en el detalle, y debajo de la fecha en la vista pública:
 
 ```
 5 paradas · 6 h 20 min · 12,4 km
@@ -233,7 +233,7 @@ Día 2 · dom 25/10
 | AC-16 | El ABM de lugares permite editar la duración típica del lugar |
 | AC-17 | El backfill deja todos los planes existentes y los del seeder con horario derivado |
 | AC-18 | La vista pública muestra el rango horario y el día de cada parada |
-| AC-19 | Los formatos de fecha y el copy están en español y son consistentes entre creación, detalle y vista pública |
+| AC-19 | Los formatos de fecha y el copy están en español y son consistentes entre creación, detalle y vista pública; el encabezado de la vista pública escribe la fecha en palabras (13-PVP, AC-01) |
 | AC-20 | Un plan existente que se edita conserva sus paradas, descripciones y orden |
 | AC-21 | El header del detalle muestra el chip de resumen: cantidad de paradas, tiempo total (duraciones + traslados) y distancia de calle |
 | AC-22 | La vista pública muestra el mismo chip de resumen |
