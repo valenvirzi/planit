@@ -1,12 +1,17 @@
 package com.valhalla.e2e;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitUntilState;
 import com.valhalla.e2e.views.WebPage;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -171,7 +176,7 @@ public class ProfileViewE2E extends E2eBase {
     page.waitForSelector("#btn-follow[data-following='true']");
 
     // Vista publica del seguido: contadores reales (AC-04) y las dos listas (AC-05).
-    assertTrue(page.textContent("#follow").contains("1 seguidores"));
+    assertTrue(page.textContent("#follow").contains("1 seguidor ·"));
     assertTrue(page.textContent("#follow").contains("0 seguidos"));
     var followersList = page.locator("[data-testid='followers-list']");
     assertEquals(1, followersList.count());
@@ -254,14 +259,12 @@ public class ProfileViewE2E extends E2eBase {
     assertEquals("", page.inputValue("#avatarUrlText"));
     assertEquals("/images/avatars/avatar-1.svg", page.inputValue("#avatarUrl"));
     // El preview no es una burbuja aparte junto a la galeria: el avatar del header es el que
-    // refleja la seleccion en vivo (el JS del picker le cambia el src y esconde las iniciales).
-    assertEquals(0, page.locator("#avatar-preview").count());
+    // refleja la seleccion en vivo (pages/profile-edit.js le cambia el src).
     assertTrue(page.locator("#avatar-preview-img").isVisible());
     assertEquals(
       "/images/avatars/avatar-1.svg",
       page.locator("#avatar-preview-img").getAttribute("src")
     );
-    assertFalse(page.locator("#avatar-preview-initial").isVisible());
     page.locator("main button[type='submit']").first().click();
 
     page.waitForSelector("p[role='status']");
@@ -274,14 +277,104 @@ public class ProfileViewE2E extends E2eBase {
     var navbarAvatar = page.locator("#navbar-avatar img");
     assertEquals(1, navbarAvatar.count());
     assertEquals("/images/avatars/avatar-1.svg", navbarAvatar.getAttribute("src"));
-    // Server-rendered con avatar ya guardado: manda la imagen del header y las iniciales quedan
-    // ocultas (el mismo par que alterna el JS del picker, pero resuelto en Thymeleaf).
+    // Server-rendered con avatar ya guardado: la imagen tapa la inicial del header.
     assertTrue(page.locator("#avatar-preview-img").isVisible());
     assertEquals(
       "/images/avatars/avatar-1.svg",
       page.locator("#avatar-preview-img").getAttribute("src")
     );
-    assertFalse(page.locator("#avatar-preview-initial").isVisible());
+  }
+
+  // --- E-09 (AC-30): una direccion rechazada vuelve escrita, con el foco puesto ahi ---
+
+  @Test
+  void aRejectedAvatarComesBackWithTheFocusOnIt() {
+    openOwnProfile();
+    page.fill("#firstName", "Simón");
+    page.fill("#avatarUrlText", "foto.jpg");
+    saveProfile();
+
+    page.waitForSelector("#avatarUrl-error");
+    assertThat(page.locator("#avatarUrlText")).isFocused();
+    assertThat(page.locator("#avatarUrlText")).hasValue("foto.jpg");
+    assertThat(page.locator("#avatarUrlText"))
+      .hasAccessibleDescription(Pattern.compile("URL segura"));
+    assertThat(page.locator("#firstName")).hasValue("Simón");
+  }
+
+  // --- E-10 (AC-24, AC-31): una imagen que no carga deja la inicial y no traba el selector ---
+
+  @Test
+  void anAvatarThatDoesNotLoadShowsTheInitialAndAnotherCanBeChosen() {
+    page.route("https://sin-imagen.example/**", route -> route.abort());
+    openOwnProfile();
+    Locator preview = page.locator("#avatar-preview-img");
+    Locator noImage = page.getByRole(
+      AriaRole.BUTTON,
+      new Page.GetByRoleOptions().setName("Sin imagen, con tu inicial: A")
+    );
+    assertThat(noImage).hasAttribute("aria-pressed", "true");
+
+    page.fill("#avatarUrlText", "https://sin-imagen.example/foto.png");
+    assertThat(noImage).hasAttribute("aria-pressed", "false");
+    assertThat(preview).hasAttribute("src", "https://sin-imagen.example/foto.png");
+    assertThat(preview).isHidden();
+
+    // Lo mismo con la direccion ya guardada, que la pinta el servidor.
+    saveProfile();
+    page.waitForSelector("p[role='status']");
+    assertThat(preview).hasAttribute("src", "https://sin-imagen.example/foto.png");
+    assertThat(preview).isHidden();
+
+    page.locator("button[data-avatar-value='/images/avatars/avatar-3.svg']").click();
+    assertThat(preview).isVisible();
+    assertThat(page.locator("#avatarUrlText")).hasValue("");
+
+    noImage.focus();
+    page.keyboard().press("Enter");
+    assertThat(noImage).hasAttribute("aria-pressed", "true");
+    assertThat(preview).isHidden();
+    saveProfile();
+    // El navbar lo arma el servidor: sin imagen ahi, quedo guardado.
+    assertThat(page.locator("#navbar-avatar img")).hasCount(0);
+  }
+
+  // --- E-11 (AC-32): salir con un nombre a medio escribir pregunta antes ---
+
+  @Test
+  void leavingWithAnUnsavedNameAsksFirst() {
+    openOwnProfile();
+    List<String> asked = new ArrayList<>();
+    page.onDialog(dialog -> {
+      asked.add(dialog.type());
+      dialog.dismiss();
+    });
+    Locator changePassword = page.locator("main a[href$='/profile/change-password']");
+    page.locator("#firstName").click();
+    page.keyboard().type("X");
+    String typed = page.inputValue("#firstName");
+
+    changePassword.click(new Locator.ClickOptions().setNoWaitAfter(true));
+    page.waitForCondition(() -> !asked.isEmpty());
+    assertEquals(List.of("beforeunload"), asked);
+    assertThat(page.locator("#firstName")).hasValue(typed);
+
+    // Guardar no pregunta, y sin cambios pendientes tampoco.
+    saveProfile();
+    page.waitForSelector("p[role='status']");
+    page.locator("#firstName").click();
+    changePassword.click();
+    page.waitForURL("**/profile/change-password");
+    assertEquals(1, asked.size());
+  }
+
+  private void openOwnProfile() {
+    open("/profile");
+    awaitStyles();
+  }
+
+  private void saveProfile() {
+    page.locator("#profile-form button[type='submit']").click();
   }
 
   /** URL del perfil propio resolviendo el atajo /profile que redirige a /profile/{id}. */

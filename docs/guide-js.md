@@ -305,6 +305,7 @@ src/main/webapp/resources/core/js/
   pages/plans-public.js    the read-only public plan map                 [shipped]
   pages/place-form.js      the place form: map pin, coordinate errors     [shipped]
   pages/plan-edit.js       admin plan edit: keeps unsaved parts on submit [shipped]
+  pages/profile-edit.js    el perfil propio: selector de avatar y aviso al salir sin guardar [shipped]
   pages/notifications.js   la bandeja sin recargar: marcar, abrir un grupo, borrar, paginar [shipped]
   bookmark-toggle.js       server-rendered bookmark toggle + rollback    [shipped]
   lib/api.js               csrfToken(), apiFetch(), ApiError             [shipped]
@@ -406,19 +407,19 @@ Each phase lowers it; this table is the live count.
 | JS03 | 0 | shipped in phase 1 |
 | JS04 | 0 | shipped in phase 2 |
 | JS05 | 0 | preventive: no `innerHTML` in the tree today |
-| JS06 | 4 | `avatar-picker` 52 lines, `navbar-menu` 40, `landing` 41 and 65 |
+| JS06 | 6 | `layouts/base` 31 and 73 lines, `navbar-menu` 36, `landing` 26 and 42, `plans/detail` 27 |
 | JS07 | 0 | shipped in phase 5: Leaflet js + css, Bootstrap 5.3 and Lucide all local. FAIL since, so a reintroduced CDN tag is a red build |
 
-**0 FAIL, 4 INFO.** The `lint` job in `.github/workflows/ci.yml` runs the gate with
+**0 FAIL, 6 INFO.** The `lint` job in `.github/workflows/ci.yml` runs the gate with
 `-Strict` in its `Frontend JS contract` step, before the Maven build, so a FAIL rule is a
-red build; the four INFOs above are the whole remaining report.
+red build; the six INFOs above are the whole remaining report.
 
 Phase 3 paid back what phases 1 and 2 borrowed: the four big views carried 1164 lines of
 inline JavaScript between them (`places/list` 532, `plans/detail` 322, `place-import` 215,
 `public` 95) and JS06 does not flag any of them now.
 
-Phase 4 left four inline scripts that are all structurally large -- a component with its own
-Avatar picker, the navbar menu, two sections of the landing page. They are not "ordinary
+Phase 4 left inline scripts that are all structurally large, such as the navbar menu and two
+sections of the landing page. The avatar picker has since moved to `pages/profile-edit.js`. They are not "ordinary
 pages" waiting for a move; each is a self-contained component, and extracting it means giving
 it a module of its own. `login` and `home` left the budget by declaring their state in
 `setup()` instead of a `data()` object.

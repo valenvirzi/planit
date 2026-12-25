@@ -9,15 +9,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * [FOLLOW] Consultas de la tabla {@code follows}. Los conteos son agregados de la base, no el
- * {@code size()} de una coleccion, y las listas ya salen ordenadas por nombre (AC-05, AC-15).
+ * [FOLLOW] Consultas de la tabla {@code follows}. Las listas ya salen ordenadas por nombre (AC-05).
  */
 public interface JpaFollowRepository extends JpaRepository<Follow, UUID> {
   boolean existsByFollowerIdAndFollowedId(UUID followerId, UUID followedId);
-
-  long countByFollowedId(UUID followedId);
-
-  long countByFollowerId(UUID followerId);
 
   void deleteByFollowerIdAndFollowedId(UUID followerId, UUID followedId);
 
