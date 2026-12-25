@@ -158,6 +158,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(page.locator(".stop-details")).hasCount(0);
 
     // The plan built above can still be deleted from this same page.
+    page.onceDialog(confirmation -> confirmation.accept());
     page.getByText("Eliminar plan", new Page.GetByTextOptions().setExact(true)).click();
     plans.waitForPath("/plans");
     assertEquals(0, plans.getPlanCount(), "the plan this test created has to be gone");

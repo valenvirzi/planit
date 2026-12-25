@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layouts/base :: head(null)}"></head>
 
@@ -10,34 +10,34 @@
       th:attr="data-error=${error}">
       <form ref="form" @submit.prevent="submit" action="#" th:action="@{/admin/register}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <h1 class="mb-6 text-2xl font-semibold text-gray-900">New User</h1>
+        <h1 class="mb-6 text-2xl font-semibold text-gray-900">Nuevo usuario</h1>
         <p v-if="error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
         <div class="flex gap-4">
           <div class="flex-1">
-            <label for="firstName" class="field-label">First Name</label>
+            <label for="firstName" class="field-label">Nombre</label>
             <input v-model="firstName" id="firstName" name="firstName" type="text" autocomplete="given-name"
               class="field" />
           </div>
           <div class="flex-1">
-            <label for="lastName" class="field-label">Last Name</label>
+            <label for="lastName" class="field-label">Apellido</label>
             <input v-model="lastName" id="lastName" name="lastName" type="text" autocomplete="family-name"
               class="field" />
           </div>
         </div>
         <div class="mt-4">
-          <label for="email" class="field-label">Email</label>
+          <label for="email" class="field-label">Correo</label>
           <input v-model="email" id="email" name="email" type="email" autocomplete="username"
             class="field" />
         </div>
         <div class="mt-4">
-          <label for="password" class="field-label">Password</label>
+          <label for="password" class="field-label">Contraseña</label>
           <input v-model="password" type="password" id="password" name="password" autocomplete="new-password"
             class="field" />
         </div>
         <button id="btn-register" type="submit" :disabled="loading"
           class="btn-app mt-6 w-full">
-          <span v-if="loading">Registering...</span>
-          <span v-else>Register</span>
+          <span v-if="loading">Creando…</span>
+          <span v-else>Crear</span>
         </button>
       </form>
     </div>

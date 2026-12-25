@@ -61,7 +61,7 @@ public class BookmarkControllerIntegrationTest {
   private static final String PRIVATE_PLAN_NAME = "Plan privado de Grace";
 
   /** El {@code GlobalExceptionHandler} manda {@code PlanNotFoundException} al listado. */
-  private static final String NOT_FOUND_REDIRECT = "/plans?error=Plan+not+found";
+  private static final String NOT_FOUND_REDIRECT = "/plans?error=No+encontramos+ese+plan.";
 
   @Autowired
   private WebApplicationContext wac;
@@ -231,7 +231,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(not(containsString("Nombre cambiado por el autor"))))
       .andExpect(content().string(containsString("data-bookmark-badge")))
       .andExpect(content().string(containsString("Eliminado")))
-      .andExpect(content().string(containsString("Podes clonarlo para seguir usandolo")));
+      .andExpect(content().string(containsString("Podés clonarlo para seguir usándolo")));
   }
 
   // --- I-08: el plan que paso a privado deja la card con badge "Privado" ---
@@ -250,7 +250,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("data-bookmark-badge")))
       .andExpect(content().string(containsString("Privado")))
-      .andExpect(content().string(containsString("Podes clonarlo para seguir usandolo")));
+      .andExpect(content().string(containsString("Podés clonarlo para seguir usándolo")));
   }
 
   // --- I-09: clonar un plan borrado reconstruye la copia desde el snapshot ---

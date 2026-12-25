@@ -354,9 +354,12 @@
          acciones quedan en la tercera, alineadas con la columna derecha.
          AC-13: Clonar plan solo para participantes que no administran — el plan recien
          clonado lo tiene el clonador como admin, asi que su propia copia no lo muestra. -->
+    <!-- [SEC] Lo que imprime el servidor adentro de #plan-app lleva v-pre: Vue compila este HTML
+         como template, y un nombre con llaves dobles escrito por otra persona se ejecutaba en
+         el navegador de quien abría el plan. Lo cuida VueServerTextTest. -->
     <div class="plan-toolbar">
         <div class="plan-header">
-            <h2 ref="planHeading" v-show="!renaming" class="text-2xl font-semibold" th:id="${plan.id}" th:text="${plan.name}">Nombre del plan</h2>
+            <h2 ref="planHeading" v-show="!renaming" class="text-2xl font-semibold" th:id="${plan.id}"><span v-pre th:text="${plan.name}">Nombre del plan</span></h2>
             <!-- [SORPRENDME] Editar el título en el lugar: solo en planes sorpresa y para quien
                  puede editar (el PUT rechaza al resto). -->
             <th:block th:if="${canEditPlan and plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}">
@@ -377,7 +380,7 @@
             <button th:if="${canHandleRequests and !#lists.isEmpty(joinRequests)}" type="button"
                     class="btn-app btn-app--sm btn-app--neutral"
                     aria-haspopup="dialog" aria-controls="join-requests-dialog"
-                    data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
+                    data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span v-pre class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
             <!-- [MARK] Guardar para clonar despues: solo planes publicos y con sesion. -->
             <th:block th:if="${canBookmark}">
                 <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${isBookmarked}, ${currentPath}, 0)}"></div>
@@ -405,7 +408,8 @@
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <button type="submit" class="btn-app btn-app--sm btn-app--neutral"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>Clonar plan</button>
             </form>
-            <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST">
+            <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST"
+                onsubmit="return confirm('¿Eliminar este plan? No se puede deshacer.');">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>Eliminar plan</button>
             </form>
@@ -429,19 +433,19 @@
                     <small class="plan-chip__label">Fecha</small>
                     <!-- [SCH] dd/mm/yyyy, el mismo formato visible que la vista pública y el
                          itinerario; el input del form de edición sigue pidiendo ISO. -->
-                    <span class="plan-chip__value" th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, 'dd/MM/yyyy') : 'Sin fecha'}">01/12/2026</span>
+                    <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, 'dd/MM/yyyy') : 'Sin fecha'}">01/12/2026</span>
                 </span>
                 <span class="plan-chip">
                     <small class="plan-chip__label">Hora</small>
-                    <span class="plan-chip__value" th:text="${plan.eventTime != null ? #temporals.format(plan.eventTime, 'HH:mm') : 'Sin hora'}">18:30</span>
+                    <span v-pre class="plan-chip__value" th:text="${plan.eventTime != null ? #temporals.format(plan.eventTime, 'HH:mm') : 'Sin hora'}">18:30</span>
                 </span>
                 <span class="plan-chip">
                     <small class="plan-chip__label">Visibilidad</small>
-                    <span class="plan-chip__value" th:text="${plan.isPublic != null && plan.isPublic ? 'Público' : 'Privado'}">Privado</span>
+                    <span v-pre class="plan-chip__value" th:text="${plan.isPublic != null && plan.isPublic ? 'Público' : 'Privado'}">Privado</span>
                 </span>
                 <span class="plan-chip">
                     <small class="plan-chip__label">Código</small>
-                    <span class="plan-chip__value" th:text="${plan.shortCode}">BD0F615A</span>
+                    <span v-pre class="plan-chip__value" th:text="${plan.shortCode}">BD0F615A</span>
                 </span>
                 <!-- [SCH] Resumen del itinerario derivado, con la misma calculadora del horario.
                      El valor arranca server-rendered (th:text) y Vue lo refresca por el mismo
@@ -451,10 +455,10 @@
                      via itineraryHeadline en el watch de paradas/costo. -->
                 <span class="plan-chip plan-chip--wide" th:if="${itinerarySummary.stopCount > 0}" v-if="planPlaces.length > 0">
                     <small class="plan-chip__label">Itinerario</small>
-                    <span class="plan-chip__value" th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</span>
+                    <span v-pre class="plan-chip__value" th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</span>
                 </span>
             </div>
-            <p id="plan-description" class="plan-description-clamp mt-4 text-sm"
+            <p v-pre id="plan-description" class="plan-description-clamp mt-4 text-sm"
                th:if="${plan.budget == null or plan.budget.notes == null or !plan.budget.notes.startsWith('Sorprendeme:')}"
                th:text="${#strings.isEmpty(plan.description) ? 'Sin descripci&oacute;n' : plan.description}">Descripci&oacute;n del plan</p>
             <th:block th:replace="~{components/plan-budget :: summary}"></th:block>
@@ -613,40 +617,40 @@
                 <div class="flex items-center justify-between gap-3">
                     <h3 id="join-requests-heading" class="flex items-center gap-2 text-lg font-semibold">
                         Solicitudes
-                        <span th:if="${!#lists.isEmpty(joinRequests)}" class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span>
+                        <span v-pre th:if="${!#lists.isEmpty(joinRequests)}" class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span>
                     </h3>
                     <button th:if="${!#lists.isEmpty(joinRequests)}" type="button" class="btn-app btn-app--sm btn-app--neutral"
-                            aria-haspopup="dialog" aria-controls="join-requests-dialog" data-dialog="join-requests-dialog" @click="openRequests">Ver<span class="sr-only">solicitudes</span></button>
+                            aria-haspopup="dialog" aria-controls="join-requests-dialog" data-dialog="join-requests-dialog" @click="openRequests">Ver <span class="sr-only">solicitudes</span></button>
                 </div>
                 <p th:if="${#lists.isEmpty(joinRequests)}" class="mt-1 text-sm text-gray-600">No hay solicitudes pendientes.</p>
-                <p th:unless="${#lists.isEmpty(joinRequests)}" class="mt-1 text-sm"
+                <p v-pre th:unless="${#lists.isEmpty(joinRequests)}" class="mt-1 text-sm"
                    th:text="${#lists.size(joinRequests) == 1 ? 'Tenés 1 solicitud para responder.' : 'Tenés ' + #lists.size(joinRequests) + ' solicitudes para responder.'}">Tenés 1 solicitud para responder.</p>
             </section>
 
             <section id="participants-section" class="panel plan-sheet plan-summary-card" aria-labelledby="participants-heading">
                 <!-- [TOA] Los avisos de éxito son toasts: se ven tras el redirect aunque la card
                      centrada esté cerrada. -->
-                <span hidden data-toast th:if="${participantSuccess}" th:text="${participantSuccess}"></span>
-                <span hidden data-toast th:if="${invitationSuccess}" th:text="${invitationSuccess}"></span>
-                <div th:if="${invitationError}" class="notice notice--danger mb-3" role="alert" th:text="${invitationError}"></div>
+                <span v-pre hidden data-toast th:if="${participantSuccess}" th:text="${participantSuccess}"></span>
+                <span v-pre hidden data-toast th:if="${invitationSuccess}" th:text="${invitationSuccess}"></span>
+                <div v-pre th:if="${invitationError}" class="notice notice--danger mb-3" role="alert" th:text="${invitationError}"></div>
                 <div class="flex items-center justify-between gap-3">
                     <h3 id="participants-heading" class="flex items-center gap-2 text-lg font-semibold">
-                        Participantes <span class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
+                        Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
                     </h3>
                     <button type="button" class="btn-app btn-app--sm btn-app--neutral"
-                            aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants">Ver<span class="sr-only">participantes</span></button>
+                            aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants">Ver <span class="sr-only">participantes</span></button>
                 </div>
                 <ul th:unless="${#lists.isEmpty(participantEmails)}" class="mt-2 space-y-2 text-sm">
                     <li th:each="participant, stat : ${participants}" th:if="${stat.count lt 4}"
                         class="flex items-center justify-between gap-2"
                         th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                        <span class="min-w-0 break-words" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre</span>
+                        <span v-pre class="min-w-0 break-words" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre</span>
                         <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
-                        <span th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
+                        <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
                     </li>
                 </ul>
-                <p th:if="${#lists.size(participants) gt 3}" class="mt-2 text-sm text-gray-600" th:text="${'+' + (#lists.size(participants) - 3) + ' más'}">+2 más</p>
-                <p th:if="${#lists.isEmpty(participantEmails)}" class="mt-1 text-sm text-gray-600">Todav&iacute;a no se ha unido nadie al plan.</p>
+                <p v-pre th:if="${#lists.size(participants) gt 3}" class="mt-2 text-sm text-gray-600" th:text="${'+' + (#lists.size(participants) - 3) + ' más'}">+2 más</p>
+                <p th:if="${#lists.isEmpty(participantEmails)}" class="mt-1 text-sm text-gray-600">Todav&iacute;a no se unió nadie al plan.</p>
             </section>
         </aside>
     </div>
@@ -656,7 +660,7 @@
             aria-labelledby="participants-dialog-heading" tabindex="-1">
         <div class="modal-head">
             <h3 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold">
-                Participantes <span class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
+                Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
             </h3>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar participantes"
                     data-close-dialog @click="participantsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
@@ -691,19 +695,19 @@
                 <button type="submit" class="btn-app w-full sm:w-auto">Invitar</button>
             </form>
         </div>
-        <p class="text-sm text-gray-600" th:if="${#lists.isEmpty(participantEmails)}">Todav&iacute;a no se ha unido nadie al plan.</p>
+        <p class="text-sm text-gray-600" th:if="${#lists.isEmpty(participantEmails)}">Todav&iacute;a no se unió nadie al plan.</p>
         <ul class="divide-y divide-gray-200" th:unless="${#lists.isEmpty(participantEmails)}">
             <li class="py-3" th:each="participant : ${participants}" th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
                 <div class="flex items-center justify-between gap-3">
                     <!-- [PROF] AC-22/PROF-014: el nombre del participante linkea a su
                          perfil publico. El email es interno: no se muestra como texto,
                          solo viaja en los inputs hidden de las acciones autorizadas. -->
-                    <a th:href="@{/profile/{id}(id=${participant.id})}" class="link min-w-0 break-words py-1 font-medium"
+                    <a v-pre th:href="@{/profile/{id}(id=${participant.id})}" class="link min-w-0 break-words py-1 font-medium"
                       th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</a>
                     <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
                     <!-- El dueño es el único que reasigna roles existentes; los editores ven el
                          rol como badge (siguen pudiendo invitar y proponer Editor). -->
-                    <span th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
+                    <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
                 </div>
                 <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="mt-2 flex flex-wrap items-center gap-2">
                     <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex items-center gap-2">
@@ -736,7 +740,7 @@
                     aria-haspopup="dialog" aria-controls="banned-participants"
                     data-dialog="banned-participants" @click="openBanned">
                 Ver miembros baneados
-                <span th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
+                <span v-pre th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
                       class="badge-app" th:text="${#lists.size(bannedParticipants)}">0</span>
             </button>
         </div>
@@ -753,7 +757,7 @@
         <p th:if="${#lists.isEmpty(joinRequests)}" class="text-sm text-gray-600">No hay solicitudes pendientes.</p>
         <ul th:unless="${#lists.isEmpty(joinRequests)}" class="divide-y divide-gray-200">
             <li th:each="request : ${joinRequests}" class="flex flex-wrap items-center justify-between gap-3 py-3">
-                <a th:href="@{/profile/{id}(id=${request.requesterId})}" class="link min-w-0 break-words py-1 font-medium" th:text="${request.requesterName}">Ver perfil</a>
+                <a v-pre th:href="@{/profile/{id}(id=${request.requesterId})}" class="link min-w-0 break-words py-1 font-medium" th:text="${request.requesterName}">Ver perfil</a>
                 <form th:action="@{/plans/{id}/join-requests/{rid}/respond(id=${plan.id},rid=${request.id})}" method="post" class="flex gap-2">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <button type="submit" name="action" value="accept" class="btn-app btn-app--sm">Aceptar</button>
@@ -775,7 +779,7 @@
         </div>
         <div id="configuracion">
             <!-- .alert-success no trae estilo: es la marca que busca el E2E de la configuración. -->
-            <div th:if="${settingsSaved}" class="alert-success notice notice--ok mb-4" role="status" th:text="${settingsSaved}"></div>
+            <div v-pre th:if="${settingsSaved}" class="alert-success notice notice--ok mb-4" role="status" th:text="${settingsSaved}"></div>
             <section id="config-datos" class="config-section" aria-labelledby="config-datos-heading">
                 <h4 id="config-datos-heading" class="mb-3 font-semibold">Datos básicos</h4>
 
@@ -789,7 +793,7 @@
 
                     <div>
                         <label for="description" class="field-label">Descripción</label>
-                        <textarea th:field="*{description}" class="field" rows="3"></textarea>
+                        <textarea v-pre th:field="*{description}" class="field" rows="3"></textarea>
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -858,7 +862,7 @@
                     </div>
                     <div>
                         <label for="budget-notes" class="field-label">Qu&eacute; incluye (opcional)</label>
-                        <textarea id="budget-notes" th:field="*{notes}" maxlength="500" rows="2" placeholder="Comida, entradas, transporte..." class="field"></textarea>
+                        <textarea v-pre id="budget-notes" th:field="*{notes}" maxlength="500" rows="2" placeholder="Comida, entradas, transporte..." class="field"></textarea>
                     </div>
                     <div class="flex justify-end">
                         <button class="btn-app w-full sm:w-auto" type="submit">Guardar presupuesto</button>
@@ -885,7 +889,7 @@
             aria-labelledby="banned-participants-title" tabindex="-1">
         <div class="modal-head">
             <h3 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold">Miembros baneados
-                <span class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
+                <span v-pre class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
             </h3>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar miembros baneados"
                     data-close-dialog @click="bannedDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
@@ -896,7 +900,7 @@
             <ul class="mt-2 divide-y divide-gray-200">
                 <li th:each="participant : ${bannedParticipants}" th:with="displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}" class="flex flex-wrap items-center justify-between gap-3 py-3">
                     <!-- [PLN] AC-15: el email del miembro baneado es interno; solo viaja en el campo oculto. -->
-                    <strong class="min-w-0 break-words font-medium" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</strong>
+                    <strong v-pre class="min-w-0 break-words font-medium" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</strong>
                     <form th:action="@{/plans/{id}/participants/unban(id=${plan.id})}" method="POST">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />

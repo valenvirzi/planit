@@ -6,18 +6,18 @@ import jakarta.validation.constraints.Size;
 
 public class EditUserRequest {
 
-  @NotBlank(message = "First name is required")
+  @NotBlank(message = "El nombre es obligatorio")
   private String firstName;
 
-  @NotBlank(message = "Last name is required")
+  @NotBlank(message = "El apellido es obligatorio")
   private String lastName;
 
-  @NotBlank(message = "Email is required")
-  @Email(message = "Email is not valid")
+  @NotBlank(message = "El correo es obligatorio")
+  @Email(message = "El correo no es válido")
   private String email;
 
-  @NotBlank(message = "Role is required")
-  @Size(min = 2, message = "Role must be at least 2 characters")
+  @NotBlank(message = "El rol es obligatorio")
+  @Size(min = 2, message = "El rol debe tener al menos 2 caracteres")
   private String role;
 
   public EditUserRequest() {}

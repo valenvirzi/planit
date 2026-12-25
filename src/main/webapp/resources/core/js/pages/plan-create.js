@@ -14,7 +14,7 @@ const EVENT_ADD = 'plan-places:add';
 const EVENT_CHANGED = 'plan-places:changed';
 const STEP_NAMES = ['Datos del plan', 'Lugares', 'Privacidad y permisos'];
 const LAST_STEP = 3;
-const MSG_NO_PLACES = 'Agregue al menos un lugar desde el mapa antes de continuar.';
+const MSG_NO_PLACES = 'Agregá al menos un lugar desde el mapa antes de continuar.';
 const INPUT_CLASS = 'field field--sm';
 /* [DIS] Iconos de la fila (Lucide, los mismos trazos que el edit) en vez de las flechas y la cruz
    Unicode, que cambian de dibujo segun la fuente. `el` solo crea HTML y un <svg> nace en su propio

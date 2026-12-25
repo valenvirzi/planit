@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head(${isEdit} ? 'Edit Place' : 'New Place')}"></head>
+<head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar lugar' : 'Nuevo lugar')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -11,14 +11,14 @@
 
     <div id="place-form-app" v-cloak class="w-full max-w-2xl panel p-6 sm:p-8"
       th:attr="data-name=${placeForm.name},data-category=${placeForm.category},data-description=${placeForm.description},data-address=${placeForm.address},data-image-url=${placeForm.imageUrl},data-latitude=${placeForm.latitude},data-longitude=${placeForm.longitude},data-opening-hours=${placeForm.openingHours},data-phone=${placeForm.phone},data-website=${placeForm.website},data-default-duration-minutes=${placeForm.defaultDurationMinutes},data-error=${error}">
-      <h1 class="mb-6 text-2xl font-semibold text-gray-900"
-        th:text="${isEdit} ? 'Edit Place' : 'New Place'">Form Title</h1>
+      <h1 v-pre class="mb-6 text-2xl font-semibold text-gray-900"
+        th:text="${isEdit} ? 'Editar lugar' : 'Nuevo lugar'">Lugar</h1>
 
       <p v-if="error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
 
       <!-- El punto que llego del importador ya es un lugar del catalogo: se avisa antes de que el
            admin cargue un duplicado, y el link lleva al que existe. -->
-      <div th:if="${savedPlaceId}" id="place-already-saved" lang="es" class="mb-6 notice">
+      <div th:if="${savedPlaceId}" id="place-already-saved" class="mb-6 notice">
         <p>Este punto ya está guardado en el catálogo.</p>
         <a th:href="@{/admin/places/{id}/edit(id=${savedPlaceId})}"
           class="link mt-1 inline-block font-medium">
@@ -34,67 +34,67 @@
         <input type="hidden" name="externalId" th:value="${placeForm.externalId}" />
 
         <div>
-          <label for="name" class="field-label">Name</label>
+          <label for="name" class="field-label">Nombre</label>
           <input v-model="name" id="name" name="name" type="text" required
             class="field" />
         </div>
 
         <div class="mt-4">
-          <label for="category" class="field-label">Category</label>
+          <label for="category" class="field-label">Categoría</label>
           <select v-model="category" id="category" name="category" required
             class="field">
-            <option value="" disabled>Select category</option>
-            <option th:each="c : ${categories}" lang="es" th:value="${c}"
+            <option value="" disabled>Elegí una categoría</option>
+            <option v-pre th:each="c : ${categories}" th:value="${c}"
               th:text="${@categoryLabels.of(c)}">CATEGORY</option>
           </select>
         </div>
 
         <div class="mt-4">
-          <label for="description" class="field-label">Description</label>
+          <label for="description" class="field-label">Descripción</label>
           <textarea v-model="description" id="description" name="description" rows="3"
             class="field"></textarea>
         </div>
 
         <div class="mt-4">
-          <label for="address" class="field-label">Address</label>
+          <label for="address" class="field-label">Dirección</label>
           <input v-model="address" id="address" name="address" type="text"
             class="field" />
         </div>
 
         <div class="mt-4">
-          <label for="imageUrl" class="field-label">Image URL</label>
+          <label for="imageUrl" class="field-label">URL de la imagen</label>
           <input v-model="imageUrl" id="imageUrl" name="imageUrl" type="url" aria-describedby="imageUrl-help"
             class="field" />
           <p id="imageUrl-help" class="mt-1 break-words text-sm text-gray-600">
-            Optional: leave it empty and the view falls back to /images/place-placeholder.svg
+            Opcional: si queda vacía, se muestra /images/place-placeholder.svg
           </p>
         </div>
 
         <div class="mt-4 flex gap-4">
           <div class="min-w-0 flex-1">
-            <label for="latitude" class="field-label">Latitude</label>
+            <label for="latitude" class="field-label">Latitud</label>
             <input v-model="latitude" id="latitude" name="latitude" type="number" step="any"
               class="field" />
           </div>
           <div class="min-w-0 flex-1">
-            <label for="longitude" class="field-label">Longitude</label>
+            <label for="longitude" class="field-label">Longitud</label>
             <input v-model="longitude" id="longitude" name="longitude" type="number" step="any"
               class="field" />
           </div>
         </div>
 
         <!-- El punto se elige en el mapa o se tipea arriba: el mapa solo escribe lat/long. -->
-        <div id="place-map" role="region" aria-label="Location map" class="mt-4 h-56 w-full rounded-lg border border-gray-300"></div>
+        <div id="place-map" role="region" aria-label="Mapa de la ubicación" class="mt-4 h-56 w-full rounded-lg border border-gray-300"></div>
 
         <div class="mt-4">
-          <label for="openingHours" class="field-label">Opening Hours</label>
+          <label for="openingHours" class="field-label">Horarios</label>
           <input v-model="openingHours" id="openingHours" name="openingHours" type="text"
             class="field" />
         </div>
 
         <!-- [SCH] Duracion tipica del lugar: es la que el planificador usa cuando la parada del
              itinerario no define duracion propia. Vacio = "segun categoria". -->
-        <div class="mt-4" lang="es">
+        <div class="mt-4">
           <label for="defaultDurationMinutes" class="field-label">Duración típica (min)</label>
           <input v-model="defaultDurationMinutes" id="defaultDurationMinutes" name="defaultDurationMinutes"
             type="number" min="5" step="5" aria-describedby="defaultDurationMinutes-help"
@@ -106,12 +106,12 @@
 
         <div class="mt-4 flex gap-4">
           <div class="min-w-0 flex-1">
-            <label for="phone" class="field-label">Phone</label>
+            <label for="phone" class="field-label">Teléfono</label>
             <input v-model="phone" id="phone" name="phone" type="tel"
               class="field" />
           </div>
           <div class="min-w-0 flex-1">
-            <label for="website" class="field-label">Website</label>
+            <label for="website" class="field-label">Sitio web</label>
             <input v-model="website" id="website" name="website" type="url"
               class="field" />
           </div>
@@ -120,12 +120,12 @@
         <div class="mt-6 flex gap-3">
           <button type="submit" id="btn-create" :disabled="loading"
             class="btn-app flex-1">
-            <span v-if="loading">Saving...</span>
-            <span v-else th:text="${isEdit} ? 'Update' : 'Create'">Save</span>
+            <span v-if="loading">Guardando…</span>
+            <span v-else><span v-pre th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</span></span>
           </button>
           <a th:href="@{/admin/places}"
             class="btn-app btn-app--neutral flex-1">
-            Cancel
+            Cancelar
           </a>
         </div>
       </form>
@@ -152,6 +152,7 @@
             const seeded = latitude.value !== '' && longitude.value !== '' &&
               Number.isFinite(Number(latitude.value)) && Number.isFinite(Number(longitude.value));
             const start = seeded ? L.latLng(Number(latitude.value), Number(longitude.value)) : null;
+            L.Control.Zoom.mergeOptions({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' });
             const map = L.map('place-map', {
               center: start || [-34.6037, -58.3816],
               zoom: start ? 16 : 13

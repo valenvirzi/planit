@@ -340,7 +340,7 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 
 ### Cards / Containers
 
-- **Tarjeta de plan:** portada ilustrada de 160px, nombre, descripción de hasta tres líneas, metadatos y "Clonar Plan" al pie, separado por un filete (`.plan-card`, `-cover`, `-footer`). Compartir y guardar flotan arriba a la derecha, en ese orden. Toda la tarjeta es un link y se eleva 4px en hover. Es la misma en el feed, Mis planes, Guardados y el perfil público; cambian las acciones del pie.
+- **Tarjeta de plan:** portada ilustrada de 160px, nombre, descripción de hasta tres líneas, metadatos y "Clonar plan" al pie, separado por un filete (`.plan-card`, `-cover`, `-footer`). Compartir y guardar flotan arriba a la derecha, en ese orden. Toda la tarjeta es un link y se eleva 4px en hover. Es la misma en el feed, Mis planes, Guardados y el perfil público; cambian las acciones del pie.
 - **Panel** (`.panel`): Papel, borde de 1px y 8px de radio, sin sombra. No se anida dentro de otra tarjeta.
 - **Tarjeta de formulario:** un panel con 8px de radio y 32px de relleno, hasta 28rem de ancho.
 - **Contenedor del hero:** 16px de radio, con un panel interior de 8px.
@@ -383,10 +383,7 @@ Las respuestas duran entre 100 y 200ms. Los paneles de `/explore` se deslizan en
 
 ### Deriva a migrar
 
-Usos vigentes que contradicen este documento. No se copian; se corrigen cuando se toca la pantalla. El segundo azul de acción, la tabla de Mis planes, la vista pública sin fila de parada, la paleta `.cat-*` y Bootstrap ya se migraron.
-
-- **Admin en dos idiomas:** los listados y varios formularios del admin están en inglés, y el alta de planes y la importación en español.
-- **Tú y vos:** el acceso y el registro dicen "¿No tienes cuenta?" mientras el resto de la app vosea.
+No hay deriva conocida: ningún uso vigente contradice este documento.
 
 ## Do's and Don'ts
 

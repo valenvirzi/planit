@@ -1,22 +1,22 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Places')}"></head>
+<head th:replace="~{layouts/base :: head('Lugares')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
     <div id="places-app" v-cloak class="mx-auto max-w-6xl" th:attr="data-error=${error}">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Places</h1>
+        <h1 class="text-2xl font-semibold text-gray-900">Lugares</h1>
         <div class="flex flex-wrap items-center gap-2">
-          <a th:href="@{/admin/places/import}" lang="es" class="btn-app btn-app--neutral">
+          <a th:href="@{/admin/places/import}" class="btn-app btn-app--neutral">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
             Importar del mapa
           </a>
           <a th:href="@{/admin/places/new}" class="btn-app">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-            New Place
+            Nuevo lugar
           </a>
         </div>
       </div>
@@ -28,17 +28,19 @@
         <table class="table-app">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Category</th>
-            <th>Address</th>
-            <th>Image</th>
-            <th class="text-right!">Actions</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th>Dirección</th>
+            <th>Imagen</th>
+            <th class="text-right!">Acciones</th>
           </tr>
         </thead>
-        <tbody>
+        <!-- [SEC] v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
+             VueServerTextTest). -->
+        <tbody v-pre>
           <tr th:each="p : ${places}">
             <td class="min-w-44 font-medium text-gray-900" th:text="${p.name}">name</td>
-            <td lang="es">
+            <td>
               <span class="place-category-label whitespace-nowrap font-medium" th:style="${@categoryLabels.colorStyle(p.category)}"
                 th:text="${@categoryLabels.of(p.category)}">category</span>
             </td>
@@ -53,16 +55,17 @@
             </td>
             <td>
               <div class="cell-actions">
-                <a th:href="@{/admin/places/{id}/edit(id=${p.id})}" th:attr="aria-label=|Edit ${p.name}|"
+                <a th:href="@{/admin/places/{id}/edit(id=${p.id})}" th:attr="aria-label=|Editar ${p.name}|"
                   class="btn-app btn-app--neutral btn-app--sm">
-                  Edit
+                  Editar
                 </a>
-                <form th:action="@{/admin/places/{id}/delete(id=${p.id})}" method="POST">
+                <form th:action="@{/admin/places/{id}/delete(id=${p.id})}" method="POST"
+                  onsubmit="return confirm('¿Eliminar este lugar? No se puede deshacer.');">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                  <button type="submit" th:attr="aria-label=|Delete ${p.name}|"
+                  <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
                     class="btn-app btn-app--danger btn-app--sm">
-                    Delete
+                    Eliminar
                   </button>
                 </form>
               </div>
@@ -72,7 +75,7 @@
         </table>
       </div>
 
-      <p th:if="${#lists.isEmpty(places)}" class="panel px-6 py-10 text-center text-gray-700">No places found.</p>
+      <p th:if="${#lists.isEmpty(places)}" class="panel px-6 py-10 text-center text-gray-700">Todavía no hay lugares.</p>
     </div>
 
     <script>

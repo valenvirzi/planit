@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
  * [PPV] E-01 / T-PPV-005: el feed "Planes públicos" ({@code GET /for-you}) es visible con y sin sesion.
  *
  * <p>Cubro las tres caras del contrato de producto. Sin sesion: el navbar ofrece "Planes públicos", entrar
- * directo a /for-you rinde el feed (no rebota en el login) y el CTA "Clonar Plan" de la tarjeta es
+ * directo a /for-you rinde el feed (no rebota en el login) y el CTA "Clonar plan" de la tarjeta es
  * un link al login con la vuelta. Con sesion: el navbar lo ofrece, la tarjeta rinde sus datos con
- * el href a la vista publica del plan (AC-04) y "Clonar Plan" copia el plan como propia. El plan
+ * el href a la vista publica del plan (AC-04) y "Clonar plan" copia el plan como propia. El plan
  * propio del logueado nunca aparece: el feed es para descubrir planes de otros.
  *
  * <p>E2eBase limpia la base antes de cada test, asi que el unico plan publico lo crea la sesion
@@ -82,10 +82,10 @@ public class PublicPlansListE2E extends E2eBase {
       .filter(new Locator.FilterOptions().setHasText(PLAN_NAME));
     assertThat("el visitante ve el plan publico en el feed", anonCard.count(), is(1));
     // El CTA anónimo es un link al login con la vuelta, no un form POST que se pierde.
-    assertThat(anonCard.locator("a:has-text('Clonar Plan')").count(), is(1));
-    assertThat(anonCard.locator("button:has-text('Clonar Plan')").count(), is(0));
+    assertThat(anonCard.locator("a:has-text('Clonar plan')").count(), is(1));
+    assertThat(anonCard.locator("button:has-text('Clonar plan')").count(), is(0));
     assertThat(
-      anonCard.locator("a:has-text('Clonar Plan')").getAttribute("href"),
+      anonCard.locator("a:has-text('Clonar plan')").getAttribute("href"),
       containsString("/auth/login?redirect=")
     );
 
@@ -100,7 +100,7 @@ public class PublicPlansListE2E extends E2eBase {
     navLink.click();
     web.waitForPath(LoginRedirects.USER_LANDING);
 
-    // La tarjeta del plan con todos sus datos (AC-03) y el boton "Clonar Plan".
+    // La tarjeta del plan con todos sus datos (AC-03) y el boton "Clonar plan".
     Locator card = page
       .locator("main article")
       .filter(new Locator.FilterOptions().setHasText(PLAN_NAME));
@@ -110,7 +110,7 @@ public class PublicPlansListE2E extends E2eBase {
     assertThat(cardText, containsString("1 lugar en el itinerario"));
     // AC-09: el seed del E2E reinserta al admin sin nombre, y aun asi la tarjeta no filtra su email.
     assertThat(cardText, not(containsString("test@unlam.edu.ar")));
-    assertThat(card.locator("button:text-is('Clonar Plan')").count(), is(1));
+    assertThat(card.locator("button:text-is('Clonar plan')").count(), is(1));
     // El feed no gestiona planes propios: ningun CTA de edicion en la tarjeta.
     assertThat(card.locator("a:has-text('Editar')").count(), is(0));
 
@@ -128,8 +128,8 @@ public class PublicPlansListE2E extends E2eBase {
     assertThat(href, matchesPattern(".*/plans/[0-9a-f-]{36}/public"));
     String sourceId = href.replaceAll(".*/plans/([0-9a-f-]{36})/public", "$1");
 
-    // "Clonar Plan" clona el plan: caigo en MI copia, con id distinto al original.
-    card.locator("button:text-is('Clonar Plan')").click();
+    // "Clonar plan" clona el plan: caigo en MI copia, con id distinto al original.
+    card.locator("button:text-is('Clonar plan')").click();
     new PlansPage(page).waitForDetailPath();
     String copyId = page.url().replaceAll(".*/plans/([0-9a-f-]{36})(?:[?#].*)?$", "$1");
     assertThat("la copia tiene un id propio", copyId, not(is(sourceId)));
@@ -227,7 +227,7 @@ public class PublicPlansListE2E extends E2eBase {
       "[data-testid='plan-card-author'] a",
       "[data-share-plan]",
       "[data-bookmark-toggle]",
-      "button:text-is('Clonar Plan')",
+      "button:text-is('Clonar plan')",
     };
     Locator card = page
       .locator("main article")

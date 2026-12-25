@@ -3,7 +3,8 @@
 <body>
 <!-- [DIS] El fragmento vive en el detalle y en la vista publica: sus estilos son .plan-budget*
      de brand.css, asi se ve igual en las dos. -->
-<section th:fragment="summary" id="presupuesto" class="plan-budget" aria-labelledby="budget-heading"
+<!-- [SEC] v-pre: el detalle lo incluye adentro de su app de Vue y las notas las escribe otra persona. -->
+<section v-pre th:fragment="summary" id="presupuesto" class="plan-budget" aria-labelledby="budget-heading"
          th:with="isSurprise=${plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}">
   <h3 id="budget-heading" class="plan-budget-heading"><svg class="plan-budget-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M16 10h5v4h-5a2 2 0 0 1 0-4Z"/></svg>Presupuesto</h3>
 

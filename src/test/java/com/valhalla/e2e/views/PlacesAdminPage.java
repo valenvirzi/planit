@@ -27,12 +27,16 @@ public class PlacesAdminPage extends WebPage {
   }
 
   public void clickEditOnRow(String name) {
-    this.rowWith(name).locator("a:has-text('Edit')").click();
+    this.rowWith(name).locator("a:has-text('Editar')").click();
   }
 
-  /** La baja es el form por fila, que postea {@code _method=DELETE} a /admin/places/{id}/delete. */
+  /**
+   * La baja es el form por fila, que postea {@code _method=DELETE} a /admin/places/{id}/delete.
+   * Pide confirmacion, y Playwright descarta los dialogos que nadie atiende.
+   */
   public void clickDeleteOnRow(String name) {
-    this.rowWith(name).locator("button:has-text('Delete')").click();
+    this.page.onceDialog(dialog -> dialog.accept());
+    this.rowWith(name).locator("button:has-text('Eliminar')").click();
   }
 
   private Locator rowWith(String name) {

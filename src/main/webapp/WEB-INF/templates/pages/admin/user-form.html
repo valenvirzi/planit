@@ -1,15 +1,15 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head(${isEdit} ? 'Edit User' : 'New User')}"></head>
+<head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar usuario' : 'Nuevo usuario')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 flex items-center justify-center p-4">
     <div id="user-form-app" v-cloak class="w-full max-w-md panel p-6 sm:p-8"
       th:attr="data-first-name=${userForm.firstName},data-last-name=${userForm.lastName},data-email=${userForm.email},data-role=${userForm.role},data-error=${error}">
-      <h1 class="mb-6 text-2xl font-semibold text-gray-900"
-        th:text="${isEdit} ? 'Edit User' : 'New User'">Form Title</h1>
+      <h1 v-pre class="mb-6 text-2xl font-semibold text-gray-900"
+        th:text="${isEdit} ? 'Editar usuario' : 'Nuevo usuario'">Usuario</h1>
 
       <p v-if="error" id="form-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
 
@@ -20,43 +20,43 @@
 
         <div class="flex gap-4">
           <div class="min-w-0 flex-1">
-            <label for="firstName" class="field-label">First Name</label>
+            <label for="firstName" class="field-label">Nombre</label>
             <input v-model="firstName" id="firstName" name="firstName" type="text" required
               class="field" />
           </div>
           <div class="min-w-0 flex-1">
-            <label for="lastName" class="field-label">Last Name</label>
+            <label for="lastName" class="field-label">Apellido</label>
             <input v-model="lastName" id="lastName" name="lastName" type="text" required
               class="field" />
           </div>
         </div>
 
         <div class="mt-4">
-          <label for="email" class="field-label">Email</label>
+          <label for="email" class="field-label">Correo</label>
           <input v-model="email" id="email" name="email" type="email" required
             :aria-invalid="emailTaken ? 'true' : null" :aria-describedby="emailTaken ? 'form-error' : null"
             class="field" />
         </div>
 
         <div class="mt-4">
-          <label for="role" class="field-label">Role</label>
+          <label for="role" class="field-label">Rol</label>
           <select v-model="role" id="role" name="role" required
             class="field">
-            <option value="" disabled>Select role</option>
-            <option value="USER">USER</option>
-            <option value="ADMIN">ADMIN</option>
+            <option value="" disabled>Elegí un rol</option>
+            <option value="USER">Usuario</option>
+            <option value="ADMIN">Administrador</option>
           </select>
         </div>
 
         <div class="mt-6 flex gap-3">
           <button type="submit" id="btn-create" :disabled="loading"
             class="btn-app flex-1">
-            <span v-if="loading">Saving...</span>
-            <span v-else th:text="${isEdit} ? 'Update' : 'Create'">Save</span>
+            <span v-if="loading">Guardando…</span>
+            <span v-else><span v-pre th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</span></span>
           </button>
           <a th:href="@{/admin/users}"
             class="btn-app btn-app--neutral flex-1">
-            Cancel
+            Cancelar
           </a>
         </div>
       </form>
@@ -76,7 +76,7 @@
             firstName: field('firstName'), lastName: field('lastName'), email: field('email'),
             role: field('role'), error: field('error'), loading, form, submit,
             // El unico rechazo que nombra un campo: el resto llega como mensaje general.
-            emailTaken: (data.error || '').startsWith('Email')
+            emailTaken: (data.error || '').startsWith('Ese correo')
           };
         }
       }).mount('#user-form-app');

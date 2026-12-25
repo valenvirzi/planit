@@ -16,11 +16,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * [SURPRISE] Arma el plan privado del botÃƒÂ³n "Sorprendeme" con lugares reales del catÃƒÂ¡logo.
+ * [SURPRISE] Arma el plan privado del botón "Sorprendeme" con lugares reales del catálogo.
  *
- * <p>El catÃƒÂ¡logo de lugares no guarda un precio por lugar, asÃƒÂ­ que el costo se estima por categorÃƒÂ­a
- * (un cafÃƒÂ© no cuesta lo mismo que una parrilla). Esa estimaciÃƒÂ³n es la que decide si el presupuesto
- * alcanza y cuÃƒÂ¡ntas paradas entran: hasta tres, una por categorÃƒÂ­a, sin repetir rubro.
+ * <p>El catálogo de lugares no guarda un precio por lugar, así que el costo se estima por categoría
+ * (un café no cuesta lo mismo que una parrilla). Esa estimación es la que decide si el presupuesto
+ * alcanza y cuántas paradas entran: hasta tres, una por categoría, sin repetir rubro.
  */
 final class SurprisePlanFactory {
 
@@ -63,7 +63,7 @@ final class SurprisePlanFactory {
 
   private static final Map<String, String> STYLE_LABELS = Map.of(
     STYLE_GASTRONOMIA,
-    "gastronomÃƒÂ­a",
+    "gastronomía",
     STYLE_CULTURA,
     "cultura",
     STYLE_AIRE_LIBRE,
@@ -101,9 +101,9 @@ final class SurprisePlanFactory {
    * PlanService}, que resuelve los lugares y deriva el horario.
    *
    * @param form respuestas del formulario
-   * @param places catÃƒÂ¡logo completo de lugares
+   * @param places catálogo completo de lugares
    * @return plan privado con las paradas elegidas
-   * @throws IllegalArgumentException si no hay lugares o el presupuesto no alcanza para el mÃƒÂ­nimo
+   * @throws IllegalArgumentException si no hay lugares o el presupuesto no alcanza para el mínimo
    */
   static Plan build(SurpriseRequest form, List<Place> places) {
     List<Place> candidates = candidates(form.getStyle(), places);
@@ -120,9 +120,9 @@ final class SurprisePlanFactory {
       throw new IllegalArgumentException(
         "Con $" +
         formatAmount(budget) +
-        " no te alcanza para ningÃƒÂºn lugar de " +
+        " no te alcanza para ningún lugar de " +
         styleLabel(form.getStyle()) +
-        ". El mÃƒÂ­nimo estimado es $" +
+        ". El mínimo estimado es $" +
         formatAmount(minimum) +
         "."
       );
@@ -174,7 +174,7 @@ final class SurprisePlanFactory {
   }
 
   /**
-   * Elige hasta tres paradas variando categorÃ¯Â¿Â½as y lugares para que no salga siempre lo mismo.
+   * Elige hasta tres paradas variando categorías y lugares para que no salga siempre lo mismo.
    * Considera el costo estimado por lugar y un margen simple para traslados.
    */
   private static List<Place> select(List<Place> candidates, BigDecimal budget) {
@@ -246,7 +246,7 @@ final class SurprisePlanFactory {
     }
   }
 
-  // cheapestOf eliminado: build garantiza que al menos el mÃƒÂ­nimo entra en presupuesto.
+  // cheapestOf eliminado: build garantiza que al menos el mínimo entra en presupuesto.
 
   private static Place pickAffordable(
     List<Place> pool,

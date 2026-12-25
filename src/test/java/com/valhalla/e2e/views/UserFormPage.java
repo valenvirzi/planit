@@ -35,6 +35,6 @@ public class UserFormPage extends WebPage {
   }
 
   public void clickCancel() {
-    this.clickElement("a:has-text('Cancel')");
+    this.clickElement("a:has-text('Cancelar')");
   }
 }

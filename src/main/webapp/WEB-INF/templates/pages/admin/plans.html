@@ -1,17 +1,17 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Plans')}"></head>
+<head th:replace="~{layouts/base :: head('Planes')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
     <div class="mx-auto max-w-6xl">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Plans</h1>
+        <h1 class="text-2xl font-semibold text-gray-900">Planes</h1>
         <a th:href="@{/admin/plans/new}" class="btn-app">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-          New Plan
+          Nuevo plan
         </a>
       </div>
 
@@ -23,11 +23,11 @@
         <thead>
           <tr>
             <th>Plan</th>
-            <th>Owner</th>
-            <th>Visibility</th>
-            <th>Status</th>
-            <th class="text-right!">Participants</th>
-            <th class="text-right!">Actions</th>
+            <th>Dueño</th>
+            <th>Visibilidad</th>
+            <th>Estado</th>
+            <th class="text-right!">Participantes</th>
+            <th class="text-right!">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -38,19 +38,19 @@
             <td class="whitespace-nowrap text-gray-700" th:with="owner=${p.administrator}"
               th:text="${owner == null ? '' : #strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}">owner</td>
             <td>
-              <span th:if="${p.isPublic}" class="badge-app badge-app--ok">PUBLIC</span>
-              <span th:unless="${p.isPublic}" class="badge-app">PRIVATE</span>
+              <span th:if="${p.isPublic}" class="badge-app badge-app--ok">Público</span>
+              <span th:unless="${p.isPublic}" class="badge-app">Privado</span>
             </td>
             <td>
-              <span th:if="${p.active}" class="badge-app badge-app--ok">Active</span>
-              <span th:unless="${p.active}" class="badge-app">Inactive</span>
+              <span th:if="${p.active}" class="badge-app badge-app--ok">Activo</span>
+              <span th:unless="${p.active}" class="badge-app">Inactivo</span>
             </td>
             <td class="text-right tabular-nums text-gray-700" th:text="${#lists.size(p.participants)}">0</td>
             <td>
               <div class="cell-actions">
-                <a th:href="@{/admin/plans/{id}/edit(id=${p.id})}" th:attr="aria-label=|Edit ${p.name}|"
+                <a th:href="@{/admin/plans/{id}/edit(id=${p.id})}" th:attr="aria-label=|Editar ${p.name}|"
                   class="btn-app btn-app--neutral btn-app--sm">
-                  Edit
+                  Editar
                 </a>
                 <!-- El form manda el estado destino, no el actual: un solo boton sirve para las dos
                      direcciones. El color del estado lo lleva el badge, no el boton. -->
@@ -58,15 +58,16 @@
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="active" th:value="${!p.active}" />
                   <button type="submit" class="btn-app btn-app--quiet btn-app--sm min-w-26"
-                    th:attr="aria-label=|${p.active ? 'Deactivate' : 'Activate'} ${p.name}|"
-                    th:text="${p.active} ? 'Deactivate' : 'Activate'">Deactivate</button>
+                    th:attr="aria-label=|${p.active ? 'Desactivar' : 'Activar'} ${p.name}|"
+                    th:text="${p.active} ? 'Desactivar' : 'Activar'">Desactivar</button>
                 </form>
-                <form th:action="@{/admin/plans/{id}/delete(id=${p.id})}" method="POST">
+                <form th:action="@{/admin/plans/{id}/delete(id=${p.id})}" method="POST"
+                  onsubmit="return confirm('¿Eliminar este plan? No se puede deshacer.');">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                  <button type="submit" th:attr="aria-label=|Delete ${p.name}|"
+                  <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
                     class="btn-app btn-app--danger btn-app--sm">
-                    Delete
+                    Eliminar
                   </button>
                 </form>
               </div>
@@ -76,7 +77,7 @@
         </table>
       </div>
 
-      <p th:if="${#lists.isEmpty(plans)}" class="panel px-6 py-10 text-center text-gray-700">No plans found.</p>
+      <p th:if="${#lists.isEmpty(plans)}" class="panel px-6 py-10 text-center text-gray-700">Todavía no hay planes.</p>
     </div>
   </main>
 

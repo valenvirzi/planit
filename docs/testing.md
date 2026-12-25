@@ -291,7 +291,7 @@ public void waitForPath(String path) {
 **UI contract:** E2E tests depend on element IDs and names:
 - `#email`, `#password`, input fields
 - `#btn-login`, `#btn-register`, buttons
-- Error message text: "Invalid email or password"
+- Error message text: "Correo o contraseña inválidos."
 
 ## Running Tests
 

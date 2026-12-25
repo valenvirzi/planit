@@ -1,19 +1,19 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Iniciar Sesión - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head('Iniciar sesión - PlanIt')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
     <div class="w-full max-w-md panel p-6 sm:p-8">
-      <h1 class="mb-6 text-2xl font-semibold text-gray-900">Iniciar Sesión</h1>
+      <h1 class="mb-6 text-2xl font-semibold text-gray-900">Iniciar sesión</h1>
 
       <p th:if="${error}" role="alert" class="alert alert-danger mb-4 notice notice--danger">
-        Email o contraseña inválidos.
+        Correo o contraseña inválidos.
       </p>
       <p th:if="${param.logout}" role="status" class="notice notice--ok">
-        Has cerrado sesión con éxito.
+        Cerraste sesión.
       </p>
 
       <form th:action="@{/auth/validate-login}" method="POST">
@@ -23,7 +23,7 @@
         <input type="hidden" name="redirect" th:value="${param.redirect[0]}" th:if="${param.redirect != null}">
 
         <div class="mt-4">
-          <label for="email" class="field-label">Correo Electrónico</label>
+          <label for="email" class="field-label">Correo electrónico</label>
           <input type="email" id="email" name="username" autocomplete="username" required autofocus
             class="field" />
         </div>
@@ -45,7 +45,7 @@
           <a th:href="@{/auth/forgot-password}" class="link">¿Olvidaste tu contraseña?</a>
         </p>
         <p class="text-gray-600">
-          ¿No tienes cuenta? <a th:href="@{/auth/register}" class="link">Regístrate aquí</a>
+          ¿No tenés cuenta? <a th:href="@{/auth/register}" class="link">Registrate acá</a>
         </p>
       </div>
     </div>

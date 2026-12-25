@@ -80,7 +80,7 @@ public class PlaceFormPage extends WebPage {
     this.typeIntoElement("#website", website);
   }
 
-  /** El mismo boton crea y actualiza; el label (Create/Update) cambia con {@code isEdit}. */
+  /** El mismo boton crea y actualiza; el label (Crear/Guardar) cambia con {@code isEdit}. */
   public void clickSave() {
     this.clickElement("#btn-create");
   }

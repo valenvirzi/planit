@@ -28,7 +28,7 @@ public class UserViewABME2E extends E2eBase {
   @Test
   void shouldListExistingAdminUser() throws MalformedURLException {
     givenAdminIsOnUsersPage();
-    thenShouldSeeHeading("Users");
+    thenShouldSeeHeading("Usuarios");
     thenShouldSeeAtLeastOneUser();
     thenShouldSeeRowWithEmail("test@unlam.edu.ar");
   }
@@ -37,7 +37,7 @@ public class UserViewABME2E extends E2eBase {
   void shouldCreateNewUserAndSeeItInTheList() throws MalformedURLException {
     givenAdminIsOnUsersPage();
     whenAdminClicksNewUser();
-    thenShouldSeeHeading("New User");
+    thenShouldSeeHeading("Nuevo usuario");
     whenAdminFillsForm("newe2e@unlam.edu.ar", "USER");
     whenAdminClicksCreate();
     thenShouldBeRedirectedToUsersList();
@@ -53,7 +53,7 @@ public class UserViewABME2E extends E2eBase {
     thenShouldBeRedirectedToUsersList();
 
     whenAdminClicksEditOnRow("editable@unlam.edu.ar");
-    thenShouldSeeHeading("Edit User");
+    thenShouldSeeHeading("Editar usuario");
     whenAdminFillsForm("edited@unlam.edu.ar", "ADMIN");
     whenAdminClicksUpdate();
     thenShouldBeRedirectedToUsersList();

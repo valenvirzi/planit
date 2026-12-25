@@ -229,7 +229,7 @@ public class LoginControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/auth/new-user"))
-      .andExpect(model().attribute("error", "Email is already registered"));
+      .andExpect(model().attribute("error", "Ese correo ya está registrado."));
   }
 
   @Test
@@ -245,7 +245,9 @@ public class LoginControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/auth/new-user"))
-      .andExpect(model().attribute("error", "Invalid registration data"))
+      .andExpect(
+        model().attribute("error", "Revisá los datos del usuario: hay campos vacíos o inválidos.")
+      )
       .andExpect(model().attributeExists(BINDING_RESULT_NEW_USER));
   }
 

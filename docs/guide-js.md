@@ -89,6 +89,22 @@ value ends the string and kills the page's script.
 really must sit in a literal -- it is what `layouts/base.html` does for the dev-reload
 token. Prefer `data-*`: it keeps the template free of JavaScript syntax.
 
+**Text rendered by the server inside a Vue root carries `v-pre`.** Vue compiles the HTML it
+finds under the mounted element, so a plan named `{{ ... }}` is code, not text, in the browser
+of everyone who opens it. Thymeleaf's escaping does not help: braces are not special in HTML.
+
+```html
+<!-- no -->
+<h3 th:text="${plan.name}"></h3>
+<!-- yes: v-pre on the element, or on an ancestor with no Vue directives -->
+<h3 v-pre th:text="${plan.name}"></h3>
+<!-- yes, when the element needs directives: v-pre turns them off, so the text goes inside -->
+<h2 ref="heading" v-show="!renaming"><span v-pre th:text="${plan.name}"></span></h2>
+```
+
+Guarded by `VueServerTextTest`, which follows included fragments, with no exceptions for text
+that looks safe.
+
 There is one case `data-*` cannot carry: an **object graph**. A `data-*` attribute holds a
 string, so a list of places reaches a module only through a serializer the controller does
 not need to own. The accepted form is one seed object on `window`, assigned by a
@@ -289,6 +305,7 @@ src/main/webapp/resources/core/js/
   lib/api.js               csrfToken(), apiFetch(), ApiError             [shipped]
   lib/dom.js               el()                                          [shipped]
   lib/places-map.js        buildMarker(), directionsLink(), categoryIcon*() [shipped]
+  lib/map-labels.js        rótulos de zoom de Leaflet en castellano       [shipped]
   lib/category-colors.js   categoryColor(): token de color por categoría  [shipped]
   lib/category-labels.js   categoryLabel(): nombre en castellano de la categoría [shipped]
   lib/plan-schedule.js     preview del horario: espeja la calculadora del servidor para el creador de planes [shipped]

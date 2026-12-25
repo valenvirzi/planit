@@ -9,6 +9,8 @@
        - returnTo:  ruta interna a la que volver despues del POST. El controller la valida y, si no
                     es segura, cae a la vista publica del plan.
 
+     [SEC] v-pre: el detalle lo incluye adentro de su app de Vue (ver VueServerTextTest).
+
      Sin sesion este fragmento no se monta en ninguna vista (AC-05): no hay soft gate ni boton que
      rebote al login. -->
 <div th:fragment="toggle(planId, bookmarked, returnTo, bookmarkCount)"
@@ -36,9 +38,9 @@
         <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
       </svg>
       <!-- [SAVES] Cifra global junto al icono. Con cero guardados no hay span: solo el icono. -->
-      <span th:if="${bookmarkCount != null and bookmarkCount > 0}" data-bookmark-count="true"
+      <span v-pre th:if="${bookmarkCount != null and bookmarkCount > 0}" data-bookmark-count="true"
         class="text-xs font-semibold tabular-nums" th:text="${bookmarkCount}">0</span>
-      <span class="sr-only"
+      <span v-pre class="sr-only"
         th:text="${bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'}">Guardar en Guardados</span>
     </button>
   </form>

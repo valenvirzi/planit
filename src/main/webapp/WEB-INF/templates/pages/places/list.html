@@ -200,7 +200,7 @@
                 loading="lazy" decoding="async" @error="onImageError"
                 class="w-28 shrink-0 self-stretch bg-gray-100 object-cover" />
             </div>
-            <button v-if="showCreatePlan || activePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
+            <button v-if="showCreatePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
               :data-place-category="place.category" :data-place-latitude="place.latitude"
               :data-place-longitude="place.longitude" :aria-label="'Agregar ' + place.name + ' al plan'"
               class="btn-app btn-app--icon absolute bottom-2 right-2 z-10 rounded-full! shadow-md ring-2 ring-white">
@@ -372,7 +372,7 @@
         </aside>
 
         <!-- Plans discovery: en mobile se despliega desde la tab Planes; en desktop es sidebar. -->
-        <aside v-if="!showCreatePlan && !activePlan" id="plans-aside" role="complementary" aria-label="Planes"
+        <aside v-if="!showCreatePlan" id="plans-aside" role="complementary" aria-label="Planes"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
           <div class="flex shrink-0 items-center justify-between">
             <h2 class="text-xl font-semibold text-gray-900">Planes</h2>
@@ -487,41 +487,6 @@
             Todavía no hay planes públicos próximos.</p>
           <p v-else-if="filteredPlans.length === 0" class="text-sm text-gray-600">
             Ningún plan coincide con la búsqueda. Probá con otro nombre.</p>
-        </aside>
-
-        <!-- Existing plan being edited: places are added from the Lugares aside -->
-        <aside v-if="activePlan" id="plans-aside" role="complementary" aria-labelledby="active-plan-title"
-          class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-3 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
-          <div class="flex items-center justify-between gap-2">
-            <h2 id="active-plan-title" class="min-w-0 truncate text-xl font-semibold text-gray-900">{{ activePlan.name }}</h2>
-            <button type="button" @click="closeActivePlan" aria-label="Cerrar el plan"
-              class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
-              <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <p class="notice">
-            Usá el botón + del panel Lugares para sumar paradas a este plan.</p>
-          <h3 class="text-base font-semibold text-gray-900">
-            Itinerario ({{ activePlan.entries.length }})</h3>
-          <p v-if="activePlan.entries.length === 0" class="text-sm text-gray-600">Este plan todavía no tiene lugares.</p>
-          <ol class="flex flex-col gap-2">
-            <li v-for="(entry, index) in activePlan.entries" :key="entry.id"
-              class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3">
-              <span class="stop-number">{{ index + 1 }}</span>
-              <div class="min-w-0 flex-1">
-                <p class="break-words text-sm font-medium text-gray-900">{{ entry.name }}</p>
-                <p v-if="entry.visitDate || entry.visitTime" class="text-xs tabular-nums text-gray-600">
-                  {{ formatDate(entry.visitDate) }} {{ entry.visitTime }}</p>
-              </div>
-            </li>
-          </ol>
-          <a :href="'/plans/' + activePlan.id"
-            class="btn-app btn-app--sm mt-auto">
-            Ver detalle del plan
-          </a>
         </aside>
 
         <!-- Create plan: replaces the Planes aside in place, leaving the map interactive -->

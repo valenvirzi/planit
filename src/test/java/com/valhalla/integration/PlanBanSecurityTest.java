@@ -318,7 +318,7 @@ public class PlanBanSecurityTest {
           .with(csrf())
           .param("participantEmail", MEMBER)
       )
-      .andExpect(redirectedUrl("/plans?error=Plan+not+found"));
+      .andExpect(redirectedUrl("/plans?error=No+encontramos+ese+plan."));
     mvc
       .perform(
         post("/plans/{id}/participants/unban", planId)
@@ -326,7 +326,7 @@ public class PlanBanSecurityTest {
           .with(csrf())
           .param("participantEmail", "unknown@test.com")
       )
-      .andExpect(redirectedUrl("/plans?error=Plan+not+found"));
+      .andExpect(redirectedUrl("/plans?error=No+encontramos+ese+plan."));
     entityManager.flush();
     entityManager.clear();
     assertThat(plans.findById(planId).orElseThrow().isBanned(MEMBER), is(true));

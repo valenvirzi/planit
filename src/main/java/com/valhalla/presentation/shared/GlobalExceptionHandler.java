@@ -2,9 +2,7 @@ package com.valhalla.presentation.shared;
 
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
-import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.exception.UserNotFoundException;
-import com.valhalla.presentation.user.EditUserRequest;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -26,19 +24,10 @@ public class GlobalExceptionHandler {
   private static final String ERROR_KEY = "error";
   private static final String ERROR_VIEW = "pages/error";
 
-  @ExceptionHandler(UserAlreadyExists.class)
-  public ModelAndView handleUserAlreadyExists() {
-    Map<String, Object> model = new ModelMap();
-    model.put("userForm", new EditUserRequest());
-    model.put("isEdit", false);
-    model.put(ERROR_KEY, "Email is already registered");
-    return new ModelAndView("pages/admin/user-form", model);
-  }
-
   @ExceptionHandler(UserNotFoundException.class)
   public ModelAndView handleUserNotFound() {
     Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "User not found");
+    model.put(ERROR_KEY, "No encontramos ese usuario.");
     return new ModelAndView("redirect:/admin/users", model);
   }
 
@@ -54,7 +43,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(PlanNotFoundException.class)
   public ModelAndView handlePlanNotFound() {
     Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "Plan not found");
+    model.put(ERROR_KEY, "No encontramos ese plan.");
     return new ModelAndView("redirect:/plans", model);
   }
 
@@ -74,14 +63,14 @@ public class GlobalExceptionHandler {
   )
   public ModelAndView handleNotFound() {
     Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "Page not found");
+    model.put(ERROR_KEY, "Esta página no existe.");
     return new ModelAndView(ERROR_VIEW, model, HttpStatus.NOT_FOUND);
   }
 
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
   public ModelAndView handleMethodNotAllowed() {
     Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "Method not allowed");
+    model.put(ERROR_KEY, "Esta página no admite esa acción.");
     return new ModelAndView(ERROR_VIEW, model, HttpStatus.METHOD_NOT_ALLOWED);
   }
 
@@ -93,7 +82,10 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ResponseStatusException.class)
   public ModelAndView handleResponseStatus(ResponseStatusException ex) {
     Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, ex.getReason() == null ? "Request rejected" : ex.getReason());
+    model.put(
+      ERROR_KEY,
+      ex.getReason() == null ? "No pudimos procesar el pedido." : ex.getReason()
+    );
     return new ModelAndView(ERROR_VIEW, model, ex.getStatusCode());
   }
 
@@ -101,7 +93,7 @@ public class GlobalExceptionHandler {
   public ModelAndView handleUnexpectedError(Exception ex) {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
     Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "An unexpected error occurred");
+    model.put(ERROR_KEY, "Algo falló de nuestro lado. Probá de nuevo en un rato.");
     return new ModelAndView(ERROR_VIEW, model, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 }

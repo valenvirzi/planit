@@ -47,7 +47,7 @@ public class LoginController {
     Authentication authentication
   ) {
     // Con sesión activa el formulario no tiene nada que ofrecer: el navbar ya oculta el link de
-    // login, así que sin este redirect la página mostraba "Sign in" encima de una sesión iniciada.
+    // login, así que sin este redirect la página pedía iniciar sesión con una ya iniciada.
     // SecurityConfig deja /admin/login en permitAll porque tiene que abrirse sin sesión; el corte
     // va acá. ?error y ?logout llegan sin sesión, así que los dos casos siguen renderizando.
     if (LoginRedirects.isSignedIn(authentication)) {
@@ -57,7 +57,7 @@ public class LoginController {
     if (error != null) {
       // Spring Security redirects here with ?error=true on failed login.
       // The view's Vue error alert reads ${error}.
-      model.put("error", "Invalid email or password");
+      model.put("error", "Correo o contraseña inválidos.");
     }
     return new ModelAndView(VIEW_LOGIN, model);
   }
@@ -86,7 +86,7 @@ public class LoginController {
       );
       return new ModelAndView(REDIRECT_LOGIN);
     } catch (UserAlreadyExists e) {
-      return renderNewUserWithError(newUserData, "Email is already registered");
+      return renderNewUserWithError(newUserData, "Ese correo ya está registrado.");
     }
   }
 
@@ -98,7 +98,10 @@ public class LoginController {
   }
 
   private ModelAndView renderNewUserWithError(NewUserRequest newUserData) {
-    return renderNewUserWithError(newUserData, "Invalid registration data");
+    return renderNewUserWithError(
+      newUserData,
+      "Revisá los datos del usuario: hay campos vacíos o inválidos."
+    );
   }
 
   private ModelAndView renderNewUserWithError(NewUserRequest newUserData, String message) {

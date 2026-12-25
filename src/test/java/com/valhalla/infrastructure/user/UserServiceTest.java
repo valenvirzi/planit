@@ -200,6 +200,24 @@ public class UserServiceTest {
   }
 
   @Test
+  public void shouldThrowWhenUpdateWithTheEmailOfAnotherUser() {
+    // given
+    User existingUser = new User();
+    existingUser.setId(USER_ID);
+    existingUser.setEmail("old@test.com");
+    when(this.userRepositoryMock.findById(USER_ID)).thenReturn(Optional.of(existingUser));
+    when(this.userRepositoryMock.existsByEmail("taken@test.com")).thenReturn(true);
+
+    // when and then
+    assertThrows(
+      UserAlreadyExists.class,
+      () -> this.userService.update(USER_ID, "taken@test.com", "ADMIN", "Jane", "Smith")
+    );
+    assertThat(existingUser.getEmail(), is(equalTo("old@test.com")));
+    verify(this.userRepositoryMock, never()).update(any(User.class));
+  }
+
+  @Test
   public void shouldThrowWhenUpdateNonExistentUser() {
     // given
     UUID id = MISSING_ID;

@@ -1,13 +1,13 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Crear Cuenta - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head('Crear cuenta - PlanIt')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
     <div class="w-full max-w-md panel p-6 sm:p-8">
-      <h1 class="mb-6 text-2xl font-semibold text-gray-900">Crear Cuenta</h1>
+      <h1 class="mb-6 text-2xl font-semibold text-gray-900">Crear cuenta</h1>
 
       <p th:if="${errorMessage}" role="alert" class="alert alert-danger mb-4 notice notice--danger"
         th:text="${errorMessage}"></p>
@@ -31,7 +31,7 @@
         </div>
 
         <div class="mt-4">
-          <label for="email" class="field-label">Correo Electrónico</label>
+          <label for="email" class="field-label">Correo electrónico</label>
           <input type="email" id="email" th:attr="aria-invalid=${#fields.hasErrors('email')}, aria-describedby=${#fields.hasErrors('email')} ? 'email-error'" th:field="*{email}" autocomplete="username" required
             class="field" />
           <span id="email-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 block text-sm text-red-600"></span>
@@ -65,7 +65,7 @@
       </form>
 
       <p class="mt-6 text-sm text-gray-600">
-        ¿Ya tienes cuenta? <a th:href="@{/auth/login}" class="link">Inicia sesión aquí</a>
+        ¿Ya tenés cuenta? <a th:href="@{/auth/login}" class="link">Iniciá sesión acá</a>
       </p>
     </div>
   </main>

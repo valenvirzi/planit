@@ -17,7 +17,7 @@ public final class BookmarkCards {
 
   /** AC-11/AC-12: mismo aviso para "Eliminado" y "Privado", la salida es clonar. */
   public static final String UNAVAILABLE_TOOLTIP =
-    "El plan original ya no esta disponible. Podes clonarlo para seguir usandolo.";
+    "El plan original ya no está disponible. Podés clonarlo para seguir usándolo.";
 
   private BookmarkCards() {}
 

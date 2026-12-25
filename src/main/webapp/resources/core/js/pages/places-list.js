@@ -196,40 +196,6 @@ createApp({
       planSteps.value?.children[planStep.value - 1]?.focus({ preventScroll: true });
     };
 
-    const activePlan = ref(null);
-
-    const loadActiveEntries = async (planId) => {
-      const response = await apiFetch('/api/plans/' + planId + '/places');
-      return response.json();
-    };
-
-    const openActivePlan = async (id, name) => {
-      try {
-        const entries = await loadActiveEntries(id);
-        showCreatePlan.value = false;
-        activePlan.value = { id, name, entries };
-      } catch (error) {
-        setError(failure(error, 'No se pudo cargar el plan. Intentá de nuevo.'));
-      }
-    };
-
-    const closeActivePlan = () => {
-      activePlan.value = null;
-    };
-
-    const addToActivePlan = async (place) => {
-      const plan = activePlan.value;
-      try {
-        await apiFetch('/api/plans/' + plan.id + '/places?placeId=' + place.id, { method: 'POST' });
-        plan.entries = await loadActiveEntries(plan.id);
-      } catch (error) {
-        // 409 is a product answer, not a failure: the place is already in the plan.
-        setError(error.status === 409
-          ? 'El lugar ya está en el plan.'
-          : failure(error, 'No se pudo agregar el lugar al plan. Intentá de nuevo.'));
-      }
-    };
-
     /* [APL] Panel de detalle: agregar a plan inline, sin modal (AC-03). Los planes propios se
        piden una sola vez al montar. Se listan TODOS, aunque el plan ya contenga el lugar (T7):
        filtrarlo afuera escondia el picker entero para ese lugar, y tras un alta tambien se
@@ -328,17 +294,6 @@ createApp({
         plan.bookmarking = false;
       }
     };
-
-    document.addEventListener('click', (event) => {
-      const link = event.target.closest('[data-open-plan]');
-      if (!link) return;
-      event.preventDefault();
-      openActivePlan(link.dataset.planId, link.dataset.planName);
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && activePlan.value) closeActivePlan();
-    });
 
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && showCreatePlan.value) closeCreatePlan();
@@ -576,15 +531,11 @@ createApp({
     };
 
     // Listen for add-to-plan events from the external JavaScript module
-    document.addEventListener('add-to-plan', async (event) => {
+    document.addEventListener('add-to-plan', (event) => {
       const place = event.detail;
 
       if (showCreatePlan.value) {
         addToDraft(place);
-        return;
-      }
-      if (activePlan.value) {
-        await addToActivePlan(place);
       }
     });
 
@@ -729,8 +680,6 @@ createApp({
       dayGroups,
       dayCount,
       totalDuration,
-      activePlan,
-      closeActivePlan,
       addToDraft,
       removeDraft,
       moveDraft,

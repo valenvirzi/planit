@@ -3,11 +3,16 @@ package com.valhalla.e2e;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * pointer events y el reacomodo en vivo, el preview del horario, el teclado, el táctil y los
  * pines se ejercitan sobre el detalle del plan.
  *
- * <p>Los arrastres son la misma secuencia sintética de PointerEvent sobre el handle que usa
+ * <p>Los arrastres con mouse son la misma secuencia sintética de PointerEvent sobre el handle que usa
  * {@code PlanPlaceDetailE2E}: down al medio de la manija, move a la mitad superior de la fila
  * destino (la ranura de inserción es la primera fila cuyo punto medio queda debajo del puntero)
  * y up en el mismo lugar. El down y el move van en un {@code evaluate} y el up en otro para que
@@ -61,7 +66,7 @@ public class PlanReorderE2E extends E2eBase {
     String thirdScheduleBefore = schedules.nth(2).innerText();
 
     // Manija de la parada 3 hacia la ranura de la parada 1: mitad superior de la fila 0.
-    startHandleDrag(2, 0, "mouse");
+    startHandleDrag(2, 0);
 
     // Reacomodo en vivo antes de soltar: la fila levantada ya está primera (reacomodo) y su
     // horario cambió (preview derivado del espejo: arranca en la hora de inicio del plan,
@@ -126,12 +131,13 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * E-03 (AC-10): drag táctil de la manija en viewport de teléfono. El reorden funciona con un
-   * puntero de tipo touch y la página no scrollea durante el drag, porque el {@code
-   * touch-action: none} vive solo en la manija.
+   * E-03 (AC-10): drag de la manija con un dedo de verdad en viewport de teléfono. Los toques
+   * entran por CDP y no como PointerEvent sintético: así decide el navegador, que es quien corta
+   * el arrastre con un {@code pointercancel} si {@code touch-action: none} falta en la manija.
+   * La parada 1 arranca fuera de la pantalla: el dedo quieto en el borde tiene que traerla.
    */
   @Test
-  void E03_dragTactilReordenaSinScrollearLaPagina() {
+  void E03_dragTactilReordenaYLlegaAParadasFueraDePantalla() {
     // La creación del plan pasa en el contexto desktop: en el layout móvil de /explore el
     // wizard de creación y el catálogo de lugares viven en tabs de radio mutuamente
     // excluyentes, y el objetivo de E-03 es el drag táctil sobre el detalle, no el flujo de
@@ -150,16 +156,42 @@ public class PlanReorderE2E extends E2eBase {
     Locator titles = page.locator(".stop-title");
     String thirdTitle = titles.nth(2).innerText();
 
-    long scrollBefore = scrollY();
-    startHandleDrag(2, 0, "touch");
+    // Pantalla baja, para que tres paradas no entren juntas: la 3 queda a la vista y la 1, afuera.
+    page.setViewportSize(390, 480);
+    page
+      .locator(".drag-handle")
+      .nth(2)
+      .evaluate(
+        "handle => window.scrollBy({" +
+        " top: handle.getBoundingClientRect().top - 200, behavior: 'instant' })"
+      );
+    CDPSession finger = context.newCDPSession(page);
+    BoundingBox handle = page.locator(".drag-handle").nth(2).boundingBox();
+    double x = handle.x + handle.width / 2;
+    double y = handle.y + handle.height / 2;
+    assertTrue(
+      page.locator("li.place-item").nth(0).boundingBox().y < 0,
+      "la parada 1 tiene que arrancar fuera de la pantalla"
+    );
 
-    // Durante el drag la página no scrollea y el reacomodo en vivo es el mismo del mouse.
-    assertEquals(scrollBefore, scrollY(), "el drag táctil no tiene que scrollear la página");
+    // Lejos del borde la página no se mueve, aunque el dedo se desplace.
+    long scrollBefore = scrollY();
+    touch(finger, "touchStart", x, y);
+    touch(finger, "touchMove", x, y + 20);
+    touch(finger, "touchMove", x, y + 40);
     assertThat(page.locator("li.place-item.is-dragged")).hasCount(1);
+    assertEquals(scrollBefore, scrollY(), "el drag táctil no tiene que scrollear la página");
+
+    // En el borde el recorrido sube solo hasta mostrar la parada 1, y la ranura lo sigue.
+    touch(finger, "touchMove", x, 20);
     assertThat(titles.nth(0)).hasText(thirdTitle);
     assertThat(page.locator(".drag-summary")).isVisible();
+    assertTrue(scrollY() < scrollBefore, "el borde tiene que desplazar la página");
 
-    Response reorder = dropHandle();
+    Response reorder = page.waitForResponse(
+      "**/reorder",
+      () -> finger.send("Input.dispatchTouchEvent", touchEvent("touchEnd", new JsonArray()))
+    );
     assertEquals(200, reorder.status(), "el reorden táctil tiene que guardarlo el servidor");
 
     page.reload();
@@ -188,7 +220,7 @@ public class PlanReorderE2E extends E2eBase {
 
     // La parada fijada pasa a la ranura de la primera: manija suya, move a la mitad superior
     // de la fila 0.
-    startHandleDrag(2, 0, "mouse");
+    startHandleDrag(2, 0);
 
     // El preview del espejo respeta el pin: la fijada muestra 14:00 en su ranura nueva y la
     // parada que le sigue sale desde el fin de la fijada, no desde las 09:00.
@@ -233,10 +265,10 @@ public class PlanReorderE2E extends E2eBase {
    * {@code slotRow}. La manija agarrada queda en {@code window.__reoHandle} para que el drop
    * dispare el up sobre el mismo elemento, aunque el reacomodo la haya movido de sitio.
    */
-  private void startHandleDrag(int handleIndex, int slotRow, String pointerType) {
+  private void startHandleDrag(int handleIndex, int slotRow) {
     page.evaluate(
       """
-      ([handleIndex, slotRow, pointerType]) => {
+      ([handleIndex, slotRow]) => {
         const handle = document.querySelectorAll('.drag-handle')[handleIndex];
         const rows = document.querySelectorAll('.place-item');
         const from = handle.getBoundingClientRect();
@@ -246,7 +278,7 @@ public class PlanReorderE2E extends E2eBase {
           bubbles: true,
           cancelable: true,
           pointerId: 1,
-          pointerType,
+          pointerType: 'mouse',
           button: 0,
           buttons: type === 'pointerup' ? 0 : 1,
           clientX: from.left,
@@ -257,7 +289,7 @@ public class PlanReorderE2E extends E2eBase {
         fire('pointermove', y);
       }
       """,
-      List.of(handleIndex, slotRow, pointerType)
+      List.of(handleIndex, slotRow)
     );
   }
 
@@ -286,6 +318,23 @@ public class PlanReorderE2E extends E2eBase {
           """
         )
     );
+  }
+
+  /** Un toque de verdad: lo inyecta el navegador, con sus reglas de scroll y cancelación. */
+  private static void touch(CDPSession finger, String type, double x, double y) {
+    JsonObject point = new JsonObject();
+    point.addProperty("x", x);
+    point.addProperty("y", y);
+    JsonArray points = new JsonArray();
+    points.add(point);
+    finger.send("Input.dispatchTouchEvent", touchEvent(type, points));
+  }
+
+  private static JsonObject touchEvent(String type, JsonArray points) {
+    JsonObject event = new JsonObject();
+    event.addProperty("type", type);
+    event.add("touchPoints", points);
+    return event;
   }
 
   /** El scroll vertical de la página, para comparar antes y durante el drag táctil (E-03). */

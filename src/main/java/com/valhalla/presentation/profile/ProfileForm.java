@@ -10,10 +10,10 @@ import jakarta.validation.constraints.NotBlank;
  */
 public class ProfileForm {
 
-  @NotBlank(message = "El nombre no puede quedar vacio")
+  @NotBlank(message = "El nombre no puede quedar vacío")
   private String firstName;
 
-  @NotBlank(message = "El apellido no puede quedar vacio")
+  @NotBlank(message = "El apellido no puede quedar vacío")
   private String lastName;
 
   private String avatarUrl;

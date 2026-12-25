@@ -110,7 +110,9 @@ public class AdminPlansE2E extends E2eBase {
     rowFor(name).locator("form[action*='toggle-active'] button").click();
   }
 
+  /** La baja pide confirmacion, y Playwright descarta los dialogos que nadie atiende. */
   private void deleteFor(String name) {
+    page.onceDialog(dialog -> dialog.accept());
     rowFor(name).locator("form[action*='/delete'] button").click();
   }
 }

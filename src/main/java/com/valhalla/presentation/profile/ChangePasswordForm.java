@@ -12,14 +12,14 @@ import jakarta.validation.constraints.Size;
  */
 public class ChangePasswordForm {
 
-  @NotBlank(message = "Ingresa tu contrasena actual")
+  @NotBlank(message = "Ingresá tu contraseña actual")
   private String currentPassword;
 
-  @NotBlank(message = "Ingresa la contrasena nueva")
-  @Size(min = 8, message = "La contrasena nueva debe tener al menos 8 caracteres")
+  @NotBlank(message = "Ingresá la contraseña nueva")
+  @Size(min = 8, message = "La contraseña nueva debe tener al menos 8 caracteres")
   private String newPassword;
 
-  @NotBlank(message = "Repite la contrasena nueva")
+  @NotBlank(message = "Repetí la contraseña nueva")
   private String confirmPassword;
 
   public ChangePasswordForm() {}
@@ -48,7 +48,7 @@ public class ChangePasswordForm {
     this.confirmPassword = confirmPassword;
   }
 
-  @AssertTrue(message = "La contrasena nueva y su confirmacion no coinciden")
+  @AssertTrue(message = "La contraseña nueva y su confirmación no coinciden")
   public boolean isPasswordsMatch() {
     if (newPassword == null || confirmPassword == null) {
       return false;

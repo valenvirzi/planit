@@ -24,13 +24,13 @@ public class PlanBudget {
 
   public PlanBudget(BigDecimal minimum, BigDecimal maximum, String notes) {
     if ((minimum == null) != (maximum == null)) {
-      throw new IllegalArgumentException("Completar ambos importes o dejar ambos vacios.");
+      throw new IllegalArgumentException("Completá ambos importes o dejá ambos vacíos.");
     }
     if (minimum != null) {
       validateAmount(minimum);
       validateAmount(maximum);
       if (maximum.compareTo(minimum) < 0) {
-        throw new IllegalArgumentException("El maximo debe ser mayor o igual al minimo.");
+        throw new IllegalArgumentException("El máximo debe ser mayor o igual al mínimo.");
       }
     }
     this.minimum = minimum;
@@ -45,7 +45,7 @@ public class PlanBudget {
 
   private static String normalizeNotes(String notes) {
     if (notes != null && notes.length() > 500) {
-      throw new IllegalArgumentException("La aclaracion admite hasta 500 caracteres.");
+      throw new IllegalArgumentException("La aclaración admite hasta 500 caracteres.");
     }
     return notes == null ? notes : notes.strip();
   }
@@ -56,7 +56,7 @@ public class PlanBudget {
       amount.compareTo(new BigDecimal("9999999999.99")) > 0 ||
       amount.scale() > 2
     ) {
-      throw new IllegalArgumentException("Importe fuera de rango o con mas de dos decimales.");
+      throw new IllegalArgumentException("Importe fuera de rango o con más de dos decimales.");
     }
   }
 

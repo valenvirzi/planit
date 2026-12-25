@@ -30,7 +30,7 @@ public class PlaceController {
   private static final String VIEW_LIST = "pages/places/list";
   private static final String VIEW_DETAIL = "pages/places/detail";
   private static final String VIEW_ERROR = "pages/error";
-  private static final String ERROR_NOT_FOUND = "Place not found";
+  private static final String ERROR_NOT_FOUND = "No encontramos ese lugar.";
 
   private final PlaceService placeService;
   private final PlanService planService;

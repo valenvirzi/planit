@@ -51,7 +51,7 @@ public class ProfileControllerTest {
   private static final String VIEW_PUBLIC = "pages/profile/view";
   private static final String VIEW_EDIT = "pages/profile/edit";
   private static final String VIEW_ERROR = "pages/error";
-  private static final String ERROR_NOT_FOUND = "User not found";
+  private static final String ERROR_NOT_FOUND = "No encontramos ese usuario.";
 
   private ProfileController controller;
   private UserService userServiceMock;

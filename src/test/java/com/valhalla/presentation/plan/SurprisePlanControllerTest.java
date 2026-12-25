@@ -32,7 +32,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.servlet.ModelAndView;
 
-/** [SURPRISE] Tests del botÃ³n "Sorprendeme" del feed. */
+/** [SURPRISE] Tests del botón "Sorprendeme" del feed. */
 public class SurprisePlanControllerTest {
 
   private static final String OWNER_EMAIL = "dueno@test.com";
@@ -113,7 +113,7 @@ public class SurprisePlanControllerTest {
     assertThat(ids.size(), is(draft.getPlanPlaces().size()));
     assertThat(total.compareTo(new BigDecimal("20000")) <= 0, is(true));
     assertThat(draft.getDescription(), containsString("Plan sorpresa"));
-    assertThat(draft.getDescription(), containsString("gastronom"));
+    assertThat(draft.getDescription(), containsString("gastronomía"));
   }
 
   @Test

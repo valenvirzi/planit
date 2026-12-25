@@ -52,7 +52,7 @@ public class ProfileController {
   private static final String VIEW_ERROR = "pages/error";
   private static final String REDIRECT_PROFILE = "redirect:/profile/";
 
-  private static final String ERROR_NOT_FOUND = "User not found";
+  private static final String ERROR_NOT_FOUND = "No encontramos ese usuario.";
 
   private final UserService userService;
   private final PlanService planService;
@@ -202,7 +202,7 @@ public class ProfileController {
       form.getNewPassword()
     );
     if (!changed) {
-      bindingResult.rejectValue("currentPassword", null, "La contrasena actual no es correcta");
+      bindingResult.rejectValue("currentPassword", null, "La contraseña actual no es correcta");
       return new ModelAndView(VIEW_CHANGE_PASSWORD);
     }
     return new ModelAndView(REDIRECT_PROFILE + me.getId() + "?passwordChanged=true");
@@ -223,7 +223,7 @@ public class ProfileController {
   ) {
     User me = sessionUser(authentication);
     if (!User.isValidTheme(theme)) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tema invalido");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese tema no es válido.");
     }
     userService.updateThemePreference(me.getId(), theme);
     String target = LoginRedirects.isSafeInternalPath(redirect)

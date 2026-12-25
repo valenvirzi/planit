@@ -62,14 +62,14 @@ public class LoginControllerTest {
       invalidData,
       "newUserData"
     );
-    bindingResult.addError(new FieldError("newUserData", "email", "Email is required"));
+    bindingResult.addError(new FieldError("newUserData", "email", "El correo es obligatorio"));
 
     ModelAndView modelAndView = controller.register(invalidData, bindingResult);
 
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/new-user"));
     assertThat(
       modelAndView.getModel().get("error").toString(),
-      equalToIgnoringCase("Invalid registration data")
+      equalToIgnoringCase("Revisá los datos del usuario: hay campos vacíos o inválidos.")
     );
   }
 
@@ -86,7 +86,7 @@ public class LoginControllerTest {
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/new-user"));
     assertThat(
       modelAndView.getModel().get("error").toString(),
-      equalToIgnoringCase("Email is already registered")
+      equalToIgnoringCase("Ese correo ya está registrado.")
     );
   }
 
@@ -114,7 +114,7 @@ public class LoginControllerTest {
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
     assertThat(
       (String) modelAndView.getModel().get("error"),
-      equalToIgnoringCase("Invalid email or password")
+      equalToIgnoringCase("Correo o contraseña inválidos.")
     );
   }
 

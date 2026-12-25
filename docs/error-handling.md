@@ -112,33 +112,36 @@ public class GlobalExceptionHandler {
 
   private static final Logger LOGGER = Logger.getLogger(GlobalExceptionHandler.class.getName());
 
-  @ExceptionHandler(UserAlreadyExists.class)
-  public ModelAndView handleUserAlreadyExists() {
+  @ExceptionHandler(PlanNotFoundException.class)
+  public ModelAndView handlePlanNotFound() {
     Map<String, Object> model = new ModelMap();
-    model.put("newUserData", new NewUserRequest());
-    model.put("error", "Email is already registered");
-    return new ModelAndView("pages/auth/new-user", model);
+    model.put("error", "No encontramos ese plan.");
+    return new ModelAndView("redirect:/plans", model);
   }
 
   @ExceptionHandler(Exception.class)
   public ModelAndView handleUnexpectedError(Exception ex) {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
     Map<String, Object> model = new ModelMap();
-    model.put("error", "An unexpected error occurred");
+    model.put("error", "Algo falló de nuestro lado. Probá de nuevo en un rato.");
     return new ModelAndView("pages/error", model);
   }
 }
 ```
 
 **How it works:**
-1. Service throws `UserAlreadyExists`
+1. Service throws `PlanNotFoundException`
 2. Controller doesn't catch it (lets it propagate)
 3. `GlobalExceptionHandler` catches it
-4. Returns the registration form with an error message
+4. Redirects to the plans list with an error message
+
+A rejection that has to return to a form (`UserAlreadyExists`) is caught in the controller
+instead. The global handler has no access to what the user typed, and views rendered from an
+`@ExceptionHandler` don't get the `@ModelAttribute` values the navbar needs.
 
 ## Error Messages
 
-All error messages are in **English**. They are defined in:
+Messages the user reads are in Spanish (voseo). They are defined in:
 - DTO validation annotations (`message` attribute)
 - Controller helper methods (e.g., `renderLoginWithError`)
 - `GlobalExceptionHandler` handlers

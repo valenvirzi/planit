@@ -336,7 +336,7 @@ public class ProfileControllerIntegrationTest {
         content()
           .string(
             containsString(
-              "El plan original ya no esta disponible. Podes clonarlo para seguir usandolo."
+              "El plan original ya no está disponible. Podés clonarlo para seguir usándolo."
             )
           )
       );

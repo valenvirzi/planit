@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layouts/base :: head(null)}"></head>
 
@@ -13,22 +13,22 @@
         <h1 class="mb-6 text-2xl font-semibold text-gray-900">Taller Web I</h1>
         <p v-if="error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
         <p v-if="logout" class="mb-4 notice notice--ok">
-          You have been signed out.
+          Cerraste sesión.
         </p>
         <div>
-          <label for="email" class="field-label">Email</label>
+          <label for="email" class="field-label">Correo electrónico</label>
           <input v-model="email" id="email" name="email" type="email" autocomplete="username"
             class="field" />
         </div>
         <div class="mt-4">
-          <label for="password" class="field-label">Password</label>
+          <label for="password" class="field-label">Contraseña</label>
           <input v-model="password" type="password" id="password" name="password" autocomplete="current-password"
             class="field" />
         </div>
         <button id="btn-login" type="submit" :disabled="loading"
           class="btn-app mt-6 w-full">
-          <span v-if="loading">Signing in...</span>
-          <span v-else>Sign in</span>
+          <span v-if="loading">Iniciando sesión…</span>
+          <span v-else>Iniciar sesión</span>
         </button>
       </form>
     </div>

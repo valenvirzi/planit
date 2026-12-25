@@ -97,7 +97,7 @@ createApp({
 
     const statusText = computed(() => {
       if (loading.value) return 'Cargando el catálogo...';
-      if (!area.value) return 'Mueva el mapa para ver los lugares de esta zona.';
+      if (!area.value) return 'Mové el mapa para ver los lugares de esta zona.';
       if (results.value.length === 0) return 'No hay lugares disponibles en esta zona.';
       return results.value.length + (results.value.length === 1 ? ' lugar' : ' lugares') +
         ' en la zona';

@@ -624,7 +624,7 @@ createApp({
             try {
                 const entries = await itineraryRequest();
                 const entry = entries.find(candidate => candidate.id === item.entryId);
-                if (!entry) throw new Error('Este lugar ya no pertenece al plan. Actualiza la página.');
+                if (!entry) throw new Error('Este lugar ya no pertenece al plan. Recargá la página.');
                 // La ficha muestra el horario ya formateado: el rango, la duración y el día se
                 // calculan acá, igual que en la lista, y no en el template.
                 selectedEntry.value = { ...entry, ...describeStop(entry) };
@@ -751,6 +751,45 @@ createApp({
             return Math.max(0, rows.length - 1);
         };
 
+        /* [REO] Con la parada levantada, acercar el puntero al borde de arriba o de abajo desplaza
+           la página: en celular el recorrido no entra en pantalla y la manija bloquea el scroll,
+           así que sin esto no se podía llegar a las paradas que quedaban afuera. Al desplazar
+           cambia qué fila hay bajo el puntero quieto, por eso se recalcula la ranura. Devuelve
+           la función que lo corta. */
+        const EDGE_ZONE = 72;
+        const EDGE_MAX_STEP = 14;
+        const followEdge = (getPointerY) => {
+            let frame = 0;
+            const step = () => {
+                const y = getPointerY();
+                const panel = itineraryList.value;
+                if (panel && y !== null && y >= 0 && y <= window.innerHeight) {
+                    const limits = panel.getBoundingClientRect();
+                    const nearTop = EDGE_ZONE - y;
+                    const nearBottom = EDGE_ZONE - (window.innerHeight - y);
+                    // Solo mientras quede recorrido por ver: pasado el final no hay dónde soltar.
+                    let depth = 0;
+                    if (nearTop > 0 && limits.top < EDGE_ZONE) depth = -nearTop;
+                    if (nearBottom > 0 && limits.bottom > window.innerHeight - EDGE_ZONE) depth = nearBottom;
+                    if (depth !== 0) {
+                        const top = Math.round(EDGE_MAX_STEP * depth / EDGE_ZONE) || Math.sign(depth);
+                        window.scrollBy({ top, behavior: 'instant' });
+                        hoverSlot.value = slotFromPointer(y);
+                    }
+                }
+                frame = window.requestAnimationFrame(step);
+            };
+            /* Sin esto el navegador "corrige" el scroll cada vez que una fila cambia de lugar y la
+               página rebota en vez de avanzar. */
+            const root = document.documentElement;
+            root.style.overflowAnchor = 'none';
+            frame = window.requestAnimationFrame(step);
+            return () => {
+                window.cancelAnimationFrame(frame);
+                root.style.overflowAnchor = '';
+            };
+        };
+
         /* [REO] D-1: la manija es el único origen del arrastre. pointerdown sobre el botón más
            setPointerCapture mantiene vivos los movimientos aunque el puntero salga de la
            card, y es la base del táctil (D-8: touch-action none solo acá). saving vuelve la
@@ -778,8 +817,14 @@ createApp({
                mataría el pointerdown entero. Sin captura el drag igual funciona acá: el
                dispatch va sobre la manija y burbujea hasta window. */
             try { panel.setPointerCapture(event.pointerId); } catch (error) { /* sin captura */ }
-            const onMove = (moveEvent) => { hoverSlot.value = slotFromPointer(moveEvent.clientY); };
+            let pointerY = null;
+            const stopEdgeScroll = followEdge(() => pointerY);
+            const onMove = (moveEvent) => {
+                pointerY = moveEvent.clientY;
+                hoverSlot.value = slotFromPointer(pointerY);
+            };
             const detach = () => {
+                stopEdgeScroll();
                 window.removeEventListener('pointermove', onMove);
                 window.removeEventListener('pointerup', onUp);
                 window.removeEventListener('pointercancel', onCancel);

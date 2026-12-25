@@ -9,8 +9,8 @@ import jakarta.validation.constraints.NotBlank;
  */
 public class RecoverPasswordRequest {
 
-  @NotBlank(message = "Email is required")
-  @Email(message = "Email is not valid")
+  @NotBlank(message = "Ingresá tu correo")
+  @Email(message = "Ingresá un correo válido")
   private String email;
 
   public RecoverPasswordRequest() {}

@@ -1,25 +1,25 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Users')}"></head>
+<head th:replace="~{layouts/base :: head('Usuarios')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
     <div id="users-app" v-cloak class="mx-auto max-w-6xl" th:attr="data-error=${error}">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Users</h1>
+        <h1 class="text-2xl font-semibold text-gray-900">Usuarios</h1>
         <a th:href="@{/admin/users/new}" class="btn-app">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-          New User
+          Nuevo usuario
         </a>
       </div>
 
       <div th:if="${generatedPassword}" role="status" class="mb-4 notice notice--ok">
-        <p class="font-semibold">Password generated (shown only once):</p>
+        <p class="font-semibold">Contraseña generada (se muestra una sola vez):</p>
         <div class="mt-2 flex flex-wrap items-center gap-2">
-          <code ref="password" th:text="${generatedPassword}"
-            class="select-all break-all rounded bg-white px-2 py-1 font-mono text-base text-gray-900">password</code>
+          <code ref="password"
+            class="select-all break-all rounded bg-white px-2 py-1 font-mono text-base text-gray-900"><span v-pre th:text="${generatedPassword}">password</span></code>
           <button type="button" @click="copyPassword" aria-live="polite" class="btn-app btn-app--neutral btn-app--sm">
             {{ copyLabel }}
           </button>
@@ -33,65 +33,68 @@
         <table class="table-app">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>Active</th>
-            <th class="text-right!">Actions</th>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th class="text-right!">Acciones</th>
           </tr>
         </thead>
-        <tbody>
+        <!-- [SEC] v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
+             VueServerTextTest). -->
+        <tbody v-pre>
           <tr th:each="u : ${users}">
             <td class="whitespace-nowrap font-medium text-gray-900" th:text="${(u.firstName != null ? u.firstName : '') + ' ' + (u.lastName != null ? u.lastName : '')}">name</td>
             <td class="whitespace-nowrap text-gray-700" th:text="${u.email}">email</td>
-            <td class="text-gray-700" th:text="${u.role}">role</td>
+            <td class="text-gray-700" th:text="${u.role == 'ADMIN' ? 'Administrador' : 'Usuario'}">rol</td>
             <td>
-              <span th:if="${u.active}" class="badge-app badge-app--ok">Active</span>
-              <span th:unless="${u.active}" class="badge-app">Inactive</span>
+              <span th:if="${u.active}" class="badge-app badge-app--ok">Activo</span>
+              <span th:unless="${u.active}" class="badge-app">Inactivo</span>
             </td>
             <!-- [DIS] El flex va en un div: en el <td> saca la celda de la tabla y la fila
-                 deja de compartir alto y borde. Solo Edit lleva marco; lo demas es de apoyo y
+                 deja de compartir alto y borde. Solo Editar lleva marco; lo demas es de apoyo y
                  lo destructivo se distingue por el rojo, no por el relleno. -->
             <td>
               <div class="cell-actions">
-                <a th:href="@{/admin/users/{id}/edit(id=${u.id})}" th:attr="aria-label=|Edit ${u.email}|"
+                <a th:href="@{/admin/users/{id}/edit(id=${u.id})}" th:attr="aria-label=|Editar ${u.email}|"
                   class="btn-app btn-app--neutral btn-app--sm">
-                  Edit
+                  Editar
                 </a>
                 <form th:action="@{/admin/users/{id}/rotate-password(id=${u.id})}" method="POST"
                   th:if="${u.email != currentUserEmail}">
                   <input type="hidden" name="_method" value="PUT" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                  <button type="submit" th:attr="aria-label=|Rotate Password: ${u.email}|"
+                  <button type="submit" th:attr="aria-label=|Rotar contraseña: ${u.email}|"
                     class="btn-app btn-app--quiet btn-app--sm">
-                    Rotate Password
+                    Rotar contraseña
                   </button>
                 </form>
                 <form th:action="@{/admin/users/{id}/deactivate(id=${u.id})}" method="POST"
                   th:if="${u.active and u.email != currentUserEmail}">
                   <input type="hidden" name="_method" value="PUT" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                  <button type="submit" th:attr="aria-label=|Deactivate ${u.email}|"
+                  <button type="submit" th:attr="aria-label=|Desactivar ${u.email}|"
                     class="btn-app btn-app--quiet btn-app--sm min-w-26">
-                    Deactivate
+                    Desactivar
                   </button>
                 </form>
                 <form th:action="@{/admin/users/{id}/activate(id=${u.id})}" method="POST"
                   th:if="${!u.active and u.email != currentUserEmail}">
                   <input type="hidden" name="_method" value="PUT" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                  <button type="submit" th:attr="aria-label=|Activate ${u.email}|"
+                  <button type="submit" th:attr="aria-label=|Activar ${u.email}|"
                     class="btn-app btn-app--quiet btn-app--sm min-w-26">
-                    Activate
+                    Activar
                   </button>
                 </form>
                 <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="POST"
-                  th:if="${u.email != currentUserEmail}">
+                  th:if="${u.email != currentUserEmail}"
+                  onsubmit="return confirm('¿Eliminar este usuario y todos sus planes? No se puede deshacer.');">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                  <button type="submit" th:attr="aria-label=|Delete ${u.email}|"
+                  <button type="submit" th:attr="aria-label=|Eliminar ${u.email}|"
                     class="btn-app btn-app--danger btn-app--sm">
-                    Delete
+                    Eliminar
                   </button>
                 </form>
               </div>
@@ -101,7 +104,7 @@
         </table>
       </div>
 
-      <p th:if="${#lists.isEmpty(users)}" class="panel px-6 py-10 text-center text-gray-700">No users found.</p>
+      <p th:if="${#lists.isEmpty(users)}" class="panel px-6 py-10 text-center text-gray-700">Todavía no hay usuarios.</p>
     </div>
 
     <script>
@@ -111,13 +114,13 @@
         setup() {
           const error = ref(document.getElementById('users-app').dataset.error || '');
           const password = ref(null);
-          const copyLabel = ref('Copy');
+          const copyLabel = ref('Copiar');
           // Sin https el navegador no expone el portapapeles: el boton lo dice y la clave queda a mano.
           const copyPassword = async () => {
             try {
               await navigator.clipboard.writeText(password.value.textContent);
-              copyLabel.value = 'Copied';
-            } catch (failure) { copyLabel.value = 'Copy it by hand'; }
+              copyLabel.value = 'Copiada';
+            } catch (failure) { copyLabel.value = 'Copiala a mano'; }
           };
           return { error, password, copyLabel, copyPassword };
         }

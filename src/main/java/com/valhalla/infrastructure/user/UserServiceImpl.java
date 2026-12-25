@@ -102,6 +102,11 @@ public class UserServiceImpl implements UserService {
   @Override
   public void update(UUID id, String email, String role, String firstName, String lastName) {
     User user = findById(id);
+    // Antes de tocar la entidad: el correo repetido caia en la restriccion unique de la base y el
+    // admin veia la pagina de error en vez de su formulario.
+    if (!email.equals(user.getEmail()) && userRepository.existsByEmail(email)) {
+      throw new UserAlreadyExists();
+    }
     user.setEmail(email);
     user.setRole(role);
     user.setFirstName(firstName);
