@@ -1585,7 +1585,111 @@ public class PlanServiceImplTest {
     verifyNoInteractions(this.notificationServiceMock);
   }
 
+  @Test
+  public void getSentInvitations_listaPendientesSinEmailYMarcaQuienPuedeCancelar() {
+    Plan plan = invitationPlan(false);
+    plan.getSettings().setInviteInternal(com.valhalla.domain.plan.PlanPermission.PARTICIPANTS);
+    User participant = owner(UUID.randomUUID(), "part@test.com");
+    plan.getParticipants().add(participant);
+    givenPendingInvitation(plan, plan.getAdministrator());
+
+    List<PlanService.SentInvitation> ownerList = planService.getSentInvitations(
+      PLAN_ID,
+      OWNER_EMAIL
+    );
+    assertThat(ownerList, hasSize(1));
+    assertThat(ownerList.get(0).recipientName(), is("Lucía Peralta"));
+    assertThat(ownerList.get(0).role(), is("editor"));
+    assertThat(ownerList.get(0).canCancel(), is(true));
+
+    List<PlanService.SentInvitation> participantList = planService.getSentInvitations(
+      PLAN_ID,
+      "part@test.com"
+    );
+    assertThat(participantList, hasSize(1));
+    assertThat(participantList.get(0).canCancel(), is(false));
+  }
+
+  @Test
+  public void getSentInvitations_sinPermisoLanzaPlanNotFound() {
+    invitationPlan(false);
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.getSentInvitations(PLAN_ID, OTHER_EMAIL)
+    );
+  }
+
+  @Test
+  public void cancelInvitation_laCancelaQuienEditaElPlan() {
+    Plan plan = invitationPlan(false);
+    givenPendingInvitation(plan, plan.getAdministrator());
+
+    planService.cancelInvitation(PLAN_ID, INVITATION_ID, OWNER_EMAIL);
+
+    assertThat(plan.getInvitations(), is(empty()));
+    verify(planRepositoryMock).save(plan);
+  }
+
+  @Test
+  public void cancelInvitation_elParticipanteSoloCancelaLaQueMando() {
+    Plan plan = invitationPlan(false);
+    User inviter = owner(UUID.randomUUID(), "part@test.com");
+    plan.getParticipants().addAll(List.of(inviter, owner(UUID.randomUUID(), "otro@test.com")));
+    givenPendingInvitation(plan, inviter);
+
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.cancelInvitation(PLAN_ID, INVITATION_ID, "otro@test.com")
+    );
+    assertThat(plan.getInvitations(), hasSize(1));
+
+    planService.cancelInvitation(PLAN_ID, INVITATION_ID, "part@test.com");
+    assertThat(plan.getInvitations(), is(empty()));
+  }
+
+  @Test
+  public void cancelInvitation_quienYaNoParticipaNoCancelaNada() {
+    Plan plan = invitationPlan(false);
+    givenPendingInvitation(plan, owner(UUID.randomUUID(), "part@test.com"));
+
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.cancelInvitation(PLAN_ID, INVITATION_ID, "part@test.com")
+    );
+    assertThat(plan.getInvitations(), hasSize(1));
+    verify(planRepositoryMock, never()).save(any());
+  }
+
+  @Test
+  public void cancelInvitation_inexistenteLanzaInvitationNotFound() {
+    invitationPlan(false);
+    assertThrows(
+      com.valhalla.domain.exception.InvitationNotFoundException.class,
+      () -> planService.cancelInvitation(PLAN_ID, INVITATION_ID, OWNER_EMAIL)
+    );
+  }
+
+  @Test
+  public void acceptInvitationToken_enPlanDesactivadoRechazaAntesDeBuscarElToken() {
+    Plan plan = invitationPlan(false);
+    plan.setActive(false);
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.acceptInvitationToken(PLAN_ID, "token-inexistente", OTHER_EMAIL)
+    );
+  }
+
   // --- fixtures ---
+
+  private PlanInvitation givenPendingInvitation(Plan plan, User inviter) {
+    User recipient = owner(INVITED_ID, OTHER_EMAIL);
+    recipient.setFirstName("Lucía");
+    recipient.setLastName("Peralta");
+    PlanInvitation invitation = new PlanInvitation(plan, recipient, inviter, "editor");
+    org.springframework.test.util.ReflectionTestUtils.setField(invitation, "id", INVITATION_ID);
+    plan.getInvitations().add(invitation);
+    return invitation;
+  }
 
   /** Effect check shared by every read-path rejection: nothing was written or deleted. */
   private void assertNothingWasMutated() {
