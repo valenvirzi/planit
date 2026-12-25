@@ -249,7 +249,7 @@
               :class="stopsOf(place).length ? 'btn-app--neutral gap-1! px-3! tabular-nums' : 'btn-app--icon'">
               <!-- Ya está en el borrador: tilde y número de parada, el mismo del mapa y la lista. -->
               <template v-if="stopsOf(place).length">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
                 {{ stopsOf(place).join(', ') }}

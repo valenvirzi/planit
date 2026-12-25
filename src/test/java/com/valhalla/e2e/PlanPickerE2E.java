@@ -1,5 +1,6 @@
 package com.valhalla.e2e;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.microsoft.playwright.Locator;
@@ -163,7 +164,7 @@ public class PlanPickerE2E extends E2eBase {
       page.locator("#place-details-aside button:has-text('Crear un plan')").count(),
       "with the wizard open the panel must not offer creating another plan"
     );
-    Locator add = page.locator("#place-details-aside button[aria-label='Agregar al plan']");
+    Locator add = page.locator("#place-details-aside button:text-is('Agregar al plan')");
     assertEquals(1, add.count(), "the button must add to the plan being created");
     add.click();
 
@@ -171,8 +172,8 @@ public class PlanPickerE2E extends E2eBase {
     page.waitForFunction(
       "() => document.querySelectorAll(\"#plans-aside button[aria-label='Quitar lugar']\").length === 1"
     );
-    String message = page.textContent("#place-details-aside p[role='status']");
-    assertTrue(message.contains("proceso"), "the inline feedback must name the open plan");
+    assertThat(page.locator("#place-details-aside"))
+      .containsText("Ya está en la parada 1 del plan que estás creando.");
   }
 
   private String planItineraryFirstName(String planId) {
