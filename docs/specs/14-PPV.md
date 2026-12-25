@@ -69,7 +69,7 @@ link exacto.
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| I-01 | `GET /for-you` anonimo → 200 con el listado (el feed es visible sin sesion) y el CTA de la card es link al login con `redirect=/for-you` | AC-01, AC-08 |
+| I-01 | `GET /for-you` anonimo → 200 con el listado (el feed es visible sin sesion) y el CTA de la card es link al login con la vuelta a ese plan (`redirect=/plans/{id}/public?intent=clone`) | AC-01, AC-08 |
 | I-01c | `GET /plans/public` (ruta vieja borrada): anonimo → 302 a login (la cadena `/plans/**` sigue autenticada), con sesion → 404 (el literal cae en `/{id}` y no parsea Long) | Notas (ruta vieja) |
 | I-01b | `GET /for-you` con sesion → 200 con el nombre de un plan publico | AC-01 |
 | I-02 | `GET /for-you` no contiene el nombre de ningun plan privado | AC-02 |
@@ -121,8 +121,9 @@ link exacto.
   el filtro de planes propios (AC-05); sin sesion no hay planes propios que filtrar.
 - **CTA "Clonar Plan" con y sin sesion.** Logueado: form POST a `POST /plans/{id}/clone` (el
   endpoint es de [CLO]). Sin sesion: el mismo label pero como link a
-  `/auth/login?redirect=/for-you`, asi el visitante vuelve al feed tras loguearse y clona — mismo
-  patron que los CTAs de la vista publica del plan (13-PVP). Un POST desde el anonimo se perdia en
+  `/auth/login?redirect=/plans/{id}/public?intent=clone` (escapado), asi el visitante vuelve al
+  plan que habia elegido y termina de clonarlo desde el aviso — mismo patron que los CTAs de la
+  vista publica del plan (13-PVP, AC-14). Un POST desde el anonimo se perdia en
   el redirect al login.
 - **"Clonar Plan" = clonar (el endpoint es de [CLO]).** El boton de la tarjeta ejecuta
   `POST /plans/{id}/clone`, que pertenece a [CLO]: lo implementa `PlanController` y sus pruebas de
