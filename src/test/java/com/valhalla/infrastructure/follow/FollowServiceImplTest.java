@@ -153,6 +153,25 @@ public class FollowServiceImplTest {
     verify(this.followRepositoryMock, never()).save(any(Follow.class));
   }
 
+  // --- follow: cuenta desactivada [AC-16] ---
+
+  @Test
+  public void U13_follow_seguirAUnaCuentaDesactivadaLanzaUserNotFoundException() {
+    // given
+    User inactive = user(FOLLOWED_ID, "Bruno", "Diaz");
+    inactive.setActive(false);
+    when(this.userServiceMock.findById(FOLLOWER_ID)).thenReturn(user(FOLLOWER_ID, "Ana", "Perez"));
+    when(this.userServiceMock.findById(FOLLOWED_ID)).thenReturn(inactive);
+
+    // when / then
+    assertThrows(
+      UserNotFoundException.class,
+      () -> this.followService.follow(FOLLOWER_ID, FOLLOWED_ID)
+    );
+    verify(this.followRepositoryMock, never()).save(any(Follow.class));
+    verifyNoInteractions(this.notificationServiceMock);
+  }
+
   // --- isFollowing ---
 
   @Test
@@ -224,6 +243,7 @@ public class FollowServiceImplTest {
     user.setId(id);
     user.setFirstName(firstName);
     user.setLastName(lastName);
+    user.activate();
     return user;
   }
 }

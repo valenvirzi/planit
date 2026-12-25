@@ -1,11 +1,16 @@
 <div th:fragment="navbar-menu" id="navbar-menu" hidden xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+  role="navigation" aria-label="Menú" tabindex="-1"
   class="fixed right-2 top-[var(--nav-h)] z-[1100] max-h-[calc(100dvh-var(--nav-h)-8px)] w-64 overflow-y-auto overscroll-contain rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
 
   <!-- [PROF] Menú modal del navbar (AC-17/AC-18). Renderizado como hermano del <nav> en
        base.html: los helpers E2E cuentan "body > nav a, body > nav button", y este panel no
-       pertenece ahí. Ya no quedan entradas "Pronto": [MARK] activó "Guardados" y [FOLLOW]
-       "Siguiendo", ambas links a su ancla del perfil propio. -->
+       pertenece ahí. Por lo mismo es un div con role="navigation" y no un <nav>.
+       [A11Y] Es una lista de links, no un role="menu": se recorre con Tab. Al abrir, el foco entra
+       al panel (tabindex -1) y no a la primera entrada, que en el celular es el buscador y
+       levantaría el teclado; Escape lo devuelve al botón que lo abrió.
+       Ya no quedan entradas "Pronto": [MARK] activó "Guardados" y [FOLLOW] "Siguiendo", ambas links
+       a su ancla del perfil propio. -->
 
   <!-- z 1100 y no 50: /explore llegó a dejar el <nav> sticky con z-index 1000 para ganarle a
        las capas del mapa Leaflet (~800 max), y con el z-50 original el panel quedaba DEBAJO
@@ -35,171 +40,219 @@
       </div>
     </div>
 
-    <!-- [USEARCH] Mismo buscador con debounce que el navbar de escritorio, acotado al menu que
+    <!-- [USEARCH] Mismo buscador que el navbar de escritorio, acotado al menu que
          existe en mobile (donde los links del nav estan ocultos). Sin boton: Enter envia el form.
          [NAV] lg y no md: el buscador del nav de usuario recién aparece en lg. -->
     <form th:action="@{/users}" method="get" role="search" th:unless="${showAdminNav}"
       class="border-b border-gray-100 px-3 py-2 lg:hidden">
       <label for="menu-user-search" class="sr-only">Buscar usuarios</label>
       <input id="menu-user-search" data-user-search name="q" type="search"
-        placeholder="Buscar usuarios" autocomplete="off"
+        placeholder="Buscar usuarios" autocomplete="off" enterkeyhint="search"
         class="field field--sm" />
     </form>
 
-    <div class="py-1" role="menu">
-      <!-- [MOBILE] Destinos del navbar: visibles solo por debajo de md, donde los links del
-           <nav> estan ocultos tras la hamburguesa. En desktop el panel los ignora (md:hidden / lg:hidden según la variante)
-           y el usuario sigue viendo los links de siempre en la barra. [F1/F2] Mismos labels en
-           español que la barra: cada uno nombra su destino.
-           [NAV] El corte sigue al de la barra: lg con sesión de usuario, md en la variante
-           admin, así entre 768 y 1023px el menú no pierde los destinos que la barra esconde. -->
-      <div th:class="${showAdminNav} ? 'md:hidden' : 'lg:hidden'">
-        <a role="menuitem" th:if="${showAdminNav}" th:href="@{/admin/users}" data-menu-item
+    <!-- [MOBILE] Destinos del navbar: visibles solo por debajo de md, donde los links del
+         <nav> estan ocultos tras la hamburguesa. En desktop el panel los ignora (md:hidden / lg:hidden según la variante)
+         y el usuario sigue viendo los links de siempre en la barra. [F1/F2] Mismos labels en
+         español que la barra: cada uno nombra su destino.
+         [NAV] El corte sigue al de la barra: lg con sesión de usuario, md en la variante
+         admin, así entre 768 y 1023px el menú no pierde los destinos que la barra esconde. -->
+    <ul class="border-b border-gray-100 py-1" th:classappend="${showAdminNav} ? 'md:hidden' : 'lg:hidden'">
+      <li th:if="${showAdminNav}">
+        <a th:href="@{/admin/users}" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           Usuarios
         </a>
-        <a role="menuitem" th:if="${showAdminNav}" th:href="@{/admin/places}" data-menu-item
+      </li>
+      <li th:if="${showAdminNav}">
+        <a th:href="@{/admin/places}" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           Lugares
         </a>
-        <a role="menuitem" th:if="${showAdminNav}" th:href="@{/admin/plans}" data-menu-item
+      </li>
+      <li th:if="${showAdminNav}">
+        <a th:href="@{/admin/plans}" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           Planes
         </a>
-        <a role="menuitem" th:unless="${showAdminNav}" th:href="@{/for-you}" data-menu-item
+      </li>
+      <li th:unless="${showAdminNav}">
+        <a th:href="@{/for-you}" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           Planes públicos
         </a>
-        <a role="menuitem" th:unless="${showAdminNav}" th:href="@{/explore}" data-menu-item
+      </li>
+      <li th:unless="${showAdminNav}">
+        <a th:href="@{/explore}" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           Explorar lugares
         </a>
-        <a role="menuitem" th:unless="${showAdminNav}" th:href="@{/plans}" data-menu-item
+      </li>
+      <li th:unless="${showAdminNav}">
+        <a th:href="@{/plans}" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           Mis planes
         </a>
-        <div class="border-t border-gray-100 my-1"></div>
-      </div>
+      </li>
+    </ul>
 
-      <a role="menuitem" th:href="@{/profile}" id="menu-view-profile"
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" aria-hidden="true">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
-        Ver perfil
-      </a>
+    <ul class="py-1">
+      <!-- [NAV] El admin va y vuelve: "Panel de admin" en el sitio, "Ver el sitio" en /admin. -->
+      <li sec:authorize="hasRole('ADMIN')">
+        <a th:unless="${showAdminNav}" th:href="@{/admin/home}" id="menu-admin-panel" data-menu-item
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+          </svg>
+          Panel de admin
+        </a>
+        <a th:if="${showAdminNav}" th:href="@{/for-you}" id="menu-view-site" data-menu-item
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+            <path d="M2 12h20"></path>
+          </svg>
+          Ver el sitio
+        </a>
+      </li>
 
-      <a role="menuitem" th:href="@{/plans/calendar}" id="menu-calendar" data-menu-item
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
-          <path d="M16 3v4M8 3v4M3 11h18"></path>
-        </svg>
-        Mi calendario
-      </a>
+      <li>
+        <a th:href="@{/profile}" id="menu-view-profile"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Ver perfil
+        </a>
+      </li>
+
+      <li>
+        <a th:href="@{/plans/calendar}" id="menu-calendar" data-menu-item
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <path d="M16 3v4M8 3v4M3 11h18"></path>
+          </svg>
+          Mi calendario
+        </a>
+      </li>
 
       <!-- [NOTIF] AC-05: puerta del centro en mobile. La campana del navbar desktop llega al
            mismo /notifications; este item existe porque en pantallas angostas el nav muestra
            solo iconos y el acceso real vive en el modal. -->
-      <a role="menuitem" th:href="@{/notifications}" id="menu-notifications" data-menu-item
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-        </svg>
-        Notificaciones
-        <span th:if="${unreadNotificationCount > 0}" id="menu-notifications-count"
-          class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white"
-          th:text="${unreadNotificationCount}">3</span>
-      </a>
+      <li>
+        <a th:href="@{/notifications}" id="menu-notifications" data-menu-item
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          Notificaciones
+          <span th:if="${unreadNotificationCount > 0}" id="menu-notifications-count"
+            class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white"
+            th:text="${unreadNotificationCount}">3</span>
+        </a>
+      </li>
 
-      <a role="menuitem" th:href="@{/profile/change-password}" id="menu-change-password"
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 7a4 4 0 0 1-4 4H7v8"></path>
-          <circle cx="19" cy="5" r="2"></circle>
-          <circle cx="5" cy="15" r="2"></circle>
-        </svg>
-        Cambiar contraseña
-      </a>
+      <li>
+        <a th:href="@{/profile/change-password}" id="menu-change-password"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 7a4 4 0 0 1-4 4H7v8"></path>
+            <circle cx="19" cy="5" r="2"></circle>
+            <circle cx="5" cy="15" r="2"></circle>
+          </svg>
+          Cambiar contraseña
+        </a>
+      </li>
 
       <!-- [MARK] AC-17: Guardados ya esta activo: link al ancla de la seccion en el perfil propio.
-           Comparte el patron de los demas items del menu (role, data-menu-item) para que el modal
+           Comparte el patron de los demas items del menu (data-menu-item) para que el modal
            cierre al navegar. -->
-      <a role="menuitem" th:href="@{/profile#bookmarks}" id="menu-bookmarks"
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 3h12l2 6-8 12L4 9l2-6z"></path>
-        </svg>
-        Guardados
-      </a>
+      <li>
+        <a th:href="@{/profile#bookmarks}" id="menu-bookmarks"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
+          </svg>
+          Guardados
+        </a>
+      </li>
 
       <!-- [MYRAT] AC-08: indice del perfil, misma forma que Guardados: el atajo /profile resuelve
            el id y el fragmento #my-ratings sobrevive al 302. -->
-      <a role="menuitem" th:href="@{/profile#my-ratings}" id="menu-my-ratings"
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path
-            d="M12 2.9l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.5l6.3-.9z">
-          </path>
-        </svg>
-        Mis calificaciones
-      </a>
+      <li>
+        <a th:href="@{/profile#my-ratings}" id="menu-my-ratings"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path
+              d="M12 2.9l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.5l6.3-.9z">
+            </path>
+          </svg>
+          Mis calificaciones
+        </a>
+      </li>
 
       <!-- [FOLLOW] AC-06: "Siguiendo" ya es navegable y lleva a la seccion #follow del perfil
            propio (el atajo /profile resuelve el id y el fragmento sobrevive al 302). -->
-      <a role="menuitem" th:href="@{/profile#follow}" id="menu-following"
-        class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9" cy="7" r="4"></circle>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-        </svg>
-        Siguiendo
-      </a>
+      <li>
+        <a th:href="@{/profile#follow}" id="menu-following"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          </svg>
+          Siguiendo
+        </a>
+      </li>
+    </ul>
 
-      <div class="border-t border-gray-100 my-1"></div>
-
-      <!-- AC-17: logout rojo y destacado; la ruta es por rol, NO por área (mismo comentario del
-           navbar de siempre: /auth/logout está cerrado para ADMIN). Cada botón con id compartido
-           porque el helper E2E clica "el" logout. [C2] min-h-11 + py-3: la fila medía 36px, debajo
-           del objetivo tocable de 44px que ya cumplían los items del menú. El ícono no cambia. -->
-      <div class="px-2 pb-2 pt-1">
-        <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/logout}" method="POST">
-          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-          <button id="btn-logout" type="submit" role="menuitem"
-            class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-3 font-medium text-red-600 hover:bg-red-50">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <path d="M16 17l5-5-5-5"></path>
-              <path d="M21 12H9"></path>
-            </svg>
-            Cerrar sesión
-          </button>
-        </form>
-        <form sec:authorize="!hasRole('ADMIN')" th:action="@{/auth/logout}" method="POST">
-          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-          <button id="btn-logout" type="submit" role="menuitem"
-            class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-3 font-medium text-red-600 hover:bg-red-50">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <path d="M16 17l5-5-5-5"></path>
-              <path d="M21 12H9"></path>
-            </svg>
-            Cerrar sesión
-          </button>
-        </form>
-      </div>
+    <!-- AC-17: logout rojo y destacado; la ruta es por rol, NO por área (mismo comentario del
+         navbar de siempre: /auth/logout está cerrado para ADMIN). Cada botón con id compartido
+         porque el helper E2E clica "el" logout. [C2] min-h-11 + py-3: la fila medía 36px, debajo
+         del objetivo tocable de 44px que ya cumplían los items del menú. El ícono no cambia. -->
+    <div class="border-t border-gray-100 px-2 pb-2 pt-1">
+      <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/logout}" method="POST">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button id="btn-logout" type="submit"
+          class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-3 font-medium text-red-600 hover:bg-red-50">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <path d="M16 17l5-5-5-5"></path>
+            <path d="M21 12H9"></path>
+          </svg>
+          Cerrar sesión
+        </button>
+      </form>
+      <form sec:authorize="!hasRole('ADMIN')" th:action="@{/auth/logout}" method="POST">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button id="btn-logout" type="submit"
+          class="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-3 font-medium text-red-600 hover:bg-red-50">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <path d="M16 17l5-5-5-5"></path>
+            <path d="M21 12H9"></path>
+          </svg>
+          Cerrar sesión
+        </button>
+      </form>
     </div>
   </div>
 
@@ -210,34 +263,30 @@
       const menu = document.getElementById("navbar-menu");
       if (!menu) return;
       const openers = document.querySelectorAll("[data-menu-toggle]");
-      const syncOpeners = function (open) {
+      let opener = null;
+      const setIsOpen = function (open) {
+        menu.hidden = !open;
         for (let i = 0; i < openers.length; i++) {
           openers[i].setAttribute("aria-expanded", open ? "true" : "false");
         }
       };
-      const setIsOpen = function (open) {
-        if (open) {
-          menu.removeAttribute("hidden");
-          syncOpeners(true);
-        } else {
-          menu.setAttribute("hidden", "");
-          syncOpeners(false);
-        }
+      const closeAndReturnFocus = function () {
+        setIsOpen(false);
+        opener.focus();
       };
       for (let i = 0; i < openers.length; i++) {
         openers[i].addEventListener("click", function () {
-          if (menu.hasAttribute("hidden")) {
-            setIsOpen(true);
-          } else {
-            setIsOpen(false);
-          }
+          if (!menu.hidden) return closeAndReturnFocus();
+          opener = openers[i];
+          setIsOpen(true);
+          menu.focus();
         });
       }
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") setIsOpen(false);
+        if (e.key === "Escape" && !menu.hidden) closeAndReturnFocus();
       });
       document.addEventListener("click", function (e) {
-        if (menu.hasAttribute("hidden")) return;
+        if (menu.hidden) return;
         if (menu.contains(e.target)) return;
         let inOpener = false;
         for (let j = 0; j < openers.length; j++) {

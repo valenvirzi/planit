@@ -417,6 +417,11 @@ public class MobileLayoutE2E extends E2eBase {
 
       page.keyboard().press("Escape");
       assertThat(where + ": Esc cierra", page.locator("#navbar-menu").isVisible(), is(false));
+      assertThat(
+        where + ": y devuelve el foco a la hamburguesa",
+        page.evaluate("() => document.activeElement.id"),
+        is("navbar-menu-btn")
+      );
       page.locator("#navbar-menu-btn").click();
       page.locator("#navbar-menu").evaluate("menu => { menu.scrollTop = 0; }");
       page.locator("#menu-following").focus();
@@ -427,6 +432,46 @@ public class MobileLayoutE2E extends E2eBase {
         is("btn-logout")
       );
       assertThat(where + ": y la trae a la vista", isFullyInView(logout), is(true));
+    }
+  }
+
+  /**
+   * [NAV] La barra entra en una fila desde 320px, con y sin sesión, y mide lo que publica --nav-h:
+   * de ahí cuelgan el panel del menú y los sticky de página.
+   */
+  @Test
+  void T_MOB_011_laBarraEntraEnUnaFilaDesde320() {
+    open("/for-you");
+    awaitStyles();
+    assertBarMatchesItsToken("anonimo");
+    assertThat(
+      "la marca se sigue llamando PlanIt sin el texto a la vista",
+      page.locator("body > nav .navbar-brand").textContent().trim(),
+      is("PlanIt")
+    );
+
+    arrange().signInAsAdmin();
+    for (String path : new String[] { "/for-you", "/admin/users" }) {
+      open(path);
+      awaitStyles();
+      assertBarMatchesItsToken("con sesion en " + path);
+    }
+  }
+
+  private void assertBarMatchesItsToken(String who) {
+    for (int width : new int[] { 320, 359, 360, 375, 383, 384, 390, 640, 768, 1024, 1280 }) {
+      page.setViewportSize(width, PHONE_H);
+      awaitLayout();
+      double token = width < 768 ? 48.0 : 72.0;
+      assertThat(who + " a " + width + ": una fila", navHeight(), is(token));
+      assertThat(
+        who + " a " + width + ": --nav-h",
+        ((Number) page.evaluate(
+            "() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) * 16"
+          )).doubleValue(),
+        is(token)
+      );
+      assertNoSideScroll(who + " a " + width);
     }
   }
 

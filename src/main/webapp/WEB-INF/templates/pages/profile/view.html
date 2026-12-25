@@ -33,17 +33,14 @@
 
           <!-- [FOLLOW] AC-01/AC-13: seguir es un POST con CSRF y la identidad sale de la sesion;
                el path solo nombra al seguido. AC-10: el anonimo hace soft gate al login. -->
-          <div sec:authorize="isAuthenticated()">
-            <form method="post"
-              th:action="${isFollowing} ? @{/profile/{id}/unfollow(id=${owner.id})} : @{/profile/{id}/follow(id=${owner.id})}">
-              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <button type="submit" id="btn-follow"
-                class="btn-app" th:classappend="${isFollowing} ? 'btn-app--neutral'"
-                th:text="${isFollowing} ? 'Dejar de seguir' : 'Seguir'">Seguir</button>
-            </form>
+          <div sec:authorize="isAuthenticated()"
+            th:with="action=${isFollowing} ? @{/profile/{id}/unfollow(id=${owner.id})} : @{/profile/{id}/follow(id=${owner.id})}">
+            <form th:replace="~{components/follow-button :: form(${action}, ${isFollowing}, ${profileName}, true, 'btn-follow', null)}"></form>
+            <div th:replace="~{components/confirm-dialog :: dialog}"></div>
           </div>
           <a sec:authorize="!isAuthenticated()" id="btn-follow-anon"
             th:href="@{/auth/login(redirect=${'/profile/' + owner.id})}"
+            th:attr="aria-label=|Seguir a ${#strings.isEmpty(profileName) ? 'esta persona' : profileName}|"
             class="btn-app">
             Seguir
           </a>

@@ -66,7 +66,7 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | Un usuario autenticado puede seguir a otro que exista desde `/profile/{id}`; se crea una unica relacion por par `(follower, followed)` y el boton pasa a "Dejar de seguir" |
+| AC-01 | Un usuario autenticado puede seguir a otro que exista desde `/profile/{id}`; se crea una unica relacion por par `(follower, followed)` y el boton pasa a "Siguiendo" (AC-17) |
 | AC-02 | Dejar de seguir elimina la relacion; repetir seguir o dejar de seguir no duplica ni rompe (idempotencia) |
 | AC-03 | No se puede seguir a uno mismo: el perfil propio no muestra el boton y un POST directo al propio id no crea relacion ni responde 500 |
 | AC-04 | La vista publica del perfil muestra el contador real de seguidores y de seguidos, en lugar del placeholder `followerCount = 0` |
@@ -81,6 +81,9 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | AC-13 | La relacion solo se crea o elimina desde un POST autenticado con CSRF y la identidad sale de la sesion: no hay parametro que permita operar en nombre de otro usuario |
 | AC-14 | Los datos demo incluyen relaciones de follow idempotentes para que el scope Siguiendo tenga contenido en demo y en E2E |
 | AC-15 | El scope Siguiendo no agrega una query por plan: los autores se resuelven en una sola consulta y los conteos del perfil son agregados |
+| AC-16 | Una cuenta desactivada no aparece en el buscador de personas (`GET /users`) ni se puede seguir, tampoco con un POST directo: responde como una que no existe. Dejar de seguirla si se puede |
+| AC-17 | En el perfil y en el buscador, a quien ya se sigue el boton dice "Siguiendo" y pasa a "Dejar de seguir" con el mouse o el foco del teclado encima, sin cambiar de ancho; su nombre accesible incluye a la persona. Dejar de seguir pregunta antes (`components/confirm-dialog.html`), porque en una pantalla tactil no hay hover que avise. En el buscador "Seguir" es un boton neutro; en el perfil es la accion principal |
+| AC-18 | El buscador de personas del navbar busca al apretar Enter: escribir no cambia de pagina |
 
 ## Escenarios de Test
 
@@ -96,6 +99,7 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | U-06 | `isFollowing` es falso sin relacion y verdadero con relacion | AC-01 |
 | U-07 | Los conteos de seguidores y seguidos cuentan solo las relaciones del usuario | AC-04 |
 | U-08 | Las listas de seguidores y seguidos llegan ordenadas por nombre y sin duplicados | AC-05 |
+| U-13 | Seguir a una cuenta desactivada lanza `UserNotFoundException` y no persiste ni notifica | AC-16 |
 
 ### Tests Unitarios (`presentation/profile/ProfileControllerTest.java`)
 
@@ -121,6 +125,16 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 | I-04 | `POST /profile/{id}/follow` sin sesion redirige a `/auth/login` | AC-10 |
 | I-05 | `POST` al propio id no crea relacion y no responde 500 | AC-03 |
 | I-06 | Tras seguir, el HTML del perfil muestra el nuevo seguidor en `#follow` y el contador actualizado | AC-04, AC-05 |
+| I-11 | El perfil de una cuenta desactivada responde lo mismo que uno que no existe, tambien para un admin y sin sesion, sin nombre ni boton (11-PROF, AC-26) | AC-16 |
+| I-12 | `POST /profile/{id}/follow` a una cuenta desactivada responde 404 y no crea la relacion; `unfollow` si la borra | AC-16 |
+
+### Tests de Integracion (`integration/UserSearchIntegrationTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-01 a I-07 | Sesion obligatoria, coincidencias, estado y nombre accesible del boton, seguir desde una fila y estados vacios | AC-01, AC-02, AC-17 |
+| I-08 | Una cuenta desactivada no esta en los resultados | AC-16 |
+| I-09 | Seguir a quien se desactivo con el listado abierto vuelve a la busqueda sin crear la relacion | AC-16 |
 
 ### Tests de Integracion (`integration/ForYouFollowingIntegrationTest.java`)
 
@@ -146,6 +160,9 @@ restringido a los autores seguidos, con los mismos filtros y el mismo orden.
 |---|------|-------|-------------|
 | E-01 | `FollowE2E` | Seguir a otro usuario desde su perfil, ver su plan publico en el scope Siguiendo, dejar de seguirlo y ver que desaparece | AC-01, AC-02, AC-07, AC-08 |
 | E-02 | `ProfileViewE2E` | Entrada "Siguiendo" activa y navegable al anchor, contadores reales y seccion `#follow` con las dos listas | AC-04, AC-05, AC-06 |
+| E-03 | `FollowE2E` | "Siguiendo" pasa a "Dejar de seguir" con hover y con foco, con el mismo ancho | AC-17 |
+| E-04 | `FollowE2E` | En el celular un toque pregunta: cancelar conserva la relacion, aceptar la borra | AC-17 |
+| E-05 | `UserSearchE2E` | Escribir en el navbar no navega; Enter busca, y seguir desde el resultado alimenta el scope Siguiendo | AC-01, AC-07, AC-18 |
 
 ## Referencia de Implementacion
 
@@ -385,12 +402,8 @@ File: `templates/pages/profile/view.html` (actualizar): boton de seguir + seccio
 
 ```html
 <div sec:authorize="isAuthenticated()">
-  <form method="post"
-    th:action="${isFollowing} ? @{/profile/{id}/unfollow(id=${owner.id})} : @{/profile/{id}/follow(id=${owner.id})}">
-    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-    <button type="submit" class="rounded-md bg-primary px-4 py-2 font-medium text-white"
-      th:text="${isFollowing} ? 'Dejar de seguir' : 'Seguir'">Seguir</button>
-  </form>
+  <!-- components/follow-button.html: el mismo form en el perfil y en el buscador (AC-17) -->
+  <form th:replace="~{components/follow-button :: form(${action}, ${isFollowing}, ${profileName}, true, 'btn-follow', null)}"></form>
 </div>
 <div sec:authorize="!isAuthenticated()">
   <a th:href="@{/auth/login(redirect=${'/profile/' + owner.id})}"
@@ -415,7 +428,7 @@ File: `templates/components/navbar-menu.html` (actualizar): la entrada "Siguiend
 `data-soon` a link en la variante autenticada.
 
 ```html
-<a role="menuitem" th:href="@{/profile#follow}" id="menu-following"
+<a th:href="@{/profile#follow}" id="menu-following"
   class="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-100">
   <!-- mismo icono de usuarios; sin badge "Pronto" -->
   Siguiendo

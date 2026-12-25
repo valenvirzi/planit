@@ -9,6 +9,7 @@ public interface UserService {
   /**
    * [USEARCH] Personas cuyo nombre o apellido contiene la consulta, sin importar mayusculas ni
    * acentos. El propio usuario queda fuera: buscarse a uno mismo no ofrece nada que seguir.
+   * Tampoco aparecen las cuentas desactivadas.
    */
   List<User> searchByName(String query, UUID excludeUserId);
   User findById(UUID id);

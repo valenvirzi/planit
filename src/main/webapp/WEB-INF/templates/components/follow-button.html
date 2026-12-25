@@ -1,0 +1,33 @@
+<!-- [FOLLOW] Seguir y dejar de seguir a una persona, igual en el perfil y en el buscador.
+
+     Quien ya se sigue se lee "Siguiendo"; con el mouse o el foco del teclado encima, "Dejar de
+     seguir" (.follow-label en brand.css, sin cambiar de ancho). En una pantalla tactil no hay hover:
+     por eso dejar de seguir pregunta siempre antes. La vista incluye components/confirm-dialog.html.
+
+     Parametros: form(action, following, name, featured, buttonId, query)
+       - action:    ruta del POST, la de seguir o la de dejar de seguir segun following.
+       - following: boolean, si el usuario de la sesion ya sigue a la persona.
+       - name:      nombre visible, para el nombre accesible del boton y la pregunta.
+       - featured:  true donde seguir es la accion principal (perfil); en un listado es neutro.
+       - buttonId:  id del boton, o null.
+       - query:     busqueda a la que vuelve el POST, o null. -->
+<form th:fragment="form(action, following, name, featured, buttonId, query)"
+  xmlns:th="http://www.thymeleaf.org" method="post" th:action="${action}"
+  th:with="person=${#strings.isEmpty(name)} ? 'esta persona' : ${name}"
+  th:attr="data-confirm-title=${following} ? |¿Dejar de seguir a ${person}?| : null,
+           data-confirm-message=${following} ? 'Sus planes públicos dejan de aparecer en Siguiendo.' : null,
+           data-confirm-action=${following} ? 'Dejar de seguir' : null,
+           onsubmit=${following} ? 'return false' : null">
+  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+  <input type="hidden" name="q" th:if="${query != null}" th:value="${query}">
+  <button type="submit" class="btn-app"
+    th:classappend="${following or !featured} ? 'btn-app--neutral'"
+    th:attr="id=${buttonId}, data-following=${following},
+             aria-label=${following} ? |Siguiendo a ${person}. Dejar de seguir| : |Seguir a ${person}|">
+    <th:block th:unless="${following}">Seguir</th:block>
+    <span th:if="${following}" class="follow-label">
+      <span>Siguiendo</span>
+      <span>Dejar de seguir</span>
+    </span>
+  </button>
+</form>
