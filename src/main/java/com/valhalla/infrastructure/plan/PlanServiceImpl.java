@@ -3,6 +3,7 @@ package com.valhalla.infrastructure.plan;
 import com.valhalla.domain.exception.InvitationNotFoundException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
 import com.valhalla.domain.place.PlaceRepository;
@@ -19,6 +20,7 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.time.Clock;
 import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
@@ -55,6 +57,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   private final PlaceRepository placeRepository;
   private final PlanRatingRepository planRatingRepository;
   private final NotificationService notificationService;
+  private final Clock clock;
 
   @Override
   @Transactional(readOnly = true)
@@ -107,7 +110,15 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     if (plan.getIsPublic()) {
       throw new PlanNotFoundException();
     }
+    requireNotPast(plan);
     addJoinRequest(plan, requester);
+  }
+
+  /** Vale para quien se quiere sumar: quien ya es parte conserva el plan aunque haya pasado. */
+  private void requireNotPast(Plan plan) {
+    if (plan.isPast(PlanDiscovery.today(clock))) {
+      throw new PlanPastException();
+    }
   }
 
   private void addJoinRequest(Plan plan, User requester) {
@@ -225,13 +236,15 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     UserRepository userRepository,
     PlaceRepository placeRepository,
     PlanRatingRepository planRatingRepository,
-    NotificationService notificationService
+    NotificationService notificationService,
+    Clock clock
   ) {
     this.planRepository = planRepository;
     this.userRepository = userRepository;
     this.placeRepository = placeRepository;
     this.planRatingRepository = planRatingRepository;
     this.notificationService = notificationService;
+    this.clock = clock;
   }
 
   @Override
@@ -892,6 +905,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     }
     User user = userRepository.findByEmail(userEmail).orElseThrow(UserNotFoundException::new);
     if (!plan.isAdministrator(userEmail) && !plan.isParticipant(userEmail)) {
+      requireNotPast(plan);
       if (plan.getIsPublic()) {
         plan.getParticipants().add(user);
         plan.getJoinRequests().removeIf(item -> item.getRequester().getEmail().equals(userEmail));

@@ -34,12 +34,12 @@ escritorio.
   ocupa un ancho razonable (≥60 px medidos), las acciones tienen su propia fila y el itinerario
   no se corta.
 - **AC-05:** en mobile los paneles del explorador se despliegan como **pestañas** desde la
-  barra inferior (Places ≤40 vh, Plans ≤35 vh; el formulario de creación, 70 vh con
+  barra inferior (Places ≤60 vh, Plans ≤35 vh; el formulario de creación, 70 vh con
   `overflow-y-auto`), con **cruz de cierre**; el detalle de un lugar aparece como **card
   superpuesta centrada** (márgenes a los costados, esquinas redondeadas, scroll interno),
   no edge-to-edge.
 - **AC-06:** el target de la hamburguesa cumple **≥44×44 px** (umbrales Apple/Google de touch).
-- **AC-07:** los filtros viven dentro del panel de la pestaña Places (≤40 vh, scrolleable) y el
+- **AC-07:** los filtros viven dentro del panel de la pestaña Places (≤60 vh, scrolleable) y el
   mapa conserva siempre su franja visible detrás; sin tab activo, el mapa queda limpio.
 - **AC-08:** **cero JS nuevo**: se reutiliza `data-menu-toggle`; las ediciones mínimas a JS
   existente se limitan a guards defensivos (ver "Notas / decisiones de diseño").
@@ -66,7 +66,7 @@ al medir boxes.
 - **T-MOB-003 — login en phone:** sin scroll horizontal, inputs con ancho de teclado usable
   (≥16 px de font-size, sin zoom de iOS).
 - **T-MOB-004 — explorador en phone:** al cargar, el mapa llena la pantalla y ambos paneles
-  están ocultos; la tab Places despliega filtros+listado (≤40 vh, sentado sobre la barra de
+  están ocultos; la tab Places despliega filtros+listado (≤60 vh, sentado sobre la barra de
   tabs) y la tab Plans intercambia el panel (≤35 vh) —mutuamente excluyentes—; las cruzes
   cierran cualquiera de los dos; el detalle abre como card centrada con márgenes; en desktop
   los paneles vuelven visibles sin tocar ninguna tab.
@@ -163,7 +163,7 @@ filtros/lugares y los tres `#plans-aside` declaran sus variantes `group-has-…`
 ### 4. Paneles del explorador (`places/list.html`)
 
 Los tres `#plans-aside` (descubrimiento 35 vh, plan activo 35 vh, creación 70 vh +
-`overflow-y-auto`) y el panel Places (40 vh) suben/bajan con las pestañas; el detalle de lugar
+`overflow-y-auto`) y el panel Places (60 vh) suben/bajan con las pestañas; el detalle de lugar
 es la card centrada. Las cruzes de cierre miden 44 px. Guard del `map.panBy` (solo
 `innerWidth >= 768`).
 

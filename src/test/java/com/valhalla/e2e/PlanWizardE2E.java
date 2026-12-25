@@ -34,7 +34,7 @@ public class PlanWizardE2E extends E2eBase {
 
     Locator stops = wizard().locator("li");
     assertThat(stops).hasCount(2);
-    List<String> names = page.locator("#explore-app > aside article h2").allInnerTexts();
+    List<String> names = page.locator("#explore-app > aside article h3").allInnerTexts();
     assertThat(stops.nth(0)).containsText(names.get(1));
     assertThat(stops.nth(1)).containsText(names.get(0));
     assertThat(stops.nth(0)).containsText("Horario por definir");
@@ -145,7 +145,10 @@ public class PlanWizardE2E extends E2eBase {
     assertThat(page.locator("#create-plan-title")).hasCount(0);
 
     // Se abre desde la ficha de un lugar: al cerrar, el foco vuelve a ese botón.
-    page.locator("#explore-app > aside article").first().press("Enter");
+    page
+      .locator("#explore-app > aside article button:has-text('Ver detalle')")
+      .first()
+      .press("Enter");
     Locator fromDetail = page.locator("#place-details-aside button:has-text('Crear un plan')");
     fromDetail.click();
     clickInWizard("Cancelar");
@@ -175,7 +178,7 @@ public class PlanWizardE2E extends E2eBase {
     wizard().locator("button:has-text('Siguiente')").tap();
     openTab("tab-places");
     page.locator("#explore-app > aside article button[aria-label^='Agregar ']").first().tap();
-    page.locator("#explore-app > aside article span:text-is('Ver detalle →')").nth(1).tap();
+    page.locator("#explore-app > aside article button:has-text('Ver detalle')").nth(1).tap();
     page.locator("#place-details-aside button[aria-label='Agregar al plan']").tap();
     page.getByLabel("Cerrar el detalle").tap();
     openTab("tab-plans");

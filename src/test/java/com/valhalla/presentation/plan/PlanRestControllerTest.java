@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.place.Place;
@@ -23,9 +24,13 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.presentation.plan.PlanFeedCards.Card;
 import com.valhalla.presentation.plan.PlanRestController.PlanSummary;
+import com.valhalla.presentation.plan.PlanRestController.UpcomingPlan;
 import java.lang.reflect.RecordComponent;
 import java.security.Principal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -47,6 +52,10 @@ public class PlanRestControllerTest {
   private static final UUID PLACE_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000004");
   private static final UUID ENTRY_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000005");
 
+  /** Las 21:30 del 1 de octubre en Buenos Aires: en UTC ya es 2. */
+  private static final Instant NOW = Instant.parse("2026-10-02T00:30:00Z");
+  private static final LocalDate TODAY = LocalDate.of(2026, 10, 1);
+
   private PlanRestController controller;
   private PlanService planServiceMock;
   private com.valhalla.domain.rating.PlanRatingService planRatingServiceMock;
@@ -59,7 +68,12 @@ public class PlanRestControllerTest {
     planBookmarkServiceMock = mock(PlanBookmarkService.class);
     when(planRatingServiceMock.getSummariesByPlanId()).thenReturn(java.util.Map.of());
     controller =
-      new PlanRestController(planServiceMock, planRatingServiceMock, planBookmarkServiceMock);
+      new PlanRestController(
+        planServiceMock,
+        planRatingServiceMock,
+        planBookmarkServiceMock,
+        new PlanDates(Clock.fixed(NOW, ZoneOffset.UTC))
+      );
   }
 
   @Test
@@ -115,7 +129,7 @@ public class PlanRestControllerTest {
     Plan privatePlan = feedPlan("Privado", LocalDate.of(2026, 10, 19), false, "ajeno@test.com");
     when(planServiceMock.getPublicPlans()).thenReturn(List.of(publicPlan, privatePlan));
 
-    List<Card> cards = controller.getPublicPlans(null);
+    List<Card> cards = cards(null);
 
     assertThat(cards, hasSize(1));
     assertThat(cards.get(0).name(), is("Publico"));
@@ -127,7 +141,7 @@ public class PlanRestControllerTest {
     Plan otherPlan = feedPlan("Ajeno", LocalDate.of(2026, 10, 19), true, "otro@test.com");
     when(planServiceMock.getPublicPlans()).thenReturn(List.of(ownPlan, otherPlan));
 
-    List<Card> cards = controller.getPublicPlans(principal());
+    List<Card> cards = cards(principal());
 
     assertThat(cards, hasSize(1));
     assertThat(cards.get(0).name(), is("Ajeno"));
@@ -139,7 +153,7 @@ public class PlanRestControllerTest {
     Plan somePlan = feedPlan("Plan de cualquiera", LocalDate.of(2026, 10, 18), true, OWNER_EMAIL);
     when(planServiceMock.getPublicPlans()).thenReturn(List.of(somePlan));
 
-    List<Card> cards = controller.getPublicPlans(null);
+    List<Card> cards = cards(null);
 
     assertThat(cards, hasSize(1));
   }
@@ -151,12 +165,43 @@ public class PlanRestControllerTest {
     Plan early = feedPlan("Pronto", LocalDate.of(2026, 10, 18), true, "ajeno@test.com");
     when(planServiceMock.getPublicPlans()).thenReturn(List.of(undated, late, early));
 
-    List<Card> cards = controller.getPublicPlans(null);
+    List<Card> cards = cards(null);
 
     assertThat(
       cards.stream().map(Card::name).toList(),
       is(equalTo(List.of("Pronto", "Tarde", "Sin fecha")))
     );
+  }
+
+  /** Quedan los que no terminaron: el de hoy, el que sigue otro día y el que no tiene fecha. */
+  @Test
+  public void shouldLeaveOutThePlansThatAlreadyHappened() {
+    Plan yesterday = feedPlan("Ayer", TODAY.minusDays(1), true, "ajeno@test.com");
+    Plan running = feedPlan("Empezó ayer", TODAY.minusDays(1), true, "ajeno@test.com");
+    PlanPlace lastStop = new PlanPlace();
+    lastStop.setVisitDate(TODAY);
+    running.addPlanPlace(lastStop);
+    Plan today = feedPlan("Hoy", TODAY, true, "ajeno@test.com");
+    Plan undated = feedPlan("Sin fecha", null, true, "ajeno@test.com");
+    when(planServiceMock.getPublicPlans()).thenReturn(List.of(yesterday, undated, today, running));
+
+    assertThat(
+      cards(null).stream().map(Card::name).toList(),
+      is(equalTo(List.of("Empezó ayer", "Hoy", "Sin fecha")))
+    );
+  }
+
+  @Test
+  public void shouldWriteTheDateInWordsNextToTheCardFields() throws Exception {
+    Plan dated = feedPlan("Con fecha", LocalDate.of(2026, 10, 18), true, "ajeno@test.com");
+    Plan undated = feedPlan("Sin fecha", null, true, "ajeno@test.com");
+    when(planServiceMock.getPublicPlans()).thenReturn(List.of(dated, undated));
+
+    JsonNode json = new ObjectMapper().valueToTree(controller.getPublicPlans(null));
+
+    assertThat(json.get(0).get("name").asText(), is("Con fecha"));
+    assertThat(json.get(0).get("eventDay").asText(), is("Domingo 18 de octubre"));
+    assertThat(json.get(1).get("eventDay").isNull(), is(true));
   }
 
   @Test
@@ -167,7 +212,7 @@ public class PlanRestControllerTest {
     }
     when(planServiceMock.getPublicPlans()).thenReturn(seven);
 
-    List<Card> cards = controller.getPublicPlans(null);
+    List<Card> cards = cards(null);
 
     assertThat(cards, hasSize(5));
     assertThat(cards.get(0).name(), is("Plan 1"));
@@ -226,7 +271,7 @@ public class PlanRestControllerTest {
     when(planBookmarkServiceMock.getBookmarkedPlanIds(OWNER_EMAIL))
       .thenReturn(java.util.Set.of(saved.getId()));
 
-    List<Card> cards = controller.getPublicPlans(signedInPrincipal());
+    List<Card> cards = cards(signedInPrincipal());
 
     assertThat(cards.get(0).bookmarked(), is(true));
     assertThat(cards.get(1).bookmarked(), is(false));
@@ -238,13 +283,17 @@ public class PlanRestControllerTest {
     when(planServiceMock.getPublicPlans())
       .thenReturn(List.of(feedPlan("Plan", null, true, "ana@test.com")));
 
-    List<Card> cards = controller.getPublicPlans(null);
+    List<Card> cards = cards(null);
 
     assertThat(cards.get(0).bookmarked(), is(false));
     verifyNoInteractions(planBookmarkServiceMock);
   }
 
   // --- helpers ---
+
+  private List<Card> cards(Principal principal) {
+    return controller.getPublicPlans(principal).stream().map(UpcomingPlan::card).toList();
+  }
 
   private static Principal signedInPrincipal() {
     return new UsernamePasswordAuthenticationToken(
