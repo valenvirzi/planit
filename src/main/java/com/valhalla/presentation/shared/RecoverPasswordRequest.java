@@ -3,10 +3,7 @@ package com.valhalla.presentation.shared;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
-/**
- * Password recovery input. AC-07 asks for a valid email, so the format is checked before
- * the domain is asked to rotate anything.
- */
+/** Password recovery input: the format is checked before anything is sent (08-AUT, AC-07). */
 public class RecoverPasswordRequest {
 
   @NotBlank(message = "Ingresá tu correo")

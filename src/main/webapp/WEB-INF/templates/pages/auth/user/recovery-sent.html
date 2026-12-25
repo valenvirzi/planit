@@ -1,0 +1,44 @@
+<!DOCTYPE HTML>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layouts/base :: head('Revisá tu correo - PlanIt')}"></head>
+
+<body th:replace="~{layouts/base :: layout(~{::main})}">
+
+  <main class="flex flex-1 items-center justify-center p-4">
+    <div class="w-full max-w-md panel p-6 sm:p-8">
+      <h1 class="mb-2 text-2xl font-semibold text-gray-900">Revisá tu correo</h1>
+
+      <!-- [AUT] AC-08: esta pantalla es la misma haya cuenta o no. Lo único que cambia es el correo
+           que se escribió, para poder detectar un error de tipeo. -->
+      <p id="recovery-sent" class="text-gray-600">
+        Si hay una cuenta con ese correo, te mandamos un link para elegir una contraseña nueva.
+        Vence en <span th:text="${linkMinutes}">30</span> minutos y sirve una sola vez.
+      </p>
+      <p class="notice mt-4 wrap-anywhere">
+        Correo: <strong th:text="${recoverPasswordRequest.email}"></strong>
+      </p>
+
+      <h2 class="mt-6 text-base font-semibold text-gray-900">Si no te llega</h2>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-600">
+        <li>Esperá un par de minutos y mirá en correo no deseado.</li>
+        <li>Fijate que el correo de arriba sea el de tu cuenta.</li>
+        <li>Pedí otro link: mandamos uno por minuto como máximo y vale solo el último.</li>
+      </ul>
+
+      <a id="ask-again"
+        th:href="${destination == null} ? @{/auth/forgot-password} : @{/auth/forgot-password(redirect=${destination})}"
+        class="btn-app btn-app--neutral mt-6 w-full">
+        Pedir otro link
+      </a>
+      <p class="mt-6 text-sm text-gray-600">
+        <a id="back-to-login"
+          th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
+          class="link">Volver al inicio de sesión</a>
+      </p>
+    </div>
+  </main>
+
+</body>
+
+</html>

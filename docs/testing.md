@@ -41,7 +41,7 @@ src/test/java/com/valhalla/
 │       ├── LoginPage.java
 │       ├── RegisterPage.java
 │       ├── ForgotPasswordPage.java
-│       ├── RecoveredPasswordPage.java
+│       ├── ResetPasswordPage.java
 │       ├── UsersPage.java
 │       └── UserFormPage.java
 ├── infrastructure/                 # Tests for the *Impl classes
@@ -56,6 +56,7 @@ src/test/java/com/valhalla/
 │   ├── JpaIntegrationTest.java     # Composed annotation for JPA tests
 │   ├── LoginControllerTest.java
 │   ├── AuthControllerTest.java
+│   ├── PasswordRecoveryTest.java
 │   ├── UserControllerTest.java
 │   └── SecurityConfigTest.java
 └── presentation/                   # Pure Mockito unit tests

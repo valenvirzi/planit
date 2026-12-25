@@ -1,6 +1,7 @@
 package com.valhalla.config;
 
 import jakarta.persistence.EntityManagerFactory;
+import java.time.Clock;
 import java.util.Properties;
 import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;
@@ -41,6 +42,11 @@ public abstract class BaseJpaConfig {
   @Bean
   public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactory) {
     return new JpaTransactionManager(entityManagerFactory);
+  }
+
+  @Bean
+  public Clock clock() {
+    return Clock.systemUTC();
   }
 
   protected abstract Properties jpaProperties();

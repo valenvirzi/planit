@@ -38,12 +38,12 @@ src/main/java/com/valhalla/
 │   └── PlaceDataSeeder.java # Seeds 10 Buenos Aires places
 ├── presentation/           # MVC controllers, request DTOs
 │   ├── login/              # LoginController (/admin/login)
-│   ├── auth/               # AuthController (/auth/*: login, register, password recovery)
+│   ├── auth/               # AuthController, PasswordRecoveryController (/auth/*)
 │   ├── landing/            # LandingController (/)
 │   ├── user/               # UserController + EditUserRequest
 │   ├── place/              # PlaceController, PlaceRestController
 │   ├── plan/               # PlanController + PlanRequest
-│   └── shared/             # GlobalExceptionHandler + NewUser/Register/RecoverPassword requests
+│   └── shared/             # GlobalExceptionHandler + NewUser/Register/RecoverPassword/ResetPassword requests
 └── MyServletInitializer.java  # Bootstrap for external servlet containers
 
 src/main/webapp/
@@ -57,7 +57,7 @@ src/main/webapp/
 │       ├── home.html, error.html
 │       ├── admin/          # users list + user form
 │       ├── auth/           # /auth/login, /auth/new-user
-│       │   └── user/       # login, register, forgot-password, recovered
+│       │   └── user/       # login, register, forgot-password, recovery-sent, reset-*
 │       ├── places/list.html # places map + sidebar (details render in the sidebar)
 │       └── plans/          # list, new, detail (itinerary + map)
 └── resources/

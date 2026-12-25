@@ -5,7 +5,7 @@
 
 ## Objetivo
 
-Los usuarios finales crean su propia cuenta, inician sesión y recuperan su password en
+Los usuarios finales crean su propia cuenta, inician sesión y recuperan su contraseña en
 `/auth/**`, separado del flujo admin (`/admin/**`). El login de usuario vive en
 `/auth/login`, no en `/admin/login`. Las rutas protegidas de usuario (`/places`, `/plans`)
 sin sesión redirigen a `/auth/login`.
@@ -15,8 +15,8 @@ sin sesión redirigen a `/auth/login`.
 - [LOG] completado (Spring Security, sesiones, `User`, `LoginService.register`)
 - **Modifica AC-07 de 01-LOG**: `/places` y `/plans` pasan de redirigir a `/admin/login`
   a redirigir a `/auth/login`. `/admin/**` sigue siendo admin-only.
-- No hay infraestructura de email (sin spring-boot-starter-mail, sin SMTP). El mecanismo
-  de recuperación no puede enviar correos (ver AC-07).
+- Los correos salen por el mismo SMTP que las invitaciones (`EmailConfiguration`, variables `SMTP_*`
+  y `APP_BASE_URL`). Cómo se configura, y qué pasa sin SMTP, está en `docs/setup.md`, sección Email.
 
 ## Criterios de Aceptacion
 
@@ -28,16 +28,22 @@ sin sesión redirigen a `/auth/login`.
 | AC-04 | Login en `/auth/login` con email + password correctos de una cuenta activa → inicia sesión y redirige a `/` (usuario `USER`). Un `ADMIN` va a `/admin/home` |
 | AC-05 | Login con credenciales inválidas o cuenta desactivada → mensaje de error en `/auth/login` |
 | AC-06 | POST `/auth/validate-login` sin token CSRF → 403 Forbidden |
-| AC-07 | Recuperación de password: desde `/auth/login` hay link "Forgot password?" → `/auth/forgot-password`; con email válido la pantalla muestra una password temporal generada, y la password anterior deja de servir |
-| AC-08 | Email inexistente en la recuperación → mensaje "Email no encontrado" en `/auth/forgot-password` (no se crea ni modifica nada) |
+| AC-07 | Recuperación de contraseña: en `/auth/login`, "¿Olvidaste tu contraseña?" lleva a `/auth/forgot-password`. Se escribe el correo y, si es de una cuenta activa, le llega un link para elegir una contraseña nueva. El link dura 30 minutos y sirve una sola vez; el correo y las pantallas lo dicen. Las cuentas `ADMIN` recuperan por el mismo camino |
+| AC-08 | Con un correo bien escrito la respuesta es siempre la misma pantalla: "Si hay una cuenta con ese correo, te mandamos un link…", el correo que se escribió y qué hacer si no llega. No cambia si no hay cuenta, si está desactivada, si ya se mandó otro hace menos de un minuto o si el correo no pudo salir. Uno mal escrito vuelve al form con el error en el campo |
 | AC-09 | `/auth/logout` invalida la sesión y redirige a `/auth/login` |
 | AC-10 | Las rutas `/auth/**` están abiertas a **quien no sea admin**: un anónimo puede alcanzarlas sin sesión (si no nadie podría registrarse) y un `USER` las usa entera; un `ADMIN` que las cruce es redirigido a `/admin/home` |
 | AC-11 | Rutas protegidas de usuario (`/plans`, `/plans/**`) sin sesión → redirigen a `/auth/login` (no a `/admin/login`). Una URL que ningún controller atiende responde 404, no el login |
 | AC-12 | `/admin/**` requiere rol `ADMIN` **sin excepción**, `/admin/home` incluido. Solo `/admin/login` y `/admin/validate-login` quedan abiertos, porque son el punto de entrada. El flujo admin queda intacto en `/admin/login` |
 | AC-13 | Navbar sin sesión: link "Login" → `/auth/login` y "Register" → `/auth/register`. Con sesión: logout. Los items de menú (brand, "Users", "Explore", "Plans") se deciden por el **área** visitada: la variante admin solo dentro de `/admin/**`, la de usuario en el resto, aunque la sesión sea de `ADMIN`. El logout sigue decidido por rol |
 | AC-14 | Un `ADMIN` que entre a `/admin/**` funciona normal; un `USER` y un `ADMIN` que cruzan la línea entre las dos superficies (**no** un anónimo: `/admin/login` tiene que seguir rindiendo) son devueltos a su propio home, no con un 403 |
-| AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación y uno con el email duplicado. Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing |
+| AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación, uno con el email duplicado y la ida y vuelta por la recuperación de contraseña (el link que llega por correo no lo lleva). Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing |
 | AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error |
+| AC-17 | Abrir el link no lo gasta ni inicia sesión: muestra de qué cuenta es y pide la contraseña nueva dos veces. El token sale de la dirección apenas se abre |
+| AC-18 | La contraseña nueva tiene mínimo 8 caracteres, como en el perfil, y las dos tienen que coincidir. Los errores se ven en el campo y el link sigue sirviendo |
+| AC-19 | Guardar la contraseña nueva reemplaza la anterior, gasta el link, cierra **todas** las sesiones de la cuenta, avisa por correo que la contraseña cambió y termina en `/auth/login` con "Cambiaste tu contraseña. Ingresá con la nueva." |
+| AC-20 | Un link vencido, usado, reemplazado por otro más nuevo o mal copiado muestra "Este link venció o ya se usó" con un botón para pedir otro (HTTP 410). Lo mismo si después de pedirlo la cuenta se desactivó, cambió de correo o cambió de contraseña por otro camino |
+| AC-21 | Sale como mucho un correo por minuto para cada cuenta. El último link que salió es el único que vale |
+| AC-22 | Sin SMTP, el link queda en el log solo en desarrollo; en cualquier otro despliegue el log avisa que falta configurar el correo, sin el link |
 
 ## Escenarios de Test
 
@@ -52,15 +58,26 @@ sin sesión redirigen a `/auth/login`.
 | U-05 | `register()` con email inválido → error de validación en `email` | AC-02 |
 | U-06 | `register()` con password < 6 chars → error de validación en `password` | AC-02 |
 | U-07 | `register()` con email duplicado → vuelve a `register` con error | AC-03 |
-| U-08 | `showForgotPassword()` devuelve vista `pages/auth/user/forgot-password` | n/a |
-| U-09 | `recover()` con email registrado → devuelve password temporal | AC-07 |
-| U-10 | `recover()` con email inexistente → vista con mensaje "Email no encontrado" | AC-08 |
 | U-11 | `register()` con destino interno → inicia sesión y redirige a ese destino | AC-15 |
 | U-12 | `register()` con llaves en el destino → van escapadas (en una vista `redirect:` serían variables) | AC-15 |
 | U-13 | `register()` con destino externo → landing | AC-15 |
 | U-14 | `showLogin()` con sesión activa y destino → redirige al destino | AC-15 |
 | U-15 | `showLogin()` hacia un plan privado → el model solo dice que es privado | AC-16 |
 | U-16 | `showLogin()` hacia un plan inexistente → formulario sin aviso, con el destino intacto | AC-15, AC-16 |
+
+La recuperación tiene sus propias clases: `infrastructure/user/RecoverPasswordServiceTest.java` (lo
+que pasa fuera de la request), `infrastructure/email/PasswordResetNotifierTest.java` (los correos y
+el log) y `domain/user/PasswordResetTest.java`.
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-08 | El correo no se busca dentro de la request, así que la respuesta no depende de si tiene cuenta | AC-08 |
+| U-09 | Un correo que no pudo salir se anota sin el link ni el destinatario | AC-08 |
+| U-10 | Una falla en segundo plano o la cola de correos llena no cambian la respuesta, y el cierre de las sesiones no depende de que salga el aviso | AC-08, AC-19 |
+| U-17 | Sin SMTP: en desarrollo el link va al log; si falta cualquiera de las dos condiciones, solo un aviso sin el link | AC-22 |
+| U-18 | Con SMTP: el link usa `APP_BASE_URL` y el correo dice cuánto dura; el aviso de contraseña cambiada | AC-07, AC-19 |
+| U-19 | Alcanza con configurar `SMTP_HOST` para que los correos salgan | AC-22 |
+| U-20 | Un link vence media hora después de pedirlo | AC-07 |
 
 ### Tests de Integracion (`integration/AuthControllerTest.java`)
 
@@ -73,8 +90,6 @@ sin sesión redirigen a `/auth/login`.
 | I-05 | `POST /auth/validate-login` credenciales inválidas → redirige a `/auth/login?error=true` | AC-05 |
 | I-06 | `POST /auth/validate-login` usuario desactivado → redirige a `/auth/login?error=true` | AC-05 |
 | I-07 | `POST /auth/validate-login` sin CSRF → 403 | AC-06 |
-| I-08 | `POST /auth/recover` email registrado → vista con password temporal; la password anterior ya no funciona y la temporal sí | AC-07 |
-| I-09 | `POST /auth/recover` email inexistente → 200, vista con "Email no encontrado" | AC-08 |
 | I-10 | `POST /auth/logout` → redirige a `/auth/login`, sesión invalidada | AC-09 |
 | I-11 | Cada ruta que mapea un controller y no es pública, sin sesión → redirige a `/auth/login`; una URL sin controller (`/nope`, `/places`) → 404 | AC-11 |
 | I-12 | `GET /plans` sin sesión → redirige a `/auth/login` | AC-11 |
@@ -97,6 +112,31 @@ El destino y su aviso tienen su propia clase, `integration/SharedPlanLoginTest.j
 | I-24 | Destino externo, `//`, con `\` o con caracteres de control → se descarta en login y registro | AC-15 |
 | I-25 | Destino a un plan público → aviso con el nombre y lo que sigue | AC-16 |
 | I-26 | Destino a un plan privado → aviso sin ningún dato; plan inexistente u otra página → sin aviso | AC-16 |
+
+La recuperación también, `integration/PasswordRecoveryTest.java`, con un reloj que se puede adelantar
+y un buzón en memoria en lugar del SMTP:
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| R-01 | El link llega por correo y no aparece en la pantalla; la contraseña de siempre sigue sirviendo | AC-07 |
+| R-02 | Correo con cuenta, sin cuenta, con cuenta desactivada y pedido dos veces → la misma pantalla | AC-08 |
+| R-03 | Correo mal escrito → error en el campo | AC-08 |
+| R-04 | Dos pedidos en el mismo minuto → un solo correo, y ese link sigue vivo | AC-21 |
+| R-05 | Pedir otro pasado el minuto → el anterior deja de servir | AC-20, AC-21 |
+| R-06 | La cuenta de la plataforma no recibe links | AC-07 |
+| R-07 | Abrir el link: dirección limpia, sin el token en el HTML, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, sin iniciar sesión y sin gastarlo | AC-17 |
+| R-08 | Link vencido → 410 con el botón para pedir otro; a los 29 minutos todavía sirve | AC-20 |
+| R-09 | Link alterado o `/auth/reset-password` sin link → la misma pantalla que uno vencido | AC-20 |
+| R-10 | Cuenta desactivada, con otra contraseña o con otro correo después del pedido → el link ya no sirve | AC-20 |
+| R-11 | La contraseña nueva entra, la anterior no, y sale el aviso por correo | AC-19 |
+| R-12 | Un `ADMIN` recupera igual | AC-07 |
+| R-13 | Contraseña corta, demasiado larga o que no coincide → error en el campo, y el link sigue sirviendo | AC-18 |
+| R-14 | El mismo link en otra pestaña, después de usarlo → 410; dos usos a la vez → uno solo gana | AC-19, AC-20 |
+| R-15 | Se cierran todas las sesiones de la cuenta, también la que abrió el registro; las de otras personas no | AC-19 |
+| R-16 | Con una sesión iniciada en el mismo navegador también se termina en el login | AC-19 |
+| R-17 | Se puede eliminar un usuario con un link pendiente | n/a |
+| R-18 | Los dos forms sin CSRF → 403 | AC-06 |
+| R-19 | El destino va y vuelve por la recuperación; uno externo se descarta | AC-15 |
 
 ### Tests de Seguridad (`integration/SecurityConfigTest.java`)
 
@@ -121,20 +161,24 @@ sobre el email mal formado).
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `shouldRegisterAndLandSignedInOnTheExplorePage` | `/auth/register` → crear cuenta → `/explore` con la sesión ya abierta (navbar de usuario completo) | AC-01, AC-04 |
-| E-02 | `shouldRecoverPasswordAndSignIn` | registro → logout → `/auth/forgot-password` → password temporal → login → `/explore` | AC-07, AC-08 |
+| E-02 | `shouldChooseANewPasswordFromTheMailedLink` | pedir el link → abrirlo → un error de confirmación → guardar → la sesión del otro dispositivo se cierra → login con la nueva → `/explore` | AC-07, AC-17, AC-18, AC-19 |
 | E-03 | `shouldSignOutAndReturnToLogin` | registro (sesión abierta) → navbar "Logout" → `/auth/login` con el aviso de sesión cerrada | AC-09 |
 | E-04 | `shouldTellTheUserTheEmailIsAlreadyRegistered` | registrar dos veces el mismo email → alerta en el form | AC-03 |
 | E-05 | `shouldRejectAPasswordShorterThanSixCharacters` | password de 3 chars → error de campo, sin `minlength` que lo frene | AC-02 |
 | E-06 | `shouldNotSendAMalformedEmailToTheServer` | email mal formado → el navegador lo rechaza, el request no sale | AC-02 |
 | E-07 | `shouldTellTheUserTheCredentialsAreWrong` | registro → logout → login con password incorrecta → alerta en `/auth/login?error=true` | AC-05 |
-| E-08 | `shouldTellTheUserTheEmailIsUnknownOnRecovery` | recuperación con email inexistente → "Email no encontrado" | AC-08 |
+| E-08 | `shouldAnswerTheSameWhenTheEmailHasNoAccount` | recuperación con un correo sin cuenta → "Si hay una cuenta con ese correo…" | AC-08 |
 | E-09 | `PublicPlanViewE2E` | link de un plan en celular → "Unirme al plan" → "Registrate acá" → un error de validación → cuenta creada → vuelve al plan (13-PVP, E-02) | AC-15, AC-16 |
+| E-10 | `shouldOfferAnotherLinkWhenTheOneOpenedWasAlreadyUsed` | el link abierto en dos pestañas → la primera lo usa → la segunda y volver a abrirlo dicen "Este link venció o ya se usó" → "Pedir otro link" | AC-20 |
+
+E-02 y E-10 no leen el correo: `ResetDatabase.seedPasswordReset` guarda por JDBC un link de token
+conocido, así que la app no tiene ninguna puerta para los tests.
 
 E-03 y E-07 asertan el texto que renderiza la vista, no la URL. Un assert de path pasa igual
 contra la página de error, así que no distingue un logout de un fallo de login.
 
 E-02 y E-07 hacen logout antes de volver a loguearse: el registro ya abre la sesión, y una
-sesión viva haría inútil tanto la recuperación como el intento de login fallido.
+sesión viva haría inútil el intento de login.
 
 El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
 `PlacesViewE2E#shouldShowTheUserNavbarToAnAdminBrowsingTheExplore`: su arrange ya es
@@ -171,15 +215,30 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   antes de que corra la autorización, así que negar el endpoint por rol exigiría un success handler
   por cadena. No se hizo a propósito: el resultado observable (un admin en su home) ya es el
   correcto, y el endpoint no expone nada que el admin no pueda ver ya.
-- **Recuperación (AC-07/08)**: password temporal en pantalla. Sin infraestructura de email,
-  se reusa `UserService.rotatePassword(id)`. El email debe existir (si no, "Email no
-  encontrado"): la pantalla de recuperación es el único lugar donde se revela la existencia
-  del email, aceptado como trade-off del mecanismo.
-- **Recuperación, DTO y formato (AC-07/08)**: `presentation/shared/RecoverPasswordRequest` con
-  `@Email`. Un email mal formado se rechaza en el form con "Email is not valid" y nunca llega al
-  service; uno bien formado que no existe responde "Email no encontrado". Son dos mensajes a
-  propósito: el primero es un error de tipeo corregible, el segundo revela existencia y por eso
-  solo aparece después de pasar la validación de formato.
+- **Recuperación, la misma respuesta (AC-08)**: todo lo que depende de si el correo tiene cuenta
+  (buscarla, guardar el link, mandar el correo) corre en `mailExecutor`, fuera de la request. Así la
+  pantalla no cambia y tampoco lo que tarda. La cola tiene techo: si se llena, el correo se descarta
+  y queda en el log.
+- **Recuperación, el link (AC-07/20/21)**: el token son 32 bytes de `SecureRandom` y en la base solo
+  está su SHA-256. La tabla `password_resets` tiene una fila por usuario, así que pedir otro link
+  pisa al anterior, y usarlo es un único `DELETE` que cuenta filas: de dos usos a la vez, uno borra
+  y el otro no. La fila guarda además una huella del correo y la contraseña que tenía la cuenta; si
+  cambian desde el perfil o el panel de admin, la huella no coincide y el link deja de servir sin
+  que esos caminos sepan que existe. Hibernate crea la tabla sola (`hbm2ddl=update`) y la FK borra en
+  cascada con el usuario.
+- **Recuperación, la dirección (AC-17)**: el primer `GET` pasa el token a la sesión del servidor y
+  redirige a `/auth/reset-password` sin parámetros. No queda en el historial, en un form ni en el
+  `Referer`. Abrirlo no lo gasta porque muchos correos siguen los links antes que la persona.
+- **Recuperación, terminar en el login (AC-19)**: no inicia sesión. Escribir la contraseña recién
+  elegida confirma que quedó bien guardada, y la app mantiene un solo camino para entrar después de
+  cerrar todas las sesiones. `UserSessions` las busca por correo en el `SessionRegistry`, y
+  `ProgrammaticSignIn` registra ahí también la que abre el registro.
+- **Recuperación, quién puede (AC-07)**: cualquier cuenta activa. Un admin recupera por el mismo
+  camino, porque recibe el correo en su casilla; si abre el link con su sesión de admin iniciada
+  vuelve a su home (AC-10), así que primero tiene que salir. La cuenta de la plataforma
+  (`PlanDiscovery.PLANIT_EMAIL`) existe solo para firmar planes y no recibe links.
+- **Recuperación, mínimo 8 (AC-18)**: es el del cambio de contraseña del perfil (11-PROF). El del
+  registro sigue siendo 6 (AC-02). El máximo son los 72 bytes que admite BCrypt.
 - **Landing post-login (AC-04)**: `USER` → `/explore`; `ADMIN` → `/admin/home` (por rol). Es la
   misma regla que ahora decide dónde aterriza el registro (AC-01). Apuntaba a
   `/plans`, que ningún controller sirve: el login terminaba en la página de error devuelta con
@@ -303,27 +362,36 @@ public class SecurityConfig {
   activo) → `ProgrammaticSignIn.signIn(...)` y redirige al landing que fija `LoginRedirects`
   (`/explore` para `USER`). El registro entra con la sesión abierta, no manda al login. Email
   duplicado / fallo → vuelve a `register` con error.
+
+`PasswordRecoveryController` (`presentation/auth/`):
+
 - `GET /auth/forgot-password` — vista `pages/auth/user/forgot-password`.
-- `POST /auth/recover` — valida `RecoverPasswordRequest` (`@Email`); mal formado → vuelve al
-  form con "Email is not valid" sin tocar la base. Bien formado →
-  `RecoverPasswordService.recover(email)` → si el email existe, rotar password y devolver la
-  temporal para mostrar (éxito); si no, mensaje "Email no encontrado" en la misma vista (AC-08).
+- `POST /auth/recover` — valida `RecoverPasswordRequest` (`@Email`); mal formado → vuelve al form.
+  Bien formado → `RecoverPasswordService.requestLink(email)` y vista `recovery-sent`, siempre.
+- `GET /auth/reset-password?token=` — guarda el token en la sesión y redirige a la misma ruta sin él.
+- `GET /auth/reset-password` — vista `reset-password`, o `reset-link-expired` con 410.
+- `POST /auth/reset-password` — valida `ResetPasswordRequest` →
+  `RecoverPasswordService.resetPassword(token, password)` → `/auth/login?reset=true`.
 
-### 3. RecoverPasswordService (`infrastructure/user/`)
+### 3. Recuperación (`infrastructure/user/`)
 
-Reusa lo existente: `userRepository.findByEmail(email)` + `UserService.rotatePassword(id)`
-(ya genera y persiste password temporal con BCrypt). `AuthController` muestra la temporal
-en la vista success. Va en `infrastructure/` y no en `domain/` porque es una clase concreta
-anotada con `@Service`: las interfaces (`UserService`, `UserRepository`) se quedan en el dominio.
+- `RecoverPasswordService` — coordina: manda los correos por `mailExecutor` y cierra las sesiones.
+- `PasswordResetTokens` — la parte transaccional: emitir, reconocer y gastar un link.
+- `PasswordResetRepository` y `PasswordResetNotifier` son interfaces de `domain/user/`; las
+  implementaciones están en `infrastructure/user/` y `infrastructure/email/`.
+
+`UserService.rotatePassword(id)` no participa: es la acción del panel de admin.
 
 ### 4. Templates
 
 | Archivo | Contenido |
 |---------|-----------|
-| `WEB-INF/templates/pages/auth/user/login.html` | Form POST `/auth/validate-login` (email/password + CSRF), link "Forgot password?" → `/auth/forgot-password`, link "Register" → `/auth/register`. Patrón de `login.html` admin |
+| `WEB-INF/templates/pages/auth/user/login.html` | Form POST `/auth/validate-login` (email/password + CSRF), link "¿Olvidaste tu contraseña?" → `/auth/forgot-password`, aviso de contraseña cambiada (`?reset=true`), link "Register" → `/auth/register`. Patrón de `login.html` admin |
 | `WEB-INF/templates/pages/auth/user/register.html` | Form POST `/auth/register` (email/password + CSRF + validación), link a login |
 | `WEB-INF/templates/pages/auth/user/forgot-password.html` | Form POST `/auth/recover` (email + CSRF) |
-| `WEB-INF/templates/pages/auth/user/recovered.html` | Muestra la password temporal (éxito de AC-07) |
+| `WEB-INF/templates/pages/auth/user/recovery-sent.html` | La respuesta única de AC-08 y qué hacer si el correo no llega |
+| `WEB-INF/templates/pages/auth/user/reset-password.html` | Form POST `/auth/reset-password` (contraseña nueva y confirmación + CSRF) |
+| `WEB-INF/templates/pages/auth/user/reset-link-expired.html` | El link que ya no sirve, con el botón para pedir otro (AC-20) |
 | `components/navbar.html` | Sin sesión → "Login" → `/auth/login`, "Register" → `/auth/register`. Con sesión → logout según rol (`/auth/logout` para USER, `/admin/logout` para ADMIN) |
 
 Los templates del flujo admin (`pages/auth/login.html`, `new-user.html`) no se tocan.
@@ -334,9 +402,13 @@ Los templates del flujo admin (`pages/auth/login.html`, `new-user.html`) no se t
 |---------|--------|
 | `config/SecurityConfig.java` | Actualizar (3 filter chains + success handler por rol) |
 | `presentation/auth/AuthController.java` | Crear |
-| `presentation/shared/RegisterRequest.java`, `presentation/shared/RecoverPasswordRequest.java` | Crear (DTOs del flujo público) |
-| `infrastructure/user/RecoverPasswordService.java` | Crear |
-| `templates/pages/auth/user/*.html` (login, register, forgot-password, recovered) | Crear |
+| `presentation/auth/PasswordRecoveryController.java` | Crear |
+| `presentation/shared/RegisterRequest.java`, `RecoverPasswordRequest.java`, `ResetPasswordRequest.java` | Crear (DTOs del flujo público) |
+| `domain/user/PasswordReset.java`, `PasswordResetRepository.java`, `PasswordResetNotifier.java` | Crear |
+| `infrastructure/user/RecoverPasswordService.java`, `PasswordResetTokens.java`, `PasswordResetRepositoryImpl.java`, `JpaPasswordResetRepository.java` | Crear |
+| `infrastructure/email/SmtpPasswordResetNotifier.java`, `LoggingPasswordResetNotifier.java`, `EmailConfiguration.java` | Crear/Actualizar |
+| `infrastructure/security/UserSessions.java`, `ProgrammaticSignIn.java` | Crear/Actualizar |
+| `templates/pages/auth/user/*.html` (login, register, forgot-password, recovery-sent, reset-password, reset-link-expired) | Crear |
 | `templates/components/navbar.html` | Actualizar (links `/auth/*`, logout por rol) |
 | `presentation/auth/AuthControllerTest.java`, `integration/AuthControllerTest.java`, `integration/SecurityConfigTest.java` | Crear/Actualizar |
 | `docs/specs/01-LOG.md` | Actualizar nota: AC-07 parcialmente reemplazado (AC-11 de este spec) |

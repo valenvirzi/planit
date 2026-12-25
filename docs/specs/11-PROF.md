@@ -34,7 +34,7 @@ entra, crea planes, y no puede hacer nada más con su cuenta. No tiene perfil: l
 salen renderizados en el detalle de planes (`plans/detail.html` lista participantes) sin poder
 verlos ni editarlos, y sin null-check consistente. No existe `/profile` en el área de
 usuario. Y nunca cambia su contraseña: `UserService.rotatePassword(id)` solo se dispara desde el
-panel admin o desde la recuperación con password temporal.
+panel admin.
 
 Esta spec tiene dos superficies:
 
@@ -332,7 +332,7 @@ File: `src/main/java/com/valhalla/infrastructure/user/UserService.java` (interfa
   guarda. El controller valida con `User.isValidTheme` antes de llamar y responde 400 si no.
 
 El encoder es el mismo bean inyectado que usa `LoginService`. `UserService.rotatePassword(id)` se
-queda como está: lo usan el panel admin y la recuperación de [AUT].
+queda como está: lo usa el panel admin. La recuperación de [AUT] no pasa por ahí.
 
 ### 3. `ProfileController` y vistas
 
