@@ -366,7 +366,7 @@
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             </button>
             <form v-if="renaming" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
-                <input ref="nameInput" v-model="nameDraft" type="text" required aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
+                <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
                 <button type="submit" class="btn-app btn-app--sm btn-app--neutral" :disabled="saving">Guardar</button>
                 <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
             </form>
@@ -770,7 +770,7 @@
          el "Editar" de la ficha la abre sin navegar y sin sumar scroll a la página. -->
     <dialog th:if="${canEditPlan}" id="plan-config-dialog" ref="configDialog" class="plan-modal"
             aria-labelledby="configuracion-heading" tabindex="-1"
-            th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')}">
+            th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')},data-plan-invalid=${#fields.hasErrors('planForm.*')}">
         <div class="modal-head">
             <h3 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h3>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar la configuración"
@@ -782,23 +782,33 @@
             <section id="config-datos" class="config-section" aria-labelledby="config-datos-heading">
                 <h4 id="config-datos-heading" class="mb-3 font-semibold">Datos básicos</h4>
 
-                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${plan}" method="POST" class="space-y-4">
+                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${planForm}" method="POST" class="space-y-4">
+                    <p th:if="${#fields.hasErrors('*')}" role="alert" class="notice notice--danger">No se guardaron los cambios. Corregí los datos marcados y volvé a guardar.</p>
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                     <div>
                         <label for="name" class="field-label">Nombre del plan</label>
-                        <input type="text" th:field="*{name}" class="field" />
+                        <!-- El pattern pide al menos un carácter que no sea espacio, como el servidor. -->
+                        <input type="text" th:field="*{name}" class="field" required maxlength="255"
+                            pattern=".*\S.*" title="El nombre no puede ser solo espacios"
+                            th:attr="aria-invalid=${#fields.hasErrors('name') ? 'true' : null},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}" />
+                        <p v-pre th:if="${#fields.hasErrors('name')}" id="name-error" class="mt-1 text-sm text-red-600" th:errors="*{name}">El nombre del plan es obligatorio</p>
                     </div>
 
                     <div>
                         <label for="description" class="field-label">Descripción</label>
-                        <textarea v-pre th:field="*{description}" class="field" rows="3"></textarea>
+                        <textarea v-pre th:field="*{description}" class="field" maxlength="2048"
+                            th:attr="aria-invalid=${#fields.hasErrors('description') ? 'true' : null},aria-describedby=${#fields.hasErrors('description') ? 'description-error' : null}"
+                            rows="3"></textarea>
+                        <p v-pre th:if="${#fields.hasErrors('description')}" id="description-error" class="mt-1 text-sm text-red-600" th:errors="*{description}">La descripción admite hasta 2048 caracteres</p>
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="eventDate" class="field-label">Fecha</label>
-                            <input type="date" th:field="*{eventDate}" class="field" required />
+                            <input type="date" th:field="*{eventDate}" class="field" required
+                                th:attr="aria-invalid=${#fields.hasErrors('eventDate') ? 'true' : null},aria-describedby=${#fields.hasErrors('eventDate') ? 'eventDate-error' : null}" />
+                            <p th:if="${#fields.hasErrors('eventDate')}" id="eventDate-error" class="mt-1 text-sm text-red-600">Elegí la fecha del plan.</p>
                         </div>
                         <div>
                             <label for="eventTime" class="field-label">Hora</label>

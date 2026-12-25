@@ -121,7 +121,7 @@ not need to own. The accepted form is one seed object on `window`, assigned by a
 const stops = (window.PUBLIC_PLAN_SEED || {}).stops || [];
 ```
 
-Three pages use it (`PLAN_DETAIL_SEED`, `PLACE_IMPORT_SEED`, `PUBLIC_PLAN_SEED`). It is the
+Four pages use it (`PLAN_DETAIL_SEED`, `PLACE_IMPORT_SEED`, `PUBLIC_PLAN_SEED`, `PLAN_DRAFT_SEED`). It is the
 same handoff as `data-*`, one scope wider, and it stays confined to the template: the
 module never reads Thymeleaf.
 

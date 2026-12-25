@@ -972,6 +972,10 @@ createApp({
             // Vue saca v-cloak recién después de montar: antes nada tiene layout, así que el mapa no
             // sabe cuánto mide y el diálogo perdía el foco y el salto hasta el error.
             await nextTick();
+            if (configDialog.value?.dataset.planInvalid === 'true') {
+                openConfig();
+                configDialog.value.querySelector('[aria-invalid="true"]')?.focus();
+            }
             if (configDialog.value?.dataset.budgetInvalid === 'true') {
                 openConfig();
                 document.getElementById('config-presupuesto')?.scrollIntoView({ block: 'start' });

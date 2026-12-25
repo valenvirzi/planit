@@ -38,6 +38,7 @@ import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -1131,6 +1132,72 @@ public class PlanControllerIntegrationTest {
 
   @Test
   @WithMockUser(username = OWNER_EMAIL)
+  public void postPlans_rechazadoDevuelveElBorradorEnteroAExplore() throws Exception {
+    // given: el nombre en blanco y una nota más larga que la columna son los dos rechazos posibles
+    UUID place = givenMuseum();
+    for (String[] rejected : new String[][] {
+      { "   ", "Nota corta", "name", "El nombre del plan es obligatorio" },
+      { PLAN_NAME, "n".repeat(300), "places[0].description", "hasta 255 caracteres" },
+    }) {
+      // when
+      MvcResult result =
+        this.mockMvc.perform(
+            post("/plans")
+              .with(csrf())
+              .param("name", rejected[0])
+              .param("eventDate", EVENT_DATE.toString())
+              .param("places[0].placeId", place.toString())
+              .param("places[0].description", rejected[1])
+          )
+          .andExpect(redirectedUrl("/explore"))
+          .andReturn();
+
+      // then: /explore recibe lo que se mandó, sin el token, y qué hay que corregir
+      Map<?, ?> draft = (Map<?, ?>) result.getFlashMap().get("planDraft");
+      Map<?, ?> fields = (Map<?, ?>) draft.get("fields");
+      assertThat(fields.get("name"), is(equalTo(rejected[0])));
+      assertThat(fields.get("places[0].placeId"), is(equalTo(place.toString())));
+      assertThat(fields.get("places[0].description"), is(equalTo(rejected[1])));
+      assertThat(fields.containsKey("_csrf"), is(false));
+      assertThat(draft.get("field"), is(equalTo(rejected[2])));
+      assertThat((String) draft.get("message"), containsString(rejected[3]));
+
+      this.mockMvc.perform(get("/explore").flashAttr("planDraft", draft))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("window.PLAN_DRAFT_SEED")))
+        .andExpect(content().string(containsString(place.toString())));
+    }
+    assertThat(this.planRepository.findAll(), is(empty()));
+    this.mockMvc.perform(get("/explore"))
+      .andExpect(content().string(not(containsString("window.PLAN_DRAFT_SEED"))));
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
+  public void postPlans_unaNotaDelLargoMaximoSeGuardaEntera() throws Exception {
+    String note = "ñ".repeat(255);
+
+    MvcResult result =
+      this.mockMvc.perform(
+          post("/plans")
+            .with(csrf())
+            .param("name", PLAN_NAME)
+            .param("eventDate", EVENT_DATE.toString())
+            .param("places[0].placeId", givenMuseum().toString())
+            .param("places[0].description", note)
+        )
+        .andExpect(redirectedUrlPattern("/plans/*"))
+        .andReturn();
+
+    this.entityManager.flush();
+    this.entityManager.clear();
+    Plan saved =
+      this.planRepository.findById(planIdOf(result.getResponse().getRedirectedUrl())).orElseThrow();
+    assertThat(saved.getPlanPlaces().get(0).getDescription(), is(equalTo(note)));
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
   public void T_PLN_075b_getPlansNew_yaNoEsUnaRuta() throws Exception {
     // La creación de planes vive solo en /explore: GET /plans/new debe dar 404.
     this.mockMvc.perform(get("/plans/new")).andExpect(status().isNotFound());
@@ -1234,22 +1301,78 @@ public class PlanControllerIntegrationTest {
 
   @Test
   @WithMockUser(username = OWNER_EMAIL)
-  public void T_PLN_080_postPlansId_putConErroresRedirigeAlDetalleYNoModifica() throws Exception {
+  public void T_PLN_080_postPlansId_conNombreEnBlancoAvisaYConservaElRestoDelForm()
+    throws Exception {
     // given
     UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
 
-    // when: sin formulario standalone, un PUT inválido vuelve al detalle del plan
-    this.mockMvc.perform(
-        post("/plans/" + planId).with(csrf()).param("_method", "PUT").param("name", "")
-      )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/plans/" + planId));
+    for (String name : List.of("", "   ")) {
+      // when
+      String html =
+        this.mockMvc.perform(
+            post("/plans/" + planId)
+              .with(csrf())
+              .param("name", name)
+              .param("description", "Llevar abrigo")
+              .param("eventDate", "2026-12-31")
+              .param("eventTime", "18:45")
+              .param("transportMode", "BIKE")
+              .param("isPublic", "true")
+          )
+          .andExpect(status().isOk())
+          .andExpect(view().name("pages/plans/detail"))
+          .andExpect(model().attributeHasFieldErrors("planForm", "name"))
+          .andReturn()
+          .getResponse()
+          .getContentAsString();
 
-    // then
+      // then: el diálogo se reabre con el aviso y con todo lo que se había cambiado
+      assertThat(html, containsString("data-plan-invalid=\"true\""));
+      assertThat(html, containsString("El nombre del plan es obligatorio"));
+      assertThat(html, containsString(">Llevar abrigo</textarea>"));
+      assertThat(html, containsString("value=\"2026-12-31\""));
+      assertThat(html, containsString("value=\"18:45\""));
+      assertThat(html, containsString("<option value=\"BIKE\" selected=\"selected\">"));
+      assertThat(html, matchesPattern("(?s).*<input[^>]*name=\"isPublic\"[^>]*checked.*"));
+    }
+
+    // y el plan queda como estaba
+    this.entityManager.flush();
+    this.entityManager.clear();
+    Plan untouched = this.planRepository.findById(planId).orElseThrow();
+    assertThat(untouched.getName(), is(equalTo(PLAN_NAME)));
+    assertThat(untouched.getDescription(), is(not(equalTo("Llevar abrigo"))));
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
+  public void postPlansId_conNombreODescripcionDeMasAvisaSinModificar() throws Exception {
+    UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
+
+    this.mockMvc.perform(
+        post("/plans/" + planId)
+          .with(csrf())
+          .param("name", "n".repeat(256))
+          .param("description", "d".repeat(2049))
+          .param("eventDate", "2026-12-31")
+      )
+      .andExpect(status().isOk())
+      .andExpect(model().attributeHasFieldErrors("planForm", "name", "description"));
+
     assertThat(
       this.planRepository.findById(planId).orElseThrow().getName(),
       is(equalTo(PLAN_NAME))
     );
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
+  public void postPlansId_conErroresEnUnPlanAjenoRespondeComoInexistente() throws Exception {
+    UUID planId = givenPlanFor(this.otherId, OTHER_PLAN_NAME);
+
+    this.mockMvc.perform(post("/plans/" + planId).with(csrf()).param("name", ""))
+      .andExpect(status().isNotFound())
+      .andExpect(content().string(not(containsString(OTHER_PLAN_NAME))));
   }
 
   @Test

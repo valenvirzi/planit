@@ -208,6 +208,61 @@ public class PlanWizardE2E extends E2eBase {
     assertEquals(1, asked.size(), "crear el plan no tiene que preguntar");
   }
 
+  @Test
+  void E10_elNombreEnBlancoYLaNotaLargaSeFrenanEnSuCampo() {
+    openWizard();
+    fillFirstStep("10:00");
+    page.fill("#plan-name", "   ");
+    plans.clickNextStep();
+    assertThat(wizard()).containsText("Paso 1 de 3");
+    assertThat(page.locator("#plan-name")).isFocused();
+
+    page.fill("#plan-name", NAME);
+    plans.clickNextStep();
+    plans.addDraftPlace(0);
+    assertThat(note()).hasAttribute("maxlength", "255");
+  }
+
+  @Test
+  void E11_siElServidorRechazaElPlanElBorradorVuelveEntero() {
+    loadDraft();
+    wizard().getByLabel("Minutos de traslado a la parada siguiente").fill("25");
+    String firstStop = wizard().locator("li").first().innerText();
+    // Sin el tope del campo, la nota llega al servidor más larga de lo que se puede guardar.
+    note().evaluate("field => field.removeAttribute('maxlength')");
+    note().fill("n".repeat(300));
+    plans.clickNextStep();
+    page.check("#plan-public");
+    page.selectOption("#permission-inviteInternal", "PARTICIPANTS");
+    plans.clickCreate();
+
+    // Con v-cloak la página todavía es la plantilla sin montar.
+    assertThat(page.locator("#explore-app:not([v-cloak]) #plans-aside [role='alert']"))
+      .containsText("hasta 255 caracteres");
+    assertThat(wizard()).containsText("Paso 2 de 3");
+    assertThat(note()).isFocused();
+    assertThat(note()).hasValue("n".repeat(300));
+    assertThat(wizard().locator("li")).hasCount(2);
+    assertThat(wizard().locator("li").first())
+      .containsText(firstStop.lines().skip(1).findFirst().orElseThrow());
+    assertThat(wizard().getByLabel("Minutos de traslado a la parada siguiente")).hasValue("25");
+
+    // Lo restaurado cuenta como borrador: cerrar pregunta antes.
+    page.getByLabel("Cerrar el formulario").click();
+    assertThat(discardDialog()).isVisible();
+    keepButton().click();
+
+    note().fill(NOTE);
+    assertDraftIsIntact();
+    plans.clickNextStep();
+    assertThat(page.locator("#plan-public")).isChecked();
+    assertThat(page.locator("#permission-inviteInternal")).hasValue("PARTICIPANTS");
+    plans.clickCreate();
+    plans.waitForDetailPath();
+    assertThat(page.locator("li.place-item")).hasCount(2);
+    assertThat(page.locator("li.place-item").first()).containsText(NOTE);
+  }
+
   private void openWizard() {
     arrange().signInAsAdmin();
     this.plans = new PlansPage(page);

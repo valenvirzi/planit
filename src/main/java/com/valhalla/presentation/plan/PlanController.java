@@ -33,6 +33,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -43,6 +44,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/plans")
@@ -58,6 +60,8 @@ public class PlanController {
   private static final String REDIRECT_EXPLORE = "redirect:/explore";
   private static final String ATTR_PLANS = "plans";
   private static final String ATTR_PLAN = "plan";
+  private static final String ATTR_PLAN_FORM = "planForm";
+  private static final String ATTR_PLAN_DRAFT = "planDraft";
   private static final String ATTR_BUDGET_FORM = "budgetForm";
   private static final String ATTR_PRINT_DAYS = "printDays";
   private static final String ATTR_ITINERARY_SUMMARY = "itinerarySummary";
@@ -117,6 +121,7 @@ public class PlanController {
     Map<String, Object> model = new ModelMap();
     Plan plan = planService.getParticipatingPlan(id, userEmail);
     model.put(ATTR_PLAN, plan);
+    model.put(ATTR_PLAN_FORM, planForm(plan));
     PlanBudgetRequest budgetForm = new PlanBudgetRequest();
     budgetForm.setMinimum(plan.getBudget().getMinimum());
     budgetForm.setMaximum(plan.getBudget().getMaximum());
@@ -228,6 +233,19 @@ public class PlanController {
     view.addObject(ATTR_BUDGET_FORM, form);
     view.addObject(BindingResult.MODEL_KEY_PREFIX + ATTR_BUDGET_FORM, errors);
     return view;
+  }
+
+  /** Lo que ya tiene el plan, para el form de "Configurar plan" del detalle. */
+  private static PlanRequest planForm(Plan plan) {
+    PlanRequest form = new PlanRequest(
+      plan.getName(),
+      plan.getDescription(),
+      plan.getEventDate(),
+      plan.getIsPublic()
+    );
+    form.setEventTime(plan.getEventTime());
+    form.setTransportMode(plan.getTransportMode());
+    return form;
   }
 
   private static ModelAndView redirectOutsider(Plan plan, String userEmail) {
@@ -501,11 +519,17 @@ public class PlanController {
   public ModelAndView createPlan(
     @Valid @ModelAttribute(ATTR_PLAN) PlanRequest planForm,
     BindingResult bindingResult,
-    Authentication authentication
+    @RequestParam Map<String, String> submitted,
+    Authentication authentication,
+    RedirectAttributes redirectAttributes
   ) {
     if (bindingResult.hasErrors()) {
       // No hay formulario standalone: la creación vive en el modal de /explore, así que
-      // un POST inválido vuelve a esa vista en vez de re-renderizar pages/plans/new.
+      // un POST inválido vuelve a esa vista con el borrador, que el modal rearma y corrige.
+      redirectAttributes.addFlashAttribute(
+        ATTR_PLAN_DRAFT,
+        rejectedDraft(submitted, bindingResult.getFieldErrors().get(0))
+      );
       return new ModelAndView(REDIRECT_EXPLORE);
     }
     Plan draft = toPlan(planForm);
@@ -516,16 +540,38 @@ public class PlanController {
     return new ModelAndView(REDIRECT_PLAN_DETAIL + created.getId());
   }
 
+  /** Lo que se mandó tal como llegó, más el primer campo por corregir y su motivo. */
+  private static Map<String, Object> rejectedDraft(
+    Map<String, String> submitted,
+    FieldError error
+  ) {
+    Map<String, String> fields = new LinkedHashMap<>(submitted);
+    fields.remove("_csrf");
+    return Map.of(
+      "fields",
+      fields,
+      "field",
+      error.getField(),
+      "message",
+      error.isBindingFailure() ? "Hay un dato con un formato inválido" : error.getDefaultMessage()
+    );
+  }
+
   @RequestMapping(value = "/{id}", method = { RequestMethod.POST, RequestMethod.PUT })
   public ModelAndView updatePlan(
     @PathVariable UUID id,
-    @Valid @ModelAttribute(ATTR_PLAN) PlanRequest planForm,
+    @Valid @ModelAttribute(ATTR_PLAN_FORM) PlanRequest planForm,
     BindingResult bindingResult,
     Authentication authentication
   ) {
     if (bindingResult.hasErrors()) {
-      // El detalle edita en su propia página: un PUT inválido vuelve al detalle del plan.
-      return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+      // El detalle edita en su propia página: se vuelve a dibujar con lo que se mandó, para que
+      // el diálogo se reabra con el aviso y sin perder el resto de los cambios.
+      planService.getEditablePlan(id, authentication.getName());
+      ModelAndView view = showPlan(id, authentication);
+      view.addObject(ATTR_PLAN_FORM, planForm);
+      view.addObject(BindingResult.MODEL_KEY_PREFIX + ATTR_PLAN_FORM, bindingResult);
+      return view;
     }
     planService.updatePlan(id, toPlan(planForm), authentication.getName());
     return new ModelAndView(REDIRECT_PLAN_DETAIL + id);

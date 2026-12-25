@@ -47,6 +47,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -189,7 +190,7 @@ public class PlanControllerTest {
     ArgumentCaptor<Plan> captor = ArgumentCaptor.forClass(Plan.class);
     when(planServiceMock.createPlan(captor.capture(), eq(OWNER_EMAIL)))
       .thenReturn(plan(PLAN_ID, "Permisos"));
-    controller.createPlan(form, noErrors(form), authentication);
+    createPlan(form);
     assertThat(
       captor.getValue().getSettings().getHandleRequests(),
       is(com.valhalla.domain.plan.PlanPermission.EDITORS)
@@ -774,16 +775,30 @@ public class PlanControllerTest {
 
   // --- POST /plans ---
   @Test
-  public void T_PLN_064_createPlan_conErroresRedirigeAExploreSinTocarElServicio() {
+  public void T_PLN_064_createPlan_conErroresVuelveAExploreConElBorradorYSinTocarElServicio() {
     // given
     PlanRequest form = new PlanRequest("   ", null, null, null);
     BeanPropertyBindingResult errors = errorsOf(form);
 
     // when
-    ModelAndView view = this.controller.createPlan(form, errors, this.authentication);
+    RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+    ModelAndView view =
+      this.controller.createPlan(
+          form,
+          errors,
+          Map.of("name", "   ", "places[0].description", "Una nota", "_csrf", "token"),
+          this.authentication,
+          redirect
+        );
 
-    // then: sin formulario standalone, un POST inválido vuelve a /explore
+    // then: sin formulario standalone, un POST inválido vuelve a /explore con lo que se mandó
     assertThat(view.getViewName(), is(equalTo("redirect:/explore")));
+    Map<?, ?> draft = (Map<?, ?>) redirect.getFlashAttributes().get("planDraft");
+    assertThat(
+      draft.get("fields"),
+      is(equalTo(Map.of("name", "   ", "places[0].description", "Una nota")))
+    );
+    assertThat(draft.get("message"), is(equalTo("El nombre del plan es obligatorio")));
     assertThat(fieldNames(errors), hasItem("name"));
     verify(this.planServiceMock, never()).createPlan(any(Plan.class), anyString());
   }
@@ -802,7 +817,7 @@ public class PlanControllerTest {
       .thenReturn(plan(PLAN_ID, "Viaje a Bariloche"));
 
     // when
-    ModelAndView view = this.controller.createPlan(form, noErrors(form), this.authentication);
+    ModelAndView view = createPlan(form);
 
     // then
     assertThat(view.getViewName(), is(equalTo("redirect:/plans/" + PLAN_ID)));
@@ -840,7 +855,7 @@ public class PlanControllerTest {
       .thenReturn(plan(PLAN_ID, "Viaje"));
 
     // when
-    this.controller.createPlan(form, noErrors(form), this.authentication);
+    createPlan(form);
 
     // then
     List<PlanPlace> entries = captor.getValue().getPlanPlaces();
@@ -863,16 +878,24 @@ public class PlanControllerTest {
   // --- PUT /plans/{id} ---
 
   @Test
-  public void T_PLN_066_updatePlan_conErroresRedirigeAlDetalleConElIdDelPlan() {
+  public void T_PLN_066_updatePlan_conErroresVuelveAMostrarLoQueSeMando() {
     // given
-    PlanRequest form = new PlanRequest("", null, null, null);
+    Plan saved = plan(PLAN_ID, "Nombre guardado");
+    ownerOpens(saved);
+    PlanRequest form = new PlanRequest("   ", "Descripción nueva", null, null);
     BeanPropertyBindingResult errors = errorsOf(form);
 
     // when
     ModelAndView view = this.controller.updatePlan(PLAN_ID, form, errors, this.authentication);
 
-    // then: sin formulario standalone, un PUT inválido vuelve al detalle del plan
-    assertThat(view.getViewName(), is(equalTo("redirect:/plans/" + PLAN_ID)));
+    // then: el detalle se dibuja con el form rechazado y sus errores, no con lo guardado
+    assertThat(view.getViewName(), is(equalTo("pages/plans/detail")));
+    assertThat(view.getModel().get("planForm"), is(sameInstance(form)));
+    assertThat(
+      view.getModel().get(BindingResult.MODEL_KEY_PREFIX + "planForm"),
+      is(sameInstance(errors))
+    );
+    assertThat(view.getModel().get("plan"), is(sameInstance(saved)));
     assertThat(fieldNames(errors), hasItem("name"));
     verify(this.planServiceMock, never()).updatePlan(any(), any(Plan.class), anyString());
   }
@@ -1067,6 +1090,16 @@ public class PlanControllerTest {
     LocalValidatorFactoryBean factoryBean = new LocalValidatorFactoryBean();
     factoryBean.afterPropertiesSet();
     return factoryBean;
+  }
+
+  private ModelAndView createPlan(PlanRequest form) {
+    return this.controller.createPlan(
+        form,
+        noErrors(form),
+        Map.of(),
+        this.authentication,
+        new RedirectAttributesModelMap()
+      );
   }
 
   private static BeanPropertyBindingResult noErrors(Object target) {

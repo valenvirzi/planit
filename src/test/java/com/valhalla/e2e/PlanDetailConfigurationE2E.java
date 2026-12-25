@@ -73,6 +73,49 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(summary).containsText("2.000,00");
   }
 
+  /** Un nombre vacío o de espacios no se guarda, y corregirlo no obliga a cargar lo demás de nuevo. */
+  @Test
+  void aBlankNameKeepsTheDialogOpenWithTheOtherChanges() {
+    arrange().signInAsAdmin();
+    PlansPage plans = new PlansPage(page);
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Plan con nombre")));
+    String detailUrl = page.url();
+    Locator config = page.locator("#plan-config-dialog");
+    Locator name = config.locator("#name");
+    Locator description = config.locator("#description");
+    Locator save = config.locator("#config-datos button[type='submit']");
+    page.locator("#plan-summary button:has-text('Editar')").click();
+    description.fill("Una descripción larga de reescribir");
+    config.locator("#transportMode").selectOption("BIKE");
+
+    // El navegador lo frena en el campo, sin salir del diálogo.
+    for (String blank : new String[] { "", "   " }) {
+      name.fill(blank);
+      save.click();
+      assertThat(name).isFocused();
+      assertThat(config).isVisible();
+      assertThat(page.locator(".plan-header h2")).containsText("Plan con nombre");
+    }
+
+    // Y si llega igual al servidor, el diálogo se reabre con el aviso y todo lo que se cambió.
+    page.evaluate("() => { document.querySelector('#config-datos form').noValidate = true; }");
+    save.click();
+    assertThat(config.locator("#name-error")).hasText("El nombre del plan es obligatorio");
+    assertThat(config).isVisible();
+    assertThat(name).isFocused();
+    assertThat(description).hasValue("Una descripción larga de reescribir");
+    assertThat(config.locator("#transportMode")).hasValue("BIKE");
+    assertThat(page.locator(".plan-header h2")).containsText("Plan con nombre");
+
+    name.fill("Plan renombrado");
+    save.click();
+    plans.waitForDetailPath();
+    assertThat(page).hasURL(detailUrl);
+    assertThat(config).isHidden();
+    assertThat(page.locator(".plan-header h2")).containsText("Plan renombrado");
+    assertThat(page.locator("#plan-description")).hasText("Una descripción larga de reescribir");
+  }
+
   @Test
   void ownerConfiguresThePlanFromTheDetailWithoutLeavingThePage() {
     arrange().signInAsAdmin();

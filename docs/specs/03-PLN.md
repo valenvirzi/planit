@@ -125,7 +125,7 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 |---|----------|
 | AC-01 | El usuario puede ver la lista de sus planes en /plans |
 | AC-02 | El usuario puede crear un plan nuevo con nombre, descripcion, fecha y visibilidad |
-| AC-03 | El nombre del plan es obligatorio (minimo 1 caracter) |
+| AC-03 | El nombre del plan es obligatorio: hasta 255 caracteres y no puede ser solo espacios. La descripción admite 2048 y la nota de cada parada, 255. Los campos frenan en el límite y el servidor lo exige con el motivo |
 | AC-04 | La visibilidad por defecto es PRIVATE |
 | AC-05 | Al crear un plan se genera un shortCode unico automaticamente |
 | AC-06 | Al crear un plan valido se redirige a /plans/{id} |
@@ -134,7 +134,7 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | AC-09 | Al eliminar un plan se redirige a /plans |
 | AC-10 | GET /plans muestra solo los planes del usuario logueado |
 | AC-11 | POST /plans crea un plan nuevo |
-| AC-12 | PUT /plans/{id} actualiza un plan existente |
+| AC-12 | PUT /plans/{id} actualiza un plan existente. Con un dato inválido no guarda nada y devuelve el detalle con "Configuración del plan" abierta, el error en su campo y todo lo que se había cambiado |
 | AC-13 | DELETE /plans/{id} elimina un plan |
 | AC-14 | Solo el dueño cambia el rol de participantes existentes. Editores, participantes y terceros reciben la misma respuesta que un plan inexistente, y el rol no se modifica |
 | AC-15 | El detalle del plan nunca muestra el correo de los participantes como texto: muestra nombre completo, rol y link al perfil. El correo solo aparece en campos ocultos de acciones autorizadas |
@@ -149,7 +149,8 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | U-01 | `listPlans()` retorna vista con los planes del usuario | AC-01, AC-10 |
 | U-02 | `newPlan()` retorna vista con Plan vacio | AC-02 |
 | U-03 | `createPlan()` con datos validos redirige a /plans/{id} | AC-06 |
-| U-04 | `createPlan()` con nombre vacio retorna vista con error de validacion | AC-03 |
+| U-04 | `createPlan()` con nombre en blanco vuelve a /explore con el borrador y el motivo, sin tocar el servicio | AC-03 |
+| U-17 | `updatePlan()` con errores muestra el detalle con el form rechazado y sus errores | AC-12 |
 | U-05 | `planDetail()` con id valido retorna vista con el plan | AC-07 |
 | U-06 | `planDetail()` con id invalido retorna vista sin plan | AC-07 |
 | U-07 | `deletePlan()` elimina y redirige a /plans | AC-08, AC-09 |
@@ -175,7 +176,7 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | I-01 | `GET /plans` retorna 200 y lista de planes | AC-01 |
 | I-02 | `GET /plans/new` retorna 200 y formulario | AC-02 |
 | I-03 | `POST /plans` con datos validos redirige a /plans/{id} | AC-06 |
-| I-04 | `POST /plans` con nombre vacio retorna 200 con error de validacion | AC-03 |
+| I-04 | `POST /plans` con nombre en blanco o con una nota de mas de 255 caracteres no crea el plan y devuelve el borrador entero a /explore; con una nota de 255 la guarda completa | AC-03 |
 | I-05 | `GET /plans/{id}` con id valido retorna 200 | AC-07 |
 | I-06 | `GET /plans/{id}` con id inexistente retorna 200 sin plan | AC-07 |
 | I-07 | `DELETE /plans/{id}` redirige a /plans | AC-08, AC-09 |
@@ -183,6 +184,7 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | I-13 | Un editor ve la insignia de rol pero no el formulario; su POST redirige al plan inexistente y el rol no cambia | AC-14 |
 | I-14 | El detalle muestra nombre y rol de los participantes sin el correo como texto visible | AC-15 |
 | I-15 | El detalle del dueño renderiza `#configuracion` con datos, permisos y bans, sin navegación por anclas ni `#plan-share-link`; el editor no ve los selectores de permisos. Las solicitudes aparecen entre el resumen y la invitación. `/plans/{id}/settings` redirige al detalle | AC-16 |
+| I-16 | `POST /plans/{id}` con nombre en blanco reabre la configuración con el resto de los cambios y no modifica el plan; en un plan ajeno responde como si no existiera | AC-03, AC-12 |
 
 ### Tests de Integracion (`infrastructure/PlanRepositoryTest.java`)
 
