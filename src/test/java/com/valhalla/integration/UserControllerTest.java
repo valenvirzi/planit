@@ -353,6 +353,26 @@ public class UserControllerTest {
       .andExpect(redirectedUrl("/admin/users"));
   }
 
+  /** Cada accion sin vuelta dice a quien le pasa y que cambia; sin nombre cargado, el correo. */
+  @Test
+  @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
+  public void shouldNameThePersonInTheConfirmationOfEachRow() throws Exception {
+    userService.create("rotatable@unlam.edu.ar", TEST_PASSWORD, TEST_ROLE, "Rotatable", "User");
+    userService.create("nameless@unlam.edu.ar", TEST_PASSWORD, TEST_ROLE, null, null);
+
+    this.mockMvc.perform(get("/admin/users"))
+      .andExpect(content().string(containsString("¿Rotar la contraseña de Rotatable User?")))
+      .andExpect(
+        content()
+          .string(
+            containsString("La contraseña actual de rotatable@unlam.edu.ar deja de funcionar.")
+          )
+      )
+      .andExpect(content().string(containsString("¿Eliminar a Rotatable User?")))
+      .andExpect(content().string(containsString("¿Rotar la contraseña de nameless@unlam.edu.ar?")))
+      .andExpect(content().string(containsString("id=\"confirm-dialog\"")));
+  }
+
   @Test
   @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
   public void shouldShowGeneratedPasswordAfterCreate() throws Exception {

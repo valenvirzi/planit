@@ -62,7 +62,9 @@
                     th:text="${p.active} ? 'Desactivar' : 'Activar'">Desactivar</button>
                 </form>
                 <form th:action="@{/admin/plans/{id}/delete(id=${p.id})}" method="POST"
-                  onsubmit="return confirm('¿Eliminar este plan? No se puede deshacer.');">
+                  th:data-confirm-title="|¿Eliminar ${p.name}?|"
+                  data-confirm-message="El plan se elimina también para quienes participan. No se puede deshacer."
+                  data-confirm-action="Eliminar" onsubmit="return false">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
@@ -79,6 +81,8 @@
 
       <p th:if="${#lists.isEmpty(plans)}" class="panel px-6 py-10 text-center text-gray-700">Todavía no hay planes.</p>
     </div>
+
+    <div th:replace="~{components/confirm-dialog :: dialog}"></div>
   </main>
 
 </body>

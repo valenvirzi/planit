@@ -32,11 +32,11 @@ public class PlacesAdminPage extends WebPage {
 
   /**
    * La baja es el form por fila, que postea {@code _method=DELETE} a /admin/places/{id}/delete.
-   * Pide confirmacion, y Playwright descarta los dialogos que nadie atiende.
+   * Pide confirmacion: borra recien al aceptarla.
    */
   public void clickDeleteOnRow(String name) {
-    this.page.onceDialog(dialog -> dialog.accept());
     this.rowWith(name).locator("button:has-text('Eliminar')").click();
+    this.acceptConfirmation();
   }
 
   private Locator rowWith(String name) {
