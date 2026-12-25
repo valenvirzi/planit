@@ -3,7 +3,7 @@
  * WEB-INF/templates/pages/plans/public.html (docs/guide-js.md R4).
  *
  * The stops come from the page as a seed object, because only Thymeleaf can serialize the
- * model. Nothing here fetches: a shared plan is read-only.
+ * model. Nothing here fetches: a shared plan is read-only, and the vote is a plain form.
  */
 
 import { categoryColor } from '../lib/category-colors.js';
@@ -12,11 +12,31 @@ import { el } from '../lib/dom.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { buildMarker, directionsLink } from '../lib/places-map.js';
 
+const RATED_KEY = 'planit-rated-plan';
+
 const stops = (window.PUBLIC_PLAN_SEED || {}).stops || [];
 
 /** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
   getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+
+/**
+ * One finger over the map scrolls the page, as anywhere else; two fingers move and zoom the map
+ * (Leaflet's touchZoom follows the midpoint of the pinch). The mouse keeps dragging it. Decided per
+ * gesture, not per device: a laptop can have both. `pointerdown` arrives before the `touchstart` or
+ * `mousedown` that Leaflet listens to, and the `touch-action` that lets the browser scroll is in
+ * the page's own styles.
+ */
+function letOneFingerScroll(map) {
+  map.getContainer().addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType === 'mouse') map.dragging.enable();
+      else map.dragging.disable();
+    },
+    true
+  );
+}
 
 function renderMap() {
   const container = document.getElementById('plan-map');
@@ -25,6 +45,7 @@ function renderMap() {
   }
 
   const map = L.map('plan-map');
+  letOneFingerScroll(map);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
@@ -87,5 +108,28 @@ function renderMap() {
   }
 }
 
+/**
+ * Voting posts the form and the page loads again from the top, but the rating is well below the
+ * itinerary: whoever just voted goes back to it to see their score. It waits for the styles,
+ * because until the layout reveals the page nothing is in its final place.
+ */
+function returnToRatingAfterVoting() {
+  const rating = document.querySelector('[data-plan-rating]');
+  rating.addEventListener('change', () => sessionStorage.setItem(RATED_KEY, location.pathname));
+
+  const ratedPath = sessionStorage.getItem(RATED_KEY);
+  sessionStorage.removeItem(RATED_KEY);
+  if (ratedPath !== location.pathname) return;
+  const showRating = () => {
+    if (getComputedStyle(document.documentElement).visibility === 'visible') {
+      rating.scrollIntoView({ block: 'center' });
+    } else {
+      requestAnimationFrame(showRating);
+    }
+  };
+  showRating();
+}
+
 initBudgetDescription();
 renderMap();
+returnToRatingAfterVoting();

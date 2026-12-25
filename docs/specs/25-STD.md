@@ -15,6 +15,10 @@
 > con el recorrido debajo, **mapa al centro** y **participantes a la derecha** —, tomado del
 > layout de explore que mostró como referencia. En mobile se apila en el orden ficha → mapa →
 > recorrido → participantes. Reemplaza a AC-06 y AC-08 (ver AC-10..AC-12).
+> **Orden en celular y tablet (2026-12-25, vigente):** el dueño del producto lo cambió a **ficha →
+> recorrido → mapa → personas** (solicitudes y participantes): el recorrido es lo que se viene a
+> ver, y quedaba a más de una pantalla de distancia. Reemplaza todo orden mobile anterior de esta
+> spec; el tablero de tres columnas no cambia.
 
 ## Objetivo
 
@@ -77,11 +81,11 @@ La hora/fecha de las tarjetas del recorrido son dato de parada, no duplicados.
 | AC-03 | ~~Sin solicitudes pendientes **no se renderiza la card de Solicitudes**.~~ **ACTUALIZADO (2026-11-05):** la card de Solicitudes es un **resumen sin scroll** —muestra el conteo y, sin pendientes, "No hay solicitudes pendientes."—. Con ≥ 1 se destaca como **aviso** ("Nueva" + "Tenés N solicitudes para responder.") y su botón "Ver" abre la **card centrada** `#join-requests-dialog` con la lista completa de Aceptar/Rechazar; la fila de cabecera repite el conteo en un botón badge (solo con ≥ 1) que abre la misma card. La lista no vive en la columna |
 | AC-04 | "Invitar a alguien" deja de ser una card permanente y pasa a un **accordion dentro de la card centrada de Participantes** (`#participants-dialog`): la card resumen de la columna muestra el conteo y hasta tres nombres con sus badges, y "Ver" abre la card centrada con la lista completa; allí un botón "Invitar a alguien" con `aria-expanded` expande y colapsa el form actual completo (mismo action, mismos campos, mismo `th:if="${canInvite}"`). Los avisos de invitación quedan en la card resumen para verse tras el redirect |
 | AC-05 | "Agregar lugar al plan" deja de ser una card propia y pasa a un **botón en la cabecera de "Tu recorrido"** (`th:if="${canEditPlan}"`): al presionarlo se despliega el mismo picker (select de lugares disponibles + "+ Agregar") debajo del título, sin recargar la página |
-| AC-06 | ~~En 390×844 el orden vertical es cabecera → ficha → Tu recorrido → Mapa → Solicitudes → Participantes; en desktop se conserva la composición de dos columnas~~ **SUPEREDIDO por AC-10** (variante C: el orden mobile pasa a ficha → mapa → recorrido → participantes) |
+| AC-06 | ~~En 390×844 el orden vertical es cabecera → ficha → Tu recorrido → Mapa → Solicitudes → Participantes; en desktop se conserva la composición de dos columnas~~ **SUPEREDIDO por AC-10**, que desde el 2026-12-25 vuelve a este mismo orden en celular y tablet |
 | AC-07 | El alto total de la página queda en **≤ 1.500 px en 1440×900** (−30 % vs 2.145) y **≤ 2.800 px en 390×844** (−22 % vs 3.589), sin perder ninguna acción actual: la configuración y los baneados no viven en el flujo, se abren en cards centradas. Se mide con `document.documentElement.scrollHeight` sobre el arrange estándar de los E2E. **Vigente en todas las variantes** |
 | AC-08 | ~~**Variante B:** el mapa va **primero**, a todo el ancho dentro de un stage con altura tipo viewport (`calc(100dvh − 15rem)`); las cards son **pestañas exclusivas** que se despliegan **sobre** el mapa desde una barra al pie del stage — el patrón de radios `sr-only` + labels de explore —, **cerradas por defecto**; la ✕ (`card-none`) las cierra todas~~ **SUPEREDIDO por AC-10** (la usuaria descartó las pestañas el 2026-11-03) |
 | AC-09 | La cabecera queda **sin "Más opciones"**: el título de la banda baja a ~1.35 rem (sin protagonismo) para que "Compartir" y "Eliminar" respiren, y **"Ver miembros baneados" pasa a un botón dentro de Participantes** que abre su propio `<dialog>` (mismo `aria-controls="banned-participants"` y retorno de foco con Escape). **Vigente en las variantes B y C** |
-| AC-10 | **Variante C:** en ≥ 992 px la vista es un **tablero de tres columnas** dentro de un stage con altura tipo viewport (`calc(100dvh − 15rem)`): **izquierda** la ficha, siempre visible, con **Participantes debajo** (y Solicitudes arriba de Participantes) como **cards resumen sin scroll interno**: el contenido completo de ambas se abre en cards centradas; **centro** el mapa, que ocupa todo el alto restante; **derecha** "Tu recorrido", con scroll propio. La ficha **no se mueve mientras se scrollea el recorrido** (fila `auto` + `1fr` en la columna izquierda, sin `position: fixed`). En < 992 px se apila con scroll de página en el orden **ficha → mapa → solicitudes → participantes → recorrido**. El DOM sigue el orden ficha → mapa → recorrido → solicitudes → participantes → diálogos (participantes, solicitudes, configuración, baneados y ficha del lugar) para los `substring()` de integración; las áreas de la grilla ubican las cards |
+| AC-10 | **Variante C:** en ≥ 992 px la vista es un **tablero de tres columnas** dentro de un stage con altura tipo viewport (`calc(100dvh − 15rem)`): **izquierda** la ficha, siempre visible, con **Participantes debajo** (y Solicitudes arriba de Participantes) como **cards resumen sin scroll interno**: el contenido completo de ambas se abre en cards centradas; **centro** el mapa, que ocupa todo el alto restante; **derecha** "Tu recorrido", con scroll propio. La ficha **no se mueve mientras se scrollea el recorrido** (fila `auto` + `1fr` en la columna izquierda, sin `position: fixed`). En celular y tablet (< 1024 px) se apila con scroll de página en el orden **ficha → recorrido → mapa → solicitudes → participantes** (cambiado por el dueño el 2026-12-25; antes el recorrido iba último). El DOM sigue ese mismo orden, y después los diálogos (participantes, solicitudes, configuración, baneados y ficha del lugar): lo que se ve, el foco y el lector de pantalla coinciden, y los pines del mapa quedan después de la lista de paradas. En el tablero las áreas de la grilla ubican las cards |
 | AC-11 | **Variante C:** las acciones de cada card se agrupan en **una fila propia al pie de la card** para que no se aplasten en columnas angostas: en Participantes, nombre + badge arriba y las acciones (rol, Eliminar del plan, Banear) en una fila debajo; en el recorrido, "Ver más" y "Eliminar" debajo del contenido de la parada; en la ficha, "Editar" en la cabecera junto a los chips. Ninguna acción existente desaparece |
 | AC-12 | **Claro y oscuro:** el tablero usa solo variables `--bs-*` (superficie, borde, texto, secundarios) y no colores fijos, así que ambas opciones del tema se ven correctas. Se verifica con capturas en los dos temas |
 | AC-13 | **La ficha del lugar ("Ver más" dentro de "Tu recorrido") se estandariza como una card más:** los tres `<dialog>` del detalle (ficha del lugar, configuración y baneados) comparten el mismo chrome —centrado en el viewport, radio de 16 px, `padding` de 24 px, superficie `--bs-body-bg`, sombra y backdrop—, y los bloques del `dl` de la ficha se leen como los chips de la ficha del plan (fondo `--bs-secondary-bg`, radio de 10 px, sin líneas separadoras). El chip de categoría repite el label en español y el icono de la card del recorrido, no el enum del catálogo. Antes el reset de márgenes de Tailwind dejaba el `<dialog>` nativo pegado al borde superior izquierdo, con radio de 6 px |
@@ -102,7 +106,7 @@ completa.
 | V-03 | Con 0 solicitudes: la card resumen muestra "No hay solicitudes pendientes." y el badge de la cabecera no se pinta. Con ≥ 1 (otra sesión se une al plan): la card se destaca con "Nueva" + "Tenés 1 solicitud para responder.", el botón de la cabecera lleva el conteo, y card y badge abren la card centrada con Aceptar/Rechazar | AC-03 |
 | V-04 | Participantes: la card resumen muestra el conteo y hasta tres nombres con sus badges; "Ver" abre la card centrada con la lista completa, sin scroll interno. "Invitar a alguien" arranca colapsado con `aria-expanded="false"`, al expandir muestra el form completo (email, rol, canal) y al colapsar lo oculta | AC-04 |
 | V-05 | "Tu recorrido": el botón "Agregar lugar al plan" vive en su cabecera y no existe card propia de agregar; el picker se despliega y agrega una parada al recorrido | AC-05 |
-| V-06 | A 1440×900 la ficha queda a la izquierda del mapa y "Tu recorrido" a la derecha, con Participantes debajo de la ficha; la ficha no se mueve al scrollear el recorrido. A 390×844 el `y` cumple ficha < mapa < participantes < recorrido | AC-10 |
+| V-06 | A 1440×900 la ficha queda a la izquierda del mapa y "Tu recorrido" a la derecha, con Participantes debajo de la ficha; la ficha no se mueve al scrollear el recorrido. A 390×844 y a 820×1180 el `y` cumple ficha < recorrido < mapa < solicitudes < participantes, y el DOM lleva el mismo orden | AC-10 |
 | V-07 | El `scrollHeight` de la página queda ≤ 1.500 px @1440×900 y ≤ 2.800 px @390×844, medido antes/después con Playwright | AC-07 |
 | V-08 | Capturas en claro y oscuro: el tablero, las cards y los botones se leen con el tema del sistema en ambas opciones | AC-12 |
 | V-09 | En 340–380 px de columna, las acciones de Participantes y del recorrido bajan a su propia fila y ninguna queda aplastada ni se solapa | AC-11 |
@@ -132,8 +136,8 @@ visita y abre el detalle), más el del modal estandarizado:
   y compartiendo su columna; la banda del título termina donde termina el mapa, la cabecera no
   repite "Configuración" (se abre desde "Editar" en la ficha) y las acciones Compartir/Eliminar
   comparten alto; al scrollear el recorrido la ficha no se mueve; las tres cards están visibles al
-  cargar; a 390×844 el orden vertical es ficha < mapa <
-  participantes < recorrido; y el tablero queda bajo ambos techos (el borde inferior del stage).
+  cargar; a 390×844 y a 820×1180 el orden vertical y el del DOM es ficha < recorrido < mapa <
+  solicitudes < participantes; y el tablero queda bajo ambos techos (el borde inferior del stage).
 - `opensThePlaceCardAsACenteredModalLikeTheRestOfTheCards` → AC-13: "Ver más" abre el `<dialog>`
   centrado en horizontal (mismo gap a ambos lados), sin tocar los bordes superior/inferior, con
   radio de 16 px, `padding` de 24 px y sombra; cada `.place-fact` comparte el fondo de los chips de
@@ -213,7 +217,7 @@ El cierre de la card es el gate completo en verde con los counts escritos en el 
      se mueve mientras el recorrido scrollea dentro de su celda.
   3. **Mobile:** apilado con scroll de página en el orden **ficha → mapa → recorrido →
      participantes** (pedido de la usuaria: "la ficha primero, después el mapa y después el
-     resto").
+     resto"). **Reemplazado el 2026-12-25** por ficha → recorrido → mapa → personas.
   4. **Botones dentro de las cards:** fila propia al pie de cada card para que no se aplasten en
      columnas angostas (AC-11).
   5. **Claro y oscuro** con variables `--bs-*` (AC-12), como el resto de la app.
@@ -228,7 +232,9 @@ El cierre de la card es el gate completo en verde con los counts escritos en el 
 - **Alternativas descartadas:** (B) edición en `/plans/{id}/settings` — esa página es de permisos,
   requeriría backend nuevo y saca al usuario del contexto del plan; (C) accordion en línea para
   todo — cambio mínimo pero mucho menor ahorro de scroll.
-- **Reordenar sin mover el DOM.** El orden mobile se logra con utilities `order` (más un `order`
+- **Reordenar sin mover el DOM (vigente hasta el 2026-12-25).** Con el orden nuevo el mapa pasó
+  después del recorrido también en el DOM, y los recortes de integración siguen cortando igual:
+  ninguno se apoya en el lugar del mapa. Lo que sigue describe la versión anterior. El orden mobile se logra con utilities `order` (más un `order`
   interno entre mapa y recorrido); el DOM queda como hoy, y por eso los `substring()` de
   `PlanControllerIntegrationTest` (`plan-summary` → siguiente `<section>`; `participants-heading` →
   "Editar plan") siguen cortando regiones válidas.
@@ -371,6 +377,8 @@ Items de la card (se van tildando con su commit, `(commit <hash>)` al landing) �
   izquierda pasa a ficha + Participantes y el recorrido a la derecha; en mobile el orden queda
   ficha → mapa → solicitudes → participantes → recorrido. Solo cambian las áreas de la grilla (el
   DOM no se mueve). ✔ (commit 219e97a)
+- [STD-020] **Recorrido antes que el mapa en celular y tablet (AC-10, 2026-12-25, #11):** ficha →
+  recorrido → mapa → personas, con el DOM en ese orden.
 - [STD-017] **Solicitudes y Participantes como cards resumen (AC-03/AC-04/AC-10, pedido 2026-11-05):**
   la columna izquierda no scrollea sus cards; cada una muestra el vistazo y abre su contenido
   completo en una card centrada (`#join-requests-dialog`, `#participants-dialog`). Solicitudes se

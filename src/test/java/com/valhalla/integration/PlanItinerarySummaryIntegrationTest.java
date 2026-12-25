@@ -90,6 +90,20 @@ public class PlanItinerarySummaryIntegrationTest {
   }
 
   @Test
+  public void theDetailHandsTheBrowserTheTravelMinutesSetByHand() throws Exception {
+    UUID planId = givenPlanWithTwoStops(false);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.getPlanPlaces().get(0).setTravelMinutesToNext(97);
+    this.planRepository.save(plan);
+
+    String html = html("/plans/" + planId);
+
+    // 90 + 60 de visitas y los 97 fijados: el navegador recalcula el mismo resumen y los necesita
+    assertThat(html, containsString("2 paradas · 4 h 7 min · 2,9 km"));
+    assertThat(html, containsString("travelMinutes: [97,null]"));
+  }
+
+  @Test
   public void aPlanWithoutStopsHidesTheSummaryChip() throws Exception {
     UUID planId = givenPlanWithTwoStops(false);
     Plan plan = this.planRepository.findById(planId).orElseThrow();
