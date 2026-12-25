@@ -165,7 +165,8 @@ Reglas:
 ### Creación (`/explore`, panel de 3 pasos)
 
 - **Paso 1**: nombre, descripción, **fecha (obligatoria, `min=hoy`)** y **hora de inicio**
-  (default 10:00). No pide fin de día: la ventana cierra siempre a las 23:00.
+  (default 10:00). La hora es opcional: si se borra, el paso 2 y el mapa muestran las mismas
+  paradas con "Horario por definir", y el plan se crea con ellas. No pide fin de día: la ventana cierra siempre a las 23:00.
 - **Paso 2**: cada parada muestra un chip con el rango calculado y la duración; los
   tramos entre paradas se editan en UNA sola línea: el selector de modo junto al input
   de minutos, cuyo placeholder muestra el default calculado (vacío = calculado por el
@@ -225,7 +226,7 @@ Día 2 · dom 25/10
 | AC-11 | El traslado se estima por distancia y modo, se rotula como estimación y queda entre 5 y 90 minutos; un valor fijo cargado por el usuario se usa tal cual con piso de 1 minuto |
 | AC-12 | El orden del itinerario es el orden de las paradas; las horas lo siguen y crear un plan ya no reordena por hora |
 | AC-13 | Cambiar la fecha del plan corre el Día 1 y recalcula todas las fechas derivadas |
-| AC-14 | El resumen del plan muestra la hora de inicio real; ningún plan creado con el flujo nuevo muestra "Sin hora" |
+| AC-14 | El resumen del plan muestra la hora de inicio real; un plan creado sin ella muestra "Sin hora" |
 | AC-15 | Un editor puede editar duración, fecha y hora de una parada igual que el dueño |
 | AC-16 | El ABM de lugares permite editar la duración típica del lugar |
 | AC-17 | El backfill deja todos los planes existentes y los del seeder con horario derivado |
@@ -235,6 +236,7 @@ Día 2 · dom 25/10
 | AC-21 | El header del detalle muestra el chip de resumen: cantidad de paradas, tiempo total (duraciones + traslados) y distancia de calle |
 | AC-22 | La vista pública muestra el mismo chip de resumen |
 | AC-23 | Un plan sin paradas no muestra el chip; un tramo sin coordenadas en algún extremo omite la distancia sin ocultar el chip |
+| AC-24 | La hora de inicio es opcional al crear: sin ella las paradas se ven, conservan orden y notas y se guardan, con "Horario por definir" en lugar del rango |
 
 ## Escenarios de Test
 
@@ -279,6 +281,7 @@ Día 2 · dom 25/10
 | I-14 | El header del detalle renderiza el chip de resumen con los totales | AC-21 |
 | I-15 | La vista pública renderiza el mismo chip de resumen | AC-22 |
 | I-16 | Un plan sin paradas no muestra el chip de resumen | AC-23 |
+| I-17 | `POST /plans` con la hora de inicio vacía crea el plan con sus paradas en orden y sin horario | AC-24 |
 
 ### Tests de Integracion (`infrastructure/plan/PlanScheduleBackfillTest.java`)
 
@@ -293,6 +296,7 @@ Día 2 · dom 25/10
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PlanScheduleE2E` | Crear plan con 3 paradas, ver chips calculados, reordenar y ver el recalculo | AC-01, AC-03, AC-04, AC-12 |
+| E-02 | `PlanWizardE2E` (E01 a E03) | Crear sin hora de inicio y llegar al detalle con las paradas; hora inválida marcada en su paso; borrar la hora con paradas ya cargadas | AC-14, AC-24 |
 
 ## Plan de entrega
 

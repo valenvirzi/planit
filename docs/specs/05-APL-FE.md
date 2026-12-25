@@ -32,6 +32,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | AC-11 | Los forms usan CSRF token para proteger POST/PUT/DELETE |
 | AC-12 | El form de creación de plan pide fecha (Día 1), hora de inicio y modo de traslado (el fin de día es el default fijo 23:00, sin input); no pide hora por parada, el paso de lugares muestra el rango derivado de cada parada y permite fijar los minutos de traslado por tramo; la fila del tramo es una sola línea con el selector de modo y el input de minutos (sin rótulo propio ni hint), y el input muestra el default calculado como placeholder |
 | AC-13 | Mientras el wizard de `/explore` tiene paradas en el borrador, el mapa dibuja el itinerario como overlay: marcadores numerados (círculo oscuro, estilo propio) con popup de paso, nombre, llegada, permanencia y traslado, más una polyline punteada entre ellas en orden; se repinta con cada cambio del borrador y no hace fitBounds |
+| AC-14 | Cerrar el wizard no pierde lo cargado sin preguntar: con algo cargado, la X, Cancelar y Escape abren un diálogo que dice qué se pierde, con el foco en "Seguir armando" y "Descartar" al lado; sin nada cargado cierran directo. Escape dentro de un campo no cierra. Al seguir, el foco vuelve adonde estaba; al descartar, al botón que abrió el wizard. Recargar o seguir un link con algo cargado muestra el aviso del navegador |
 
 ## Escenarios de Test
 
@@ -54,6 +55,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 |---|------|-------|-------------|
 | E-01 | `PlanPickerE2E` | Agregar un lugar a un plan desde el picker y verificar el itinerario | AC-04, AC-05 |
 | E-02 | `PlanPickerE2E` | Con sesión y un plan propio: el picker se pinta para un lugar que el plan ya contiene (opción deshabilitada y marcada), y para otro lugar el agregado inline funciona y la API confirma el itinerario | AC-01, AC-02 |
+| E-03 | `PlanWizardE2E` (E04 a E09) | Escape en una nota no toca nada; X, Escape y Cancelar preguntan; seguir y descartar; cierre directo sin cambios; celular con pestañas y ficha de un lugar; salir de la página | AC-14 |
 
 ## Notas / decisiones de diseño
 
@@ -106,11 +108,16 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 - **El form "Editar plan" expone el modo del plan**: además de fecha y hora de inicio tiene
   `transportMode`, uno de los campos que usa el planificador para derivar el horario. El cierre
   de la ventana (`dayEndTime`) es el default fijo 23:00 y ya no tiene input.
+- **El borrador vive en la página, no en `sessionStorage`** (AC-14): cerrar pregunta y no guarda
+  una copia que después habría que ofrecer, vencer o limpiar. "Algo cargado" se decide comparando
+  el formulario con el que se abrió, más las paradas. El diálogo es un `<dialog>` nativo como los
+  del detalle del plan; para salir de la página se usa `beforeunload`, porque ahí el navegador no
+  deja mostrar uno propio.
 - **El overlay del borrador vive solo en `/explore`** (AC-13): `places-list.js` dibuja
   marcadores numerados (círculo oscuro vía CSS propio en el style block, badge sin
   `data-category`) y una polyline punteada con las mismas opciones que la del detalle del plan
   (`#0d6efd`, `dashArray '6, 6'`), en `let` planos aparte de los marcadores de lugares. Un
-  `watch(schedule)` las repinta ante cualquier cambio del borrador (paradas, fecha, hora, modo,
+  `watch(draftStops)` las repinta ante cualquier cambio del borrador (paradas, fecha, hora, modo,
   minutos fijos) y no hay fitBounds. Los popups se construyen con nodos (guide-js R7). El E2E
   de conteo tarjeta↔marcador se ata a `[data-category]`, así el overlay no lo rompe.
 - **El ABM de lugares expone la duración típica** (`defaultDurationMinutes`, campo
