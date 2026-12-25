@@ -746,6 +746,27 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("name=\"theme-preference\" content=\"dark\"")));
   }
 
+  // --- I-31 (AC-27): el link al panel sale solo para el admin ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void theMenuOffersNoAdminLinksToAUser() throws Exception {
+    this.mockMvc.perform(get("/profile/" + selfId))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("id=\"menu-view-profile\"")))
+      .andExpect(content().string(not(containsString("id=\"menu-admin-panel\""))))
+      .andExpect(content().string(not(containsString("id=\"menu-view-site\""))));
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL, roles = { "ADMIN" })
+  public void theMenuOffersThePanelToAnAdminOnTheSite() throws Exception {
+    this.mockMvc.perform(get("/profile/" + selfId))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("id=\"menu-admin-panel\"")))
+      .andExpect(content().string(not(containsString("id=\"menu-view-site\""))));
+  }
+
   // --- [PROF+THEME] I-20: el anonimo no tiene control de tema ni menu autenticado ---
 
   @Test

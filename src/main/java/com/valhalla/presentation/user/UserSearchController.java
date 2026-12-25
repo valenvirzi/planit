@@ -1,5 +1,6 @@
 package com.valhalla.presentation.user;
 
+import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.follow.FollowService;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.User;
@@ -72,7 +73,12 @@ public class UserSearchController {
     Authentication authentication,
     RedirectAttributes redirectAttributes
   ) {
-    followService.follow(sessionUserId(authentication), id);
+    try {
+      followService.follow(sessionUserId(authentication), id);
+    } catch (UserNotFoundException ignored) {
+      // La cuenta se borro o se desactivo con el listado ya en pantalla: la busqueda, al volver, no
+      // la trae.
+    }
     return redirectToSearch(query, redirectAttributes);
   }
 

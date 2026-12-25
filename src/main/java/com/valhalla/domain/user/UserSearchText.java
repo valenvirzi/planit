@@ -19,7 +19,7 @@ public final class UserSearchText {
   private UserSearchText() {}
 
   /**
-   * Texto canonico de la consulta: sin espacios de los extremos, sin acentos y en minusculas. Una
+   * Texto canonico de la consulta: sin espacios de los extremos ni repetidos, sin acentos y en minusculas. Una
    * consulta nula o en blanco queda como cadena vacia; el servicio la traduce a "sin resultados"
    * y nunca lista a todos los usuarios.
    */
@@ -34,6 +34,7 @@ public final class UserSearchText {
     return Normalizer
       .normalize(trimmed, Normalizer.Form.NFD)
       .replaceAll(COMBINING_MARKS, "")
+      .replaceAll("\\s+", " ")
       .toLowerCase(Locale.ROOT);
   }
 
