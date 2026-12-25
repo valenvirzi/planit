@@ -100,8 +100,9 @@
 
             <!-- Acciones de la tarjeta: clonar como base propia (los planes propios no llegan
                  aca, asi que no hay CTA de edicion en el feed). El mismo CTA con y sin sesion
-                 [PPV]: logueado ejecuta el clone via form, anonimo va al login con la vuelta
-                 al feed (?redirect=, el mismo mecanismo que el navbar) y clona al volver.
+                 [PPV]: logueado ejecuta el clone via form, anonimo va al login con la vuelta a la
+                 vista publica de este plan (?redirect=, el mismo mecanismo que el navbar), que le
+                 ofrece terminar de clonarlo (intent=clone). Nada se clona solo al volver.
                  .plan-card-footer lleva z-10: queda por encima del overlay de la card, si no el <a> absoluto
                  le roba el click (lo descubrio el E2E de clonacion del feed).
                  El literal del CTA no se repite aca: los tests de integracion cuentan esa
@@ -123,7 +124,7 @@
               </form>
 
               <a sec:authorize="!isAuthenticated()"
-                th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}"
+                th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public?intent=clone'})}"
                 class="btn-app btn-app--neutral btn-app--sm flex-1">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <!-- Por que esta aca quien abrio un plan compartido sin sesion. Lo usan login y registro con el
+       model de AuthController.addDestination: planIsPrivate (null si el destino no es un plan que
+       exista), planName y planIntent (join, clone o null). De un plan privado no hay mas datos.
+       El campo con autofocus de cada pagina lo referencia con aria-describedby: el foco arranca
+       ahi y sin esa relacion un lector de pantalla se lo saltea. -->
+  <body>
+    <p th:fragment="notice" th:if="${planIsPrivate != null}" id="plan-notice" class="notice mb-4 break-words">
+      <th:block th:if="${planIsPrivate}">Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.</th:block>
+      <th:block th:unless="${planIsPrivate}" th:switch="${planIntent}">
+        <th:block th:case="'join'">Iniciá sesión o creá una cuenta para sumarte a <strong th:text="${planName}">Plan</strong>. Después volvés al plan y lo confirmás.</th:block>
+        <th:block th:case="'clone'">Iniciá sesión o creá una cuenta para clonar <strong th:text="${planName}">Plan</strong>. Después volvés al plan y lo confirmás.</th:block>
+        <th:block th:case="*">Al entrar volvés a <strong th:text="${planName}">Plan</strong>.</th:block>
+      </th:block>
+    </p>
+  </body>
+</html>
