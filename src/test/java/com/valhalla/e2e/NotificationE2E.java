@@ -10,11 +10,12 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import com.valhalla.e2e.views.WebPage;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [NOTIF/NGRP] E-01 a E-05 (docs/specs/25-NOTIF.md): badge, centro y acciones sin recargar.
+ * [NOTIF/NGRP] E-01 a E-06 (docs/specs/25-NOTIF.md): badge, centro y acciones sin recargar.
  *
  * <p>Arrange como en {@link FollowE2E}: el admin (unico usuario garantizado por la seed) publica
  * un plan y una follower recien registrada lo sigue. La segunda sesion (newContext) entra como el
@@ -191,6 +192,33 @@ public class NotificationE2E extends E2eBase {
     assertTrue(
       (Boolean) page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     );
+  }
+
+  @Test
+  void E06_borrarUnGrupoMientrasTerminaOtroBorradoNoSePierde() {
+    followTheAdmin("Ana", "Luis", "Marta");
+    open("/notifications");
+    page.locator("[data-testid=\"notification-group-toggle\"]").click();
+    assertThat(page.locator("#navbar-notifications")).hasAttribute("data-notifications-count", "0");
+    AtomicReference<Route> held = new AtomicReference<>();
+    page.route(
+      "**/api/notifications?ids=*",
+      route -> {
+        if (!held.compareAndSet(null, route)) route.resume();
+      }
+    );
+
+    page.locator("[data-testid=\"notification-group-member-delete\"]").first().click();
+    page.locator("[data-testid=\"notification-group-delete\"]").click();
+    assertThat(page.locator("#confirm-dialog")).isVisible();
+    page.waitForResponse(
+      response -> response.url().contains("partial=1"),
+      () -> held.get().resume()
+    );
+    awaitLayout();
+    new WebPage(page).acceptConfirmation();
+
+    assertThat(page.locator("#notifications-empty")).isVisible();
   }
 
   /** El admin publica un plan, cada persona nueva lo sigue y la pagina queda con su sesion. */

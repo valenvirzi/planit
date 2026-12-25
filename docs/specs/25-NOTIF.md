@@ -270,6 +270,7 @@ quedan como card separada.
 | E-03 | `NotificationE2E` | Si el pedido falla, el aviso lo dice, la fila sigue sin leer y se puede reintentar | AC-23 |
 | E-04 | `NotificationE2E` | Sin JavaScript se marca un grupo y se borra una fila con los forms | AC-06, AC-18, NGRP-003 |
 | E-05 | `NotificationE2E` | Un nombre de plan sin espacios no ensancha la bandeja en 320px | AC-24 |
+| E-06 | `NotificationE2E` | Confirmar el borrado de un grupo mientras termina otro borrado no se pierde | AC-18, NGRP-007 |
 | T-NGRP-006 | Gate: `pwsh -File scripts/gate.ps1 all` en verde | Todos |
 
 ## Referencia de Implementacion

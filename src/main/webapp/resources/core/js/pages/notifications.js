@@ -33,6 +33,7 @@ const ACTIONS = {
 const section = document.getElementById('notifications-section');
 const title = document.getElementById('notifications-title');
 const summary = document.getElementById('notifications-summary');
+const dialog = document.getElementById('confirm-dialog');
 
 const feed = () => document.getElementById('notifications-feed');
 const rowsIn = (root) => [...root.querySelectorAll('[data-notification-id]')];
@@ -98,6 +99,9 @@ async function loadFeed(page) {
   const next = new DOMParser().parseFromString(html, 'text/html').getElementById('notifications-feed');
   // La sesión venció: la respuesta es la pantalla de login.
   if (!next) throw new Error('La respuesta no trae la bandeja.');
+
+  // La pregunta abierta es sobre un grupo de esta bandeja: se reemplaza después de contestarla.
+  if (dialog.open) await new Promise((done) => dialog.addEventListener('close', done, { once: true }));
 
   const focused = feed().contains(document.activeElement) ? document.activeElement : null;
   const candidates = focused ? nearestFirst(focused) : [];
