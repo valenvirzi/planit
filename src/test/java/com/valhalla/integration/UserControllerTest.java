@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,8 +37,6 @@ import org.springframework.web.filter.HiddenHttpMethodFilter;
 public class UserControllerTest {
 
   private static final String ADMIN_EMAIL = "admin@unlam.edu.ar";
-  private static final String ERROR_INVALID_DATA =
-    "Revisá los datos del usuario: hay campos vacíos o inválidos.";
   private static final String ERROR_EMAIL_TAKEN = "Ese correo ya está registrado.";
   private static final String TEST_PASSWORD = "password123";
   private static final String TEST_ROLE = "USER";
@@ -80,7 +79,7 @@ public class UserControllerTest {
     this.mockMvc.perform(get("/admin/users"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/users"))
-      .andExpect(model().attributeExists("users"))
+      .andExpect(model().attributeExists("list"))
       .andExpect(model().attributeExists("currentUserEmail"));
   }
 
@@ -122,8 +121,8 @@ public class UserControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/user-form"))
-      .andExpect(model().attribute("error", ERROR_INVALID_DATA))
-      .andExpect(model().attributeExists("org.springframework.validation.BindingResult.userForm"));
+      .andExpect(content().string(containsString("El correo no es válido")))
+      .andExpect(content().string(containsString("value=\"not-an-email\"")));
   }
 
   @Test
@@ -138,7 +137,7 @@ public class UserControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/user-form"))
-      .andExpect(model().attribute("error", ERROR_INVALID_DATA));
+      .andExpect(content().string(containsString("El correo es obligatorio")));
   }
 
   /** El correo repetido no puede costarle al admin lo que ya escribió ni sacarlo de su navbar. */
@@ -157,13 +156,15 @@ public class UserControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/user-form"))
-      .andExpect(model().attribute("error", ERROR_EMAIL_TAKEN))
+      .andExpect(content().string(containsString(ERROR_EMAIL_TAKEN)))
       .andExpect(model().attribute("isEdit", false))
       .andExpect(model().attribute("showAdminNav", true))
-      .andExpect(content().string(containsString("data-first-name=\"Julieta\"")))
-      .andExpect(content().string(containsString("data-last-name=\"Ferreyra\"")))
-      .andExpect(content().string(containsString("data-email=\"taken@unlam.edu.ar\"")))
-      .andExpect(content().string(containsString("data-role=\"ADMIN\"")));
+      .andExpect(content().string(containsString("value=\"Julieta\"")))
+      .andExpect(content().string(containsString("value=\"Ferreyra\"")))
+      .andExpect(content().string(containsString("value=\"taken@unlam.edu.ar\"")))
+      .andExpect(
+        content().string(containsString("<option value=\"ADMIN\" selected=\"selected\">"))
+      );
   }
 
   @Test
@@ -184,10 +185,10 @@ public class UserControllerTest {
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/user-form"))
-      .andExpect(model().attribute("error", ERROR_EMAIL_TAKEN))
+      .andExpect(content().string(containsString(ERROR_EMAIL_TAKEN)))
       .andExpect(model().attribute("isEdit", true))
       .andExpect(model().attribute("userId", userId))
-      .andExpect(content().string(containsString("data-first-name=\"Julieta\"")));
+      .andExpect(content().string(containsString("value=\"Julieta\"")));
 
     assertThat(userRepository.findById(userId).get().getEmail(), is("edited@unlam.edu.ar"));
   }
@@ -376,9 +377,73 @@ public class UserControllerTest {
   @Test
   @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
   public void shouldShowGeneratedPasswordAfterCreate() throws Exception {
-    this.mockMvc.perform(get("/admin/users").flashAttr("generatedPassword", "abc12345"))
+    this.mockMvc.perform(
+        get("/admin/users")
+          .flashAttr("generatedPassword", "abc12345")
+          .flashAttr("generatedPasswordEmail", "nueva@unlam.edu.ar")
+      )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/users"))
-      .andExpect(model().attribute("generatedPassword", "abc12345"));
+      .andExpect(model().attribute("generatedPassword", "abc12345"))
+      .andExpect(content().string(containsString("Contraseña nueva de nueva@unlam.edu.ar")));
+  }
+
+  @Test
+  @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
+  public void shouldShowPerFieldErrorsWhenSubmittingEmptyUserForm() throws Exception {
+    this.mockMvc.perform(post("/admin/users").with(csrf()))
+      .andExpect(status().isOk())
+      .andExpect(view().name("pages/admin/user-form"))
+      .andExpect(content().string(containsString("aria-describedby=\"firstName-error\"")))
+      .andExpect(content().string(containsString("El nombre es obligatorio")))
+      .andExpect(content().string(containsString("El apellido es obligatorio")))
+      .andExpect(content().string(containsString("El correo es obligatorio")))
+      .andExpect(content().string(containsString("El rol es obligatorio")));
+  }
+
+  @Test
+  @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
+  public void shouldSendSuccessToastsAndEmailFlashOnUserMutations() throws Exception {
+    this.mockMvc.perform(
+        post("/admin/users")
+          .with(csrf())
+          .param("firstName", "Toast")
+          .param("lastName", "User")
+          .param("email", "toast.user@unlam.edu.ar")
+          .param("role", "USER")
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(flash().attribute("generatedPasswordEmail", "toast.user@unlam.edu.ar"))
+      .andExpect(flash().attribute("successToast", "Usuario creado."));
+
+    UUID userId = userRepository.findByEmail("toast.user@unlam.edu.ar").get().getId();
+
+    this.mockMvc.perform(
+        post("/admin/users/" + userId + "/deactivate").with(csrf()).param("_method", "PUT")
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(flash().attribute("successToast", "Usuario desactivado."));
+
+    this.mockMvc.perform(
+        post("/admin/users/" + userId + "/activate").with(csrf()).param("_method", "PUT")
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(flash().attribute("successToast", "Usuario activado."));
+
+    this.mockMvc.perform(
+        post("/admin/users/" + userId + "/rotate-password").with(csrf()).param("_method", "PUT")
+      )
+      .andExpect(status().is3xxRedirection())
+      .andExpect(flash().attributeExists("generatedPassword"))
+      .andExpect(flash().attribute("generatedPasswordEmail", "toast.user@unlam.edu.ar"));
+  }
+
+  @Test
+  @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
+  public void shouldRedirectWithFlashErrorWhenEditingUnknownUser() throws Exception {
+    this.mockMvc.perform(get("/admin/users/" + UUID.randomUUID() + "/edit"))
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/admin/users"))
+      .andExpect(flash().attribute("error", "No encontramos ese usuario."));
   }
 }

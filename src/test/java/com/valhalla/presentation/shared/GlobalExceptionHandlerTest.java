@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 public class GlobalExceptionHandlerTest {
 
@@ -32,10 +33,11 @@ public class GlobalExceptionHandlerTest {
 
   @Test
   public void shouldRedirectToUsersWithErrorWhenUserNotFound() {
-    ModelAndView modelAndView = handler.handleUserNotFound();
+    RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+    ModelAndView modelAndView = handler.handleUserNotFound(redirectAttributes);
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/users"));
     assertThat(
-      modelAndView.getModel().get("error").toString(),
+      redirectAttributes.getFlashAttributes().get("error").toString(),
       equalToIgnoringCase("No encontramos ese usuario.")
     );
   }

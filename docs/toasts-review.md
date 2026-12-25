@@ -7,25 +7,26 @@ texto seguro, admite varios avisos y respeta el tema oscuro.
 ## Criterio
 
 Se reserva el toast para acciones destructivas, cambios de seguridad o permisos y envíos
-cuyo resultado no es evidente en la pantalla. Las acciones frecuentes que ya actualizan
-visiblemente la interfaz conservan su comportamiento original.
+cuyo resultado no es evidente en la pantalla. También para los formularios del detalle del
+plan: viven en una card que se cierra al guardar, y sin aviso no se sabía si había salido bien.
+Las acciones frecuentes que ya actualizan visiblemente la interfaz conservan su comportamiento
+original.
 
 ## Acciones con toast
 
 | Área | Confirmaciones |
 | --- | --- |
-| Planes | Unirse, clonar, eliminar y salir |
+| Planes | Crear, guardar los datos básicos, unirse, clonar, eliminar y salir |
 | Guardados | Quitar, con "Deshacer", y clonar |
-| Participación | Solicitar acceso, expulsar, bloquear y desbloquear |
-| Invitaciones | Enviar invitación y aceptar o rechazar desde Mis planes |
+| Participación | Solicitar acceso, responder solicitudes, cambiar roles, expulsar, bloquear y desbloquear |
+| Invitaciones | Enviar y cancelar una invitación, y aceptar o rechazar desde Mis planes |
 | Configuración | Guardar permisos del plan |
 | Perfil | Cambiar contraseña |
 | Administración | Eliminar usuarios y lugares |
 
 ## Acciones restauradas
 
-Crear y editar planes; responder solicitudes;
-cambiar roles; modificar el itinerario; calificar; guardar un plan;
+Modificar el itinerario; calificar; guardar un plan;
 editar el perfil; cerrar sesión; crear o editar lugares; editar, activar y desactivar usuarios.
 Cada una recupera la navegación, los cambios visibles y los avisos que tenía antes de esta tarea.
 

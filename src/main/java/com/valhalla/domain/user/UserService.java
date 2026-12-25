@@ -1,11 +1,17 @@
 package com.valhalla.domain.user;
 
+import com.valhalla.domain.paging.ResultPage;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface UserService {
-  List<User> findAll();
+  /**
+   * Una página del listado del panel: todas las cuentas, también las desactivadas, filtradas por
+   * nombre, apellido o correo sin importar mayúsculas ni acentos. {@code role} y {@code active}
+   * nulos no filtran, y {@code page} empieza en 1.
+   */
+  ResultPage<User> search(String query, String role, Boolean active, int page, int size);
   /**
    * [USEARCH] Personas cuyo nombre o apellido contiene la consulta, sin importar mayusculas ni
    * acentos. El propio usuario queda fuera: buscarse a uno mismo no ofrece nada que seguir.

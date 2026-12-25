@@ -11,11 +11,11 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h1 class="min-w-0 break-words text-2xl font-semibold text-gray-900" th:text="${plan.name}">Plan</h1>
         <div class="flex items-center gap-2">
-          <a th:href="@{/admin/plans}"
+          <a th:href="@{/admin/plans} + ${from == null ? '' : '?' + from}"
             class="btn-app btn-app--neutral">
             Volver a Planes
           </a>
-          <a th:href="@{/admin/plans/{id}/edit(id=${plan.id})}"
+          <a th:href="@{/admin/plans/{id}/edit(id=${plan.id})} + ${from == null ? '' : '?from=' + #uris.escapeQueryParam(from)}"
             class="btn-app">
             Editar
           </a>
@@ -81,8 +81,8 @@
       <!-- 2. Participantes: solo lectura (rol y baja viven en el form de edicion) -->
       <section class="panel p-5 sm:p-6">
         <h2 class="mb-4 text-lg font-semibold text-gray-900">Participantes</h2>
-        <div class="overflow-x-auto">
-          <table class="table-app">
+        <div class="sm:overflow-x-auto">
+          <table class="table-app table-app--cards">
             <thead>
               <tr>
                 <th>Nombre</th>
@@ -93,24 +93,24 @@
             <tbody>
               <tr th:if="${plan.administrator != null}"
                 th:with="owner=${plan.administrator}">
-                <td class="whitespace-nowrap font-medium text-gray-900"
+                <td class="table-app-primary font-medium text-gray-900 lg:min-w-32"
                   th:with="ownerName=${#strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}"
                   th:text="${ownerName == '' ? owner.email : ownerName}">owner</td>
-                <td class="whitespace-nowrap text-gray-700" th:text="${owner.email}">email</td>
-                <td>
+                <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${owner.email}">email</td>
+                <td data-label="Rol">
                   <span class="badge-app badge-app--info">Dueño</span>
                 </td>
               </tr>
               <tr th:each="participant : ${plan.participants}"
                 th:with="fullName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                <td class="whitespace-nowrap font-medium text-gray-900"
+                <td class="table-app-primary font-medium text-gray-900 lg:min-w-32"
                   th:text="${fullName == '' ? participant.email : fullName}">name</td>
-                <td class="whitespace-nowrap text-gray-700" th:text="${participant.email}">email</td>
-                <td>
+                <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${participant.email}">email</td>
+                <td data-label="Rol">
                   <span th:if="${plan.isEditor(participant.email)}"
                     class="badge-app badge-app--info">Editor</span>
                   <span th:unless="${plan.isEditor(participant.email)}"
-                    class="badge-app">Invitado</span>
+                    class="badge-app">Participante</span>
                 </td>
               </tr>
             </tbody>
@@ -128,7 +128,7 @@
           Este plan todavía no tiene lugares.
         </p>
         <ul th:unless="${#lists.isEmpty(plan.planPlaces)}" class="divide-y divide-gray-200">
-          <li th:each="entry : ${plan.planPlaces}" class="py-4 first:pt-0 last:pb-0">
+          <li th:each="entry, stat : ${plan.planPlaces}" class="py-4 first:pt-0 last:pb-0">
             <div class="flex items-center gap-3">
               <span class="stop-number" th:text="${entry.sortOrder}">1</span>
               <div class="min-w-0">
@@ -153,11 +153,14 @@
               </div>
               <div>
                 <dt class="text-gray-600">Traslado a la siguiente</dt>
-                <dd class="text-gray-900" th:text="${entry.transportModeToNext == null ? '—' : transportLabels[entry.transportModeToNext]}">modo</dd>
+                <dd class="text-gray-900"
+                  th:text="${stat.last ? '—' : (entry.transportModeToNext != null ? transportLabels[entry.transportModeToNext] : 'Según el plan (' + transportLabels[plan.transportMode] + ')')}">modo</dd>
               </div>
               <div>
                 <dt class="text-gray-600">Minutos de traslado</dt>
-                <dd class="text-gray-900" th:text="${entry.travelMinutesToNext ?: '—'}">travel</dd>
+                <dd class="text-gray-900"
+                  th:with="minutes=${legMinutes[entry.id]}"
+                  th:text="${minutes == null ? '—' : minutes + ' min' + (entry.travelMinutesToNext == null ? ' (estimado)' : '')}">travel</dd>
               </div>
             </dl>
           </li>

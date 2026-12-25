@@ -1,5 +1,6 @@
 package com.valhalla.domain.plan;
 
+import com.valhalla.domain.paging.ResultPage;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Collection;
@@ -75,7 +76,19 @@ public interface PlanService {
   /** Lo que muestra el link de invitación. Falla si ya no sirve o si es para otra cuenta. */
   PendingInvitation getInvitation(UUID id, String token, String userEmail);
   List<PendingInvitation> getPendingInvitations(String userEmail);
+  /** Las invitaciones sin responder del plan, para quien lo edita o puede invitar. */
+  List<SentInvitation> getSentInvitations(UUID id, String userEmail);
+  /** La cancela quien edita el plan o quien la mandó, mientras siga participando. */
+  void cancelInvitation(UUID id, UUID invitationId, String userEmail);
   void respondToInvitation(UUID planId, UUID invitationId, boolean accept, String userEmail);
+
+  record SentInvitation(
+    UUID id,
+    UUID recipientId,
+    String recipientName,
+    String role,
+    boolean canCancel
+  ) {}
 
   record PendingInvitation(
     UUID id,
@@ -116,7 +129,11 @@ public interface PlanService {
 
   // [PABM] Operaciones del ABM de admin (AC-01 a AC-11): sin chequeo de ownership, el admin de
   // la plataforma gestiona cualquier plan, incluidos participantes y settings.
-  List<Plan> getAllPlans();
+  /**
+   * Una página de todos los planes, filtrada por nombre del plan o por dueño (nombre, apellido o
+   * correo) sin importar mayúsculas ni acentos. {@code isPublic} y {@code active} nulos no filtran.
+   */
+  ResultPage<Plan> search(String query, Boolean isPublic, Boolean active, int page, int size);
   Plan getAnyPlan(UUID id);
   Plan createAdminPlan(Plan plan);
   Plan updateAnyPlan(UUID id, Plan changes);

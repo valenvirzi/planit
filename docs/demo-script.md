@@ -98,9 +98,9 @@ Plan: **"Asado en casa"** (privado, dueño: demo). El operador lo abre desde **`
 
 1. En la card **Participantes** toca **Ver**: **Lucía** figura como editora y **Mateo**
    como participante.
-2. En la card **Solicitudes** (dice "Tenés 1 solicitud para responder") toca **Ver**: está
-   **Tomás** con la marca **Nueva**. **Aceptar**.
-3. En la misma card de participantes, al pie, **Ver miembros baneados**: está **Sofía**;
+2. Cierra la card y, en la banda del título, toca **Solicitudes** (lleva un **1**): está
+   **Tomás**. **Aceptar**. Un aviso confirma *"Solicitud aceptada."*.
+3. De nuevo en la card de participantes, al pie, **Ver miembros baneados**: está **Sofía**;
    toca **Quitar baneo a Sofía**. Decí: *"Solo el dueño y los editores pueden banear o
    levantar un baneo."*
 4. De vuelta en **`/plans`**, en la card **Invitaciones pendientes**, toca **Aceptar** en
@@ -133,8 +133,8 @@ de admin está en español: **Usuarios / Lugares / Planes**. Avisá el cambio de
 de que ocurra, para que el salto no quede en silencio.
 
 1. **`/admin/home`** como punto de partida.
-2. **`/admin/users`**: muestra que `inactivo@planit.demo` está desactivado; lo activa y lo
-   desactiva de nuevo. No usa esa cuenta para nada más.
+2. **`/admin/users`**: busca `inactivo` y muestra que `inactivo@planit.demo` está desactivado; lo
+   activa y lo desactiva de nuevo, sin salir de la búsqueda. No usa esa cuenta para nada más.
 3. **`/admin/places`**: el ABM de lugares. Edita uno para mostrar el formulario.
 4. **`/admin/places/import`**: el mapa de Palermo ya tiene los **751 POIs** cargados (238
    restaurantes, 178 de ropa, 164 cafés, 109 bares, 31 farmacias, 21 de noche, 10

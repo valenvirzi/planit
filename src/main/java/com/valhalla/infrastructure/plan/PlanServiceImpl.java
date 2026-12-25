@@ -6,6 +6,7 @@ import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
@@ -20,6 +21,7 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.domain.user.UserSearchText;
 import java.time.Clock;
 import java.time.LocalTime;
 import java.util.Collection;
@@ -665,6 +667,63 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<SentInvitation> getSentInvitations(UUID id, String userEmail) {
+    Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
+    boolean canEdit = plan.canEdit(userEmail);
+    if (!canEdit && !plan.canInviteInternal(userEmail) && !plan.canInviteByEmail(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+    return plan
+      .getInvitations()
+      .stream()
+      .map(invitation -> describeSentInvitation(invitation, userEmail, canEdit))
+      .sorted(java.util.Comparator.comparing(SentInvitation::id).reversed())
+      .toList();
+  }
+
+  private static SentInvitation describeSentInvitation(
+    PlanInvitation invitation,
+    String viewerEmail,
+    boolean canEdit
+  ) {
+    User recipient = invitation.getRecipient();
+    String first = recipient.getFirstName() == null ? "" : recipient.getFirstName();
+    String last = recipient.getLastName() == null ? "" : recipient.getLastName();
+    String name = (first + " " + last).trim();
+    boolean canCancel = canEdit || invitation.getInviter().getEmail().equals(viewerEmail);
+    return new SentInvitation(
+      invitation.getId(),
+      recipient.getId(),
+      name.isEmpty() ? "Sin nombre" : name,
+      invitation.getRole(),
+      canCancel
+    );
+  }
+
+  @Override
+  public void cancelInvitation(UUID id, UUID invitationId, String userEmail) {
+    Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
+    boolean canEdit = plan.canEdit(userEmail);
+    if (!canEdit && !plan.isParticipant(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+    PlanInvitation invitation = plan
+      .getInvitations()
+      .stream()
+      .filter(item -> item.getId().equals(invitationId))
+      .findFirst()
+      .orElseThrow(InvitationNotFoundException::new);
+    if (!canEdit && !invitation.getInviter().getEmail().equals(userEmail)) {
+      throw new PlanNotFoundException();
+    }
+    plan.getInvitations().remove(invitation);
+    planRepository.save(plan);
+  }
+
+  @Override
   public void respondToInvitation(
     UUID planId,
     UUID invitationId,
@@ -707,6 +766,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   @Override
   public void acceptInvitationToken(UUID id, String token, String userEmail) {
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
+    requireOpen(plan, userEmail);
     respondToInvitation(id, invitationFor(plan, token, userEmail).getId(), true, userEmail);
   }
 
@@ -945,20 +1005,27 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository.findIdsByPopularity(planIds);
   }
 
-  /** [PABM] Listado completo del ABM: todos los planes, sin filtros de acceso (AC-01). */
+  /** [PABM] Listado del ABM: todos los planes, sin filtros de acceso (AC-01). */
   @Override
   @Transactional(readOnly = true)
-  public List<Plan> getAllPlans() {
-    List<Plan> plans = planRepository.findAll();
+  public ResultPage<Plan> search(
+    String query,
+    Boolean isPublic,
+    Boolean active,
+    int page,
+    int size
+  ) {
+    String text = UserSearchText.escapeLike(UserSearchText.normalize(query));
+    ResultPage<Plan> plans = planRepository.search(text, isPublic, active, page, size);
     // El listado pinta la cantidad de participantes despues de cerrar la transaccion.
-    plans.forEach(plan -> plan.getParticipants().forEach(user -> user.getEmail()));
+    plans.items().forEach(plan -> plan.getParticipants().forEach(user -> user.getEmail()));
     return plans;
   }
 
   /**
    * [PABM] Cualquier plan para el admin: sin chequeo de ownership (AC-04, AC-08). Calienta las
    * colecciones lazy que la vista de detalle lee despues de cerrar la transaccion, igual que
-   * {@link #getSharedPlan(UUID)}.
+   * {@link #getSharedPlan(UUID, String)}.
    */
   @Override
   @Transactional(readOnly = true)

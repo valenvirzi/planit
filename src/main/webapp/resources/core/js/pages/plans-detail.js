@@ -174,13 +174,52 @@ createApp({
         // [STD] La configuración del plan y los miembros baneados son cards centradas: se abren
         // desde la cabecera y desde Participantes, sin navegar ni sumar scroll a la página.
         const configDialog = ref(null);
+        // Una pestaña por formulario. Con cambios sin guardar, pasar a otra pregunta antes: cada
+        // Guardar manda solo lo suyo y recarga la página, así que lo demás se perdía.
+        const CONFIG_TABS = ['datos', 'presupuesto', 'roles'];
+        const activeConfigTab = ref('datos');
+        const configDirty = ref(false);
+        const pendingConfigTab = ref(null);
         const openConfig = () => configDialog.value.showModal();
+        const markConfigDirty = () => {
+            configDirty.value = true;
+            pendingConfigTab.value = null;
+        };
+        const focusConfigTab = async () => {
+            await nextTick();
+            document.getElementById('tab-config-' + activeConfigTab.value).focus();
+        };
+        const selectConfigTab = (tab) => {
+            const leaving = tab !== activeConfigTab.value;
+            pendingConfigTab.value = leaving && configDirty.value ? tab : null;
+            if (!pendingConfigTab.value) activeConfigTab.value = tab;
+            focusConfigTab();
+        };
+        const discardConfigChanges = () => {
+            document.querySelector('#config-' + activeConfigTab.value + ' form').reset();
+            configDirty.value = false;
+            selectConfigTab(pendingConfigTab.value);
+        };
+        const keepConfigChanges = () => selectConfigTab(activeConfigTab.value);
+        const onConfigTabKeydown = (event) => {
+            const index = CONFIG_TABS.indexOf(activeConfigTab.value);
+            const last = CONFIG_TABS.length - 1;
+            const next = {
+                ArrowRight: index === last ? 0 : index + 1,
+                ArrowLeft: index === 0 ? last : index - 1,
+                Home: 0,
+                End: last
+            }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            selectConfigTab(CONFIG_TABS[next]);
+        };
         const bannedDialog = ref(null);
         // [STD-009] bannedTrigger devuelve el foco al botón de Participantes al cerrar el diálogo.
         const bannedTrigger = ref(null);
         const openBanned = () => bannedDialog.value.showModal();
-        // [STD] Solicitudes y Participantes son cards resumen: el contenido completo se abre en
-        // una card centrada (la notificación de solicitudes abre la misma card).
+        // [STD] Participantes es una card resumen y Solicitudes, un botón de la cabecera: el contenido
+        // completo se abre en una card centrada (la notificación de solicitudes abre la misma).
         const participantsDialog = ref(null);
         const openParticipants = () => participantsDialog.value.showModal();
         const requestsDialog = ref(null);
@@ -221,7 +260,10 @@ createApp({
                     document.title = name;
                     // La configuración manda el nombre entero: con el viejo adentro, guardarla
                     // deshacía el cambio. La hoja impresa también lo repite.
-                    configDialog.value.querySelector('[name="name"]').value = name;
+                    // defaultValue: descartar los cambios vuelve al nombre recién guardado.
+                    const nameField = configDialog.value.querySelector('[name="name"]');
+                    nameField.defaultValue = name;
+                    nameField.value = name;
                     const printTitle = document.querySelector('.print-sheet-title');
                     if (printTitle) printTitle.textContent = name;
                 }
@@ -864,7 +906,7 @@ createApp({
 
         // Una parada que cambia de día se dibuja de nuevo en otro grupo: si tenía el foco, lo conserva.
         watch(() => planPlaces.value.map((stop) => stop.visitDate).join(), async () => {
-            const row = document.activeElement.closest('[data-stop-row]');
+            const row = document.activeElement?.closest('[data-stop-row]');
             await nextTick();
             if (row && document.activeElement === document.body) focusStop(row.dataset.stopRow);
         });
@@ -1196,18 +1238,35 @@ createApp({
             }, 'No se pudo reordenar.');
         };
 
+        /* La card que toca abrir al llegar: la del formulario que el servidor rechazó, con lo que
+           se escribió y el foco en el campo, o la que pide el ancla del link. */
+        const openFromTheServer = async () => {
+            const rejected = configDialog.value?.dataset;
+            if (rejected?.planInvalid === 'true' || rejected?.budgetInvalid === 'true') {
+                activeConfigTab.value = rejected.planInvalid === 'true' ? 'datos' : 'presupuesto';
+                configDirty.value = true;
+                await nextTick();
+                openConfig();
+                const panel = document.getElementById('config-' + activeConfigTab.value);
+                (panel.querySelector('[aria-invalid="true"]') || panel.querySelector('.field')).focus();
+            } else if (participantsDialog.value.dataset.inviteInvalid === 'true') {
+                inviteOpen.value = true;
+                await nextTick();
+                openParticipants();
+                document.getElementById('invitation-email')?.focus();
+            } else if (window.location.hash === '#join-requests-heading') {
+                requestsDialog.value?.showModal();
+            } else if (window.location.hash === '#config-roles' && configDialog.value) {
+                activeConfigTab.value = 'roles';
+                openConfig();
+            }
+        };
+
         onMounted(async () => {
             // Vue saca v-cloak recién después de montar: antes nada tiene layout, así que el mapa no
             // sabe cuánto mide y el diálogo perdía el foco y el salto hasta el error.
             await nextTick();
-            if (configDialog.value?.dataset.planInvalid === 'true') {
-                openConfig();
-                configDialog.value.querySelector('[aria-invalid="true"]')?.focus();
-            }
-            if (configDialog.value?.dataset.budgetInvalid === 'true') {
-                openConfig();
-                document.getElementById('config-presupuesto')?.scrollIntoView({ block: 'start' });
-            }
+            openFromTheServer();
             // El recorrido viene con la página: el mapa no espera al catálogo.
             initMap();
             syncEstimatedCost();
@@ -1243,7 +1302,9 @@ createApp({
         return {
             allPlaces, planPlaces, selectedPlaceId, selectedStop, selectedConflicts, requestError, requestNotice, saving,
             inviteOpen, addPlaceOpen,
-            configDialog, openConfig, bannedDialog, bannedTrigger, openBanned,
+            configDialog, openConfig, activeConfigTab, pendingConfigTab,
+            markConfigDirty, selectConfigTab, discardConfigChanges, keepConfigChanges, onConfigTabKeydown,
+            bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
             placeDialog, availablePlaces, dayGroups, dayCount, directionsUrl, itineraryList,
             dragSummary,

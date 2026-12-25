@@ -19,6 +19,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @ControllerAdvice
@@ -39,10 +40,9 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(UserNotFoundException.class)
-  public ModelAndView handleUserNotFound() {
-    Map<String, Object> model = new ModelMap();
-    model.put(ERROR_KEY, "No encontramos ese usuario.");
-    return new ModelAndView("redirect:/admin/users", model);
+  public ModelAndView handleUserNotFound(RedirectAttributes redirectAttributes) {
+    redirectAttributes.addFlashAttribute(ERROR_KEY, "No encontramos ese usuario.");
+    return new ModelAndView("redirect:/admin/users");
   }
 
   @ExceptionHandler(PlanBannedException.class)
