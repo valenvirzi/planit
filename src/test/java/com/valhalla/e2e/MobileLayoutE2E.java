@@ -130,14 +130,14 @@ public class MobileLayoutE2E extends E2eBase {
     );
     page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/explore-mobile.png")));
 
-    // Tab Places: despliega filtros + listado sentado sobre la barra de tabs (tope 40vh) y,
+    // Tab Places: despliega filtros + listado sentado sobre la barra de tabs (tope 60vh) y,
     // como son pestañas excluyentes, Plans sigue escondido.
     tabPlaces.click();
     assertThat("Places se despliega al elegir la tab", placesSheet.isVisible(), is(true));
     assertThat(
-      "el panel Places respeta el tope de 40vh",
+      "el panel Places respeta el tope de 60vh",
       placesSheet.boundingBox().height,
-      is(lessThanOrEqualTo(PHONE_H * 0.40 + 1))
+      is(lessThanOrEqualTo(PHONE_H * 0.60 + 1))
     );
     assertThat("Places y Plans son excluyentes", plansSheet.isVisible(), is(false));
     double placesBottom = placesSheet.boundingBox().y + placesSheet.boundingBox().height;

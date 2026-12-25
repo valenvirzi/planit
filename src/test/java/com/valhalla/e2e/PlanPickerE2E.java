@@ -164,7 +164,7 @@ public class PlanPickerE2E extends E2eBase {
       .locator("#explore-app > aside article")
       .filter(new Locator.FilterOptions().setHasText(placeName))
       .first()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:has-text('Ver detalle')")
       .click();
     waitForDetailsPanel();
   }
