@@ -32,7 +32,7 @@ public class GlobalExceptionHandlerTest {
     assertThat(modelAndView.getModel().get("errorTitle"), is("Algo falló de nuestro lado"));
     assertThat(
       modelAndView.getModel().get("error").toString(),
-      equalToIgnoringCase("Algo falló de nuestro lado. Probá de nuevo en un rato.")
+      equalToIgnoringCase("Probá de nuevo en un rato.")
     );
     assertThat(
       "la barra de quien tiene sesión",
@@ -152,7 +152,7 @@ public class GlobalExceptionHandlerTest {
       null,
       request("POST", "/plans")
     );
-    assertThat(withoutReason.getModel().get("error"), is("No pudimos procesar el pedido."));
+    assertThat(withoutReason.getModel().get("error"), is("Volvé atrás y probá de nuevo."));
   }
 
   private static MockHttpServletRequest request(String method, String path) {

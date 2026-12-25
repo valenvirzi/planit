@@ -4,6 +4,7 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.presentation.place.CategoryLabels;
@@ -21,7 +22,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 /**
  * Home pública de PlanIt. Expone el estado de sesión, metadatos de SEO, el itinerario del hero
- * (tomado de un plan público real cuando existe, o de un ejemplo editorial de Buenos Aires como
+ * (de un plan público de PlanIt cuando hay uno, o de un ejemplo editorial de Buenos Aires como
  * respaldo) y los conteos reales del catálogo.
  */
 @Controller
@@ -29,7 +30,6 @@ public class LandingController {
 
   private static final String VIEW_LANDING = "pages/landing";
   private static final String DEFAULT_HERO_TITLE = "Un sábado por Buenos Aires";
-  private static final String PLATFORM_USER_EMAIL = "app@planit.com";
   private static final int HERO_STOP_LIMIT = 3;
   private static final DateTimeFormatter HERO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -71,7 +71,7 @@ public class LandingController {
     model.put("pageTitle", PAGE_TITLE);
     model.put("pageDescription", PAGE_DESCRIPTION);
 
-    Optional<Plan> featured = findFeaturedPublicPlan(userDetails);
+    Optional<Plan> featured = findFeaturedPlan(userDetails);
     if (featured.isPresent()) {
       Plan plan = featured.get();
       model.put("heroPlanTitle", plan.getName());
@@ -89,43 +89,20 @@ public class LandingController {
     return new ModelAndView(VIEW_LANDING, model);
   }
 
-  private Optional<Plan> findFeaturedPublicPlan(UserDetails userDetails) {
+  /** Solo planes de PlanIt: la home no muestra el plan de una persona que no lo pidió. */
+  private Optional<Plan> findFeaturedPlan(UserDetails userDetails) {
     String viewerEmail = userDetails != null ? userDetails.getUsername() : null;
-    List<Plan> candidates = planService
+    return planService
       .getPublicPlans()
       .stream()
-      .filter(plan -> !isViewerBanned(plan, viewerEmail))
-      .filter(plan -> hasRenderableStops(plan))
-      .toList();
-    return candidates
-      .stream()
-      .filter(this::isPlatformPlan)
-      .findFirst()
-      .or(() -> candidates.stream().findFirst());
-  }
-
-  private boolean isViewerBanned(Plan plan, String viewerEmail) {
-    if (viewerEmail == null || plan.getBannedUsers() == null) {
-      return false;
-    }
-    return plan
-      .getBannedUsers()
-      .stream()
-      .anyMatch(user -> viewerEmail.equalsIgnoreCase(user.getEmail()));
+      .filter(PlanDiscovery::isPlanIt)
+      .filter(plan -> !plan.isBanned(viewerEmail))
+      .filter(this::hasRenderableStops)
+      .findFirst();
   }
 
   private boolean hasRenderableStops(Plan plan) {
-    return (
-      plan.getPlanPlaces() != null &&
-      plan.getPlanPlaces().stream().anyMatch(stop -> stop.getPlace() != null)
-    );
-  }
-
-  private boolean isPlatformPlan(Plan plan) {
-    return (
-      plan.getAdministrator() != null &&
-      PLATFORM_USER_EMAIL.equalsIgnoreCase(plan.getAdministrator().getEmail())
-    );
+    return plan.getPlanPlaces().stream().anyMatch(stop -> stop.getPlace() != null);
   }
 
   private List<HeroStop> toHeroStops(Plan plan) {

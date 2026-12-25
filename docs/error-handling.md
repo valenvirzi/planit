@@ -126,11 +126,19 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(Exception.class)
-  public ModelAndView handleUnexpectedError(Exception ex) {
+  public ModelAndView handleUnexpectedError(
+    Exception ex,
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
-    Map<String, Object> model = new ModelMap();
-    model.put("error", "Algo falló de nuestro lado. Probá de nuevo en un rato.");
-    return new ModelAndView("pages/error", model, HttpStatus.INTERNAL_SERVER_ERROR);
+    return errorPage(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      "Algo falló de nuestro lado",
+      "Probá de nuevo en un rato.",
+      authentication,
+      request
+    );
   }
 }
 ```

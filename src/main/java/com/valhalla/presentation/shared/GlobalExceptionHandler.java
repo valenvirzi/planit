@@ -151,7 +151,7 @@ public class GlobalExceptionHandler {
     return errorPage(
       ex.getStatusCode(),
       "No pudimos procesar el pedido",
-      ex.getReason() == null ? "No pudimos procesar el pedido." : ex.getReason(),
+      ex.getReason() == null ? "Volvé atrás y probá de nuevo." : ex.getReason(),
       authentication,
       request
     );
@@ -167,7 +167,7 @@ public class GlobalExceptionHandler {
     return errorPage(
       HttpStatus.INTERNAL_SERVER_ERROR,
       "Algo falló de nuestro lado",
-      "Algo falló de nuestro lado. Probá de nuevo en un rato.",
+      "Probá de nuevo en un rato.",
       authentication,
       request
     );

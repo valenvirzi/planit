@@ -11,6 +11,7 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
@@ -82,7 +83,11 @@ public class LandingControllerTest {
   @SuppressWarnings("unchecked")
   public void shouldPreferPlatformShowcasePlanAndCapAtThreeStops() {
     Plan regular = planWithStops("regular@planit.demo", "Salida común", 2);
-    Plan showcase = planWithStops("app@planit.com", "Agenda PlanIt: clásicos porteños", 4);
+    Plan showcase = planWithStops(
+      PlanDiscovery.PLANIT_EMAIL,
+      "Agenda PlanIt: clásicos porteños",
+      4
+    );
     showcase.getPlanPlaces().get(1).setVisitTime(null);
     showcase.getPlanPlaces().get(1).getPlace().setAddress(null);
     when(planService.getPublicPlans()).thenReturn(List.of(regular, showcase));
@@ -103,18 +108,21 @@ public class LandingControllerTest {
   }
 
   @Test
-  public void shouldSkipEmptyOrBannedPublicPlansAndFallbackToNextEligiblePlan() {
-    Plan emptyPlan = new Plan();
-    emptyPlan.setId(UUID.randomUUID());
-    emptyPlan.setName("Sin paradas");
+  public void shouldNeverFeatureThePlanOfAnotherPerson() {
+    when(planService.getPublicPlans())
+      .thenReturn(List.of(planWithStops("other@planit.demo", "Tarde en Palermo", 2)));
 
-    Plan bannedPlan = planWithStops("app@planit.com", "Plan con baneo", 1);
+    assertEditorialExample(controller.landing(null));
+  }
+
+  @Test
+  public void shouldSkipPlatformPlansWithoutStopsOrWhereTheViewerIsBanned() {
+    Plan empty = planWithStops(PlanDiscovery.PLANIT_EMAIL, "Sin paradas", 0);
+    Plan banned = planWithStops(PlanDiscovery.PLANIT_EMAIL, "Plan con baneo", 1);
     User bannedUser = new User();
     bannedUser.setEmail("viewer@planit.demo");
-    bannedPlan.getBannedUsers().add(bannedUser);
-
-    Plan eligible = planWithStops("other@planit.demo", "Tarde en Palermo", 1);
-    when(planService.getPublicPlans()).thenReturn(List.of(emptyPlan, bannedPlan, eligible));
+    banned.getBannedUsers().add(bannedUser);
+    when(planService.getPublicPlans()).thenReturn(List.of(empty, banned));
 
     UserDetails viewer = org.springframework.security.core.userdetails.User
       .withUsername("viewer@planit.demo")
@@ -122,10 +130,13 @@ public class LandingControllerTest {
       .roles("USER")
       .build();
 
-    ModelAndView view = controller.landing(viewer);
+    assertEditorialExample(controller.landing(viewer));
+    assertThat(controller.landing(null).getModel().get("heroPlanTitle"), is("Plan con baneo"));
+  }
 
-    assertThat(view.getModel().get("heroPlanTitle"), is("Tarde en Palermo"));
-    assertThat(view.getModel().get("heroPlanUrl"), is("/plans/" + eligible.getId() + "/public"));
+  private static void assertEditorialExample(ModelAndView view) {
+    assertThat(view.getModel().get("heroPlanTitle"), is("Un sábado por Buenos Aires"));
+    assertThat(view.getModel().get("heroPlanUrl"), is(nullValue()));
   }
 
   private static Plan planWithStops(String ownerEmail, String name, int count) {

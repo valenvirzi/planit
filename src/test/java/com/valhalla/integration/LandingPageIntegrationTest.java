@@ -9,9 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.valhalla.domain.login.LoginService;
-import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.UserRepository;
@@ -50,9 +50,7 @@ public class LandingPageIntegrationTest {
   @BeforeEach
   public void setUp() {
     mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
-    if (userRepository.findByEmail(USER_EMAIL).isEmpty()) {
-      loginService.register(USER_EMAIL, "password123", "Lucía", "Test");
-    }
+    registerIfMissing(USER_EMAIL);
   }
 
   @Test
@@ -68,21 +66,9 @@ public class LandingPageIntegrationTest {
   }
 
   @Test
-  public void shouldLinkHeroPreviewToARealPublicPlanAccessibleWithoutLogin() throws Exception {
-    Place place = placeRepository.findAll().get(0);
-
-    Plan plan = new Plan();
-    plan.setName("Clásicos del centro");
-    plan.setDescription("Recorrido público de prueba.");
-    plan.setEventDate(LocalDate.now().plusDays(5));
-    plan.setEventTime(LocalTime.of(10, 0));
-    plan.setIsPublic(true);
-    PlanPlace stop = new PlanPlace();
-    stop.setPlace(place);
-    stop.setSortOrder(1);
-    stop.setVisitTime(LocalTime.of(10, 0));
-    plan.addPlanPlace(stop);
-    Plan created = planService.createPlan(plan, USER_EMAIL);
+  public void shouldLinkTheHeroToAPlanItPlanThatOpensWithoutLogin() throws Exception {
+    registerIfMissing(PlanDiscovery.PLANIT_EMAIL);
+    Plan created = createPublicPlan("Clásicos del centro", PlanDiscovery.PLANIT_EMAIL);
     String publicPath = "/plans/" + created.getId() + "/public";
 
     try {
@@ -93,6 +79,21 @@ public class LandingPageIntegrationTest {
         .andExpect(content().string(containsString("href=\"" + publicPath + "\"")));
 
       mockMvc.perform(get(publicPath)).andExpect(status().isOk());
+    } finally {
+      planService.deleteOwnedPlan(created.getId(), PlanDiscovery.PLANIT_EMAIL);
+    }
+  }
+
+  @Test
+  public void shouldNotShowThePublicPlanOfAnotherPerson() throws Exception {
+    Plan created = createPublicPlan("Cumpleaños de Lucía", USER_EMAIL);
+
+    try {
+      mockMvc
+        .perform(get("/"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(not(containsString("Cumpleaños de Lucía"))))
+        .andExpect(content().string(not(containsString(created.getId().toString()))));
     } finally {
       planService.deleteOwnedPlan(created.getId(), USER_EMAIL);
     }
@@ -121,5 +122,26 @@ public class LandingPageIntegrationTest {
       )
       .andExpect(content().string(containsString("Mis planes")))
       .andExpect(content().string(containsString(">L<")));
+  }
+
+  private void registerIfMissing(String email) {
+    if (userRepository.findByEmail(email).isEmpty()) {
+      loginService.register(email, "password123", "Lucía", "Test");
+    }
+  }
+
+  private Plan createPublicPlan(String name, String ownerEmail) {
+    Plan plan = new Plan();
+    plan.setName(name);
+    plan.setDescription("Recorrido público de prueba.");
+    plan.setEventDate(LocalDate.now().plusDays(5));
+    plan.setEventTime(LocalTime.of(10, 0));
+    plan.setIsPublic(true);
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(placeRepository.findAll().get(0));
+    stop.setSortOrder(1);
+    stop.setVisitTime(LocalTime.of(10, 0));
+    plan.addPlanPlace(stop);
+    return planService.createPlan(plan, ownerEmail);
   }
 }
