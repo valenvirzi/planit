@@ -256,8 +256,8 @@ const submit = () => {
    `v-if`/`v-for`/`{{ }}` into DOM, so until `mount()` runs the browser paints them raw: hidden
    blocks (an error banner, a modal) appear, and placeholders show as `{{place.name}}`.
    `layouts/base.html` ships the rule (`[v-cloak] { display: none !important }`) and strips any
-   leftover attribute in its 3 s fallback, so a view whose script never runs shows its raw
-   template instead of staying blank. `MobileLayoutE2E.awaitStyles()` and the first-paint E2E in
+   leftover attribute 10 s after revealing the page, so a view whose script never runs shows its
+   raw template instead of staying blank. `MobileLayoutE2E.awaitStyles()` and the first-paint E2E in
    `PlacesViewE2E` cover the contract.
 
 How that JavaScript is written — Composition API, request helper, DOM over markup — is the
