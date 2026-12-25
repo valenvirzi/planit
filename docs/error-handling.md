@@ -126,11 +126,19 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(Exception.class)
-  public ModelAndView handleUnexpectedError(Exception ex) {
+  public ModelAndView handleUnexpectedError(
+    Exception ex,
+    Authentication authentication,
+    HttpServletRequest request
+  ) {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
-    Map<String, Object> model = new ModelMap();
-    model.put("error", "Algo falló de nuestro lado. Probá de nuevo en un rato.");
-    return new ModelAndView("pages/error", model, HttpStatus.INTERNAL_SERVER_ERROR);
+    return errorPage(
+      HttpStatus.INTERNAL_SERVER_ERROR,
+      "Algo falló de nuestro lado",
+      "Probá de nuevo en un rato.",
+      authentication,
+      request
+    );
   }
 }
 ```
@@ -149,7 +157,9 @@ caught in the controller instead: the global handler has no access to what the u
 redirect the message travels as a flash attribute.
 
 Views rendered from an `@ExceptionHandler` don't get the `@ModelAttribute` values the navbar
-needs. The `404` handlers ask `NavbarModel` for them.
+needs. All `pages/error` handlers (403, 404, 405, `ResponseStatusException`, and 500) ask
+`NavbarModel` for them and pass a specific `errorTitle` so the navbar chrome and `<title>` stay
+consistent for both guests and signed-in users.
 
 ### Missing pages
 

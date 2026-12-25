@@ -212,7 +212,9 @@
           <figure class="rounded-2xl border border-gray-200 bg-white p-3">
             <div class="rounded-lg bg-gray-50 p-3">
               <div class="flex items-center justify-between gap-3">
-                <p class="font-serif text-2xl text-gray-900">Un sábado en Recoleta</p>
+                <p class="font-serif text-2xl text-gray-900" th:text="${heroPlanTitle} ?: 'Un sábado por Buenos Aires'">
+                  Un sábado por Buenos Aires
+                </p>
                 <!-- El chip de estado no puede vestirse con el relleno sólido del CTA: arriba del
                      fold quedaban dos formas #004aad y el chip se leía como un botón que no hace
                      nada. El relleno sólido es solo de .btn-cta. -->
@@ -234,10 +236,6 @@
                 Todavía no hay paradas para mostrar en este ejemplo.
               </p>
 
-              <p class="mt-3 text-sm text-gray-500" th:unless="${#lists.isEmpty(heroItinerary)}">
-                Cada parada con su hora y su dirección.
-              </p>
-
               <!-- Debajo de sm brand.css corta el mock en dos paradas para que el h1 y el CTA
                    entren en el primer viewport. La tercera no desaparece en silencio: se resume en
                    una línea con el mismo dato de la card oculta, así lo que se ve y lo que se
@@ -249,6 +247,19 @@
                 <span th:text="${#lists.size(heroItinerary) - 2 == 1} ? 'parada más' : 'paradas más'">parada más</span>:
                 <span th:text="${heroItinerary[2].time}">17:30</span> ·
                 <span th:text="${heroItinerary[2].place}">El Ateneo</span>
+              </p>
+
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2"
+                th:if="${heroPlanUrl != null and !#lists.isEmpty(heroItinerary)}">
+                <p class="text-sm text-gray-500">Cada parada con su hora y su dirección.</p>
+                <a th:href="@{${heroPlanUrl}}" class="btn-link focus-ring text-sm">
+                  Abrilo como lo ve tu grupo
+                </a>
+              </div>
+
+              <p class="mt-3 text-sm text-gray-500"
+                th:if="${heroPlanUrl == null and !#lists.isEmpty(heroItinerary)}">
+                Cada parada con su hora y su dirección.
               </p>
             </div>
             <!-- El conteo sale del mismo modelo que dibuja la lista: si el itinerario de ejemplo
@@ -280,21 +291,27 @@
         </div>
       </section>
 
-      <!-- ============================ BENEFICIOS ========================== -->
-      <!-- Escala de titulares en dos escalones: las cinco secciones de apoyo comparten
-           text-2xl/3xl y el cierre de la página sube a 4xl/5xl. Antes los seis h2 medían lo
-           mismo y "Preguntas frecuentes" pesaba igual que el CTA final. -->
+      <!-- ====================== BENEFICIOS Y PRUEBA ======================= -->
+      <!-- Beneficios y prueba reunidos en una sola banda: cada ítem aporta un hecho distinto del
+           producto (horarios por parada, copiar planes o partir del mapa, hoja impresa y control
+           de edición) junto con el conteo real del catálogo. -->
       <section class="landing-section bg-white px-4" aria-labelledby="beneficios-title">
         <div class="mx-auto max-w-6xl">
           <h2 id="beneficios-title" class="font-serif text-2xl font-bold text-gray-900 text-balance sm:text-3xl">
             Qué deja de pasar cuando el plan está escrito
           </h2>
+          <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:if="${placeCount > 0}">
+            <span th:text="${placeCount}">10</span> lugares de Buenos Aires para empezar, de MALBA a
+            Plaza Serrano.
+          </p>
+          <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:unless="${placeCount > 0}">
+            Estamos sumando los primeros lugares: en cuanto estén, aparecen acá.
+          </p>
 
           <!-- Bloques de lectura, no de acción: sin borde, sin superficie propia y sin hover.
                La única caja con borde, hover y chevron de la página es el FAQ, que sí abre
-               algo. En mobile la lista se separa con un divisor en vez de cuatro tarjetas
-               (eran ~640px de scroll para cuatro frases); el divisor es CSS plano
-               (.landing-divide en brand.css), no la utilidad divide-y, que medía 0px. -->
+               algo. En mobile la lista se separa con un divisor en vez de cuatro tarjetas; el
+               divisor es CSS plano (.landing-divide en brand.css). -->
           <div
             class="landing-divide landing-divide--split mt-8 grid gap-0 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-4">
             <article data-reveal class="py-5 sm:py-0">
@@ -304,51 +321,49 @@
               </span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Cada parada con su hora</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                El museo abre a las 10 y el café cierra a las 19. El itinerario lo dice antes de que
-                alguien pregunte.
+                El café es a las 10 y el museo a las 13:30. El itinerario dice a qué hora es cada
+                parada antes de que alguien pregunte.
               </p>
             </article>
 
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="link" class="h-5 w-5" aria-hidden="true"></i>
+                <i data-lucide="copy" class="h-5 w-5" aria-hidden="true"></i>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Un link, no una cuenta</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">Partí de un plan o del mapa</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Si el plan es público, quien recibe el link ve el itinerario en el celu sin
-                registrarse ni instalar nada.
+                Un plan público se copia tal cual y queda como tuyo para editarlo, o buscás lugares
+                por categoría directo en el mapa.
               </p>
             </article>
 
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="map-pin" class="h-5 w-5" aria-hidden="true"></i>
+                <i data-lucide="printer" class="h-5 w-5" aria-hidden="true"></i>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">El mapa como punto de partida</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">Listo para llevar en papel</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Explorás por categoría o por nombre, con la dirección y las coordenadas de cada
-                lugar ya cargadas.
+                El plan se imprime o se guarda como PDF con horarios y direcciones para no depender
+                de la conexión en la calle.
               </p>
             </article>
 
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="calendar" class="h-5 w-5" aria-hidden="true"></i>
+                <i data-lucide="lock" class="h-5 w-5" aria-hidden="true"></i>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Tus planes, siempre a mano</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">Vos decidís quién edita</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Editás, compartís o borrás un plan cuando quieras desde la misma lista.
+                Quien recibe el link mira el plan sin cuenta, y solo lo modifican vos y quienes
+                nombres editores.
               </p>
             </article>
           </div>
 
-          <!-- Cierre de la sección: el único hecho de producto que la página no cuenta en ningún
-               otro lado —el plan puede llevar presupuesto estimado por persona— en escala de
-               cuerpo y sin revelado palabra por palabra: la frase no necesitaba 14 spans. Antes
-               repetía el h1 palabra por palabra y solo existía para sostener esa animación. -->
+          <!-- Cierre de la sección: el plan puede llevar presupuesto estimado por persona. -->
           <p data-reveal
             class="tagline-word mt-10 max-w-[46ch] text-xl font-medium leading-snug text-gray-600 text-balance sm:mt-12 sm:text-2xl">
             Y el plan puede llevar un presupuesto estimado por persona, así nadie pregunta cuánto
@@ -364,9 +379,9 @@
             De cero al plan compartido en tres pasos
           </h2>
 
-          <!-- Misma banda plana que la prueba: el paso es lectura. Un borde acá competía con el
-               del <details>, que es el único bloque que responde. -->
-          <ol class="mt-8 grid gap-6 md:grid-cols-3 md:divide-x md:divide-gray-200">
+          <!-- Divisores entre columnas en CSS plano (.landing-divide-cols en brand.css) para que
+               respondan al modo oscuro igual que el resto de los bordes. -->
+          <ol class="landing-divide-cols mt-8 grid gap-6 md:grid-cols-3">
             <li data-reveal class="md:px-6">
               <span class="font-serif text-4xl text-gray-500">01</span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Creás tu cuenta</h3>
@@ -391,63 +406,13 @@
         </div>
       </section>
 
-      <!-- ============================ PRUEBA ============================= -->
-      <!-- No hay testimonios inventados: la prueba es el producto mismo. Una banda de tres
-           afirmaciones y un conteo que sale del modelo: el catálogo puede crecer o vaciarse y la
-           frase sigue siendo cierta. "Sin registro" se dice una sola vez en toda la página (la
-           bajada del hero); acá cada ítem aporta algo que ninguna otra sección cuenta: el primero
-           es el camino inverso (copiar un plan público ajeno) y el segundo es la impresión, que
-           reemplazó a "horarios y direcciones" porque eso ya lo decían el caption del mock y el
-           beneficio 1. El conteo de la bajada sale del modelo y tiene guarda: con el catálogo
-           vacío, la banda no puede afirmar que hay lugares "de MALBA a Plaza Serrano". -->
-      <section class="landing-section bg-white px-4" aria-labelledby="prueba-title">
-        <div class="mx-auto max-w-6xl">
-          <!-- El titular se ramifica con el mismo guard que la bajada: con el catálogo vacío el
-               párrafo ya no podía prometer lugares mientras el h2 seguía diciendo "Ya hay". -->
-          <h2 id="prueba-title" class="font-serif text-2xl font-bold text-gray-900 text-balance sm:text-3xl"
-            th:text="${placeCount > 0} ? 'Ya hay lugares para empezar' : 'El catálogo se está armando'">
-            Ya hay lugares para empezar
-          </h2>
-          <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:if="${placeCount > 0}">
-            <span th:text="${placeCount}">10</span> lugares de Buenos Aires para empezar, de MALBA a
-            Plaza Serrano.
-          </p>
-          <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:unless="${placeCount > 0}">
-            Estamos sumando los primeros lugares: en cuanto estén, aparecen acá.
-          </p>
-
-          <ul class="mt-8 grid gap-6 sm:grid-cols-3 sm:divide-x sm:divide-gray-200">
-            <li data-reveal class="flex items-start gap-3 sm:px-6">
-              <i data-lucide="copy" class="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true"></i>
-              <p class="text-base font-medium text-gray-900 text-pretty">
-                Un plan público se copia tal cual y queda como tuyo, para editarlo.
-              </p>
-            </li>
-
-            <li data-reveal class="flex items-start gap-3 sm:px-6">
-              <i data-lucide="printer" class="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true"></i>
-              <p class="text-base font-medium text-gray-900 text-pretty">
-                El plan se imprime para llevarlo en papel.
-              </p>
-            </li>
-
-            <li data-reveal class="flex items-start gap-3 sm:px-6">
-              <i data-lucide="lock" class="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true"></i>
-              <p class="text-base font-medium text-gray-900 text-pretty">
-                Solo lo editan vos y quienes nombres editores.
-              </p>
-            </li>
-          </ul>
-        </div>
-      </section>
-
       <!-- ============================== FAQ ============================== -->
       <!-- Cuatro dudas del que todavía no tiene cuenta, en el orden en que aparecen, y la
            primera abierta: la página responde sin que nadie tenga que desplegar nada. Las
            preguntas de después del registro (editar, borrar, recuperar contraseña) viven en la
            app, no acá. El padding va en el <summary>, no en el <details>: así el área clickeable
            mide 48px y no 24. -->
-      <section class="landing-section bg-gray-100 px-4" aria-labelledby="faq-title">
+      <section class="landing-section bg-white px-4" aria-labelledby="faq-title">
         <div class="mx-auto max-w-3xl">
           <h2 id="faq-title" class="font-serif text-2xl font-bold text-gray-900 text-balance sm:text-3xl">
             Preguntas frecuentes
@@ -539,7 +504,7 @@
            que había acá solo reformulaba el hero (gratis, sin tarjeta, el link se abre sin
            cuenta) por tercera vez. El cierre usa el escalón --lg del ritmo: pesa más que el FAQ
            sin inventar un padding nuevo. -->
-      <section class="landing-section--lg bg-white px-4" aria-labelledby="cta-title">
+      <section class="landing-section--lg bg-gray-100 px-4" aria-labelledby="cta-title">
         <div class="mx-auto max-w-3xl text-center">
           <h2 id="cta-title"
             class="font-serif text-4xl font-bold leading-tight text-gray-900 text-balance sm:text-5xl">
@@ -563,7 +528,7 @@
     <!-- El pie y los scripts van DENTRO del main a propósito: el layout reemplaza el body
          entero con layout(~{::main}), así que cualquier elemento hermano del main se
          descarta al renderizar. -->
-    <footer class="bg-gray-100 px-4 py-8">
+    <footer class="border-t border-gray-200 bg-white px-4 py-8">
     <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 sm:flex-row">
       <p class="text-sm font-semibold text-gray-900">PlanIt</p>
       <!-- Los links del pie son inline-flex min-h-11: 20px de alto de texto solo no llegaban al
