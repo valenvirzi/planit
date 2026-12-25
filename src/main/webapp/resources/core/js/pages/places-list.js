@@ -382,7 +382,7 @@ createApp({
           window.planitToast('Plan quitado de Guardados.', {
             label: 'Deshacer',
             run: () => { if (!plan.bookmarked) toggleBookmark(plan); },
-            onClose: () => trigger.focus()
+            onClose: () => trigger?.focus?.()
           });
         }
       } catch (error) {

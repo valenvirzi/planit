@@ -76,8 +76,10 @@ if (button && grid) {
       }
 
       // El foco pasa a la primera tarjeta nueva: el boton quedo despues de todas, o ya no esta.
-      cards[0]?.querySelector('a').focus();
-      status.textContent = cards.length === 1 ? '1 plan más.' : `${cards.length} planes más.`;
+      if (cards.length > 0) {
+        cards[0].querySelector('a')?.focus();
+        status.textContent = cards.length === 1 ? '1 plan más.' : `${cards.length} planes más.`;
+      }
     } catch {
       showError();
     } finally {

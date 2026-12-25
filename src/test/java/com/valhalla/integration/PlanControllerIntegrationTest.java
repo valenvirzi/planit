@@ -3242,7 +3242,6 @@ public class PlanControllerIntegrationTest {
     return count;
   }
 
-  /** Colapsa el whitespace del HTML renderizado para poder contar texto con saltos de línea. */
   /** Titulos de las tarjetas del feed, en el orden en que se ven. */
   private static List<String> titlesOf(String html) {
     return Pattern
@@ -3253,6 +3252,7 @@ public class PlanControllerIntegrationTest {
       .toList();
   }
 
+  /** Colapsa el whitespace del HTML renderizado para poder contar texto con saltos de línea. */
   private static String oneLine(String html) {
     return html.replaceAll("\\s+", " ");
   }
