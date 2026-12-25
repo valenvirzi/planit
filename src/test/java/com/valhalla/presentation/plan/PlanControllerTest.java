@@ -85,7 +85,7 @@ public class PlanControllerTest {
   private static final Validator VALIDATOR = localValidator();
 
   @Test
-  public void visibleChangesStaySilentAndJoiningConfirmsParticipation() {
+  public void visibleChangesStaySilentWhileCloningAndJoiningConfirm() {
     var request = new org.springframework.mock.web.MockHttpServletRequest();
     var flash = new org.springframework.web.servlet.FlashMap();
     request.setAttribute(
@@ -102,10 +102,16 @@ public class PlanControllerTest {
       shared.setIsPublic(true);
       when(planServiceMock.joinPlan("PUBLIC01", OWNER_EMAIL)).thenReturn(shared);
 
-      controller.clonePlan(PLAN_ID, authentication);
       controller.changeParticipantRole(PLAN_ID, "participant@test.com", "editor", authentication);
       controller.respondToJoinRequest(PLAN_ID, JOIN_REQUEST_ID, "accept", authentication);
       assertThat(flash.isEmpty(), is(true));
+
+      ModelAndView cloned = controller.clonePlan(PLAN_ID, authentication);
+      assertThat(cloned.getViewName(), is("redirect:/plans/" + OTHER_PLAN_ID));
+      assertThat(
+        flash.get("successToast"),
+        is("Clonaste el plan. Esta copia es tuya y es privada hasta que la publiques.")
+      );
 
       ModelAndView joined = controller.joinPlan(
         "PUBLIC01",
