@@ -95,7 +95,12 @@ public class PlanController {
   @GetMapping
   public ModelAndView listPlans(Authentication authentication) {
     Map<String, Object> model = new ModelMap();
-    model.put(ATTR_PLANS, planService.getPlansByUserEmail(authentication.getName()));
+    List<Plan> ownPlans = planService.getPlansByUserEmail(authentication.getName());
+    model.put(ATTR_PLANS, ownPlans);
+    model.put(
+      "ownParticipantCounts",
+      planService.getParticipantCounts(ownPlans.stream().map(Plan::getId).toList())
+    );
     model.put("bannedPlans", planService.getBannedPlans(authentication.getName()));
     model.put("participantPlans", planService.getParticipantPlans(authentication.getName()));
     model.put("pendingInvitations", planService.getPendingInvitations(authentication.getName()));
@@ -135,7 +140,11 @@ public class PlanController {
     }
     model.put("canInviteInternal", plan.canInviteInternal(userEmail));
     model.put("canInviteByEmail", plan.canInviteByEmail(userEmail));
-    model.put("canInvite", plan.canInviteInternal(userEmail) || plan.canInviteByEmail(userEmail));
+    boolean canInvite = plan.canInviteInternal(userEmail) || plan.canInviteByEmail(userEmail);
+    model.put("canInvite", canInvite);
+    if (plan.canEdit(userEmail) || canInvite) {
+      model.put("sentInvitations", planService.getSentInvitations(id, userEmail));
+    }
     // El dueno y los editores comparten un plan privado; el resto de participantes no. Un plan
     // publico lo comparte cualquiera (21-PET: la visibilidad gobierna el acceso).
     model.put("canShare", plan.getIsPublic() || plan.canEdit(userEmail));
@@ -413,7 +422,8 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.respondToJoinRequest(id, requestId, action, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+    String message = "accept".equals(action) ? "Solicitud aceptada." : "Solicitud rechazada.";
+    return confirmed(REDIRECT_PLAN_DETAIL + id, message);
   }
 
   @GetMapping("/{id}/settings")
@@ -431,8 +441,7 @@ public class PlanController {
     @RequestParam PlanPermission handleRequests,
     @RequestParam PlanPermission inviteInternal,
     @RequestParam PlanPermission inviteByEmail,
-    Authentication authentication,
-    org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
+    Authentication authentication
   ) {
     planService.updateSettings(
       id,
@@ -441,8 +450,7 @@ public class PlanController {
       inviteByEmail,
       authentication.getName()
     );
-    redirectAttributes.addFlashAttribute("settingsSaved", "Configuración guardada");
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id + "#config-roles");
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Permisos guardados.");
   }
 
   /**
@@ -522,7 +530,7 @@ public class PlanController {
     draft.getSettings().setInviteInternal(planForm.getSettings().getInviteInternal());
     draft.getSettings().setInviteByEmail(planForm.getSettings().getInviteByEmail());
     Plan created = planService.createPlan(draft, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + created.getId());
+    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), "Plan creado.");
   }
 
   /**
@@ -573,7 +581,7 @@ public class PlanController {
       return view;
     }
     planService.updatePlan(id, toPlan(planForm), authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Cambios guardados.");
   }
 
   /**
@@ -606,7 +614,7 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.changeParticipantRole(id, participantEmail, role, authentication.getName());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Rol actualizado.");
   }
 
   @PostMapping("/{id}/participants/remove")
@@ -710,10 +718,33 @@ public class PlanController {
         "invitationError",
         "No se pudo enviar el email. Revisá la configuración SMTP o usá la invitación dentro de la app."
       );
+      rememberFailedInvitation(redirectAttributes, participantEmail, role, channel);
     } catch (IllegalArgumentException exception) {
       redirectAttributes.addFlashAttribute("invitationError", exception.getMessage());
+      rememberFailedInvitation(redirectAttributes, participantEmail, role, channel);
     }
     return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
+  }
+
+  private static void rememberFailedInvitation(
+    RedirectAttributes redirectAttributes,
+    String participantEmail,
+    String role,
+    String channel
+  ) {
+    redirectAttributes.addFlashAttribute("invitationEmail", participantEmail);
+    redirectAttributes.addFlashAttribute("invitationRole", role);
+    redirectAttributes.addFlashAttribute("invitationChannel", channel);
+  }
+
+  @PostMapping("/{id}/invitations/{invitationId}/cancel")
+  public ModelAndView cancelInvitation(
+    @PathVariable UUID id,
+    @PathVariable UUID invitationId,
+    Authentication authentication
+  ) {
+    planService.cancelInvitation(id, invitationId, authentication.getName());
+    return confirmed(REDIRECT_PLAN_DETAIL + id, "Invitación cancelada.");
   }
 
   /**

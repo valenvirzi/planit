@@ -86,7 +86,7 @@ public class PlanControllerTest {
   private static final Validator VALIDATOR = localValidator();
 
   @Test
-  public void visibleChangesStaySilentWhileCloningAndJoiningConfirm() {
+  public void detailMutationsAndJoiningEmitSuccessToasts() {
     var request = new org.springframework.mock.web.MockHttpServletRequest();
     var flash = new org.springframework.web.servlet.FlashMap();
     request.setAttribute(
@@ -103,16 +103,36 @@ public class PlanControllerTest {
       shared.setIsPublic(true);
       when(planServiceMock.joinPlan("PUBLIC01", OWNER_EMAIL)).thenReturn(shared);
 
-      controller.changeParticipantRole(PLAN_ID, "participant@test.com", "editor", authentication);
-      controller.respondToJoinRequest(PLAN_ID, JOIN_REQUEST_ID, "accept", authentication);
-      assertThat(flash.isEmpty(), is(true));
-
       ModelAndView cloned = controller.clonePlan(PLAN_ID, authentication);
       assertThat(cloned.getViewName(), is("redirect:/plans/" + OTHER_PLAN_ID));
       assertThat(
         flash.get("successToast"),
         is("Clonaste el plan. Esta copia es tuya y es privada hasta que la publiques.")
       );
+
+      controller.changeParticipantRole(PLAN_ID, "participant@test.com", "editor", authentication);
+      assertThat(flash.get("successToast"), is("Rol actualizado."));
+
+      controller.respondToJoinRequest(PLAN_ID, JOIN_REQUEST_ID, "accept", authentication);
+      assertThat(flash.get("successToast"), is("Solicitud aceptada."));
+
+      controller.respondToJoinRequest(PLAN_ID, JOIN_REQUEST_ID, "reject", authentication);
+      assertThat(flash.get("successToast"), is("Solicitud rechazada."));
+
+      controller.updateSettings(
+        PLAN_ID,
+        com.valhalla.domain.plan.PlanPermission.OWNER,
+        com.valhalla.domain.plan.PlanPermission.EDITORS,
+        com.valhalla.domain.plan.PlanPermission.OWNER,
+        authentication
+      );
+      assertThat(flash.get("successToast"), is("Permisos guardados."));
+
+      UUID invitationId = UUID.fromString("0192f0a1-0000-7000-8000-000000000022");
+      ModelAndView cancelled = controller.cancelInvitation(PLAN_ID, invitationId, authentication);
+      verify(planServiceMock).cancelInvitation(PLAN_ID, invitationId, OWNER_EMAIL);
+      assertThat(cancelled.getViewName(), is("redirect:/plans/" + PLAN_ID));
+      assertThat(flash.get("successToast"), is("Invitación cancelada."));
 
       ModelAndView joined = controller.joinPlan(
         "PUBLIC01",
@@ -246,6 +266,9 @@ public class PlanControllerTest {
       containsString("SMTP")
     );
     assertThat(attributes.getFlashAttributes().containsKey("invitationSuccess"), is(false));
+    assertThat(attributes.getFlashAttributes().get("invitationEmail"), is("recipient@test.com"));
+    assertThat(attributes.getFlashAttributes().get("invitationRole"), is("guest"));
+    assertThat(attributes.getFlashAttributes().get("invitationChannel"), is("email"));
   }
 
   private PlanController controller;
