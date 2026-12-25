@@ -135,30 +135,38 @@ lists the one-line commands.
 
 ## CI/CD (GitHub Actions)
 
-The pipeline runs on every push and PR to `main`. It has two jobs:
+The pipeline runs on every push and PR to `main`, except when only docs changed. All its jobs
+run in parallel, so it takes as long as the slowest one. A new push to a PR cancels the run of
+the previous push.
 
-### `backend` , build + test + quality gates
+### `lint` , static analysis
 
-Runs `mvn clean verify --fail-at-end -DskipITs` which triggers:
-1. Prettier formatting (check only; fix with `gate.ps1 check -Fix`)
+1. Frontend JS contract (`gate.ps1 js -Strict`)
 2. Checkstyle (naming, Javadoc, imports)
 3. PMD + CPD (logic issues, duplication)
-4. Unit + integration tests (HSQLDB)
-5. JaCoCo coverage check (80% floor, 100% for domain/presentation)
+4. Prettier formatting (check only; fix with `gate.ps1 check -Fix`)
 
-If any gate fails, the build fails.
+### `tests` , unit + integration + coverage
 
-### `e2e` , Playwright against a real stack
+Runs `mvn package` without the static-analysis gates, which `lint` already covers:
+1. Unit + integration tests (HSQLDB), split over two JVMs
+2. JaCoCo coverage check (80% floor, 100% for domain/presentation)
+3. WAR packaging
 
-1. Spins up a PostgreSQL service container holding a dedicated `valhalla_e2e` database
-2. Installs Playwright's Chromium, pinned to the version in `pom.xml`
-3. Packages the app (`mvn package -DskipTests` with the static-analysis gates skipped, since
-   the `backend` job already enforced them and this job `needs: backend`)
-4. Starts Jetty against the local Postgres and waits up to 120s for the app root to answer
-5. Runs E2E tests (`LoginViewE2E`, `UserViewABME2E`) via
-   `mvn failsafe:integration-test failsafe:verify`
-6. Uploads `target/failsafe-reports/` and `target/e2e-artifacts/` (per-test screenshot and
-   Playwright trace) as an artifact, even when the run fails
+### `e2e` , Playwright against a real stack, in 10 shards
+
+Each shard is a machine of its own that:
+1. Starts the runner's PostgreSQL 16 with a dedicated `valhalla_e2e` database
+2. Installs Playwright's Chromium, pinned to the version in `pom.xml` (cached between runs)
+3. Compiles, boots Jetty and runs its share of the E2E classes
+4. If something fails, uploads `target/failsafe-reports/` and `target/e2e-artifacts/` (per-test
+   screenshot and Playwright trace) as `failsafe-reports-<shard>`
+
+`scripts/e2e-shard.sh` decides which classes go to each shard. It reads the `e2e` directory, so a
+new `*E2E.java` is picked up without registering it anywhere. To change the number of shards,
+edit the `shard` list in `.github/workflows/ci.yml`.
+
+If any job fails, the pipeline fails.
 
 **To run the full pipeline locally before pushing:**
 

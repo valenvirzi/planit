@@ -11,7 +11,7 @@
 
     Reports only by default, which is the right shape for a local run: it names what to
     fix and exits 0 either way. CI runs it with -Strict (the "Frontend JS contract" step
-    of the backend job in .github/workflows/ci.yml), so a FAIL rule is a red build; what
+    of the lint job in .github/workflows/ci.yml), so a FAIL rule is a red build; what
     is left in the tree is INFO-only by design.
 
     INFO rules never fail, with or without -Strict. They mark structure to fix when
