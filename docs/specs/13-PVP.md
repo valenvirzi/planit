@@ -48,6 +48,7 @@ sesion a `/auth/login`.
 | AC-17 | Despues de votar, la pagina vuelve a la calificacion en lugar de quedar arriba. Elegir estrellas con el teclado sin confirmar no cuenta como votar (16-CAL AC-14) |
 | AC-18 | Sin sesion, antes de las acciones, un bloque corto dice que es PlanIt, que leer el plan no pide cuenta y que unirse, clonar o armar uno propio si, con el link "Crear cuenta gratis" que vuelve a este plan. Los CTAs de unirse y clonar lo referencian (`aria-describedby`). Con sesion no se muestra |
 | AC-19 | El presupuesto se muestra solo si tiene importes o una aclaracion, como "Presupuesto estimado: $10.000 a $25.000 por persona", sin centavos; si el plan dice para cuantas personas es, tambien el total. No habla de "tu" presupuesto ni muestra la indicacion para ajustar un plan sorpresa, que es del detalle |
+| AC-20 | Un plan que ya paso lo dice ("Ya pasó", debajo de la fecha) y no ofrece unirse: "Clonar plan" queda como unica accion. Paso cuando termino su ultimo dia, el del plan o el de su ultima parada, segun la hora de Buenos Aires. `POST /plans/join` tampoco suma a nadie: vuelve a Mis planes y explica por que. Quien ya es parte no pierde nada |
 
 ## Escenarios de Test
 

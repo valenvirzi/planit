@@ -17,6 +17,7 @@ import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import com.valhalla.presentation.shared.LoginRedirects;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
@@ -298,6 +299,37 @@ public class SharedPlanLoginTest {
     assertThat(html, not(containsString("<script>x</script>")));
     assertThat(html, containsString("action=\"/plans/join\""));
     assertThat(html, containsString("action=\"/plans/" + publicPlan.getId() + "/clone\""));
+  }
+
+  @Test
+  public void pastPlanMarksItselfPastPromotesCloneAndRefusesJoin() throws Exception {
+    publicPlan.setEventDate(LocalDate.now().minusDays(2));
+    plans.save(publicPlan);
+
+    String guestHtml = html(get(publicPath()).with(user(GUEST)));
+    assertThat(guestHtml, containsString("Ya pasó"));
+    assertThat(guestHtml, not(containsString("action=\"/plans/join\"")));
+    assertThat(guestHtml, containsString("action=\"/plans/" + publicPlan.getId() + "/clone\""));
+
+    String anonHtml = html(get(publicPath()));
+    assertThat(anonHtml, containsString("Ya pasó"));
+    assertThat(anonHtml, not(containsString("intent%3Djoin")));
+    assertThat(anonHtml, containsString("intent%3Dclone"));
+
+    mvc
+      .perform(
+        post("/plans/join")
+          .with(csrf())
+          .with(user(GUEST))
+          .param("shortCode", publicPlan.getShortCode())
+      )
+      .andExpect(redirectedUrl("/plans"))
+      .andExpect(
+        org.springframework.test.web.servlet.result.MockMvcResultMatchers
+          .flash()
+          .attributeExists("error")
+      );
+    assertThat(plans.findById(publicPlan.getId()).orElseThrow().isParticipant(GUEST), is(false));
   }
 
   // --- helpers ---

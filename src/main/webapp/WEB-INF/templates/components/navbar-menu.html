@@ -283,7 +283,10 @@
         });
       }
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && !menu.hidden) closeAndReturnFocus();
+        if (e.key !== "Escape" || menu.hidden) return;
+        // El menú es la capa de arriba: la página no cierra además lo que tenga abierto debajo.
+        e.preventDefault();
+        closeAndReturnFocus();
       });
       document.addEventListener("click", function (e) {
         if (menu.hidden) return;

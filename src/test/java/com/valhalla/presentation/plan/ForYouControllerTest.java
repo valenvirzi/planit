@@ -29,7 +29,10 @@ import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -83,7 +86,8 @@ public class ForYouControllerTest {
         this.planRatingServiceMock,
         this.planBookmarkServiceMock,
         this.followServiceMock,
-        this.userServiceMock
+        this.userServiceMock,
+        Clock.systemUTC()
       );
     this.authentication = new UsernamePasswordAuthenticationToken(OWNER_EMAIL, null);
     when(this.planRatingServiceMock.getSummariesByPlanId()).thenReturn(java.util.Map.of());
@@ -553,6 +557,31 @@ public class ForYouControllerTest {
     assertThat(view.getModel().get("followsNobody"), is(false));
     verify(this.followServiceMock, never()).followedIds(any(UUID.class));
     verify(this.userServiceMock, never()).getByEmail(anyString());
+  }
+
+  /** 01:30 UTC del 5 de julio son las 22:30 del 4 en Buenos Aires: el plan de esa noche sigue. */
+  @Test
+  public void tonightsPlanIsStillUpcomingWhenTheServerIsAlreadyInTomorrow() {
+    Clock lateNight = Clock.fixed(Instant.parse("2026-07-05T01:30:00Z"), ZoneOffset.UTC);
+    ForYouController tonight = new ForYouController(
+      this.planServiceMock,
+      this.planRatingServiceMock,
+      this.planBookmarkServiceMock,
+      this.followServiceMock,
+      this.userServiceMock,
+      lateNight
+    );
+    when(this.planServiceMock.getPublicPlans())
+      .thenReturn(List.of(plan(PLAN_ID, "Esta noche", "", LocalDate.of(2026, 7, 4))));
+
+    assertThat(
+      cardsOf(tonight.forYou(this.authentication, null, null, "upcoming", "date", null)),
+      hasSize(1)
+    );
+    assertThat(
+      cardsOf(tonight.forYou(this.authentication, null, null, "past", "date", null)),
+      hasSize(0)
+    );
   }
 
   private Plan plan(UUID id, String name) {
