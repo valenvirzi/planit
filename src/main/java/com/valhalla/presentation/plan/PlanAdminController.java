@@ -3,6 +3,7 @@ package com.valhalla.presentation.plan;
 import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
@@ -287,7 +288,8 @@ public class PlanAdminController {
     @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime visitTime,
     @RequestParam(required = false) Integer durationMinutes,
     @RequestParam(required = false) TransportMode transportModeToNext,
-    @RequestParam(required = false) Integer travelMinutesToNext
+    @RequestParam(required = false) Integer travelMinutesToNext,
+    RedirectAttributes redirectAttributes
   ) {
     Plan plan = planService.getAnyPlan(id);
     PlanPlaceUpdate changes = new PlanPlaceUpdate(
@@ -297,7 +299,12 @@ public class PlanAdminController {
       transportModeToNext,
       travelMinutesToNext
     );
-    planPlaceService.updatePlanPlace(id, placeId, changes, ownerEmail(plan));
+    try {
+      planPlaceService.updatePlanPlace(id, placeId, changes, ownerEmail(plan));
+    } catch (VisitDurationOutOfRangeException exception) {
+      redirectAttributes.addFlashAttribute(ATTR_ERROR, exception.getMessage());
+      return new ModelAndView(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX);
+    }
     return confirmed(REDIRECT_PLAN_EDIT + id + EDIT_SUFFIX, "Parada actualizada.");
   }
 

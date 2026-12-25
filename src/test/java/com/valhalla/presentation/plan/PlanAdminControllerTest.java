@@ -1,6 +1,7 @@
 package com.valhalla.presentation.plan;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanPermission;
@@ -393,7 +395,8 @@ public class PlanAdminControllerTest {
       at,
       90,
       TransportMode.BUS,
-      25
+      25,
+      new RedirectAttributesModelMap()
     );
 
     verify(planPlaceServiceMock)
@@ -404,6 +407,31 @@ public class PlanAdminControllerTest {
         eq(APP_EMAIL)
       );
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID + "/edit")));
+  }
+
+  @Test
+  public void updatePlaceEntryWithADurationOutOfRangeGoesBackToTheEditWithTheReason() {
+    when(planServiceMock.getAnyPlan(PLAN_ID)).thenReturn(plan(PLAN_ID, "Con paradas"));
+    when(planPlaceServiceMock.updatePlanPlace(any(), any(), any(), any()))
+      .thenThrow(new VisitDurationOutOfRangeException());
+    RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+    ModelAndView view = controller.updatePlaceEntry(
+      PLAN_ID,
+      PLACE_A,
+      null,
+      null,
+      3000,
+      null,
+      null,
+      redirect
+    );
+
+    assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID + "/edit")));
+    assertThat(
+      (String) redirect.getFlashAttributes().get("error"),
+      containsString("de 5 minutos a 24 horas")
+    );
   }
 
   @Test

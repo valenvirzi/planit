@@ -29,6 +29,10 @@ export const TRANSPORT_LABELS = {
   CAR: 'Auto'
 };
 
+/** Límites de la duración que se puede cargar en una parada; los exige el servidor. */
+export const MIN_VISIT_MINUTES = 5;
+export const MAX_VISIT_MINUTES = 1440;
+
 /** `dd/mm/yyyy` de una fecha ISO `YYYY-MM-DD`; vacío si no hay fecha. */
 export function formatDate(isoDate) {
   if (!isoDate) return '';
@@ -60,7 +64,9 @@ export function effectiveMinutes(stop) {
   const override = stop?.durationMinutes;
   if (override > 0) return override;
   const place = stop?.place || {};
-  if (place.defaultDurationMinutes > 0) return place.defaultDurationMinutes;
+  if (place.defaultDurationMinutes > 0) {
+    return Math.min(place.defaultDurationMinutes, MAX_VISIT_MINUTES);
+  }
   return CATEGORY_MINUTES[place.category] ?? DEFAULT_DURATION_MINUTES;
 }
 

@@ -12,6 +12,8 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import {
+    MAX_VISIT_MINUTES,
+    MIN_VISIT_MINUTES,
     formatClock,
     formatDate,
     formatDuration,
@@ -588,6 +590,7 @@ createApp({
         const showPlace = async (item) => {
             requestError.value = '';
             requestNotice.value = '';
+            rejectedDuration.value = null;
             try {
                 const entries = await itineraryRequest();
                 const entry = entries.find(candidate => candidate.id === item.entryId);
@@ -645,6 +648,20 @@ createApp({
                 syncEstimatedCost();
             } catch (error) { requestError.value = error.message || 'No se pudo actualizar el lugar.'; }
             finally { saving.value = false; }
+        };
+
+        /* La duración que no se puede guardar queda escrita en el campo, con el aviso al lado, y no
+           llega al servidor. `null` es "no hay nada por corregir"; vaciar el campo es válido y
+           vuelve a la duración del lugar. */
+        const rejectedDuration = ref(null);
+        const updateDuration = (event) => {
+            const { value, validity } = event.target;
+            const minutes = Number(value);
+            const valid = !validity.badInput && (value === '' || (
+                Number.isInteger(minutes) && minutes >= MIN_VISIT_MINUTES && minutes <= MAX_VISIT_MINUTES
+            ));
+            rejectedDuration.value = valid ? null : value;
+            if (valid) updateEntry(selectedEntry.value, 'durationMinutes', value);
         };
 
         const addPlace = async () => {
@@ -996,7 +1013,8 @@ createApp({
             dragAnnouncement, canReorderStops,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
             noticeBox, errorBox, categoryStyle,
-            getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry, addPlace,
+            getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
+            rejectedDuration, updateDuration, addPlace,
             removePlace, onHandleDown, onHandleKeydown
         };
     }

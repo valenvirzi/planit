@@ -219,7 +219,7 @@ Día 2 · dom 25/10
 | AC-02 | La fecha del plan es obligatoria: sin fecha no se crea el plan |
 | AC-03 | Cada parada del itinerario muestra un rango horario calculado (inicio–fin) |
 | AC-04 | El horario se recalcula al agregar, quitar o reordenar paradas, al cambiar una duración y al cambiar la hora de inicio |
-| AC-05 | La duración efectiva de una parada es: override de la visita, si no la del lugar, si no la de su categoría |
+| AC-05 | La duración efectiva de una parada es: override de la visita, si no la del lugar, si no la de su categoría. La que se carga a mano va de 5 minutos a 24 horas (1440): fuera de eso se avisa en el campo y el servidor la rechaza con el motivo, también desde el admin. La del lugar se topea en 1440. Una duración guardada de antes fuera de esos límites no impide abrir el plan ni editar otros datos de la parada |
 | AC-06 | El usuario puede fijar manualmente la hora, y opcionalmente el día, de una parada; las siguientes se recalculan desde ese pin |
 | AC-07 | Una parada fijada manualmente se distingue visualmente de una derivada |
 | AC-08 | Un itinerario que no entra en la ventana diaria continúa en el día siguiente |
@@ -266,7 +266,8 @@ Día 2 · dom 25/10
 | U-28 | La distancia usa el mismo factor de calle que el estimador de traslado | AC-21 |
 | U-29 | Una sola parada y un itinerario vacío no producen errores | AC-23 |
 | U-30 | El formateo del resumen es español: "6 h 20 min", "45 min", "12,4 km", "1 parada" | AC-21, AC-19 |
-| U-31 | `PlanScheduleMirrorTest`: `lib/plan-schedule.js` usa el mismo factor de calle, radio, límites, velocidades y duraciones por categoría que la calculadora | AC-25 |
+| U-31 | `PlanScheduleMirrorTest`: `lib/plan-schedule.js` usa el mismo factor de calle, radio, límites, velocidades y duraciones por categoría que la calculadora | AC-05, AC-25 |
+| U-32 | `PlanPlaceServiceImplTest`: una duración fuera de 5 a 1440 minutos se rechaza sin tocar la parada; los dos extremos se guardan; editar otro dato conserva una duración vieja fuera de rango; la típica del lugar se topea | AC-05 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -287,6 +288,7 @@ Día 2 · dom 25/10
 | I-16 | Un plan sin paradas no muestra el chip de resumen | AC-23 |
 | I-17 | `POST /plans` con la hora de inicio vacía crea el plan con sus paradas en orden y sin horario | AC-24 |
 | I-18 | El detalle entrega al navegador los minutos de traslado fijados a mano | AC-25 |
+| I-19 | `PlanPlaceRestControllerTest`: `PUT` con -20 o 3000 minutos responde 400 con el motivo y no escribe | AC-05 |
 
 ### Tests de Integracion (`infrastructure/plan/PlanScheduleBackfillTest.java`)
 
@@ -303,6 +305,7 @@ Día 2 · dom 25/10
 | E-01 | `PlanScheduleE2E` | Crear plan con 3 paradas, ver chips calculados, reordenar y ver el recalculo | AC-01, AC-03, AC-04, AC-12 |
 | E-02 | `PlanWizardE2E` (E01 a E03) | Crear sin hora de inicio y llegar al detalle con las paradas; hora inválida marcada en su paso; borrar la hora con paradas ya cargadas | AC-14, AC-24 |
 | E-03 | `PlanDetailMapE2E.elResumenDelDetalleDiceLoMismoQueLaVistaCompartida` | Fijar un traslado, arrastrar una parada y soltarla: el resumen del detalle es el de la vista compartida en cada paso | AC-25 |
+| E-04 | `PlanPlaceDetailE2E.anImpossibleVisitDurationIsExplainedAndNotSaved` | Cargar -20, 3000, 4 y 1441: el campo explica el límite, conserva lo escrito y nada viaja al servidor; 47 se guarda | AC-05 |
 
 ## Plan de entrega
 

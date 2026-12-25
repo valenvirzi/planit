@@ -89,6 +89,7 @@ entrega al servicio.
 | U-C-25 | `aPlaceOperationOnAPlanWithoutOwnerFailsAsNotFound` | AC-19 |
 | U-C-26 | `movePlaceDownOnTheLastEntryDoesNotReorder` | AC-19 |
 | U-C-27 | `movePlaceDownOnAnUnknownEntryDoesNotReorder` | AC-19 |
+| U-C-28 | `updatePlaceEntryWithADurationOutOfRangeGoesBackToTheEditWithTheReason` | AC-19 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplAdminTest.java`)
 

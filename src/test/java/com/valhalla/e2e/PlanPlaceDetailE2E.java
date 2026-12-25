@@ -8,10 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.SelectOption;
 import com.valhalla.e2e.views.PlansPage;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -298,6 +300,44 @@ public class PlanPlaceDetailE2E extends E2eBase {
     // Escape cierra (comportamiento nativo del <dialog>).
     page.keyboard().press("Escape");
     assertThat(dialog).isHidden();
+  }
+
+  /** [SCH] Una duración imposible se avisa en el campo y no llega a guardarse. */
+  @Test
+  void anImpossibleVisitDurationIsExplainedAndNotSaved() {
+    openPlanWithAVisit();
+    String schedule = page.locator(".stop-schedule").first().innerText();
+    List<String> writes = new ArrayList<>();
+    page.onRequest(request -> {
+      if ("PUT".equals(request.method())) {
+        writes.add(request.url());
+      }
+    });
+
+    Locator dialog = openStopDetails(0);
+    Locator duration = dialog.locator("input[id^='visit-duration']");
+    Locator error = dialog.locator("#duration-error");
+    for (String minutes : List.of("-20", "3000", "4", "1441")) {
+      duration.fill(minutes);
+      duration.press("Tab");
+      assertThat(error).containsText("de 5 a 1440");
+      assertThat(duration).hasValue(minutes);
+      assertThat(duration).hasAttribute("aria-invalid", "true");
+    }
+    assertEquals(List.of(), writes, "una duración imposible no viaja al servidor");
+    assertThat(page.locator(".stop-schedule").first())
+      .hasText(schedule, new LocatorAssertions.HasTextOptions().setUseInnerText(true));
+
+    // 47 no es múltiplo del paso del campo, pero es una duración posible.
+    page.waitForResponse(
+      response -> "PUT".equals(response.request().method()) && response.ok(),
+      () -> {
+        duration.fill("47");
+        duration.press("Tab");
+      }
+    );
+    assertThat(error).hasCount(0);
+    assertThat(page.locator(".stop-schedule").first()).containsText("47m");
   }
 
   /**

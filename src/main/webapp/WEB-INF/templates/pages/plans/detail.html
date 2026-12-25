@@ -993,9 +993,12 @@
                     </div>
                     <div>
                         <label class="field-label" :for="'visit-duration-' + selectedEntry.id">Duración (min)</label>
-                        <input type="number" min="5" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
-                            :value="selectedEntry.durationMinutes || ''" placeholder="Según el lugar"
-                            @change="updateEntry(selectedEntry, 'durationMinutes', $event.target.value)">
+                        <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
+                            :value="rejectedDuration ?? (selectedEntry.durationMinutes || '')" placeholder="Según el lugar"
+                            :aria-invalid="rejectedDuration === null ? null : 'true'"
+                            :aria-describedby="rejectedDuration === null ? null : 'duration-error'"
+                            @change="updateDuration">
+                        <p v-if="rejectedDuration !== null" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
                     </div>
                     <!-- [SCH] Minutos del tramo a la parada siguiente; vacío = calculado por
                          distancia y modo. El servidor lo aplica con piso de 1 al rederivar. -->
