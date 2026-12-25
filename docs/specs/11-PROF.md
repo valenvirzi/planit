@@ -107,6 +107,10 @@ futuro.
 | AC-23 | El registro no pide avatar: la cuenta nueva entra con el avatar de iniciales y se elige en el perfil (AC-24) |
 | AC-24 | El perfil de edición permite elegir avatar: botón editar sobre el avatar actual abre el picker (3 avatars incluidos + URL propia); vacío = iniciales |
 | AC-25 | `avatarUrl` valida: solo acepta `https://…` o paths `/images/avatars/…`; rechaza otros esquemas (`javascript:`, `data:`, etc.) al guardar el perfil |
+| AC-26 | El perfil de una cuenta desactivada responde 404 con "Este perfil no está disponible", igual que un id inexistente, y sin sus datos: no dice cuál de los dos casos es. Vale para cualquier visitante, también un admin, que la gestiona en `/admin/users` |
+| AC-27 | El menú del navbar suma, solo para un admin, "Panel de admin" en el sitio (a `/admin/home`) y "Ver el sitio" en `/admin/**` (a `/for-you`) |
+| AC-28 | El menú es una lista de links, sin roles de menú: al abrir recibe el foco, se recorre con Tab y Escape lo cierra y devuelve el foco al botón que lo abrió |
+| AC-29 | "Planes públicos" se marca como sección vigente del navbar solo en `/for-you`; la vista compartida de un plan (`/plans/{id}/public`) no marca ninguna |
 
 **Fuera de alcance (explícito),** de esta spec: cambio de email (no se permite como producto),
 borrado de cuenta (será card propia), upload de avatar como archivo (card propia cuando exista
@@ -170,6 +174,8 @@ infra de upload).
 | I-27 | `POST /profile` rechaza `avatarUrl` con esquemas prohibidos y acepta `https://…` / `/images/avatars/…` | AC-25 |
 | I-28 | `GET /profile/{idAjeno}` ANÓNIMO → 200 con la vista pública (nombre, planes), sin marcado de edición | AC-05, AC-13 |
 | I-29 | Tras `POST /profile` con avatar nuevo, la render siguiente del navbar lleva el `<img>` con ese src (y sin avatar vuelve la inicial) | AC-16 |
+| I-30 | El perfil de una cuenta desactivada: `ProfileFollowIntegrationTest` (19-FOLLOW, I-11) | AC-26 |
+| I-31 | El menú ofrece "Panel de admin" a un admin en el sitio, y ninguno de los dos links a un USER | AC-27 |
 
 ### Tests de Seguridad (`integration/ProfileSecurityTest.java`)
 
@@ -194,6 +200,8 @@ infra de upload).
 | E-04 | `ProfileViewE2E` | Login → completar avatar URL → el avatar se renderiza; dejarlo vacío → vuelve el avatar de iniciales | AC-16 |
 | E-05 | `ThemeModeE2E` | Login → click el toggle del navbar → la página repinta → reload lo conserva → contexto nuevo + login devuelve el modo desde el meta del servidor (`themePreference`). Anónimo: sin control de tema, sin persistencia propia; cubierto por `ThemeModeE2E` | AC-21 |
 | E-06 | `ProfileViewE2E` | Login → editar avatar → elegir uno default → se renderiza en navbar y perfil; elegir "URL propia" → se renderiza; vacío → vuelve el avatar de iniciales | AC-24, AC-16 |
+| E-07 | `ProfileViewE2E` | Enter en el avatar → el foco entra al menú → Tab llega a la primera entrada → Escape cierra y devuelve el foco al avatar | AC-28 |
+| E-08 | `ProfileViewE2E` | Admin: del sitio al panel y del panel al sitio desde el menú | AC-27 |
 
 > Nota E2E: los helpers del navbar cuentan `body > nav a, body > nav button`. El avatar pasa de
 > `<span>` a `<button>` (abre el modal) y el anónimo gana un `<button>` de menú como trigger,
@@ -250,7 +258,7 @@ infra de upload).
   `#bookmarks` / `#follow` ya existen en la vista propia desde v2: `[MARK]` sigue siendo un cambio
   de una línea en el href cuando aterrice, y `[FOLLOW]` ya lo hizo (v2.5: "Siguiendo" linkea a
   `/profile#follow`). Implementación mínima (JS vanilla embebido o `<details>`),
-  accesible: `aria-expanded`, cierre con Esc y click-afuera.
+  accesible: `aria-expanded`, cierre con Esc y click-afuera (AC-28).
 - **Secciones placeholder en el perfil propio:** Guardados (`#bookmarks`) y Seguidores/Siguiendo
   (`#follow`) con copy "a futuro"; los placeholders son la casa de estos settings, y el modal es el
   acceso rápido a cada uno. Los placeholders distribuyen quién es OWNER final de cada archivo: PROF

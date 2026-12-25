@@ -33,9 +33,9 @@ public class NotificationE2E extends E2eBase {
     arrange().registerUser("Rosa", "Seguidora", "rosa.notif@unlam.edu.ar");
     open("/for-you");
     open(authorPathFromFeed());
-    page.waitForSelector("#btn-follow:text-is('Seguir')");
+    page.waitForSelector("#btn-follow[data-following='false']");
     page.locator("#btn-follow").click();
-    page.waitForSelector("#btn-follow:text-is('Dejar de seguir')");
+    page.waitForSelector("#btn-follow[data-following='true']");
 
     // --- el autor, en sesion nueva, ve el badge con 1 no leida ---
     // `web` apuntaba a la pagina del contexto anterior: habita de reconstruirlo contra la pagina

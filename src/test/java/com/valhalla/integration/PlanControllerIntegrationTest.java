@@ -484,6 +484,34 @@ public class PlanControllerIntegrationTest {
   }
 
   @Test
+  public void laFichaDiceElTrasladoYSoloQuienEditaPuedeTocarLaHora() throws Exception {
+    UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.getParticipants().add(this.userRepository.findById(this.otherId).orElseThrow());
+    plan.setTransportMode(com.valhalla.domain.plan.TransportMode.CAR);
+    this.planRepository.save(plan);
+
+    String owner = detailHtml(planId, OWNER_EMAIL);
+    String participant = detailHtml(planId, OTHER_EMAIL);
+
+    for (String html : List.of(owner, participant)) {
+      assertThat(html, containsString("data-plan-mode>Auto<"));
+      assertThat(html, containsString("class=\"schedule-conflict"));
+    }
+    assertThat(owner, containsString("class=\"stop-time\""));
+    assertThat(participant, not(containsString("class=\"stop-time\"")));
+    assertThat(participant, not(containsString("class=\"visit-editor\"")));
+  }
+
+  private String detailHtml(UUID planId, String email) throws Exception {
+    return this.mockMvc.perform(get("/plans/" + planId).with(user(email)))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
+
+  @Test
   public void ownerSeesRoleFormAndEditorOnlySeesBadge() throws Exception {
     UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
     Plan plan = this.planRepository.findById(planId).orElseThrow();
@@ -949,8 +977,8 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
     assertThat(detail, containsString("value=\"2026-12-31\""));
     assertThat(detail, containsString("value=\"18:30\""));
-    // [SCH] El tile FECHA del resumen se unificó a dd/mm/yyyy; el input del form sigue ISO.
-    assertThat(detail, containsString(">31/12/2026</span>"));
+    // El tile FECHA dice el día en palabras, como la vista pública; el input del form sigue ISO.
+    assertThat(detail, containsString(">Jueves 31 de diciembre"));
     assertThat(detail, containsString(">18:30</span>"));
     assertThat(saved.getAdministrator().getId(), is(equalTo(this.ownerId)));
     assertThat(saved.getAdministrator().getEmail(), is(equalTo(OWNER_EMAIL)));
@@ -2009,8 +2037,7 @@ public class PlanControllerIntegrationTest {
       html.indexOf("<section", html.indexOf("id=\"plan-summary\""))
     );
     assertThat(summary, containsString("Recorrido con amigos"));
-    // [SCH] El tile FECHA muestra dd/mm/yyyy con el resto de la feature.
-    assertThat(summary, containsString(">31/12/2026</span>"));
+    assertThat(summary, containsString(">Jueves 31 de diciembre"));
     assertThat(summary, containsString(">18:30</span>"));
     assertThat(html, containsString("Salir del plan"));
     assertThat(html, not(containsString("Eliminar plan")));

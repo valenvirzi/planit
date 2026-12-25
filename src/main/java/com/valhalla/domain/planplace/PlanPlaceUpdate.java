@@ -6,7 +6,7 @@ import java.time.LocalTime;
 
 /**
  * [SCH] Ajuste manual de una parada del itinerario: duracion de la visita, horario fijado, modo y
- * minutos del tramo hacia la siguiente.
+ * minutos del tramo hacia la siguiente, y la nota.
  *
  * <p>Una fecha u hora nula significa "no lo fijes, derivalo": el planificador vuelve a escribir ese
  * dato en la proxima pasada. Si llega cualquiera de las dos, la parada queda marcada como pin y las
@@ -18,11 +18,24 @@ import java.time.LocalTime;
  * @param transportModeToNext modo del tramo hacia la parada siguiente; {@code null} usa el del plan
  * @param travelMinutesToNext minutos del tramo hacia la parada siguiente; {@code null} vuelve al
  *     calculo por distancia, con un minimo de 1 si el valor no lo alcanza
+ * @param description nota de la parada; {@code null} deja la que tiene y un texto en blanco la borra
  */
 public record PlanPlaceUpdate(
   Integer durationMinutes,
   LocalDate visitDate,
   LocalTime visitTime,
   TransportMode transportModeToNext,
-  Integer travelMinutesToNext
-) {}
+  Integer travelMinutesToNext,
+  String description
+) {
+  /** Cambia el horario y el tramo sin tocar la nota. */
+  public PlanPlaceUpdate(
+    Integer durationMinutes,
+    LocalDate visitDate,
+    LocalTime visitTime,
+    TransportMode transportModeToNext,
+    Integer travelMinutesToNext
+  ) {
+    this(durationMinutes, visitDate, visitTime, transportModeToNext, travelMinutesToNext, null);
+  }
+}

@@ -626,12 +626,13 @@ html[data-theme="dark"] details > summary::after {
 html[data-theme="dark"] details > summary:hover {
   background-color: rgb(255 255 255 / 0.06);
 }
-/* --- [NOTIF] Badge de no-leidas en la campana del navbar -------------------
+/* --- [NOTIF] Badge de no-leidas en la campana y en la hamburguesa del navbar ---
  * El numero sale de data-notifications-count (lo pinta el advice global por request) y se
  * dibuja con content: attr(): un pseudo-elemento no es texto del DOM, asi los E2E que pinnean
  * WebPage.getNavbarItems por allTextContents siguen viendo el mismo set de siempre. En 0 el
  * selector :not() ya apaga el badge; arriba 99 el digito se corta, no desborda la campana. */
-.navbar-notifications[data-notifications-count]:not([data-notifications-count="0"])::after {
+.navbar-notifications[data-notifications-count]:not([data-notifications-count="0"])::after,
+.navbar-menu-btn[data-notifications-count]:not([data-notifications-count="0"])::after {
   content: attr(data-notifications-count);
   position: absolute;
   top: 0;
@@ -704,6 +705,8 @@ html[data-theme="dark"] .notification-dot { background-color: var(--secondary); 
 .planit-toast { position: relative; overflow: hidden; }
 .planit-toast-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: var(--primary); transform: scaleX(0); transform-origin: left; }
 .planit-toast button { flex-shrink: 0; cursor: pointer; font-size: 1.5rem; line-height: 1; color: inherit; background: transparent; border: 0; padding: .25rem; }
+.planit-toast .planit-toast-action { padding: .5rem; font-size: 1rem; font-weight: 600; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+html[data-theme="dark"] .planit-toast .planit-toast-action { color: var(--dark-text); }
 .planit-toast button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--white); }
 
@@ -916,6 +919,36 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 
 .btn-app--quiet:active {
   background: rgb(17 24 39 / 0.12);
+}
+
+/* [FOLLOW] "Siguiendo" pasa a "Dejar de seguir" con el mouse o el foco del teclado encima. Los dos
+ * textos comparten la celda: el botón ya mide lo que el más largo y no salta. En una pantalla sin
+ * hover queda solo "Siguiendo", con su ancho. El nombre accesible del botón dice las dos cosas. */
+.follow-label > :last-child {
+  display: none;
+}
+
+@media (hover: hover) {
+  .follow-label {
+    display: grid;
+  }
+
+  .follow-label > * {
+    grid-area: 1 / 1;
+  }
+
+  .follow-label > :last-child {
+    display: block;
+    visibility: hidden;
+  }
+
+  .btn-app:is(:hover, :focus-visible) > .follow-label > :first-child {
+    visibility: hidden;
+  }
+
+  .btn-app:is(:hover, :focus-visible) > .follow-label > :last-child {
+    visibility: visible;
+  }
 }
 
 .btn-app:disabled,

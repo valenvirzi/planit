@@ -35,8 +35,8 @@ import org.springframework.stereotype.Component;
  * backfill no vuelve a tocarlo.
  *
  * <p>Es idempotente por la guarda de la segunda pasada: solo entran los planes que tienen alguna
- * parada sin duracion. Despues de la primera corrida no queda ningun nulo, asi que la siguiente no
- * encuentra nada y no reescribe ni una fila.
+ * parada sin duracion, o sin hora cuando el plan si tiene la de inicio. Despues de la primera
+ * corrida no queda ningun nulo, asi que la siguiente no encuentra nada y no reescribe ni una fila.
  */
 @Component
 public class PlanScheduleBackfill implements ApplicationListener<ContextRefreshedEvent> {
@@ -99,7 +99,7 @@ public class PlanScheduleBackfill implements ApplicationListener<ContextRefreshe
   }
 
   /**
-   * Segunda pasada: planes con paradas sin duracion. Las horas se recalculan enteras, tambien las
+   * Segunda pasada: planes con paradas sin duracion o sin la hora que les toca. Las horas se recalculan enteras, tambien las
    * de las paradas que ya tenian una.
    *
    * <p>[SCH] La derivacion vive en {@link PlanScheduler}: esta pasada solo decide que planes
@@ -126,7 +126,12 @@ public class PlanScheduleBackfill implements ApplicationListener<ContextRefreshe
     return (
       !stops.isEmpty() &&
       plan.getEventDate() != null &&
-      stops.stream().anyMatch(stop -> stop.getDurationMinutes() == null)
+      stops
+        .stream()
+        .anyMatch(stop ->
+          stop.getDurationMinutes() == null ||
+          (plan.getEventTime() != null && stop.getVisitTime() == null)
+        )
     );
   }
 }

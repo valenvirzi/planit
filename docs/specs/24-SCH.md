@@ -131,8 +131,9 @@ Si el tramo tiene `travelMinutesToNext` cargado, se usa ese valor tal cual (piso
 minuto, sin tope de 90) y la fórmula no corre; el clamp 5-90 solo aplica a los tramos
 calculados.
 
-En la UI se rotula siempre como **"traslado estimado"**. No es ruteo real y no debe
-presentarse como tal.
+En la UI se presenta siempre como una estimación: "Traslado estimado" en el creador y "Unos 55 min
+a pie" en el recorrido del detalle, donde un valor fijado a mano va sin el "Unos". No es ruteo real
+y no debe presentarse como tal.
 
 ## Resumen del itinerario
 
@@ -196,7 +197,13 @@ Día 2 · dom 25/10
 - Mismos chips y agrupación por día en la lista del itinerario.
 - La fecha por parada se muestra solo cuando difiere de `plan.eventDate`.
 - Reordenar recalcula los horarios cuando `autoSchedule` está activo.
-- El diálogo "Ver más" conserva un ajuste manual de duración, hora y día (pin).
+- Entre dos paradas del mismo día, al lado de la línea punteada, el modo y los minutos del tramo. La
+  ficha del plan muestra el modo por defecto.
+- El diálogo "Ver más" edita día, hora, duración, nota y, salvo en la última parada, el modo y los
+  minutos del tramo. La hora de la fila es un botón que lo abre en ese campo.
+- Un horario que no se puede cumplir se guarda igual y se avisa en la fila y en el diálogo: elegirlo
+  puede ser el primer paso de un cambio más grande.
+- Quitar una parada es de un toque, sin preguntar, porque se puede deshacer.
 - "Editar plan" pide fecha y hora de inicio; el fin de día es el default fijo 23:00.
 - Se corrige el permiso: el editor de horario usa `canEditPlan`, no `isPlanAdministrator`.
 
@@ -220,7 +227,7 @@ Día 2 · dom 25/10
 | AC-03 | Cada parada del itinerario muestra un rango horario calculado (inicio–fin) |
 | AC-04 | El horario se recalcula al agregar, quitar o reordenar paradas, al cambiar una duración y al cambiar la hora de inicio |
 | AC-05 | La duración efectiva de una parada es: override de la visita, si no la del lugar, si no la de su categoría. La que se carga a mano va de 5 minutos a 24 horas (1440): fuera de eso se avisa en el campo y el servidor la rechaza con el motivo, también desde el admin. La del lugar se topea en 1440. Una duración guardada de antes fuera de esos límites no impide abrir el plan ni editar otros datos de la parada |
-| AC-06 | El usuario puede fijar manualmente la hora, y opcionalmente el día, de una parada; las siguientes se recalculan desde ese pin |
+| AC-06 | El usuario puede fijar manualmente la hora, y opcionalmente el día, de una parada; las siguientes se recalculan desde ese pin. Vaciar los dos, en cualquier orden, la vuelve al horario calculado |
 | AC-07 | Una parada fijada manualmente se distingue visualmente de una derivada |
 | AC-08 | Un itinerario que no entra en la ventana diaria continúa en el día siguiente |
 | AC-09 | El itinerario se agrupa por día y el separador se omite cuando el plan dura un solo día |
@@ -231,7 +238,7 @@ Día 2 · dom 25/10
 | AC-14 | El resumen del plan muestra la hora de inicio real; un plan creado sin ella muestra "Sin hora" |
 | AC-15 | Un editor puede editar duración, fecha y hora de una parada igual que el dueño |
 | AC-16 | El ABM de lugares permite editar la duración típica del lugar |
-| AC-17 | El backfill deja todos los planes existentes y los del seeder con horario derivado |
+| AC-17 | El backfill deja todos los planes existentes y los del seeder con horario derivado: ninguno con fecha y hora de inicio queda con paradas en "Horario por definir" |
 | AC-18 | La vista pública muestra el rango horario y el día de cada parada |
 | AC-19 | Los formatos de fecha y el copy están en español y son consistentes entre creación, detalle y vista pública; la vista pública y las tarjetas de plan escriben la fecha en palabras (13-PVP, AC-01) |
 | AC-20 | Un plan existente que se edita conserva sus paradas, descripciones y orden |
@@ -240,7 +247,11 @@ Día 2 · dom 25/10
 | AC-23 | Un plan sin paradas no muestra el chip; un tramo sin coordenadas en algún extremo omite la distancia sin ocultar el chip |
 | AC-24 | La hora de inicio es opcional al crear: sin ella las paradas se ven, conservan orden y notas y se guardan, con "Horario por definir" en lugar del rango |
 | AC-25 | El resumen que recalcula el detalle es idéntico al de la vista compartida, también durante el arrastre y con traslados fijados a mano |
-| AC-26 | En la ficha de una parada los campos siguen habilitados mientras se guarda: cada cambio espera su turno y sale con lo que dejó el anterior, también si ese falló; la respuesta no pisa lo que se está escribiendo. Un cambio rechazado vuelve al valor guardado con el aviso a la vista. Reabrir la ficha espera a que termine el guardado. El nombre de un plan sorpresa se comporta igual |
+| AC-26 | En la ficha de una parada los campos siguen habilitados mientras se guarda: cada cambio espera su turno y sale con lo que dejó el anterior, también si ese falló; la respuesta no pisa lo que se está escribiendo. Un cambio rechazado vuelve al valor guardado con el aviso a la vista; la nota rechazada queda escrita. La ficha se abre en el acto con lo que ya está en la página, también con un guardado en viaje, y después consulta si hubo cambios: si no puede, lo dice. Con dos "Ver más" seguidos queda la última parada pedida. El nombre de un plan sorpresa se comporta igual |
+| AC-27 | El recorrido del detalle muestra, entre dos paradas del mismo día, el modo y los minutos del tramo, los mismos que usa el horario y la hoja impresa. La ficha del plan muestra el modo por defecto. El costo estimado cobra cada tramo con su modo y, si no tiene, con el del plan |
+| AC-28 | Una parada que empieza antes de que termine una anterior, o fijada antes de la fecha del plan, se guarda y muestra un aviso con el motivo y el nombre de la otra parada, para quien edita y para quien solo mira. El aviso se anuncia, no repite el de una parada calculada a partir de otra ya avisada y desaparece al arreglarlo. El campo Día tiene como mínimo la fecha del plan |
+| AC-29 | Quien puede editar el plan cambia la nota de una parada (hasta 255 caracteres, como al crearlo; vacía la borra) y el modo de cada tramo, con "Según el plan" como opción. El `PUT` sin nota conserva la que está |
+| AC-30 | Quitar una parada ofrece "Deshacer" en el aviso: vuelve a su lugar con el horario fijado, la duración, la nota y el tramo que tenía, también después de varias bajas y en cualquier orden. Con teclado el foco pasa a "Deshacer" y vuelve a la parada. Si falla, se avisa y se puede reintentar |
 
 ## Escenarios de Test
 
@@ -269,6 +280,9 @@ Día 2 · dom 25/10
 | U-30 | El formateo del resumen es español: "6 h 20 min", "45 min", "12,4 km", "1 parada" | AC-21, AC-19 |
 | U-31 | `PlanScheduleMirrorTest`: `lib/plan-schedule.js` usa el mismo factor de calle, radio, límites, velocidades y duraciones por categoría que la calculadora | AC-05, AC-25 |
 | U-32 | `PlanPlaceServiceImplTest`: una duración fuera de 5 a 1440 minutos se rechaza sin tocar la parada; los dos extremos se guardan; editar otro dato conserva una duración vieja fuera de rango; la típica del lugar se topea | AC-05 |
+| U-33 | `PlanPlaceServiceImplTest`: la nota se guarda, en blanco se borra y sin enviarla queda la que estaba | AC-29 |
+| U-34 | `PlanPlaceServiceImplTest`: restaurar una parada la devuelve a su posición con todo lo que tenía, corre las siguientes, ajusta una posición que ya no existe y rechaza sin escribir | AC-30 |
+| U-35 | `PlaceCostEstimatorTest`: el tramo sin modo propio cuesta lo del modo del plan | AC-27 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -290,6 +304,9 @@ Día 2 · dom 25/10
 | I-17 | `POST /plans` con la hora de inicio vacía crea el plan con sus paradas en orden y sin horario | AC-24 |
 | I-18 | El detalle entrega al navegador los minutos de traslado fijados a mano | AC-25 |
 | I-19 | `PlanPlaceRestControllerTest`: `PUT` con -20 o 3000 minutos responde 400 con el motivo y no escribe | AC-05 |
+| I-20 | `PlanPlaceRestControllerTest`: una nota de 255 caracteres se guarda, una de 256 responde 400 con el motivo | AC-29 |
+| I-21 | `PlanPlaceRestControllerTest` y `PlanPlaceSecurityTest`: `POST /restore` devuelve la parada entera a su lugar, con datos inválidos no escribe y en un plan ajeno responde 404 | AC-30 |
+| I-22 | El detalle muestra el modo del plan y quien no edita no recibe el botón de la hora ni el editor | AC-15, AC-27 |
 
 ### Tests de Integracion (`infrastructure/plan/PlanScheduleBackfillTest.java`)
 
@@ -297,7 +314,8 @@ Día 2 · dom 25/10
 |---|------|-------------|
 | I-10 | El backfill completa duraciones y recalcula un plan existente | AC-17 |
 | I-11 | Una segunda corrida no modifica nada (idempotente) | AC-17 |
-| I-12 | El seeder deja los planes de demo con horario derivado | AC-17 |
+| I-12 | El seeder deja los planes de demo con horario derivado (`DemoShowcaseSeederTest`: todas las paradas de los dos planes) | AC-17 |
+| I-23 | Un plan con fecha, hora y duraciones cargadas pero sin horarios queda derivado; una segunda corrida no hace nada, tampoco en un plan sin hora | AC-17 |
 
 ### E2E (minimos)
 
@@ -307,7 +325,8 @@ Día 2 · dom 25/10
 | E-02 | `PlanWizardE2E` (E01 a E03) | Crear sin hora de inicio y llegar al detalle con las paradas; hora inválida marcada en su paso; borrar la hora con paradas ya cargadas | AC-14, AC-24 |
 | E-03 | `PlanDetailMapE2E.elResumenDelDetalleDiceLoMismoQueLaVistaCompartida` | Fijar un traslado, arrastrar una parada y soltarla: el resumen del detalle es el de la vista compartida en cada paso | AC-25 |
 | E-04 | `PlanPlaceDetailE2E.anImpossibleVisitDurationIsExplainedAndNotSaved` | Cargar -20, 3000, 4 y 1441: el campo explica el límite, conserva lo escrito y nada viaja al servidor; 47 se guarda | AC-05 |
-| E-05 | `PlanSavingE2E` (ficha y nombre) | Con las respuestas retenidas: editar dos campos seguidos, que falle el primero, reabrir la ficha y cambiar el nombre; todo lo confirmado queda guardado y nunca hay dos escrituras a la vez | AC-26 |
+| E-05 | `PlanSavingE2E` (ficha y nombre) | Con las respuestas retenidas: editar dos campos seguidos, que falle el primero, abrir y reabrir la ficha, dos "Ver más" seguidos, una consulta que llega tarde o falla, una nota rechazada y cambiar el nombre; todo lo confirmado queda guardado y nunca hay dos escrituras a la vez | AC-26 |
+| E-06 | `PlanStopsE2E` | Tramos iguales a los de la hoja impresa y costo con el modo del plan; hora y día que rompen el orden; nota y modo del tramo; vaciar día y hora en los dos órdenes; deshacer una y varias bajas, con teclado y con una falla; 320px | AC-06, AC-27 a AC-30 |
 
 ## Plan de entrega
 
@@ -328,11 +347,12 @@ Total estimado: 8-9 días.
 
 Pasada única al arrancar, con el mismo patrón que `PublicPlanDataSeeder`:
 
-1. Busca planes donde alguna parada tenga `durationMinutes == null`.
+1. Busca planes donde alguna parada tenga `durationMinutes == null` o, con hora de inicio en el
+   plan, `visitTime == null`.
 2. Resuelve la duración por cascada y la persiste en la parada.
 3. Recalcula la cadena completa del plan y guarda fecha y hora por parada.
 
-Idempotente por construcción: después de la primera pasada no queda ningún `null`, así
+Idempotente por construcción: después de la primera pasada no queda ninguno de esos `null`, así
 que la segunda corrida no encuentra nada que hacer.
 
 Según D-7, las horas cargadas a mano **se descartan**: la base es contenido de demo y

@@ -4,6 +4,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -17,11 +18,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.valhalla.domain.follow.FollowService;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -175,6 +178,81 @@ public class ProfileFollowIntegrationTest {
     // El boton del autor ya ofrece la accion inversa (AC-01)
     assertThat(html, containsString("id=\"btn-follow\""));
     assertThat(html, containsString("Dejar de seguir"));
+  }
+
+  // --- I-11 ---
+
+  @Test
+  public void I11_elPerfilDeUnaCuentaDesactivadaRespondeComoUnoQueNoExiste() throws Exception {
+    // given
+    deactivate(this.followedId);
+    String missing = profileHtml(UUID.randomUUID(), user(FOLLOWER_EMAIL));
+
+    // when
+    String forMember = profileHtml(this.followedId, user(FOLLOWER_EMAIL));
+    String forAdmin = profileHtml(this.followedId, user(FOLLOWER_EMAIL).roles("ADMIN"));
+    String forAnonymous = profileHtml(this.followedId, anonymous());
+
+    // then: el mismo aviso, sin datos de la cuenta ni boton de seguir
+    for (String html : List.of(missing, forMember, forAdmin, forAnonymous)) {
+      assertThat(html, containsString("Este perfil no está disponible"));
+      assertThat(html, containsString("La cuenta no existe o está desactivada."));
+      assertThat(html, not(containsString("Grace")));
+      assertThat(html, not(containsString("btn-follow")));
+    }
+  }
+
+  // --- I-12 ---
+
+  @Test
+  public void I12_unaCuentaDesactivadaNoSePuedeSeguirPeroSiDejarDeSeguir() throws Exception {
+    // given
+    deactivate(this.followedId);
+
+    // when
+    this.mockMvc.perform(
+        post("/profile/" + this.followedId + "/follow").with(user(FOLLOWER_EMAIL)).with(csrf())
+      )
+      .andExpect(status().isNotFound());
+
+    // then
+    assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
+
+    // given: la relacion venia de antes
+    activate(this.followedId);
+    this.followService.follow(this.followerId, this.followedId);
+    deactivate(this.followedId);
+
+    // when
+    this.mockMvc.perform(
+        post("/profile/" + this.followedId + "/unfollow").with(user(FOLLOWER_EMAIL)).with(csrf())
+      )
+      .andExpect(status().is3xxRedirection());
+
+    // then
+    assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
+  }
+
+  private String profileHtml(UUID id, RequestPostProcessor visitor) throws Exception {
+    return this.mockMvc.perform(get("/profile/" + id).with(visitor))
+      .andExpect(status().isNotFound())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
+
+  private void activate(UUID id) {
+    setActive(id, true);
+  }
+
+  private void deactivate(UUID id) {
+    setActive(id, false);
+  }
+
+  private void setActive(UUID id, boolean active) {
+    User account = this.userRepository.findById(id).orElseThrow();
+    account.setActive(active);
+    this.userRepository.save(account);
   }
 
   /** [FOLLOW] La seccion {@code #follow} del perfil: aislarla evita leer el nombre del navbar. */

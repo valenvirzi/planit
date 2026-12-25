@@ -6,6 +6,7 @@ import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
+import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,26 +60,44 @@ public class PlanPlaceRestController {
   public ItineraryEntry updatePlanPlace(
     @PathVariable UUID planId,
     @PathVariable UUID id,
-    @RequestBody PlanPlaceUpdateRequest request,
+    @Valid @RequestBody PlanPlaceUpdateRequest request,
     Principal principal
   ) {
     return ItineraryEntry.from(
-      service.updatePlanPlace(
+      service.updatePlanPlace(planId, id, toUpdate(request), principal.getName())
+    );
+  }
+
+  /** Deshacer una baja: la parada vuelve entera a su lugar en un solo pedido. */
+  @PostMapping("/restore")
+  public ItineraryEntry restorePlace(
+    @PathVariable UUID planId,
+    @Valid @RequestBody PlanPlaceRestoreRequest request,
+    Principal principal
+  ) {
+    return ItineraryEntry.from(
+      service.restorePlace(
         planId,
-        id,
-        new PlanPlaceUpdate(
-          request.durationMinutes(),
-          request.visitDate() == null ? null : LocalDate.parse(request.visitDate()),
-          request.visitTime() == null ? null : LocalTime.parse(request.visitTime()),
-          // [SCH] Un nombre de modo desconocido lanza IllegalArgumentException, que el handler de
-          // abajo traduce a 400 como el resto del cuerpo invalido.
-          request.transportModeToNext() == null
-            ? null
-            : TransportMode.valueOf(request.transportModeToNext()),
-          request.travelMinutesToNext()
-        ),
+        request.placeId(),
+        request.position(),
+        toUpdate(request.visit()),
         principal.getName()
       )
+    );
+  }
+
+  private static PlanPlaceUpdate toUpdate(PlanPlaceUpdateRequest request) {
+    return new PlanPlaceUpdate(
+      request.durationMinutes(),
+      request.visitDate() == null ? null : LocalDate.parse(request.visitDate()),
+      request.visitTime() == null ? null : LocalTime.parse(request.visitTime()),
+      // [SCH] Un nombre de modo desconocido lanza IllegalArgumentException, que el handler de
+      // abajo traduce a 400 como el resto del cuerpo invalido.
+      request.transportModeToNext() == null
+        ? null
+        : TransportMode.valueOf(request.transportModeToNext()),
+      request.travelMinutesToNext(),
+      request.description()
     );
   }
 
@@ -108,7 +128,21 @@ public class PlanPlaceRestController {
   public ResponseEntity<Map<String, String>> durationOutOfRange(
     VisitDurationOutOfRangeException exception
   ) {
-    return ResponseEntity.badRequest().body(Map.of("error", exception.getMessage()));
+    return badRequest(exception.getMessage());
+  }
+
+  /** Lo mismo con la nota: el motivo sale de su propia validación. */
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ResponseEntity<Map<String, String>> invalidField(
+    MethodArgumentNotValidException exception
+  ) {
+    return exception
+      .getFieldErrors()
+      .stream()
+      .filter(error -> error.getField().endsWith("description"))
+      .findFirst()
+      .map(error -> badRequest(error.getDefaultMessage()))
+      .orElseGet(this::invalid);
   }
 
   @ExceptionHandler(
@@ -119,9 +153,11 @@ public class PlanPlaceRestController {
     }
   )
   public ResponseEntity<Map<String, String>> invalid() {
-    return ResponseEntity
-      .badRequest()
-      .body(Map.of("error", "No se pudo guardar el cambio. Revisá los datos."));
+    return badRequest("No se pudo guardar el cambio. Revisá los datos.");
+  }
+
+  private static ResponseEntity<Map<String, String>> badRequest(String message) {
+    return ResponseEntity.badRequest().body(Map.of("error", message));
   }
 
   // Returning entities would serialize Plan.administrator (including password) and lazy Hibernate proxies.
