@@ -115,8 +115,8 @@ Plan: **"Asado en casa"** (privado, dueño: demo). El operador lo abre desde **`
    **Siguiendo**. Decí: *"Acá aparecen los planes de la gente que sigo."*
 2. Escribe `Camila` en el buscador del navbar y toca **Seguir** en su fila.
 3. Abre **Cerveza artesanal y show en vivo** (`GHOST005`) desde el feed y **toca una
-   estrella** para calificarlo (con JavaScript no hay botón "Calificar": se clickea la
-   estrella). Vuelve y lo guarda con el ícono de marcador de la card.
+   estrella** para calificarlo (un click ya vota; el botón "Calificar" aparece solo al
+   elegir con el teclado). Vuelve y lo guarda con el ícono de marcador de la card.
 4. En el perfil muestra **Guardados** (ya están **Asado en el parque** y **Parrillada de fin
    de mes**) y **Mis calificaciones** (ya están **Sábado de museos**, 4★, y **Café, libros
    y conversación**, 5★). La calificación nueva se suma a la lista.
