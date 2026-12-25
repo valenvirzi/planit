@@ -40,7 +40,7 @@ public class PlaceDetailViewTest {
     assertThat(html, containsString("Crear un plan"));
     // [T10] Con el wizard abierto el mismo bloque agrega al plan en proceso.
     assertThat(html, containsString("v-if=\"showCreatePlan\""));
-    assertThat(html, containsString("@click=\"addSelectedToDraft\""));
+    assertThat(html, containsString("@click=\"addToDraft(selectedPlace)\""));
     // [T12] Sin sesión el "+" del panel de planes manda al login, no al wizard.
     assertThat(html, containsString("th:if=\"${!isLogged}\""));
     assertThat(html, containsString("@{/auth/login?redirect=/explore}"));

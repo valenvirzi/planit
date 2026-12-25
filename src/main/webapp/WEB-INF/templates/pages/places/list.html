@@ -176,6 +176,10 @@
         </button>
       </div>
 
+      <!-- Lo que pasa con el borrador se anuncia desde acá: el panel del wizard está oculto en
+           celular mientras se mira la pestaña Lugares, y una región oculta no se lee. -->
+      <p id="draft-status" role="status" class="sr-only left-0 top-0">{{ draftStatus }}</p>
+
       <!-- Sidebar -->
       <aside
         class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-places:checked]:visible group-has-[#tab-places:checked]:pointer-events-auto group-has-[#tab-places:checked]:translate-y-0 group-has-[#tab-places:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute md:static inset-x-0 bottom-12 z-[1040] md:z-auto w-full md:w-80 md:min-w-[20rem] max-h-[60vh] md:max-h-none min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-3 md:p-4 flex flex-col gap-3 md:gap-4">
@@ -239,9 +243,18 @@
             </div>
             <button v-if="showCreatePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
               :data-place-category="place.category" :data-place-latitude="place.latitude"
-              :data-place-longitude="place.longitude" :aria-label="'Agregar ' + place.name + ' al plan'"
-              class="btn-app btn-app--icon absolute bottom-2 right-2 z-10 rounded-full! shadow-md ring-2 ring-white">
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              :data-place-longitude="place.longitude"
+              :aria-label="'Agregar ' + place.name + (stopsOf(place).length ? ' otra vez: ya está en ' + stopsLabel(place) : ' al plan')"
+              class="btn-app absolute bottom-2 right-2 z-10 rounded-full! shadow-md ring-2 ring-white"
+              :class="stopsOf(place).length ? 'btn-app--neutral gap-1! px-3! tabular-nums' : 'btn-app--icon'">
+              <!-- Ya está en el borrador: tilde y número de parada, el mismo del mapa y la lista. -->
+              <template v-if="stopsOf(place).length">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+                {{ stopsOf(place).join(', ') }}
+              </template>
+              <svg v-else class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14" />
                 <path d="M12 5v14" />
               </svg>
@@ -361,11 +374,11 @@
                modal (AC3). Queda fijo al pie del panel para que no se corte en celular. -->
           <div v-if="isLogged" class="flex shrink-0 flex-col gap-2 border-t border-gray-100 bg-white px-5 py-3">
               <template v-if="showCreatePlan">
-                <p class="text-sm text-gray-600">Se agregará al plan que estás creando.</p>
-                <button type="button" @click="addSelectedToDraft"
-                  aria-label="Agregar al plan"
-                  class="btn-app btn-app--sm">
-                  Agregar al plan
+                <p v-if="stopsOf(selectedPlace).length" class="notice notice--ok">Ya está en {{ stopsLabel(selectedPlace) }} del plan que estás creando.</p>
+                <p v-else class="text-sm text-gray-600">Se agregará al plan que estás creando.</p>
+                <button type="button" @click="addToDraft(selectedPlace)"
+                  class="btn-app btn-app--sm" :class="{ 'btn-app--neutral': stopsOf(selectedPlace).length }">
+                  {{ stopsOf(selectedPlace).length ? 'Agregar otra vez' : 'Agregar al plan' }}
                 </button>
               </template>
               <template v-else-if="availablePlans.length">
@@ -394,13 +407,14 @@
                   Crear un plan
                 </button>
               </template>
-              <p v-if="planMessage" role="status"
+              <p v-if="planMessage && !showCreatePlan" role="status"
                 class="notice" :class="planError ? 'notice--danger' : 'notice--ok'">{{ planMessage }}</p>
           </div>
         </aside>
 
         <!-- Plans discovery: en mobile se despliega desde la tab Planes; en desktop es sidebar. -->
         <aside v-if="!showCreatePlan" id="plans-aside" role="complementary" aria-label="Planes"
+          :inert="plansCovered ? '' : null"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
           <div class="flex shrink-0 items-center justify-between">
             <h2 class="text-xl font-semibold text-gray-900">Planes</h2>
@@ -519,9 +533,11 @@
 
         <!-- Create plan: replaces the Planes aside in place, leaving the map interactive -->
         <aside v-if="showCreatePlan" ref="planPanel" id="plans-aside" role="complementary" aria-labelledby="create-plan-title"
+          :inert="plansCovered ? '' : null"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[70vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col overflow-y-auto md:overflow-hidden bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
+            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums">{{ stopsTotal }}</span>
             <button type="button" @click="requestCloseCreatePlan" aria-label="Cerrar el formulario"
               class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -658,7 +674,7 @@
                           <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 border-l-2 border-dashed border-gray-300 py-1 pl-4">
                             <select v-model="stop.item.transportModeToNext"
                               :name="'places[' + stop.index + '].transportModeToNext'"
-                              aria-label="Traslado hacia la parada siguiente"
+                              aria-label="Cómo van a la siguiente"
                               class="field field--sm w-auto!">
                               <option value="">Según el plan</option>
                               <option v-for="(label, mode) in transportLabels" :key="mode" :value="mode">{{ label }}</option>
@@ -669,7 +685,7 @@
                             <input type="number" min="1" v-model="stop.item.travelMinutesToNext"
                               :name="'places[' + stop.index + '].travelMinutesToNext'"
                               :placeholder="stop.leg.minutes + ' min'"
-                              aria-label="Minutos de traslado a la parada siguiente"
+                              aria-label="Traslado a la siguiente (min)"
                               class="field field--sm w-24!" />
                           </div>
                         </li>
@@ -677,24 +693,31 @@
                     </div>
 
                     <p v-if="draftPlaces.length > 0" class="text-xs tabular-nums text-gray-600">
-                      {{ draftPlaces.length }} {{ draftPlaces.length === 1 ? 'parada' : 'paradas' }} ·
+                      {{ stopsTotal }} ·
                       <template v-if="dayCount > 0">{{ dayCount }} {{ dayCount === 1 ? 'día' : 'días' }} ·</template>
                       {{ totalDuration }} en lugares</p>
                   </div>
                   <div role="group" aria-label="Privacidad y permisos" tabindex="-1"
                     class="w-1/3 shrink-0 overflow-y-auto px-1 outline-none!" :inert="planStep !== 3 ? '' : null">
                     <h3 class="text-base font-semibold text-gray-900">Privacidad y permisos</h3>
-                    <div class="mt-4 flex items-center gap-2">
-                      <input type="checkbox" id="plan-public" name="isPublic" value="true"
-                        class="checkbox" />
+                    <!-- El mismo control que la configuración del plan. -->
+                    <div class="visibility-row mt-2 flex min-h-11 flex-wrap items-center gap-x-2">
+                      <input type="checkbox" role="switch" id="plan-public" name="isPublic" value="true"
+                        class="switch" aria-describedby="visibility-help" />
                       <input type="hidden" name="_isPublic" value="on" />
-                      <label for="plan-public" class="py-1 text-sm font-medium text-gray-700">Hacer público este
-                        plan</label>
+                      <label for="plan-public" class="cursor-pointer py-1 text-sm font-medium text-gray-700">Hacer público este plan</label>
+                      <span class="visibility-state--private badge-app" aria-hidden="true">Privado</span>
+                      <span class="visibility-state--public badge-app badge-app--ok" aria-hidden="true">Público</span>
                     </div>
-                    <!-- El margen va en un envoltorio: th:replace se lleva puesta la clase del host. -->
-                    <div class="mt-4">
-                      <div th:replace="~{components/plan-permissions :: selectors(${defaultPlanSettings}, 'settings.')}"></div>
-                    </div>
+                    <p id="visibility-help" class="mt-2 text-sm text-gray-600" th:insert="~{components/plan-permissions :: visibilityHelp}"></p>
+                    <!-- Cerrado: los permisos nacen con sus valores por defecto. restoreDraftStops lo
+                         abre si el servidor rechaza algo de adentro. -->
+                    <details @toggle="onAdvancedToggle" class="mt-4 border-t border-gray-200 pt-2">
+                      <summary class="-mx-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 pl-1 pr-3 text-sm font-medium text-gray-700">Permisos avanzados</summary>
+                      <div class="mt-2" th:with="visibilityExplained=${true}">
+                        <div th:replace="~{components/plan-permissions :: selectors(${defaultPlanSettings}, 'settings.')}"></div>
+                      </div>
+                    </details>
                   </div>
                 </div>
               </div>
@@ -751,6 +774,7 @@
             <input type="radio" name="explore-tab" id="tab-plans" class="sr-only" />
             <span class="explore-tab">
               Planes
+              <span v-if="draftPlaces.length" class="badge-app badge-app--info ml-1.5 tabular-nums">{{ draftPlaces.length }}<span class="sr-only">{{ draftPlaces.length === 1 ? ' parada' : ' paradas' }}</span></span>
             </span>
           </label>
         </div>
@@ -765,6 +789,17 @@
         <div class="mt-6 flex flex-wrap justify-end gap-2">
           <button type="button" @click="discardDraft" class="btn-app btn-app--danger">Descartar</button>
           <button type="button" @click="discardDialog.close()" autofocus class="btn-app">Seguir armando</button>
+        </div>
+      </dialog>
+
+      <!-- El mismo lugar puede ir dos veces (salir y volver), pero nunca por un toque de más. -->
+      <dialog ref="repeatDialog" id="repeat-place-dialog" class="plan-modal" role="alertdialog"
+        aria-labelledby="repeat-place-title" aria-describedby="repeat-place-summary">
+        <h2 id="repeat-place-title" class="text-lg font-semibold">¿Agregar este lugar otra vez?</h2>
+        <p id="repeat-place-summary" class="mt-2 break-words text-gray-700"><template v-if="repeatPlace">{{ repeatPlace.name }} ya está en {{ stopsLabel(repeatPlace) }}. Si lo agregás de nuevo, va a ser también la parada {{ draftPlaces.length + 1 }}.</template></p>
+        <div class="mt-6 flex flex-wrap justify-end gap-2">
+          <button type="button" @click="repeatStop" class="btn-app btn-app--neutral">Agregar otra vez</button>
+          <button type="button" @click="repeatDialog.close()" autofocus class="btn-app">Dejarlo como está</button>
         </div>
       </dialog>
     </div>

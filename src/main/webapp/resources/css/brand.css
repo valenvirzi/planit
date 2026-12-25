@@ -1107,6 +1107,46 @@ html[data-theme="dark"] .checkbox {
   accent-color: var(--secondary);
 }
 
+/* Interruptor de visibilidad del plan: el alta de /explore y la configuración del detalle. El
+ * estado escrito al lado sale del input, sin JS. */
+.switch {
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--gray);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color 0.15s ease;
+}
+
+.switch::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 9999px;
+  background: var(--white);
+  transition: transform 0.15s ease;
+}
+
+.switch:checked { background: var(--primary); }
+.switch:checked::before { transform: translateX(20px); }
+html[data-theme="dark"] .switch:checked { background: var(--secondary); }
+
+.visibility-row:has(.switch:not(:checked)) .visibility-state--public,
+.visibility-row:has(.switch:checked) .visibility-state--private {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::before {
+    transition: none;
+  }
+}
+
 /* --- Superficie: la tarjeta de siempre, plana y con borde. --- */
 .panel {
   border: 1px solid var(--bs-border-color);
