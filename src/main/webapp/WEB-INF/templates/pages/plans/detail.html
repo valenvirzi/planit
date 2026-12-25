@@ -263,6 +263,10 @@
         }
         .modal-head > :first-child { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
         .modal-head .btn-close { flex-shrink: 0; margin-right: -8px; }
+        /* Con el dedo, las acciones sobre una persona crecen a 44px; con mouse la fila queda densa. */
+        @media (pointer: coarse) {
+            .participant-actions :is(.btn-app, .field) { min-height: 2.75rem; }
+        }
         /* Secciones de la configuración: un filete, no una tarjeta adentro de otra. */
         /* scroll-margin: el encabezado del dialogo es sticky y tapaba el titulo al saltar aca. */
         .config-section { scroll-margin-top: 52px; }
@@ -708,25 +712,32 @@
                          rol como badge (siguen pudiendo invitar y proponer Editor). -->
                     <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
                 </div>
-                <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="mt-2 flex flex-wrap items-center gap-2">
+                <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="participant-actions mt-2 flex flex-wrap items-center gap-2"
+                     th:with="person=${#strings.isEmpty(displayName) ? 'esta persona' : displayName}">
                     <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex items-center gap-2">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}">
+                        <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + person}">
                             <option value="guest" th:selected="${!plan.isEditor(email)}">Participante</option>
                             <option value="editor" th:selected="${plan.isEditor(email)}">Editor</option>
                         </select>
                         <button type="submit" class="btn-app btn-app--sm btn-app--neutral whitespace-nowrap">Guardar rol</button>
                     </form>
-                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST">
+                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST"
+                          th:data-confirm-title="|¿Eliminar a ${person} del plan?|"
+                          data-confirm-message="Sale del plan y pierde su rol. Puede volver a unirse."
+                          data-confirm-action="Eliminar del plan" onsubmit="return false">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Eliminar del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="Puede volver a unirse al plan">Eliminar del plan</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Eliminar del plan a ' + person}" title="Puede volver a unirse al plan">Eliminar del plan</button>
                     </form>
-                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST">
+                    <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST"
+                          th:data-confirm-title="|¿Banear a ${person}?|"
+                          data-confirm-message="Sale del plan y no puede verlo ni volver a unirse hasta que le quites el baneo desde “Ver miembros baneados”."
+                          data-confirm-action="Banear" onsubmit="return false">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Banear del plan a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}" title="No podr&aacute; volver a unirse al plan">Banear</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Banear del plan a ' + person}" title="No podr&aacute; volver a unirse al plan">Banear</button>
                     </form>
                 </div>
             </li>
@@ -1026,6 +1037,11 @@
         </template>
     </dialog>
     </div>
+
+    <!-- Pregunta antes de eliminar o banear a alguien. Va fuera de #plan-app: no es de Vue. -->
+    <th:block th:if="${canEditPlan}">
+        <div th:replace="~{components/confirm-dialog :: dialog}"></div>
+    </th:block>
 
     <script th:if="${canShare}" th:src="@{/js/share-plan.js}" defer></script>
     <!-- Leaflet vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->

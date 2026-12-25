@@ -134,7 +134,7 @@ public class PlansPage extends WebPage {
   }
 
   public String getDetailHeading() {
-    return this.getElementText("main h2");
+    return this.getElementText(".plan-header h2");
   }
 
   /**

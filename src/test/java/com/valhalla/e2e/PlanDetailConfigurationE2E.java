@@ -124,7 +124,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     String detailUrl = page.url();
 
     assertThat(page.locator("#plan-app")).isVisible();
-    assertThat(page.locator("main h2")).containsText("Plan configurable");
+    assertThat(page.locator(".plan-header h2")).containsText("Plan configurable");
 
     // [STD] AC-04: invitar vive plegado dentro de la card centrada de Participantes; se abre esa
     // card y después el accordion (con un modal abierto el resto del documento queda inerte).
@@ -182,7 +182,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     plans.waitForDetailPath();
 
     assertThat(page).hasURL(detailUrl);
-    assertThat(page.locator("main h2")).containsText("Plan configurable ajustado");
+    assertThat(page.locator(".plan-header h2")).containsText("Plan configurable ajustado");
     assertThat(page.locator("#plan-description"))
       .containsText("Configuración actualizada desde el detalle");
 

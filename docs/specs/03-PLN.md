@@ -66,7 +66,8 @@ pueden salir; el dueño no puede hacerlo. El dueño ve el formulario de rol para
 de participantes; los editores ven el rol como insignia de solo lectura.
 
 Desde la lista de participantes, el dueño y los editores pueden eliminar participantes
-con el botón Eliminar del plan. Solo el dueño puede eliminar editores. El dueño no
+con el botón Eliminar del plan. Eliminar y Banear preguntan antes: el diálogo nombra a la
+persona y dice qué le pasa. Solo el dueño puede eliminar editores. El dueño no
 puede ser eliminado; un editor utiliza Salir del plan para retirarse por su cuenta.
 `POST /plans/{id}/participants/remove` recibe `participantEmail`, exige sesión y token
 CSRF, y valida estos permisos en el servicio. La eliminación quita la participación,
@@ -139,6 +140,7 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 | AC-14 | Solo el dueño cambia el rol de participantes existentes. Editores, participantes y terceros reciben la misma respuesta que un plan inexistente, y el rol no se modifica |
 | AC-15 | El detalle del plan nunca muestra el correo de los participantes como texto: muestra nombre completo, rol y link al perfil. El correo solo aparece en campos ocultos de acciones autorizadas |
 | AC-16 | La configuración del plan se administra desde la sección única `#configuracion` del detalle (datos básicos, roles y baneados), sin navegación por anclas ni un control para compartir el link. El bloque de solicitudes vive entre el resumen del plan y el formulario de invitación. El dueño ve los permisos, los editores no, y el wizard de `/explore` usa los mismos selectores y defaults |
+| AC-17 | Un toque en Eliminar del plan o Banear no envía nada: abre una pregunta con el nombre de la persona y la consecuencia, con el foco en Cancelar. Escape y Cancelar vuelven a Participantes sin cambios. En pantallas táctiles las acciones sobre una persona miden 44px de alto |
 
 ## Escenarios de Test
 
@@ -201,7 +203,8 @@ persona, duplicados, respuestas repetidas y eliminación de invitaciones con el 
 |---|------|-------|-------------|
 | E-01 | `PlansViewE2E` | Crear plan, ver en lista, ver detalle, eliminar | AC-02, AC-06, AC-07, AC-08 |
 | E-02 | `PlanParticipantsE2E` | El dueño cambia el rol; el editor no ve el control ni el correo y el rol se mantiene | AC-14, AC-15 |
-| E-03 | `PlanDetailConfigurationE2E` | El dueño cambia datos y permisos desde `#configuracion` sin salir del detalle | AC-16 |
+| E-03 | `PlanDetailConfigurationE2E` | El dueño cambia datos y permisos desde `#configuracion` sin salir del detalle; un nombre en blanco no cierra el diálogo ni pierde los otros cambios | AC-03, AC-12, AC-16 |
+| E-04 | `PlanBanE2E` | Banear y eliminar preguntan antes, con mouse y desde un teléfono; Escape y Cancelar no cambian nada | AC-17 |
 
 ## Referencia de Implementacion
 

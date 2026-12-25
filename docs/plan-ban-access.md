@@ -18,6 +18,12 @@ aside no aparece. El aviso no expone descripción, fechas, lugares, participante
 código ni enlaces al detalle. Estos planes se excluyen de **Para vos** y del feed
 público de la API utilizado por **Explorar**.
 
+## Banear
+
+**Banear** y **Eliminar del plan** preguntan antes de enviar (`components/confirm-dialog.html`): la
+pregunta nombra a la persona y dice qué le pasa. El foco arranca en Cancelar y Escape vuelve a
+Participantes sin cambios.
+
 ## Consultar y quitar baneos
 
 El detalle del plan incluye un botón **Más opciones**, identificado con tres
@@ -139,7 +145,7 @@ El control `powershell -File scripts/js-check.ps1 -Strict` pasó con 0 FAIL y 4 
 | Solicitudes privadas: creación y aceptación bloqueadas; rechazo permitido | `PlanServiceImplTest`, `PlanBanSecurityTest` |
 | Invitación pendiente, enlace por token y nueva invitación tras desbanear | `PlanBanSecurityTest` |
 | Endpoint de baneo: identidad de sesión, confirmación y redirección | `PlanControllerTest` |
-| Menú, diálogo, cierre por Escape, foco, baneo y desbaneo con nueva aprobación | `PlanBanE2E` |
+| Pregunta antes de banear o eliminar, menú, diálogo, cierre por Escape, foco, baneo y desbaneo con nueva aprobación | `PlanBanE2E` |
 
 `ResetDatabase` limpia `plan_banned_users` antes de eliminar planes y usuarios para
 que una ejecución E2E con baneos no bloquee la siguiente por claves foráneas.
