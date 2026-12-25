@@ -160,7 +160,7 @@
          usuario sin planes y el frontend no podría distinguirlos. -->
     <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged}"
       class="group flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
-      <h1 class="sr-only">Explorar lugares</h1>
+      <h1 class="sr-only left-0 top-0">Explorar lugares</h1>
       <!-- Error surface for the whole view: the 5 request paths below and the add-to-plan
            module all report here instead of opening a browser alert box. role="alert"
            announces it to a screen reader. -->
@@ -201,7 +201,7 @@
               {{ categoryLabel(cat) }}
             </option>
           </select>
-          <input v-model="searchQuery" @input="applyFilters" type="text" placeholder="Buscar lugar, dirección o categoría"
+          <input ref="searchInput" v-model="searchQuery" @input="applyFilters" type="text" placeholder="Buscar lugar, dirección o categoría"
             aria-label="Buscar lugares por nombre, dirección o categoría"
             class="field field--sm" />
         </div>

@@ -184,6 +184,31 @@ public class PlacesViewE2E extends E2eBase {
     assertThat(page.url(), equalTo(placesUrl()));
   }
 
+  @Test
+  void theDetailTakesTheFocusAndEscapeClosesOnlyTheTopLayer() {
+    Locator opener = cardNamed("MALBA").locator("button:text-is('Ver detalle →')");
+    opener.press("Enter");
+    waitForFocusOn("#place-details-aside h2");
+
+    page.locator("#navbar-avatar").click();
+    page.keyboard().press("Escape");
+    assertThat("el menú se cierra", page.locator("#navbar-menu").isVisible(), is(false));
+    assertThat("y el detalle sigue", detailsPanel().isVisible(), is(true));
+
+    page.keyboard().press("Escape");
+    page.waitForFunction("() => document.querySelector('#place-details-aside') === null");
+    waitForFocusOn("[aria-label='Ver detalle de MALBA']");
+
+    page.locator(".leaflet-marker-icon").first().press("Enter");
+    waitForFocusOn("#place-details-aside h2");
+    detailsPanel().locator("button[aria-label='Cerrar el detalle']").click();
+    waitForFocusOn(".leaflet-marker-icon");
+  }
+
+  private void waitForFocusOn(String selector) {
+    page.waitForFunction("selector => document.activeElement.matches(selector)", selector);
+  }
+
   /**
    * [T12] Sin sesión el "+" "Crear plan" del panel de planes manda al login conservando el
    * retorno: abrir el wizard para un anónimo solo lo mandaría a fallar en el submit (POST

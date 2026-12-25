@@ -57,8 +57,8 @@ public class PlanRestController {
 
   /**
    * Feed del sidebar de /explore: planes públicos próximos, visibles con o sin sesión. Los que ya
-   * pasaron quedan afuera. Sin fecha van al final y el llamador no ve los propios (misma regla que {@link ForYouController}); el
-   * principal null o anónimo no filtra nada.
+   * pasaron quedan afuera. Sin fecha van al final y el llamador no ve los propios (misma regla que
+   * {@link ForYouController}); el principal null o anónimo no filtra nada.
    */
   @GetMapping("/public")
   public List<UpcomingPlan> getPublicPlans(Principal principal) {

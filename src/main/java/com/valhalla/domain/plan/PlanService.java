@@ -19,6 +19,7 @@ public interface PlanService {
    *     y quien lo pide no es su dueno, un participante ni un admin
    */
   Plan getSharedPlan(UUID id, String viewerEmail);
+
   /**
    * Pide sumarse a un plan privado.
    *
@@ -96,6 +97,7 @@ public interface PlanService {
   record BannedPlan(String name) {}
 
   void leavePlan(UUID id, String userEmail);
+
   /**
    * Suma a quien trae el código, o deja su solicitud si el plan es privado.
    *

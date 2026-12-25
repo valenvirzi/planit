@@ -50,6 +50,7 @@ createApp({
     let detailTrigger = null;
     const selectedCategory = ref('');
     const searchQuery = ref('');
+    const searchInput = ref(null);
     const categories = ref([]);
     const plansQuery = ref('');
     const showCreatePlan = ref(false);
@@ -143,6 +144,8 @@ createApp({
     const clearFilters = () => {
       selectedCategory.value = '';
       searchQuery.value = '';
+      // El botón se va con los filtros: sin esto el foco se perdía.
+      searchInput.value.focus();
     };
 
     /* [DIS] La foto puede venir de un sitio ajeno que no responde: en vez del icono roto se
@@ -413,11 +416,11 @@ createApp({
       }
     };
 
-    /* Escape cierra la capa de arriba: diálogos, menú de navegación, wizard o detalle de lugar. */
+    /* Escape cierra la capa de arriba: diálogos, wizard o detalle de lugar. El menú de navegación
+       se cierra solo y corta el evento. */
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return;
       if (discardDialog.value?.open || document.querySelector('dialog[open]')) return;
-      if (document.querySelector('[data-nav-menu]:not([hidden])')) return;
       const { target } = event;
       if (showCreatePlan.value && (target === document.body || planPanel.value?.contains(target))) {
         if (target.matches('input, select, textarea')) return;
@@ -627,6 +630,10 @@ createApp({
           marker.on('click', () => {
             openDetails(place, marker.getElement());
           });
+          // Leaflet abre el popup con Enter pero no lo cuenta como un clic.
+          marker.on('keypress', ({ originalEvent }) => {
+            if (originalEvent.key === 'Enter') openDetails(place, marker.getElement());
+          });
           markers.push(marker);
           markersByPlaceId.set(place.id, marker);
         }
@@ -809,6 +816,7 @@ createApp({
       detailTitle,
       selectedCategory,
       searchQuery,
+      searchInput,
       hasActiveFilters,
       categories,
       filteredPlaces,
