@@ -178,6 +178,26 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(containsString("Plan a editar PABM")));
   }
 
+  /** AC-23: lo que volvio rechazado sigue sin guardar, y la pagina lo sabe; lo recien abierto no. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void aRejectedUpdateComesBackMarkedAsUnsavedWithWhatWasTyped() throws Exception {
+    Plan plan = givenUserPlan("Nombre guardado");
+
+    this.mockMvc.perform(get("/admin/plans/{id}/edit", plan.getId()))
+      .andExpect(content().string(not(containsString("data-unsaved"))));
+    this.mockMvc.perform(
+        post("/admin/plans/{id}", plan.getId())
+          .with(csrf())
+          .param("name", " ")
+          .param("description", "Texto tipeado")
+          .param("eventDate", "2026-12-05")
+      )
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("data-unsaved=\"true\"")))
+      .andExpect(content().string(containsString("Texto tipeado")));
+  }
+
   // --- I-06 ---
 
   @Test

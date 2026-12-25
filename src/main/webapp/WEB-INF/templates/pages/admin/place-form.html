@@ -9,8 +9,11 @@
     <!-- Leaflet vendorizado (1.9.4), igual que el importador: nunca un CDN. -->
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
 
-    <div id="place-form-app" v-cloak class="w-full max-w-2xl panel p-6 sm:p-8"
-      th:attr="data-name=${placeForm.name},data-category=${placeForm.category},data-description=${placeForm.description},data-address=${placeForm.address},data-image-url=${placeForm.imageUrl},data-latitude=${placeForm.latitude},data-longitude=${placeForm.longitude},data-opening-hours=${placeForm.openingHours},data-phone=${placeForm.phone},data-website=${placeForm.website},data-default-duration-minutes=${placeForm.defaultDurationMinutes},data-error=${error}">
+    <!-- Las coordenadas rechazadas vuelven como se escribieron: "-34,6x" no entra en el Double del
+         form, asi que ese texto sale del request. -->
+    <div id="place-form-app" v-cloak class="w-full max-w-2xl panel p-6 sm:p-8" th:object="${placeForm}"
+      th:with="typedLatitude=${error != null ? param.latitude : placeForm.latitude},typedLongitude=${error != null ? param.longitude : placeForm.longitude}"
+      th:attr="data-name=${placeForm.name},data-category=${placeForm.category},data-description=${placeForm.description},data-address=${placeForm.address},data-image-url=${placeForm.imageUrl},data-latitude=${typedLatitude},data-longitude=${typedLongitude},data-latitude-error=${#strings.listJoin(#fields.errors('latitude'), ' ')},data-longitude-error=${#strings.listJoin(#fields.errors('longitude'), ' ')},data-south=${catalogArea.south},data-west=${catalogArea.west},data-north=${catalogArea.north},data-east=${catalogArea.east},data-opening-hours=${placeForm.openingHours},data-phone=${placeForm.phone},data-website=${placeForm.website},data-default-duration-minutes=${placeForm.defaultDurationMinutes},data-error=${error}">
       <h1 v-pre class="mb-6 text-2xl font-semibold text-gray-900"
         th:text="${isEdit} ? 'Editar lugar' : 'Nuevo lugar'">Lugar</h1>
 
@@ -70,17 +73,39 @@
           </p>
         </div>
 
+        <p th:if="${isEdit and error == null and (placeForm.latitude == null or placeForm.longitude == null)}"
+          id="place-without-location" class="mt-4 notice">
+          Este lugar no tiene ubicación, por eso no aparece en el mapa. Marcá el punto para poder guardar los cambios.
+        </p>
+
+        <!-- type="text": el control numerico descarta la coma decimal segun el idioma del navegador, y
+             el teclado decimal de iOS no tiene el signo menos que llevan todas las de Buenos Aires. -->
         <div class="mt-4 flex gap-4">
           <div class="min-w-0 flex-1">
             <label for="latitude" class="field-label">Latitud</label>
-            <input v-model="latitude" id="latitude" name="latitude" type="number" step="any"
+            <input v-model="latitude" id="latitude" name="latitude" type="text" autocomplete="off"
+              aria-required="true" :aria-invalid="errors.latitude ? 'true' : null"
+              :aria-describedby="errors.latitude ? 'latitude-error' : null"
+              @input="errors.latitude = ''"
               class="field" />
+            <p v-if="errors.latitude" id="latitude-error" class="mt-1 text-sm text-red-600">{{ errors.latitude }}</p>
           </div>
           <div class="min-w-0 flex-1">
             <label for="longitude" class="field-label">Longitud</label>
-            <input v-model="longitude" id="longitude" name="longitude" type="number" step="any"
+            <input v-model="longitude" id="longitude" name="longitude" type="text" autocomplete="off"
+              aria-required="true" :aria-invalid="errors.longitude ? 'true' : null"
+              :aria-describedby="errors.longitude ? 'longitude-error' : null"
+              @input="errors.longitude = ''"
               class="field" />
+            <p v-if="errors.longitude" id="longitude-error" class="mt-1 text-sm text-red-600">{{ errors.longitude }}</p>
           </div>
+        </div>
+
+        <!-- Aviso, no bloqueo: un lugar en las afueras puede ser correcto. -->
+        <div role="status">
+          <p v-if="outsideArea" id="place-outside-area" class="mt-4 notice">
+            Este punto queda fuera de la Ciudad de Buenos Aires, la zona del catálogo. Si es correcto, guardalo igual.
+          </p>
         </div>
 
         <!-- El punto se elige en el mapa o se tipea arriba: el mapa solo escribe lat/long. -->
@@ -134,67 +159,7 @@
     <!-- Leaflet vendorizado (1.9.4): mismo motivo que la hoja de estilos. -->
     <script th:src="@{/js/leaflet.js}"></script>
 
-    <script>
-      const { createApp, ref, onMounted } = Vue;
-
-      createApp({
-        setup() {
-          const data = document.getElementById('place-form-app').dataset;
-          const field = (key) => ref(data[key] || '');
-          const loading = ref(false);
-          const form = ref(null);
-          const submit = () => { if (loading.value) return; loading.value = true; form.value.submit(); };
-          const latitude = field('latitude');
-          const longitude = field('longitude');
-
-          // De una sola direccion: el mapa escribe lat/long; tipearlas no mueve el marcador.
-          onMounted(() => {
-            const seeded = latitude.value !== '' && longitude.value !== '' &&
-              Number.isFinite(Number(latitude.value)) && Number.isFinite(Number(longitude.value));
-            const start = seeded ? L.latLng(Number(latitude.value), Number(longitude.value)) : null;
-            L.Control.Zoom.mergeOptions({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' });
-            const map = L.map('place-map', {
-              center: start || [-34.6037, -58.3816],
-              zoom: start ? 16 : 13
-            });
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            }).addTo(map);
-            let marker = null;
-            const dropPin = (position) => {
-              if (marker) {
-                marker.setLatLng(position);
-                return;
-              }
-              marker = L.marker(position, { draggable: true }).addTo(map);
-              marker.on('dragend', () => movePin(marker.getLatLng()));
-            };
-            const movePin = (position) => {
-              latitude.value = position.lat.toFixed(6);
-              longitude.value = position.lng.toFixed(6);
-              dropPin(position);
-            };
-            // El pin del pre-llenado se planta sin tocar los inputs: el valor tipeado o el query
-            // param se muestran tal cual llegaron.
-            if (start) dropPin(start);
-            map.on('click', (event) => movePin(event.latlng));
-            /* El compilador de Tailwind corre diferido: sin esto el mapa se crea midiendo 0 y
-               queda centrado fuera de lugar (la misma razon que en /explore y el importador). */
-            new ResizeObserver(() => map.invalidateSize()).observe(map.getContainer());
-            requestAnimationFrame(() => map.invalidateSize());
-          });
-
-          return {
-            name: field('name'), category: field('category'), description: field('description'),
-            address: field('address'), imageUrl: field('imageUrl'), latitude,
-            longitude, openingHours: field('openingHours'),
-            phone: field('phone'), website: field('website'), error: field('error'),
-            defaultDurationMinutes: field('defaultDurationMinutes'),
-            loading, form, submit
-          };
-        }
-      }).mount('#place-form-app');
-    </script>
+    <script type="module" th:src="@{/js/pages/place-form.js}"></script>
   </main>
 
 </body>

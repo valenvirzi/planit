@@ -38,6 +38,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -58,6 +60,9 @@ public class PlaceAdminControllerTest {
     "Revisá los datos del lugar: hay campos vacíos o inválidos.";
   private static final int SEEDED_TOTAL = 12;
   private static final String SEEDED_PLACE = "Parrilla Don Julio";
+  /** Un punto valido de la ciudad: las coordenadas son obligatorias en todo alta y edicion. */
+  private static final String LATITUDE = "-34.6037";
+  private static final String LONGITUDE = "-58.3816";
   /** Both characters the R3 bridge exists for: HTML escaping and a line break. */
   private static final String DESCRIPTION_WITH_ESCAPES = "Linea1 & Linea2\nLinea3";
 
@@ -163,6 +168,8 @@ public class PlaceAdminControllerTest {
           .param("name", "Cafe Nuevo")
           .param("category", "CAFE")
           .param("address", "Av. Siempreviva 742")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
@@ -190,6 +197,8 @@ public class PlaceAdminControllerTest {
           .param("name", "Lugar Renombrado")
           .param("category", "SHOPPING")
           .param("imageUrl", "https://example.com/foto.png")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
@@ -227,7 +236,13 @@ public class PlaceAdminControllerTest {
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldReRenderTheFormWithoutPersistingWhenNameIsMissing() throws Exception {
-    this.mockMvc.perform(post("/admin/places").with(csrf()).param("category", "CAFE"))
+    this.mockMvc.perform(
+        post("/admin/places")
+          .with(csrf())
+          .param("category", "CAFE")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
+      )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
       .andExpect(model().attribute("error", ERROR_INVALID_DATA))
@@ -239,7 +254,13 @@ public class PlaceAdminControllerTest {
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldReRenderTheFormWithoutPersistingWhenCategoryIsMissing() throws Exception {
-    this.mockMvc.perform(post("/admin/places").with(csrf()).param("name", "Sin categoria"))
+    this.mockMvc.perform(
+        post("/admin/places")
+          .with(csrf())
+          .param("name", "Sin categoria")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
+      )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
       .andExpect(model().attribute("error", ERROR_INVALID_DATA));
@@ -258,6 +279,8 @@ public class PlaceAdminControllerTest {
           .param("_method", "PUT")
           .param("name", "   ")
           .param("category", "PARK")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
@@ -293,7 +316,12 @@ public class PlaceAdminControllerTest {
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldStoreANullImageUrlWhenTheFieldIsOmitted() throws Exception {
     this.mockMvc.perform(
-        post("/admin/places").with(csrf()).param("name", "Sin Foto").param("category", "MUSEUM")
+        post("/admin/places")
+          .with(csrf())
+          .param("name", "Sin Foto")
+          .param("category", "MUSEUM")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
@@ -320,6 +348,8 @@ public class PlaceAdminControllerTest {
           .param("name", "Cafe Con Duracion")
           .param("category", "CAFE")
           .param("defaultDurationMinutes", "30")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
@@ -340,6 +370,8 @@ public class PlaceAdminControllerTest {
           .param("name", "Lugar Sin Duracion")
           .param("category", "MUSEUM")
           .param("defaultDurationMinutes", "")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
@@ -381,12 +413,135 @@ public class PlaceAdminControllerTest {
           .param("name", "Duracion Minuscula")
           .param("category", "CAFE")
           .param("defaultDurationMinutes", "3")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/place-form"))
       .andExpect(model().attribute("error", ERROR_INVALID_DATA));
 
     assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
+  }
+
+  // --- coordenadas obligatorias y posibles (AC-16) ---
+
+  @ParameterizedTest
+  @CsvSource(
+    delimiter = '|',
+    value = {
+      "90.1  | -58.38 | latitude  | La latitud va de -90 a 90.",
+      "-90.1 | -58.38 | latitude  | La latitud va de -90 a 90.",
+      "NaN   | -58.38 | latitude  | Ingresá un número válido.",
+      "sur   | -58.38 | latitude  | Ingresá un número válido.",
+      "''    | -58.38 | latitude  | Escribí la latitud o marcá el punto en el mapa.",
+      "-34.6 | 200    | longitude | La longitud va de -180 a 180.",
+      "-34.6 | -180.1 | longitude | La longitud va de -180 a 180.",
+      "-34.6 | oeste  | longitude | Ingresá un número válido.",
+      "-34.6 | ''     | longitude | Escribí la longitud o marcá el punto en el mapa.",
+    }
+  )
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldRejectAnImpossibleCoordinateNamingTheFieldAndKeepingWhatWasTyped(
+    String latitude,
+    String longitude,
+    String rejectedField,
+    String message
+  ) throws Exception {
+    String html =
+      this.mockMvc.perform(
+          post("/admin/places")
+            .with(csrf())
+            .param("name", "Punto Imposible")
+            .param("category", "CAFE")
+            .param("latitude", latitude)
+            .param("longitude", longitude)
+        )
+        .andExpect(status().isOk())
+        .andExpect(view().name("pages/admin/place-form"))
+        .andExpect(model().attributeHasFieldErrors("placeForm", rejectedField))
+        .andExpect(model().attributeErrorCount("placeForm", 1))
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    assertThat(attributeValue(html, "data-" + rejectedField + "-error"), is(message));
+    // Un campo vacio no rinde su data-*, y el form lo lee igual como vacio.
+    assertThat(html.contains("data-latitude="), is(!latitude.isEmpty()));
+    assertThat(html.contains("data-longitude="), is(!longitude.isEmpty()));
+    if (!latitude.isEmpty()) {
+      assertThat(attributeValue(html, "data-latitude"), is(latitude));
+    }
+    if (!longitude.isEmpty()) {
+      assertThat(attributeValue(html, "data-longitude"), is(longitude));
+    }
+    assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    delimiter = '|',
+    value = {
+      "90        | 180       | 90       | 180",
+      "-90       | -180      | -90      | -180",
+      "-34,6037  | -58,3816  | -34.6037 | -58.3816",
+      "' -34.6 ' | '-58.38 ' | -34.6    | -58.38",
+    }
+  )
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldAcceptTheLimitsAndAnArgentineDecimalComma(
+    String latitude,
+    String longitude,
+    double storedLatitude,
+    double storedLongitude
+  ) throws Exception {
+    this.mockMvc.perform(
+        post("/admin/places")
+          .with(csrf())
+          .param("name", "Punto Posible")
+          .param("category", "CAFE")
+          .param("latitude", latitude)
+          .param("longitude", longitude)
+      )
+      .andExpect(redirectedUrl("/admin/places"));
+
+    Place stored = placeByName("Punto Posible");
+    assertThat(stored.getLatitude(), is(storedLatitude));
+    assertThat(stored.getLongitude(), is(storedLongitude));
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldNotMoveAPlaceToAnImpossiblePointWhenEditing() throws Exception {
+    Place place = placeRepository.findAll().getFirst();
+    Double latitude = place.getLatitude();
+
+    this.mockMvc.perform(
+        post("/admin/places/" + place.getId())
+          .with(csrf())
+          .param("_method", "PUT")
+          .param("name", place.getName())
+          .param("category", place.getCategory().name())
+          .param("latitude", "10")
+          .param("longitude", "200")
+      )
+      .andExpect(status().isOk())
+      .andExpect(model().attribute("isEdit", true))
+      .andExpect(model().attributeHasFieldErrors("placeForm", "longitude"));
+
+    assertThat(placeRepository.findById(place.getId()).orElseThrow().getLatitude(), is(latitude));
+  }
+
+  /** Una fila anterior a la regla se abre igual y dice que le falta el punto. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldSayThatAStoredPlaceHasNoLocationYet() throws Exception {
+    Place place = givenPlace("Lugar Sin Punto", PlaceCategory.CAFE, null);
+
+    this.mockMvc.perform(get("/admin/places/" + place.getId() + "/edit"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Este lugar no tiene ubicación")));
+    this.mockMvc.perform(get("/admin/places/new"))
+      .andExpect(content().string(not(containsString("Este lugar no tiene ubicación"))));
   }
 
   // --- slice B: la identidad del POI de origen evita el alta duplicada ---
@@ -400,6 +555,8 @@ public class PlaceAdminControllerTest {
           .param("name", "Cafe Importado")
           .param("category", "CAFE")
           .param("externalId", "osm:node/9001")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
@@ -410,6 +567,8 @@ public class PlaceAdminControllerTest {
           .param("name", "Cafe Importado Renombrado")
           .param("category", "CAFE")
           .param("externalId", "osm:node/9001")
+          .param("latitude", LATITUDE)
+          .param("longitude", LONGITUDE)
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));

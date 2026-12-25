@@ -60,7 +60,9 @@
                   Editar
                 </a>
                 <form th:action="@{/admin/places/{id}/delete(id=${p.id})}" method="POST"
-                  onsubmit="return confirm('¿Eliminar este lugar? No se puede deshacer.');">
+                  th:data-confirm-title="|¿Eliminar ${p.name}?|"
+                  data-confirm-message="El lugar sale del catálogo. No se puede deshacer."
+                  data-confirm-action="Eliminar" onsubmit="return false">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
@@ -77,6 +79,8 @@
 
       <p th:if="${#lists.isEmpty(places)}" class="panel px-6 py-10 text-center text-gray-700">Todavía no hay lugares.</p>
     </div>
+
+    <div th:replace="~{components/confirm-dialog :: dialog}"></div>
 
     <script>
       const { createApp, ref } = Vue;

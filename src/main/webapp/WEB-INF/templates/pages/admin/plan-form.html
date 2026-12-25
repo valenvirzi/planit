@@ -130,8 +130,11 @@
         </form>
       </section>
 
-      <!-- EDICION: una sola pagina. Datos, participantes, lugares y settings. -->
-      <th:block th:if="${isEdit}">
+      <!-- EDICION: una sola pagina. Datos, participantes, lugares y settings. Cada form guarda lo
+           suyo; pages/plan-edit.js conserva lo que quedo sin guardar en los demas (data-draft). -->
+      <div th:if="${isEdit}" id="plan-edit" class="space-y-6" th:data-plan-id="${planId}">
+
+        <div id="plan-edit-unsaved" role="status" hidden class="notice"></div>
 
         <!-- A. Datos basicos -->
         <section class="panel p-5 sm:p-8">
@@ -140,7 +143,9 @@
           <p th:if="${error}" role="alert" class="mb-4 notice notice--danger"
             th:text="${error}">error</p>
 
-          <form th:object="${planForm}" th:action="@{/admin/plans/{id}(id=${planId})}" method="POST">
+          <form th:object="${planForm}" th:action="@{/admin/plans/{id}(id=${planId})}" method="POST"
+            id="plan-data" data-draft="Datos del plan" th:data-unsaved="${error != null ? 'true' : null}"
+            class="scroll-mt-24">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
             <div>
@@ -191,7 +196,8 @@
               </label>
             </div>
 
-            <div class="mt-6 flex gap-3">
+            <p class="mt-6"><span data-draft-badge hidden class="badge-app badge-app--warn">Sin guardar</span></p>
+            <div class="mt-3 flex gap-3">
               <button type="submit"
                 class="btn-app flex-1">
                 Guardar datos
@@ -247,7 +253,8 @@
                   <td>
                     <div class="cell-actions">
                       <form th:action="@{/admin/plans/{id}/participants/role(id=${plan.id})}" method="POST"
-                        class="flex items-center gap-2">
+                        th:id="|role-${participant.id}|" th:data-draft="|Rol de ${participant.email}|"
+                        class="flex scroll-mt-24 items-center gap-2">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
                         <select name="role" th:attr="aria-label=|Rol de ${participant.email}|"
@@ -255,6 +262,7 @@
                           <option value="guest" th:selected="${!plan.isEditor(participant.email)}">Invitado</option>
                           <option value="editor" th:selected="${plan.isEditor(participant.email)}">Editor</option>
                         </select>
+                        <span data-draft-badge hidden class="badge-app badge-app--warn whitespace-nowrap">Sin guardar</span>
                         <button type="submit"
                           class="btn-app btn-app--neutral btn-app--sm">
                           Guardar rol
@@ -280,7 +288,8 @@
 
           <!-- Invitacion con la autoridad del dueño del plan (AC-20). -->
           <form th:action="@{/admin/plans/{id}/participants/invite(id=${plan.id})}" method="POST"
-            class="mt-6 flex flex-wrap items-end gap-3 border-t border-gray-200 pt-4">
+            id="plan-invite" data-draft="Invitación"
+            class="mt-6 flex scroll-mt-24 flex-wrap items-end gap-3 border-t border-gray-200 pt-4">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <div class="min-w-[12rem] flex-1">
               <label for="invite-email" class="field-label">Correo de la persona</label>
@@ -295,6 +304,7 @@
                 <option value="editor">Editor</option>
               </select>
             </div>
+            <span data-draft-badge hidden class="badge-app badge-app--warn mb-2.5">Sin guardar</span>
             <button type="submit"
               class="btn-app">
               Invitar
@@ -367,7 +377,8 @@
               <!-- Guardado por fila: cada parada manda sus propios campos -->
               <form
                 th:action="@{/admin/plans/{id}/places/{placeId}/update(id=${plan.id}, placeId=${entry.id})}"
-                method="POST" class="mt-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                th:id="|stop-${entry.id}|" th:data-draft="|${entry.place.name} (parada ${stat.count})|"
+                method="POST" class="mt-4 grid scroll-mt-40 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div>
                   <label th:for="${'visitDate-' + stat.index}" class="field-label">Fecha de visita</label>
@@ -404,7 +415,8 @@
                 </div>
                 <!-- [DIS] Neutro: hay uno por parada, y rellenos competian entre si y con "Guardar
                      datos". -->
-                <div class="flex justify-end sm:col-span-2 lg:col-span-5">
+                <div class="flex items-center justify-end gap-3 sm:col-span-2 lg:col-span-5">
+                  <span data-draft-badge hidden class="badge-app badge-app--warn">Sin guardar</span>
                   <button type="submit" th:attr="aria-label=|Guardar parada: ${entry.place.name}|"
                     class="btn-app btn-app--neutral btn-app--sm">
                     Guardar parada
@@ -418,7 +430,8 @@
         <!-- D. Configuracion: mismos selectores que el usuario (AC-11) -->
         <section class="panel p-5 sm:p-8">
           <h2 class="mb-4 text-lg font-semibold text-gray-900">Configuración</h2>
-          <form th:action="@{/admin/plans/{id}/settings(id=${plan.id})}" method="POST">
+          <form th:action="@{/admin/plans/{id}/settings(id=${plan.id})}" method="POST"
+            id="plan-settings" data-draft="Configuración" class="scroll-mt-24">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
 
@@ -430,7 +443,8 @@
               </label>
             </div>
 
-            <div class="mt-4 flex justify-end">
+            <div class="mt-4 flex items-center justify-end gap-3">
+              <span data-draft-badge hidden class="badge-app badge-app--warn">Sin guardar</span>
               <button type="submit"
                 class="btn-app">
                 Guardar configuración
@@ -438,7 +452,7 @@
             </div>
           </form>
         </section>
-      </th:block>
+      </div>
     </div>
 
     <!-- Leaflet vendorizado (1.9.4) para el picker de lugares, igual que el importador y el form
@@ -448,8 +462,10 @@
     <script th:src="@{/js/leaflet.js}"></script>
 
     <!-- Wizard del alta y picker de lugares. Dentro de <main> por la misma razon que Leaflet: el
-         layout no los copia. El wizard solo existe en el alta; en edicion no hace nada. -->
+         layout no los copia. El wizard solo existe en el alta y plan-edit.js, en la
+         edicion: en la otra no hacen nada. -->
     <script type="module" th:src="@{/js/pages/plan-create.js}"></script>
+    <script type="module" th:src="@{/js/pages/plan-edit.js}"></script>
     <script type="module" th:src="@{/js/pages/plan-places-picker.js}"></script>
   </main>
 

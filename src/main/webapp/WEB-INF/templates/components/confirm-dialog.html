@@ -1,0 +1,29 @@
+<!DOCTYPE HTML>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Confirmacion de una accion que no tiene vuelta (lib/confirm-dialog.js). Va una vez por pagina,
+  dentro de <main> y fuera de la app de Vue. El form que la necesita dice que va a pasar:
+
+    <form data-confirm-title="¿Eliminar …?" data-confirm-message="…" data-confirm-action="Eliminar"
+      onsubmit="return false">
+
+  El onsubmit deja al form cerrado hasta que carga el modulo: nunca se envia sin preguntar.
+-->
+<th:block th:fragment="dialog">
+  <dialog id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-dialog-title"
+    aria-describedby="confirm-dialog-message"
+    class="m-auto max-h-[86dvh] w-[min(28rem,92vw)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl backdrop:bg-black/50">
+    <h2 id="confirm-dialog-title" class="break-words text-lg font-semibold"></h2>
+    <p id="confirm-dialog-message" class="mt-2 break-words text-gray-700"></p>
+    <div class="mt-6 flex flex-wrap justify-end gap-2">
+      <button type="button" id="confirm-dialog-accept" class="btn-app btn-app--danger"></button>
+      <button type="button" id="confirm-dialog-cancel" autofocus class="btn-app">Cancelar</button>
+    </div>
+  </dialog>
+  <script type="module" th:src="@{/js/lib/confirm-dialog.js}"></script>
+</th:block>
+
+</body>
+</html>

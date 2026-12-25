@@ -3,9 +3,11 @@ package com.valhalla.e2e;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.startsWith;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.WaitForSelectorState;
 import com.microsoft.playwright.options.WaitUntilState;
 import com.valhalla.e2e.views.PlaceFormPage;
 import com.valhalla.e2e.views.PlacesAdminPage;
@@ -72,6 +74,47 @@ public class PlaceViewABME2E extends E2eBase {
     places.waitForPath("/admin/places");
     assertThat(places.hasRowWithName(EDITED_NAME), is(false));
     thenExploreHides(EDITED_NAME, seededPlaces);
+  }
+
+  /** AC-16: un punto imposible no sale del form; uno lejano pero posible solo se avisa. */
+  @Test
+  void shouldStopAnImpossiblePointAtItsFieldAndOnlyWarnAboutAFarOne() {
+    arrange().signInAsAdmin();
+    open("/admin/places/new");
+    awaitStyles();
+    Locator longitude = page.locator("#longitude");
+    Locator longitudeError = page.locator("#longitude-error");
+    Locator outsideArea = page.locator("#place-outside-area");
+    placeForm().typeName(PLACE_NAME);
+    placeForm().selectCategory("CAFE");
+
+    placeForm().typeLatitude("-34,6037");
+    placeForm().typeLongitude("200");
+    placeForm().clickSave();
+    longitudeError.waitFor();
+    assertThat(longitudeError.textContent(), is("La longitud va de -180 a 180."));
+    assertThat(longitude.getAttribute("aria-describedby"), is("longitude-error"));
+    assertThat(page.evaluate("() => document.activeElement.id"), is("longitude"));
+    assertThat(placeForm().getLongitude(), is("200"));
+    assertThat(page.locator("#latitude-error").count(), is(0));
+
+    placeForm().typeLongitude("");
+    placeForm().clickSave();
+    assertThat(
+      longitudeError.textContent(),
+      is("Escribí la longitud o marcá el punto en el mapa.")
+    );
+
+    // La Plata: existe, y queda fuera de la zona del catalogo.
+    placeForm().typeLatitude("-34,9205");
+    placeForm().typeLongitude("-57,9536");
+    outsideArea.waitFor();
+    assertThat(longitudeError.count(), is(0));
+
+    // Un click en el mapa, que abre en Buenos Aires, reemplaza el punto.
+    page.locator("#place-map").click();
+    outsideArea.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+    assertThat(placeForm().getLatitude(), startsWith("-34.6"));
   }
 
   private PlaceFormPage placeForm() {

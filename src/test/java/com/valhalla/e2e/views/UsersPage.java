@@ -46,12 +46,20 @@ public class UsersPage extends WebPage {
       .click();
   }
 
-  /** La baja pide confirmacion, y Playwright descarta los dialogos que nadie atiende. */
+  /** La baja pide confirmacion: borra recien al aceptarla. */
   public void clickDeleteOnRow(String email) {
-    this.page.onceDialog(dialog -> dialog.accept());
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
       .locator("button:has-text('Eliminar')")
+      .click();
+    this.acceptConfirmation();
+  }
+
+  /** Solo abre la pregunta: la contraseña cambia al aceptarla. */
+  public void clickRotatePasswordOnRow(String email) {
+    this.page.locator("tbody tr")
+      .filter(new Locator.FilterOptions().setHasText(email))
+      .locator("button:has-text('Rotar contraseña')")
       .click();
   }
 
