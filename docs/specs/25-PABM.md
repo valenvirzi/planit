@@ -40,7 +40,7 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-10 | Desde el edit el admin puede eliminar un participante del plan |
 | AC-11 | Desde el edit el admin puede editar los settings del plan (handleRequests, inviteInternal, inviteByEmail, autoSchedule) |
 | AC-12 | Un plan con `active=false` no aparece en `/for-you`, `/explore` ni en el feed de planes públicos |
-| AC-13 | Un plan con `active=false` sigue siendo accesible por `/plans/{id}` para sus participantes |
+| AC-13 | Un plan con `active=false` sigue siendo accesible por `/plans/{id}` para sus participantes. Su dueño lo puede editar, y sigue desactivado hasta que el admin lo active |
 | AC-14 | Un plan con `active=false` NO es accesible para quien no es participante, dueño ni admin de la plataforma, con sesión o sin ella: responde lo mismo que un plan inexistente en todas sus direcciones (detalle, vista pública, itinerario por la API, imagen del link) y acciones (unirse por link o por código, pedir acceso, clonar, calificar, guardar, aceptar una invitación). El login no lo nombra. La imagen del link es la misma para todos, así que tampoco sale para quien participa. Una invitación pendiente no se muestra hasta que el plan vuelva; un plan que ya estaba guardado queda como "Eliminado", con su copia (20-MARK) |
 | AC-15 | `/admin/plans` y todas sus sub-rutas requieren `ROLE_ADMIN`. Sin sesión se redirige a `/admin/login`; un USER común es redirigido a su landing (`/for-you`), igual que el resto de `/admin/**` — no recibe 403 ni llega al controller |
 | AC-16 | El campo `active` tiene default `true` — los planes existentes no se ven afectados por la migración |
@@ -182,6 +182,7 @@ El plan desactivado en cada una de sus direcciones y acciones, `integration/Inac
 | S-17 | `aParticipantKeepsUsingIt` | AC-13 |
 | S-18 | `aSavedPlanFallsBackToItsSnapshot` | AC-14 |
 | S-19 | `aPendingInvitationWaitsUntilThePlanIsBack` | AC-14 |
+| S-20 | `itsOwnerEditsItAndItStaysInactive` | AC-13 |
 
 ### E2E (minimos)
 

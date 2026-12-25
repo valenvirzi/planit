@@ -43,7 +43,7 @@ import org.springframework.web.context.WebApplicationContext;
 /**
  * [PABM] AC-13/AC-14 en todas las rutas de un plan: desactivado, lo siguen usando su dueño, sus
  * participantes y el admin; para el resto responde lo mismo que un plan que no existe. Escenarios
- * S-09..S-19 de 25-PABM.
+ * S-09..S-20 de 25-PABM.
  */
 @WebIntegrationTest
 @Transactional
@@ -223,6 +223,27 @@ public class InactivePlanAccessTest {
       .andExpect(redirectedUrl("/plans/" + plan.getId() + "/public"));
     bookmarks.save(plan.getId(), MEMBER);
     assertThat(bookmarks.getBookmarks(MEMBER).get(0).status(), is(BookmarkStatus.AVAILABLE));
+  }
+
+  /** Que vuelva a verse lo decide el admin: que su dueño lo edite no lo cambia. */
+  @Test
+  public void itsOwnerEditsItAndItStaysInactive() throws Exception {
+    mvc
+      .perform(
+        post("/plans/{id}", plan.getId())
+          .param("name", "Milonga con nombre nuevo")
+          .param("eventDate", "2027-01-09")
+          .param("eventTime", "10:00")
+          .param("isPublic", "true")
+          .with(csrf())
+          .with(user(OWNER))
+      )
+      .andExpect(status().is3xxRedirection());
+    entityManager.flush();
+    entityManager.clear();
+    Plan edited = plans.findById(plan.getId()).orElseThrow();
+    assertThat(edited.getName(), is("Milonga con nombre nuevo"));
+    assertThat(edited.getActive(), is(false));
   }
 
   /** Lo guardado es de quien lo guardó: queda la copia, sin nada de lo que el plan tiene hoy. */

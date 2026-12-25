@@ -955,6 +955,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     LocalTime dayEnd = plan.getDayEndTime();
     plan.updateFrom(changes);
     plan.setDayEndTime(dayEnd);
+    plan.setActive(changes.getActive());
     // [SCH] Mismo motivo que updatePlan: cambiar fecha u horario recalcula el itinerario.
     PlanScheduler.apply(plan);
     return planRepository.save(plan);

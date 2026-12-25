@@ -268,7 +268,7 @@ public class Plan {
   /**
    * Copies only the fields the form owns. {@code id}, {@code shortCode} and {@code administrator}
    * are deliberately left alone: a form post never carries them, so copying them would blank the
-   * owner and the share code on every update.
+   * owner and the share code on every update. {@code active} belongs to the admin's form alone.
    */
   public void updateFrom(Plan changes) {
     this.name = changes.getName();
@@ -278,8 +278,5 @@ public class Plan {
     setDayEndTime(changes.getDayEndTime());
     setTransportMode(changes.getTransportMode());
     this.isPublic = changes.getIsPublic();
-    // [PABM] El form de admin es quien controla active; un form sin el campo (el del dueño) trae
-    // el default true del objeto cambios.
-    this.active = changes.getActive();
   }
 }
