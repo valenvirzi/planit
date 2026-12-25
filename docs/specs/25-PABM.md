@@ -28,14 +28,14 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 
 | # | Criterio |
 |---|----------|
-| AC-01 | `GET /admin/plans` muestra todos los planes con nombre, dueño (nombre completo), visibilidad, estado (activo/inactivo), cantidad de participantes y acciones |
+| AC-01 | `GET /admin/plans` muestra todos los planes con nombre, dueño (nombre completo), visibilidad, estado (activo/inactivo), cantidad de participantes (el dueño cuenta, igual que en la vista pública) y acciones. Busca por nombre del plan y por nombre, apellido o correo del dueño, sin distinguir acentos ni mayúsculas; filtra por visibilidad y estado; dice cuántos hay y muestra 25 por página. Editar, eliminar y cambiar el estado vuelven a la misma página de resultados, también si se pasó por el detalle |
 | AC-02 | `GET /admin/plans/new` muestra el alta en tres pasos (datos básicos, paradas, privacidad y permisos), los mismos que el alta del usuario, con nota indicando que el plan es de PlanIt (app@planit.com) |
 | AC-03 | `POST /admin/plans` crea un plan con `administrator` = usuario sistema `app@planit.com` (nombre: PlanIt, rol: ADMIN); si el usuario no existe se crea automáticamente. Lugares, horario y settings pasan por el mismo camino que el alta del usuario (`PlanController.toPlan`, `PlanScheduler`) |
 | AC-04 | `GET /admin/plans/{id}/edit` muestra el formulario con los datos actuales del plan |
 | AC-05 | `POST /admin/plans/{id}` actualiza nombre, descripción, fecha, hora de inicio, modo de transporte, visibilidad y estado activo de cualquier plan, y vuelve al edit (`/admin/plans/{id}/edit`) |
-| AC-06 | `POST /admin/plans/{id}/toggle-active` alterna el campo `active` del plan y redirige al listado con mensaje |
+| AC-06 | `POST /admin/plans/{id}/toggle-active` alterna el campo `active` del plan y redirige al listado, con la misma búsqueda, filtros y página, y un mensaje |
 | AC-07 | `POST /admin/plans/{id}/delete` elimina el plan y sus dependencias (participantes, invitaciones, lugares) |
-| AC-08 | `GET /admin/plans/{id}` muestra el detalle completo de solo lectura: datos básicos, participantes con roles, lugares del plan y settings. La edición vive en `GET /admin/plans/{id}/edit` |
+| AC-08 | `GET /admin/plans/{id}` muestra el detalle completo de solo lectura: datos básicos, participantes con roles ("Dueño", "Editor", "Participante"), lugares del plan y settings. Cada parada menos la última dice cómo se llega a la siguiente ("Según el plan (A pie)" si no tiene modo propio) y en cuántos minutos, con "(estimado)" si los calculó el planificador. La edición vive en `GET /admin/plans/{id}/edit` |
 | AC-09 | Desde el edit el admin puede cambiar el rol de un participante (guest ↔ editor) |
 | AC-10 | Desde el edit el admin puede eliminar un participante del plan |
 | AC-11 | Desde el edit el admin puede editar los settings del plan (handleRequests, inviteInternal, inviteByEmail, autoSchedule) |
@@ -46,8 +46,8 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-16 | El campo `active` tiene default `true` — los planes existentes no se ven afectados por la migración |
 | AC-17 | El admin no puede crear un plan sin nombre (validación `@NotBlank`) |
 | AC-18 | El usuario sistema `app@planit.com` tiene rol `ADMIN` y su contraseña no es un valor loginable (no tiene cuenta de acceso) |
-| AC-19 | El edit y el alta tienen un picker de lugares sobre mapa (Leaflet) con los lugares guardados del catálogo dentro de la zona visible, excluyendo los que el plan ya tiene. Filtra por categoría (colores de `categoryColor`) y por nombre sin acentos. Click en marcador o fila abre la vista previa con dirección y horarios, y "Agregar al plan". En el edit agrega por `POST /admin/plans/{id}/places/add`; en el alta agrega al paso de paradas |
-| AC-20 | El edit permite invitar participantes por correo con rol guest o editor (`POST /admin/plans/{id}/participants/invite`). La invitación actúa con la autoridad del dueño del plan: las reglas de `inviteParticipant` no cambian. El edit lista las invitaciones pendientes |
+| AC-19 | El edit y el alta tienen un picker de lugares sobre mapa (Leaflet) con los lugares guardados del catálogo dentro de la zona visible, excluyendo los que el plan ya tiene (si todos los que coinciden ya están, dice "Ya agregaste los lugares que coinciden."). Filtra por categoría (colores de `categoryColor`) y por nombre sin acentos. Click en marcador o fila abre la vista previa con dirección y horarios, y "Agregar al plan". En el edit agrega por `POST /admin/plans/{id}/places/add`; en el alta agrega al paso de paradas, con los mismos rótulos que el edit en cada campo y la nota limitada a 255 caracteres |
+| AC-20 | El edit permite invitar participantes por correo con rol guest o editor (`POST /admin/plans/{id}/participants/invite`). La invitación actúa con la autoridad del dueño del plan: las reglas de `inviteParticipant` no cambian. El edit lista las invitaciones pendientes. Un rechazo conserva el correo y el rol elegidos, y el motivo va en el campo, con el foco |
 | AC-21 | `dayEndTime` no aparece en el admin: ni en el alta, ni en el edit, ni en el detalle. El alta usa el default del planificador (23:00). El update no lo pisa: conserva el valor guardado |
 | AC-22 | En "Populares", `/for-you` destaca a lo sumo un plan de PlanIt (`administrator.email = app@planit.com`): el mejor ubicado de los que cumplen los filtros pasa al primer lugar y el resto conserva su puesto. Por fecha, por nombre y en el sidebar de `/explore` (`GET /api/plans/public`) no se destaca ninguno. Las tarjetas de PlanIt del feed dicen "De PlanIt". Un plan sin administrador no rompe el orden |
 | AC-23 | El edit guarda cada parte por separado (datos, rol, invitación, parada, configuración) y ningún envío de la página pierde lo que quedó sin guardar en las demás: vuelve escrito, con "Sin guardar" al lado de su botón y un aviso arriba que nombra cada parte y lleva a ella. Lo que se deshace deja de contar. Salir de la página con algo sin guardar pide confirmación, también si el servidor rechazó los datos; sin cambios no pregunta nada |
@@ -62,7 +62,7 @@ entrega al servicio.
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| U-C-01 | `listPlansRendersTheListWithEveryPlan` | AC-01 |
+| U-C-01 | `listPlansPassesTheFiltersAndCountsTheOwnerAsParticipant`, `listPlansIgnoresUnknownFilters` | AC-01 |
 | U-C-02 | `showNewPlanFormRendersAnEmptyCreateForm` | AC-02 |
 | U-C-03 | `createPlanRedirectsToTheDetailAndSendsTheDefaultDayEnd` | AC-03, AC-21 |
 | U-C-04 | `createPlanWithABlankNameRendersTheFormWithTheError` | AC-17 |
@@ -90,6 +90,7 @@ entrega al servicio.
 | U-C-26 | `movePlaceDownOnTheLastEntryDoesNotReorder` | AC-19 |
 | U-C-27 | `movePlaceDownOnAnUnknownEntryDoesNotReorder` | AC-19 |
 | U-C-28 | `updatePlaceEntryWithADurationOutOfRangeGoesBackToTheEditWithTheReason` | AC-19 |
+| U-C-29 | `showPlanDetailGivesTheMinutesOfEachLeg` | AC-08 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplAdminTest.java`)
 
@@ -98,7 +99,7 @@ escritura destructiva, o la entidad sin tocar.
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| U-S-01 | `getAllPlansReturnsEveryPlanInTheRepositoryWithoutOwnershipFilter` | AC-01 |
+| U-S-01 | `searchFoldsTheTextAndAddsNoOwnershipFilter` | AC-01 |
 | U-S-02 | `getAnyPlanReturnsAPlanOwnedByAnotherUserWithoutCheckingOwnership` | AC-04 |
 | U-S-03 | `getAnyPlanThrowsPlanNotFoundForAnUnknownId` | AC-04 |
 | U-S-04 | `createAdminPlanAssignsThePlanItSystemUserAsAdministrator` | AC-03 |
@@ -149,6 +150,10 @@ una fila anterior a la columna la hidrata en null (AC-16).
 | I-13 | `inviteFromTheEditCreatesAPendingInvitationForTheRecipient` | AC-20 |
 | I-14 | `aRejectedUpdateComesBackMarkedAsUnsavedWithWhatWasTyped` | AC-23 |
 | I-15 | `aRejectedDurationIsShownOnItsStopAndMarksNothingElse` | AC-19, AC-23 |
+| I-16 | `aRejectedInvitationKeepsTheTypedEmailAndRole` | AC-20 |
+| I-17 | `theDetailShowsTheEstimatedLegAndCallsAGuestParticipante` | AC-08 |
+| I-18 | `AdminListsIntegrationTest.plansAreFoundByNameOrOwner`, `thePagesKeepTheFilters` | AC-01 |
+| I-19 | `AdminListsIntegrationTest.aPlanKeepsItsWayBackThroughTheDetailAndTheEdit` | AC-01, AC-06, AC-07 |
 
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 
@@ -193,6 +198,9 @@ El plan desactivado en cada una de sus direcciones y acciones, `integration/Inac
 | E-03 | `AdminPlansE2E.E03_adminDeactivatesAndDeletesAPlanFromTheList` | Desactiva desde el listado (toast) y luego elimina, confirmando (toast, la fila desaparece) | AC-06, AC-07, AC-24 |
 | E-04 | `AdminPlansE2E.E04_savingOnePartOfThePlanKeepsTheUnsavedEditsOfTheOthers` | Edita el nombre y dos paradas, guarda una, reordena y agrega un lugar desde el mapa: lo demás sigue escrito y el aviso lo nombra, hasta que se guarda todo | AC-23 |
 | E-05 | `AdminPlansE2E.E05_leavingTheEditPageAsksOnlyWhenSomethingIsUnsaved` | Salir pregunta con un cambio pendiente y no con uno deshecho; los datos rechazados siguen pendientes después de guardar otra parte | AC-23 |
+| E-06 | `AdminPlansE2E.E06_aRejectedInvitationReturnsToItsField` | Invita a un correo sin cuenta: vuelve escrito, con el motivo y el foco en el campo | AC-20 |
+| E-07 | `AdminPlansE2E.E07_theWizardNamesEveryStopFieldAndSaysWhenEveryMatchIsAdded` | En el alta agrega el único lugar que coincide con un nombre: el picker lo dice, y cada campo de la parada tiene su rótulo | AC-19 |
+| E-08 | `AdminPlansE2E.E08_theSearchSurvivesTheDetailTheEditAndTheRowActions` | Busca, entra al detalle, edita una parada y vuelve a la misma búsqueda; desactivar desde la fila tampoco la pierde | AC-01, AC-06 |
 
 Cómo correrlos: `.\scripts\gate.ps1 e2e=AdminPlansE2E` levanta PostgreSQL, crea `valhalla_e2e`,
 instala Chromium, exporta `DB_*` y corre `mvn verify`. El suite E2E borra la base antes de cada
@@ -224,7 +232,7 @@ public void setActive(Boolean active) {
 }
 ```
 
-Actualizar `updateFrom` para incluir `this.active = changes.getActive();`.
+`updateFrom` no copia `active`: editar un plan no lo activa ni lo desactiva, eso tiene su propia acción.
 
 ### 2. Agregar métodos admin a PlanService
 
@@ -232,7 +240,7 @@ File: `src/main/java/com/valhalla/domain/plan/PlanService.java`
 
 ```java
 // Admin operations
-List<Plan> getAllPlans();
+ResultPage<Plan> search(String query, Boolean isPublic, Boolean active, int page, int size);
 Plan getAnyPlan(UUID id);
 Plan createAdminPlan(Plan plan);
 Plan updateAnyPlan(UUID id, Plan changes);

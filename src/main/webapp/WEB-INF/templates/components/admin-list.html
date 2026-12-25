@@ -1,0 +1,33 @@
+<!DOCTYPE HTML>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Lo que comparten los listados del panel (usuarios, lugares y planes): cuántos hay, el paso de
+  página y el aviso de que no hay nada. Los tres leen `list` (AdminList) del modelo. Llevan v-pre
+  porque dos de los listados son raíces de Vue.
+-->
+
+<p th:fragment="count(one, many)" v-pre th:if="${list.results().matches() > 0}" data-testid="list-count"
+  class="mb-3 text-sm tabular-nums text-gray-600" th:text="${list.summary(one, many)}">120 usuarios</p>
+
+<nav th:fragment="pages" v-pre th:if="${list.results().pages() > 1}" aria-label="Páginas"
+  class="mt-4 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm tabular-nums text-gray-600"
+    th:text="|Página ${list.results().number()} de ${list.results().pages()}|">Página 1 de 2</p>
+  <div class="flex gap-2">
+    <a th:if="${list.previous()}" th:href="@{${list.previous()}}" rel="prev"
+      class="btn-app btn-app--neutral">Anterior</a>
+    <a th:if="${list.next()}" th:href="@{${list.next()}}" rel="next"
+      class="btn-app btn-app--neutral">Siguiente</a>
+  </div>
+</nav>
+
+<div th:fragment="empty(none, noMatch)" v-pre th:if="${list.items().isEmpty()}"
+  class="panel px-6 py-10 text-center text-gray-700">
+  <p th:text="${list.filtered() ? noMatch : none}">Todavía no hay usuarios.</p>
+  <a th:if="${list.filtered()}" th:href="@{${list.path()}}" class="btn-link mt-2">Limpiar filtros</a>
+</div>
+
+</body>
+</html>

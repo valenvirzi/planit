@@ -83,22 +83,30 @@ createApp({
       [...new Set(places.value.map((place) => place.category))].sort()
     );
 
-    /* Lo que el usuario puede elegir ahora: dentro de la zona, con el filtro, sin lo ya agregado. */
-    const results = computed(() => {
+    /* Lugares que coinciden con la zona y los filtros, incluyendo los que ya están en el plan. */
+    const matchingInArea = computed(() => {
       const term = normalizeName(search.value.trim());
       return places.value.filter(
         (place) =>
           insideBox(place, area.value) &&
-          !excluded.value.includes(String(place.id)) &&
           (chosen.value.length === 0 || chosen.value.includes(place.category)) &&
           (!term || normalizeName(place.name).includes(term))
       );
     });
 
+    /* Lo que el usuario puede elegir ahora: dentro de la zona, con el filtro, sin lo ya agregado. */
+    const results = computed(() =>
+      matchingInArea.value.filter((place) => !excluded.value.includes(String(place.id)))
+    );
+
     const statusText = computed(() => {
       if (loading.value) return 'Cargando el catálogo...';
       if (!area.value) return 'Mové el mapa para ver los lugares de esta zona.';
-      if (results.value.length === 0) return 'No hay lugares disponibles en esta zona.';
+      if (results.value.length === 0) {
+        return matchingInArea.value.length > 0
+          ? 'Ya agregaste los lugares que coinciden.'
+          : 'No hay lugares disponibles en esta zona.';
+      }
       return results.value.length + (results.value.length === 1 ? ' lugar' : ' lugares') +
         ' en la zona';
     });

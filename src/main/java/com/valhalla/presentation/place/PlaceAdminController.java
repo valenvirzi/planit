@@ -1,12 +1,17 @@
 package com.valhalla.presentation.place;
 
+import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
+
 import com.valhalla.domain.exception.PlaceInUseException;
 import com.valhalla.domain.exception.PlaceNotFoundException;
 import com.valhalla.domain.place.BoundingBox;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
+import com.valhalla.presentation.shared.AdminList;
+import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,8 +42,8 @@ public class PlaceAdminController {
 
   private static final String VIEW_PLACES = "pages/admin/places";
   private static final String VIEW_PLACE_FORM = "pages/admin/place-form";
-  private static final String REDIRECT_PLACES = "redirect:/admin/places";
-  private static final String ATTR_PLACES = "places";
+  private static final String PLACES = "/admin/places";
+  private static final String REDIRECT_PLACES = "redirect:" + PLACES;
   private static final String ATTR_PLACE_FORM = "placeForm";
   private static final String ATTR_PLACE_ID = "placeId";
   private static final String ATTR_IS_EDIT = "isEdit";
@@ -68,10 +73,31 @@ public class PlaceAdminController {
     return BoundingBox.CABA;
   }
 
+  /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
+  @ModelAttribute(ListReturn.PARAM)
+  String from(@RequestParam(name = ListReturn.PARAM, required = false) String from) {
+    return ListReturn.valid(from);
+  }
+
+  /** Los filtros se leen de forma tolerante: uno desconocido no filtra. */
   @GetMapping
-  public ModelAndView listPlaces() {
+  public ModelAndView listPlaces(
+    @RequestParam(name = "q", required = false) String query,
+    @RequestParam(required = false) String category,
+    @RequestParam(required = false) String page
+  ) {
+    PlaceCategory known = PlaceCategory.fromCode(category).orElse(null);
+    Map<String, String> filters = new LinkedHashMap<>();
+    filters.put("q", query);
+    filters.put("category", known == null ? null : known.name());
+    AdminList<Place> list = new AdminList<>(
+      PLACES,
+      filters,
+      placeService.search(query, known, AdminList.pageNumber(page), AdminList.PAGE_SIZE)
+    );
     Map<String, Object> model = new ModelMap();
-    model.put(ATTR_PLACES, placeService.getAllPlaces());
+    model.put("list", list);
+    model.put(ListReturn.PARAM, list.from());
     model.put(ATTR_CATEGORIES, PlaceCategory.values());
     return new ModelAndView(VIEW_PLACES, model);
   }
@@ -97,7 +123,7 @@ public class PlaceAdminController {
       return renderFormWithError(placeForm, false);
     }
     placeService.create(placeForm);
-    return new ModelAndView(REDIRECT_PLACES);
+    return confirmed(REDIRECT_PLACES, "Lugar creado.");
   }
 
   @GetMapping("/{id}/edit")
@@ -134,7 +160,7 @@ public class PlaceAdminController {
       return renderFormWithError(placeForm, true, id);
     }
     placeService.update(id, placeForm);
-    return new ModelAndView(REDIRECT_PLACES);
+    return confirmed(ListReturn.to(REDIRECT_PLACES), "Lugar actualizado.");
   }
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
@@ -146,7 +172,7 @@ public class PlaceAdminController {
       // AC-11: no se borra nada y el motivo viaja al listado por flash attribute.
       redirectAttributes.addFlashAttribute(ATTR_ERROR, ERROR_PLACE_IN_USE);
     }
-    return new ModelAndView(REDIRECT_PLACES);
+    return new ModelAndView(ListReturn.to(REDIRECT_PLACES));
   }
 
   /**

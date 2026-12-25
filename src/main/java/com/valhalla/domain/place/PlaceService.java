@@ -1,5 +1,6 @@
 package com.valhalla.domain.place;
 
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.presentation.place.EditPlaceRequest;
 import java.util.Collection;
 import java.util.List;
@@ -17,6 +18,12 @@ public interface PlaceService {
   List<Place> searchPlaces(String query);
 
   List<Place> searchPlaces(String query, PlaceCategory category);
+
+  /**
+   * Una página del listado del panel, filtrada por nombre o dirección sin importar mayúsculas ni
+   * acentos. Una categoría nula no filtra y {@code page} empieza en 1.
+   */
+  ResultPage<Place> search(String query, PlaceCategory category, int page, int size);
 
   /**
    * Cuales de esos POIs ya son un lugar guardado.

@@ -51,6 +51,7 @@ public class PlaceViewABME2E extends E2eBase {
     placeForm().typeWebsite("https://parrilla.example.com");
     placeForm().clickSave();
     places.waitForPath("/admin/places");
+    thenToastSays("Lugar creado.");
     assertThat(places.hasRowWithName(PLACE_NAME), is(true));
     thenExploreShows(PLACE_NAME, "Restaurante", seededPlaces + 1);
     thenExploreDetailsShow(PLACE_NAME);
@@ -63,6 +64,7 @@ public class PlaceViewABME2E extends E2eBase {
     placeForm().selectCategory(EDITED_CATEGORY);
     placeForm().clickSave();
     places.waitForPath("/admin/places");
+    thenToastSays("Lugar actualizado.");
     assertThat(places.hasRowWithName(EDITED_NAME), is(true));
     thenExploreShows(EDITED_NAME, EDITED_CATEGORY_LABEL, seededPlaces + 1);
     // El update no pierde los campos opcionales: la tarjeta del sidebar los sigue mostrando.
@@ -115,6 +117,10 @@ public class PlaceViewABME2E extends E2eBase {
     page.locator("#place-map").click();
     outsideArea.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
     assertThat(placeForm().getLatitude(), startsWith("-34.6"));
+  }
+
+  private void thenToastSays(String text) {
+    page.locator(".planit-toast", new Page.LocatorOptions().setHasText(text)).waitFor();
   }
 
   private PlaceFormPage placeForm() {

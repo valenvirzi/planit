@@ -2,10 +2,13 @@ package com.valhalla.infrastructure.plan;
 
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanParticipantCount;
+import com.valhalla.infrastructure.paging.Folded;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -88,4 +91,37 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
     "where candidate = plan) desc, plan.schedule.date asc nulls last, lower(plan.name), plan.id"
   )
   List<UUID> findIdsByPopularity(@Param("planIds") Collection<UUID> planIds);
+
+  /**
+   * [PABM] Listado del panel: por nombre del plan, nombre y apellido del dueño o su correo, sin
+   * acentos. {@code isPublic} y {@code active} nulos no filtran. Los {@code coalesce} siguen a los
+   * getters de {@code Plan}: una fila vieja sin el dato es privada y está activa.
+   */
+  @Query(
+    "select plan from Plan plan left join plan.administrator owner " +
+    "where (:isPublic is null or coalesce(plan.isPublic, false) = :isPublic) " +
+    "and (:active is null or coalesce(plan.active, true) = :active) " +
+    "and (" +
+    Folded.OPEN +
+    "plan.name" +
+    Folded.CLOSE +
+    " like concat('%', :text, '%') escape '!' " +
+    "or " +
+    Folded.OPEN +
+    "concat(coalesce(owner.firstName, ''), ' ', coalesce(owner.lastName, ''))" +
+    Folded.CLOSE +
+    " like concat('%', :text, '%') escape '!' " +
+    "or lower(owner.email) like concat('%', :text, '%') escape '!') " +
+    "order by " +
+    Folded.OPEN +
+    "plan.name" +
+    Folded.CLOSE +
+    ", plan.id"
+  )
+  Page<Plan> search(
+    @Param("text") String normalizedText,
+    @Param("isPublic") Boolean isPublic,
+    @Param("active") Boolean active,
+    Pageable page
+  );
 }

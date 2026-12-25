@@ -3,6 +3,7 @@ package com.valhalla.infrastructure.user;
 import com.valhalla.domain.bookmark.PlanBookmarkRepository;
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.exception.UserNotFoundException;
+import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
@@ -41,8 +42,9 @@ public class UserServiceImpl implements UserService {
 
   @Override
   @Transactional(readOnly = true)
-  public List<User> findAll() {
-    return userRepository.findAll();
+  public ResultPage<User> search(String query, String role, Boolean active, int page, int size) {
+    String text = UserSearchText.escapeLike(UserSearchText.normalize(query));
+    return userRepository.search(text, role, active, page, size);
   }
 
   /**

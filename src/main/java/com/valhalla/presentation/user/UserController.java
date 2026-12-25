@@ -5,8 +5,12 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.presentation.shared.AdminList;
+import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -28,16 +33,15 @@ public class UserController {
 
   private static final String VIEW_USERS = "pages/admin/users";
   private static final String VIEW_USER_FORM = "pages/admin/user-form";
-  private static final String REDIRECT_USERS = "redirect:/admin/users";
-  private static final String ATTR_USERS = "users";
+  private static final String USERS = "/admin/users";
+  private static final String REDIRECT_USERS = "redirect:" + USERS;
+  private static final Set<String> ROLES = Set.of("USER", "ADMIN");
   private static final String ATTR_USER_FORM = "userForm";
   private static final String ATTR_USER_ID = "userId";
   private static final String ATTR_IS_EDIT = "isEdit";
   private static final String ATTR_CURRENT_USER_EMAIL = "currentUserEmail";
   private static final String ATTR_GENERATED_PASSWORD = "generatedPassword";
-  private static final String ERROR_INVALID_DATA =
-    "Revisá los datos del usuario: hay campos vacíos o inválidos.";
-  /** user-form.html reconoce este mensaje por cómo empieza para marcar el campo del correo. */
+  private static final String ATTR_GENERATED_PASSWORD_EMAIL = "generatedPasswordEmail";
   private static final String ERROR_EMAIL_TAKEN = "Ese correo ya está registrado.";
 
   private final UserService userService;
@@ -47,10 +51,35 @@ public class UserController {
     this.userService = userService;
   }
 
+  /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
+  @ModelAttribute(ListReturn.PARAM)
+  String from(@RequestParam(name = ListReturn.PARAM, required = false) String from) {
+    return ListReturn.valid(from);
+  }
+
+  /** Los filtros se leen de forma tolerante: uno desconocido no filtra. */
   @GetMapping
-  public ModelAndView listUsers(Authentication authentication) {
+  public ModelAndView listUsers(
+    Authentication authentication,
+    @RequestParam(name = "q", required = false) String query,
+    @RequestParam(required = false) String role,
+    @RequestParam(required = false) String status,
+    @RequestParam(required = false) String page
+  ) {
+    String knownRole = role != null && ROLES.contains(role) ? role : null;
+    Boolean active = AdminList.flag(status, "active", "inactive");
+    Map<String, String> filters = new LinkedHashMap<>();
+    filters.put("q", query);
+    filters.put("role", knownRole);
+    filters.put("status", active == null ? null : status);
+    AdminList<User> list = new AdminList<>(
+      USERS,
+      filters,
+      userService.search(query, knownRole, active, AdminList.pageNumber(page), AdminList.PAGE_SIZE)
+    );
     Map<String, Object> model = new ModelMap();
-    model.put(ATTR_USERS, userService.findAll());
+    model.put("list", list);
+    model.put(ListReturn.PARAM, list.from());
     model.put(ATTR_CURRENT_USER_EMAIL, authentication.getName());
     return new ModelAndView(VIEW_USERS, model);
   }
@@ -70,7 +99,7 @@ public class UserController {
     RedirectAttributes redirectAttributes
   ) {
     if (bindingResult.hasErrors()) {
-      return renderForm(userForm, null, ERROR_INVALID_DATA);
+      return renderForm(userForm, null);
     }
     String password = userService.generatePassword();
     try {
@@ -82,10 +111,12 @@ public class UserController {
         userForm.getLastName()
       );
     } catch (UserAlreadyExists e) {
-      return renderForm(userForm, null, ERROR_EMAIL_TAKEN);
+      bindingResult.rejectValue("email", "email.taken", ERROR_EMAIL_TAKEN);
+      return renderForm(userForm, null);
     }
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD, password);
-    return new ModelAndView(REDIRECT_USERS);
+    redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD_EMAIL, userForm.getEmail());
+    return confirmed(REDIRECT_USERS, "Usuario creado.");
   }
 
   @GetMapping("/{id}/edit")
@@ -108,7 +139,7 @@ public class UserController {
     BindingResult bindingResult
   ) {
     if (bindingResult.hasErrors()) {
-      return renderForm(userForm, id, ERROR_INVALID_DATA);
+      return renderForm(userForm, id);
     }
     try {
       userService.update(
@@ -119,21 +150,22 @@ public class UserController {
         userForm.getLastName()
       );
     } catch (UserAlreadyExists e) {
-      return renderForm(userForm, id, ERROR_EMAIL_TAKEN);
+      bindingResult.rejectValue("email", "email.taken", ERROR_EMAIL_TAKEN);
+      return renderForm(userForm, id);
     }
-    return new ModelAndView(REDIRECT_USERS);
+    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario actualizado.");
   }
 
   @RequestMapping(value = "/{id}/deactivate", method = { RequestMethod.POST, RequestMethod.PUT })
   public ModelAndView deactivateUser(@PathVariable UUID id) {
     userService.deactivate(id);
-    return new ModelAndView(REDIRECT_USERS);
+    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario desactivado.");
   }
 
   @RequestMapping(value = "/{id}/activate", method = { RequestMethod.POST, RequestMethod.PUT })
   public ModelAndView activateUser(@PathVariable UUID id) {
     userService.activate(id);
-    return new ModelAndView(REDIRECT_USERS);
+    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario activado.");
   }
 
   @RequestMapping(
@@ -141,32 +173,33 @@ public class UserController {
     method = { RequestMethod.POST, RequestMethod.PUT }
   )
   public ModelAndView rotatePassword(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+    User user = userService.findById(id);
     String newPassword = userService.rotatePassword(id);
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD, newPassword);
-    return new ModelAndView(REDIRECT_USERS);
+    redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD_EMAIL, user.getEmail());
+    return new ModelAndView(ListReturn.to(REDIRECT_USERS));
   }
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
   public ModelAndView deleteUser(@PathVariable UUID id) {
     userService.delete(id);
-    return confirmed(REDIRECT_USERS, "Usuario eliminado.");
+    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario eliminado.");
   }
 
   /**
-   * El formulario otra vez, con lo que el admin ya había escrito. Se resuelve acá y no en
+   * El formulario otra vez, con lo que el admin ya había escrito y el error en cada campo. Se resuelve acá y no en
    * GlobalExceptionHandler porque una vista que sale de un {@code @ExceptionHandler} no recibe los
    * {@code @ModelAttribute} del navbar: perdía los datos cargados y mostraba el menú de usuario.
    *
    * @param id el usuario que se edita, o null cuando es un alta
    */
-  private ModelAndView renderForm(EditUserRequest form, UUID id, String error) {
+  private ModelAndView renderForm(EditUserRequest form, UUID id) {
     Map<String, Object> model = new ModelMap();
     model.put(ATTR_USER_FORM, form);
     model.put(ATTR_IS_EDIT, id != null);
     if (id != null) {
       model.put(ATTR_USER_ID, id);
     }
-    model.put("error", error);
     return new ModelAndView(VIEW_USER_FORM, model);
   }
 }

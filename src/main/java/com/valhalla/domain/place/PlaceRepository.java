@@ -1,5 +1,6 @@
 package com.valhalla.domain.place;
 
+import com.valhalla.domain.paging.ResultPage;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,12 @@ public interface PlaceRepository {
   List<Place> findByNameContainingIgnoreCase(String name);
 
   List<Place> findByCategoryAndNameContainingIgnoreCase(PlaceCategory category, String name);
+
+  /**
+   * Una página de lugares por nombre o dirección, ordenados por nombre. El texto llega normalizado
+   * y escapado; una categoría nula no filtra.
+   */
+  ResultPage<Place> search(String normalizedText, PlaceCategory category, int page, int size);
 
   void save(Place place);
 

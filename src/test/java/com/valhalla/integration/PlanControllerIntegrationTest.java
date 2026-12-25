@@ -312,8 +312,8 @@ public class PlanControllerIntegrationTest {
           .param("inviteInternal", "OWNER")
           .param("inviteByEmail", "EDITORS")
       )
-      .andExpect(redirectedUrl("/plans/" + id + "#config-roles"))
-      .andExpect(flash().attribute("settingsSaved", "Configuración guardada"));
+      .andExpect(redirectedUrl("/plans/" + id))
+      .andExpect(flash().attribute("successToast", "Permisos guardados."));
 
     entityManager.flush();
     entityManager.clear();
@@ -330,7 +330,7 @@ public class PlanControllerIntegrationTest {
       .getContentAsString();
     assertThat(ownerHtml, containsString("id=\"configuracion\""));
     assertThat(ownerHtml, containsString("id=\"config-datos\""));
-    assertThat(ownerHtml, containsString("id=\"config-solicitudes\""));
+    assertThat(ownerHtml, not(containsString("id=\"config-solicitudes\"")));
     assertThat(ownerHtml, containsString("id=\"config-roles\""));
     assertThat(ownerHtml, not(containsString("id=\"plan-share-link\"")));
     assertThat(ownerHtml, not(containsString("Compartir link")));
@@ -342,19 +342,7 @@ public class PlanControllerIntegrationTest {
     assertThat(ownerHtml, not(containsString("href=\"#config-datos\"")));
     assertThat(ownerHtml, not(containsString("href=\"#config-solicitudes\"")));
     assertThat(ownerHtml, not(containsString("href=\"#config-roles\"")));
-    assertThat(
-      ownerHtml.indexOf("id=\"plan-summary\""),
-      lessThan(ownerHtml.indexOf("id=\"config-solicitudes\""))
-    );
-    assertThat(
-      ownerHtml.indexOf("id=\"config-solicitudes\""),
-      lessThan(ownerHtml.indexOf("Invitar a alguien"))
-    );
-    assertThat(
-      ownerHtml.indexOf("id=\"config-solicitudes\""),
-      lessThan(ownerHtml.indexOf("id=\"configuracion\""))
-    );
-    assertThat(ownerHtml, containsString("id=\"join-requests-heading\""));
+    assertThat(ownerHtml, containsString("id=\"join-requests-dialog\""));
     assertThat(ownerHtml, containsString("id=\"banned-participants\""));
     assertThat(ownerHtml, containsString("value=\"EDITORS\" selected=\"selected\""));
     assertThat(ownerHtml, containsString("value=\"OWNER\" selected=\"selected\""));
@@ -2091,7 +2079,8 @@ public class PlanControllerIntegrationTest {
     assertThat(summary, containsString("Recorrido con amigos"));
     assertThat(summary, containsString(">Jueves 31 de diciembre"));
     assertThat(summary, containsString(">18:30</span>"));
-    assertThat(html, containsString("Salir del plan"));
+    assertThat(html, containsString("data-confirm-title=\"¿Salir de " + PLAN_NAME + "?\""));
+    assertThat(html, containsString("Para volver vas a necesitar"));
     assertThat(html, not(containsString("Eliminar plan")));
     assertThat(html, not(containsString("Datos básicos")));
     assertThat(html, not(containsString("Agregar lugar al plan")));
@@ -2158,6 +2147,13 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
     assertThat(html, containsString("Eliminar plan"));
     assertThat(html, not(containsString("Salir del plan")));
+    // La pregunta nombra el plan y a cuántas personas deja afuera, en el detalle y en Mis planes.
+    String listing =
+      this.mockMvc.perform(get("/plans")).andReturn().getResponse().getContentAsString();
+    for (String page : List.of(html, listing)) {
+      assertThat(page, containsString("data-confirm-title=\"¿Eliminar " + PLAN_NAME + "?\""));
+      assertThat(page, containsString("Otra persona que participa pierde el acceso."));
+    }
     this.mockMvc.perform(post("/plans/" + planId + "/leave").with(csrf()))
       .andExpect(status().isNotFound());
     this.mockMvc.perform(post("/plans/" + planId + "/delete").with(csrf()))
@@ -2990,6 +2986,71 @@ public class PlanControllerIntegrationTest {
     plan = this.planRepository.findById(planId).orElseThrow();
     assertThat(plan.isParticipant(OTHER_EMAIL), is(true));
     assertThat(plan.isEditor(OTHER_EMAIL), is(false));
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
+  public void aFailedInvitationComesBackWithWhatWasTyped() throws Exception {
+    UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
+    MvcResult failed =
+      this.mockMvc.perform(
+          post("/plans/" + planId + "/participants/invite")
+            .with(csrf())
+            .param("participantEmail", "unknown@test.com")
+            .param("role", "editor")
+        )
+        .andExpect(redirectedUrl("/plans/" + planId))
+        .andReturn();
+    String html =
+      this.mockMvc.perform(get("/plans/" + planId).flashAttrs(failed.getFlashMap()))
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+    assertThat(html, containsString("data-invite-invalid=\"true\""));
+    assertThat(html, containsString("value=\"unknown@test.com\" aria-invalid=\"true\""));
+    assertThat(html, containsString("<option value=\"editor\" selected=\"selected\">"));
+    assertThat(html, containsString("No hay una persona registrada con ese correo."));
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
+  public void aSentInvitationIsListedByNameAndCanBeCancelled() throws Exception {
+    UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
+    String detail = "/plans/" + planId;
+    assertThat(
+      this.mockMvc.perform(get(detail)).andReturn().getResponse().getContentAsString(),
+      not(containsString("pending-sent-invitations"))
+    );
+    this.mockMvc.perform(
+        post(detail + "/participants/invite").with(csrf()).param("participantEmail", OTHER_EMAIL)
+      );
+    this.entityManager.flush();
+    this.entityManager.clear();
+    UUID invitationId =
+      this.planRepository.findById(planId).orElseThrow().getInvitations().getFirst().getId();
+    String html = this.mockMvc.perform(get(detail)).andReturn().getResponse().getContentAsString();
+    String cancelPath = detail + "/invitations/" + invitationId + "/cancel";
+    assertThat(html, containsString("Cancelar invitación de Test User"));
+    assertThat(html, containsString("action=\"" + cancelPath + "\""));
+    assertThat(html, not(containsString(OTHER_EMAIL)));
+
+    this.mockMvc.perform(post(cancelPath)).andExpect(status().isForbidden());
+    this.mockMvc.perform(post(cancelPath).with(user(OTHER_EMAIL)).with(csrf()))
+      .andExpect(status().isNotFound());
+    this.mockMvc.perform(post(cancelPath).with(csrf()))
+      .andExpect(redirectedUrl(detail))
+      .andExpect(flash().attribute("successToast", "Invitación cancelada."));
+    this.entityManager.flush();
+    this.entityManager.clear();
+    assertThat(this.planRepository.findById(planId).orElseThrow().getInvitations(), is(empty()));
+    // Cancelada, ya no se puede aceptar.
+    this.mockMvc.perform(
+        post(detail + "/invitations/" + invitationId + "/respond")
+          .with(user(OTHER_EMAIL))
+          .with(csrf())
+          .param("accept", "true")
+      )
+      .andExpect(status().isNotFound());
   }
 
   @Test
