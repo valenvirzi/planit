@@ -21,18 +21,36 @@ document.addEventListener('click', (event) => {
   copyLink(absoluteUrl, button);
 });
 
+// El texto nuevo del botón no se anuncia, y en los de solo ícono lo tapa el aria-label: el aviso va
+// aparte. La región existe desde la carga porque una que nace con el texto puesto no se lee.
+const copyStatus = document.createElement('p');
+copyStatus.className = 'sr-only';
+copyStatus.setAttribute('role', 'status');
+document.body.append(copyStatus);
+
+// Camino para navegadores sin portapapeles asíncrono. Devuelve si se copió: execCommand no lanza.
+function copyWithSelection(url) {
+  const focused = document.activeElement;
+  const input = document.createElement('input');
+  input.value = url;
+  input.style.position = 'fixed';
+  input.style.opacity = '0';
+  document.body.appendChild(input);
+  input.select();
+  const copied = document.execCommand('copy');
+  input.remove();
+  focused?.focus({ preventScroll: true });
+  return copied;
+}
+
 async function copyLink(url, button) {
   try {
     await navigator.clipboard.writeText(url);
   } catch {
-    const input = document.createElement('input');
-    input.value = url;
-    input.style.position = 'fixed';
-    input.style.opacity = '0';
-    document.body.appendChild(input);
-    input.select();
-    document.execCommand('copy');
-    input.remove();
+    if (!copyWithSelection(url)) {
+      window.planitToast(`No se pudo copiar el link. Copialo desde acá: ${url}`);
+      return;
+    }
   }
   // Se guardan los nodos, no el texto: el ícono es un <svg> y con textContent no volvía. Un
   // segundo click mientras dice "Link copiado" no pisa el contenido original.
@@ -40,8 +58,10 @@ async function copyLink(url, button) {
   const original = [...button.childNodes];
   button.dataset.shareCopied = 'true';
   button.textContent = 'Link copiado';
+  copyStatus.textContent = 'Link copiado';
   setTimeout(() => {
     button.replaceChildren(...original);
+    copyStatus.textContent = '';
     delete button.dataset.shareCopied;
   }, 2000);
 }

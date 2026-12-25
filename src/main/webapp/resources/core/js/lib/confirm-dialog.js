@@ -27,8 +27,10 @@ document.addEventListener('submit', (event) => {
 
 cancel.addEventListener('click', () => dialog.close());
 
-/* form.submit() no vuelve a disparar el evento: el form sale sin preguntar otra vez. */
+/* form.submit() no vuelve a disparar el evento: el form sale sin preguntar otra vez. Una vista que
+   resuelve la acción sin recargar escucha `confirmed` y lo cancela, como haría con un submit. */
 accept.addEventListener('click', () => {
   dialog.close();
-  asking.submit();
+  const confirmed = new CustomEvent('confirmed', { bubbles: true, cancelable: true });
+  if (asking.dispatchEvent(confirmed)) asking.submit();
 });
