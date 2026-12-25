@@ -77,7 +77,8 @@ quedan como card separada.
   toma el mismo camino; la solicitud repetida corta antes y no duplica.
 - **El centro es una bandeja de acciones, no un historial.** Cada fila enlaza al lugar donde esa
   notificacion se resuelve, y cuando la accion vive a mitad de pagina se lleva el ancla: la
-  solicitud de union cae en `#join-requests-heading` del plan y la invitacion en
+  solicitud de union cae en `#join-requests-heading` del plan, que abre la card de solicitudes con
+  Aceptar a la vista, y la invitacion en
   `#pending-invitations-heading` de `/plans`, no arriba. El rechazo no tiene acceso al plan, así
   que enlaza al landing publico, que siempre muestra el resumen y permite volver a solicitar
   (AC-07). El tile de pendiente se define en `brand.css` (`.notification-row*`) y no como

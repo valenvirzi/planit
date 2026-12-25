@@ -140,7 +140,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | E-04 | `PlanReorderE2E` (pin) | Plan con una parada fijada: al reordenar, el pin conserva su hora y las siguientes salen desde ahí | AC-06 |
 | E-05 | `PlanSavingE2E` (lista) | Con las respuestas retenidas: la lista se bloquea y se desbloquea, un reorden rechazado vuelve atrás, un refresco fallido conserva el orden, quitar una parada con otra levantada, elegir el lugar siguiente mientras se agrega el anterior | AC-05, AC-13, AC-14 |
 | E-06 | `PlanStopsE2E.elArrastreMuestraElDiaFijadoDeUnaParada` | Levantar una parada con otra fijada tres días después: los días del preview son los guardados | AC-06 |
-| E-06 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje pregunta; con todo guardado, no | AC-15 |
+| E-07 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje pregunta; con todo guardado, no | AC-15 |
 
 ### Convención de JS
 

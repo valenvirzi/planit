@@ -98,9 +98,9 @@ Plan: **"Asado en casa"** (privado, dueño: demo). El operador lo abre desde **`
 
 1. En la card **Participantes** toca **Ver**: **Lucía** figura como editora y **Mateo**
    como participante.
-2. En la card **Solicitudes** (dice "Tenés 1 solicitud para responder") toca **Ver**: está
-   **Tomás** con la marca **Nueva**. **Aceptar**.
-3. En la misma card de participantes, al pie, **Ver miembros baneados**: está **Sofía**;
+2. Cierra la card y, en la banda del título, toca **Solicitudes** (lleva un **1**): está
+   **Tomás**. **Aceptar**. Un aviso confirma *"Solicitud aceptada."*.
+3. De nuevo en la card de participantes, al pie, **Ver miembros baneados**: está **Sofía**;
    toca **Quitar baneo a Sofía**. Decí: *"Solo el dueño y los editores pueden banear o
    levantar un baneo."*
 4. De vuelta en **`/plans`**, en la card **Invitaciones pendientes**, toca **Aceptar** en
