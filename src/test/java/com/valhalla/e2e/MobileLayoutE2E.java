@@ -10,10 +10,11 @@ import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.valhalla.e2e.views.LoginPage;
-import com.valhalla.e2e.views.PlansPage;
 import com.valhalla.e2e.views.WebPage;
 import java.nio.file.Path;
+import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,31 +33,18 @@ public class MobileLayoutE2E extends E2eBase {
   private static final int DESKTOP_W = 1280;
   private static final int DESKTOP_H = 720;
 
-  private static final String PLAN_NAME = "Plan mobile E2E";
-
-  /**
-   * Tailwind compila en el browser (sin build step): hasta que inyecta el CSS las clases no tienen
-   * efecto y medir ahora daria basura. La senal es el stylesheet generado, el unico &lt;style&gt; del
-   * head que lleva el banner "! tailwindcss v"; el bloque @theme del layout no lo tiene, asi que
-   * el umbral viejo por longitud se satisfacia antes del reveal real (ver layouts/base.html).
-   *
-   * <p>Tambien espera a que el shield haya levantado: el reveal corre en un poll de 15 ms y
-   * visibility:hidden no cambia el layout, pero un isVisible() prematuro si daria false.
-   */
-  private void awaitStyles() {
-    page.waitForFunction(
-      "() => { const styles = document.querySelectorAll('head style');" +
-      " let ready = false;" +
-      " for (const s of styles) { if (s.textContent.includes('tailwindcss v')) { ready = true; break; } }" +
-      " return ready && getComputedStyle(document.documentElement).visibility === 'visible'; }"
+  /** PNG transparente de 1x1. */
+  private static final byte[] TILE = Base64
+    .getDecoder()
+    .decode(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
     );
-  }
 
   @Test
   void T_MOB_002_feedUnaColumnaEnPhoneYTresEnDesktop() {
     // arrange: un plan publico visible para cualquiera (el del admin no le llega al admin)
-    signInAsAdmin();
-    new PlansPage(page).createPublicPlanViaExplore(PLAN_NAME, "Para el feed", isoDateIn(30));
+    arrange().signInAsAdmin();
+    arrange().createPlan(PlanDraft.named("Plan mobile E2E").published());
     newContext();
 
     // --- phone: sin scroll lateral y grilla en una columna (AC-01, AC-03) ---
@@ -96,7 +84,14 @@ public class MobileLayoutE2E extends E2eBase {
 
   @Test
   void T_MOB_004_exploradorMapaArribaYTabsPlacesPlans() {
-    signInAsAdmin();
+    // Los tiles son de OpenStreetMap y el suite no sale a internet: se sirve uno propio, porque
+    // la espera de abajo es por un mapa con tiles cargados.
+    page.route(
+      "https://*.tile.openstreetmap.org/**",
+      route ->
+        route.fulfill(new Route.FulfillOptions().setContentType("image/png").setBodyBytes(TILE))
+    );
+    arrange().signInAsAdmin();
     page.setViewportSize(PHONE_W, PHONE_H);
     WebPage web = new WebPage(page);
     web.navigate(web.baseUrl() + "/explore");
@@ -217,7 +212,7 @@ public class MobileLayoutE2E extends E2eBase {
 
   @Test
   void T_MOB_005_adminTablasConScrollPropioEnPhone() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     page.setViewportSize(PHONE_W, PHONE_H);
     WebPage web = new WebPage(page);
 
@@ -255,7 +250,7 @@ public class MobileLayoutE2E extends E2eBase {
     page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/navbar-anon-mobile.png")));
 
     // con sesion: la hamburguesa esta, mide 44px y abre el menu con los destinos del nav
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     web.navigate(web.baseUrl() + "/for-you");
     awaitStyles();
     Locator burger = page.locator("#navbar-menu-btn");
@@ -316,7 +311,7 @@ public class MobileLayoutE2E extends E2eBase {
    */
   @Test
   void T_MOB_009_navbarDeUnaFilaEntre768y1023() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     WebPage web = new WebPage(page);
     for (int width : new int[] { 768, 900 }) {
       page.setViewportSize(width, DESKTOP_H);
@@ -390,19 +385,9 @@ public class MobileLayoutE2E extends E2eBase {
    */
   @Test
   void T_MOB_008_detalleDelPlanLegibleA320() {
-    signInAsAdmin();
-    PlansPage plans = new PlansPage(page);
-    plans.navigateToCreatePlanModal();
-    plans.typeName("Detalle chico 320");
-    plans.typeDescription("Para ver el itinerario en una pantalla angosta");
-    plans.typeEventDate(isoDateIn(30));
-    plans.clickNextStep();
-    plans.addFirstDraftPlace();
-    plans.clickNextStep();
-    plans.clickCreate();
-    plans.waitForDetailPath();
-
+    arrange().signInAsAdmin();
     page.setViewportSize(320, 752);
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Detalle chico 320")));
     page.waitForSelector(".stop-title");
     awaitStyles();
     assertNoSideScroll("/plans/{id} a 320px");

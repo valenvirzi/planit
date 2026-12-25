@@ -52,7 +52,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `AddPlaceToPlanE2E` | Crear plan desde /explore, agregar un lugar vía API en la sesión del navegador y verificar el itinerario | AC-04, AC-05 |
+| E-01 | `PlanPickerE2E` | Agregar un lugar a un plan desde el picker y verificar el itinerario | AC-04, AC-05 |
 | E-02 | `PlanPickerE2E` | Con sesión y un plan propio: el picker se pinta para un lugar que el plan ya contiene (opción deshabilitada y marcada), y para otro lugar el agregado inline funciona y la API confirma el itinerario | AC-01, AC-02 |
 
 ## Notas / decisiones de diseño

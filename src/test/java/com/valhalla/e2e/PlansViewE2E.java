@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
  * Browser coverage of the plan CRUD.
  *
  * <p>E2eBase wipes the database before every test, so the seeded admin is the only account that
- * exists and it owns everything it creates. The session comes from {@link E2eBase#signInAsAdmin()}
+ * exists and it owns everything it creates. The session comes from {@link Arrange#signInAsAdmin()}
  * instead of hardcoded URLs: {@code /plans} is behind Spring Security, and the old suite navigated
  * to it straight from {@code about:blank} and then asserted on whatever page it got.
  */
@@ -24,13 +24,13 @@ public class PlansViewE2E extends E2eBase {
 
   @BeforeEach
   void signInAndOpenPlans() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     this.plans = new PlansPage(page);
   }
 
   @Test
   void T_PLN_014_crearPlan_loMuestraEnElListadoYEnElDetalle() {
-    givenAPlanExists();
+    this.plans.createPlanViaExplore(PLAN_NAME, "Un viaje de prueba", isoDateIn(30));
 
     this.plans.navigateToPlans();
     this.plans.waitForPath("/plans");
@@ -44,7 +44,7 @@ public class PlansViewE2E extends E2eBase {
 
   @Test
   void T_PLN_015_borrarDesdeLaListado_haceDesaparecerElPlan() {
-    givenAPlanExists();
+    arrange().createPlan(PlanDraft.named(PLAN_NAME));
 
     this.plans.navigateToPlans();
     this.plans.waitForPath("/plans");
@@ -62,9 +62,5 @@ public class PlansViewE2E extends E2eBase {
     // row was still on screen.
     assertThat(this.plans.getPlanCount(), is(0));
     assertThat(this.plans.hasPlanNamed(PLAN_NAME), is(false));
-  }
-
-  private void givenAPlanExists() {
-    this.plans.createPlanViaExplore(PLAN_NAME, "Un viaje de prueba", isoDateIn(30));
   }
 }

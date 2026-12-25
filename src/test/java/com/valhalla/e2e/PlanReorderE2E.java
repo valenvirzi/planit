@@ -11,9 +11,7 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Response;
-import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.BoundingBox;
-import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,18 +35,12 @@ import org.junit.jupiter.api.Test;
 public class PlanReorderE2E extends E2eBase {
 
   private static final String START_TIME = "09:00";
-  private static final String TRANSPORT_MODE = "BIKE";
   private static final String PINNED_TIME = "14:00";
   private static final int STOP_COUNT = 3;
 
-  private PlansPage plans;
-  private String planName;
-
   @BeforeEach
-  void signInAndPreparePlanPage() {
-    signInAsAdmin();
-    this.plans = new PlansPage(page);
-    this.planName = "Reorden manija E2E " + System.nanoTime();
+  void signIn() {
+    arrange().signInAsAdmin();
   }
 
   /**
@@ -59,7 +51,7 @@ public class PlanReorderE2E extends E2eBase {
    */
   @Test
   void E01_arrastreDeLaManijaReacomodaEnVivoYPersiste() {
-    createPlanWithThreeStops();
+    openPlanWithThreeStops();
     Locator titles = page.locator(".stop-title");
     Locator schedules = page.locator("li.place-item .stop-schedule");
     String thirdTitle = titles.nth(2).innerText();
@@ -96,7 +88,7 @@ public class PlanReorderE2E extends E2eBase {
    */
   @Test
   void E02_tecladoLevantaMueveYSueltaLaParada() {
-    createPlanWithThreeStops();
+    openPlanWithThreeStops();
     Locator titles = page.locator(".stop-title");
     String firstTitle = titles.nth(0).innerText();
 
@@ -138,21 +130,12 @@ public class PlanReorderE2E extends E2eBase {
    */
   @Test
   void E03_dragTactilReordenaYLlegaAParadasFueraDePantalla() {
-    // La creación del plan pasa en el contexto desktop: en el layout móvil de /explore el
-    // wizard de creación y el catálogo de lugares viven en tabs de radio mutuamente
-    // excluyentes, y el objetivo de E-03 es el drag táctil sobre el detalle, no el flujo de
-    // creación a 390px (eso es territorio de MobileLayoutE2E).
-    createPlanWithThreeStops();
-    String detailUrl = page.url();
-
-    // El drag táctil necesita un contexto móvil (isMobile + hasTouch): se reemplaza el
-    // contexto default por uno de teléfono y se entra de nuevo, porque la sesión no cruza
-    // contextos. El plan persistió en la base, así que alcanza con volver a entrar y
-    // navegar a su URL.
-    openTouchContext();
-    signInAsAdmin();
-    page.navigate(detailUrl);
-    page.waitForSelector(".stop-title");
+    // El drag táctil necesita un contexto móvil (isMobile + hasTouch), con su propia sesión.
+    newContext(
+      new Browser.NewContextOptions().setViewportSize(390, 844).setIsMobile(true).setHasTouch(true)
+    );
+    arrange().signInAsAdmin();
+    openPlanWithThreeStops();
     Locator titles = page.locator(".stop-title");
     String thirdTitle = titles.nth(2).innerText();
 
@@ -207,7 +190,7 @@ public class PlanReorderE2E extends E2eBase {
    */
   @Test
   void E04_paradaFijadaConservaSuHoraYElRestoSaleDesdeElla() {
-    createPlanWithThreeStops();
+    openPlanWithThreeStops();
     // La vista del detalle dibuja el horario read-only, así que el pin va por PUT al endpoint
     // del itinerario con el CSRF que la página lleva, igual que hace la propia app.
     pinVisitTime(2, PINNED_TIME);
@@ -239,22 +222,17 @@ public class PlanReorderE2E extends E2eBase {
     assertThat(page.locator("li.place-item .stop-schedule").nth(1)).not().containsText(START_TIME);
   }
 
-  /** Wizard completo: paso 1 con la ventana del día, paso 2 con tres paradas distintas. */
-  private void createPlanWithThreeStops() {
-    plans.navigateToCreatePlanModal();
-    plans.typeName(planName);
-    plans.typeDescription("Tres paradas para el reorden por manija");
-    // Fecha dinámica: el #plan-date del wizard lleva min=${today} y un literal duro vence.
-    plans.typeEventDate(isoDateIn(30));
-    plans.typeStartTime(START_TIME);
-    plans.selectTransportMode(TRANSPORT_MODE);
-    plans.clickNextStep();
-    for (int index = 0; index < STOP_COUNT; index++) {
-      plans.addDraftPlace(index);
-    }
-    plans.clickNextStep();
-    plans.clickCreate();
-    plans.waitForDetailPath();
+  /** Tres paradas distintas del catálogo y la ventana del día fijada, para que el horario derive. */
+  private String openPlanWithThreeStops() {
+    PlanDraft draft = PlanDraft
+      .named("Reorden manija E2E")
+      .startingAt(START_TIME)
+      .by("BIKE")
+      .withStops(STOP_COUNT);
+    String detailPath = "/plans/" + arrange().createPlan(draft);
+    open(detailPath);
+    assertThat(page.locator("li.place-item")).hasCount(STOP_COUNT);
+    return detailPath;
   }
 
   /**
@@ -340,34 +318,6 @@ public class PlanReorderE2E extends E2eBase {
   /** El scroll vertical de la página, para comparar antes y durante el drag táctil (E-03). */
   private long scrollY() {
     return ((Number) page.evaluate("() => window.scrollY")).longValue();
-  }
-
-  /**
-   * Contexto táctil (390x844, isMobile y hasTouch) que reemplaza al default: el drag de la
-   * manija de E-03 se ejercita como el de un dedo. El route de fuentes y el tracing repiten lo
-   * que {@code newContext()} hace para el contexto común.
-   */
-  private void openTouchContext() {
-    context.close();
-    context =
-      browser.newContext(
-        new Browser.NewContextOptions()
-          .setViewportSize(390, 844)
-          .setIsMobile(true)
-          .setHasTouch(true)
-      );
-    // Hermetic suite: same fonts route as the shared context, so the head scripts never wait
-    // on a slow font CSS.
-    context.route(
-      "https://fonts.googleapis.com/**",
-      route -> route.fulfill(new Route.FulfillOptions().setContentType("text/css").setBody(""))
-    );
-    context
-      .tracing()
-      .start(
-        new com.microsoft.playwright.Tracing.StartOptions().setScreenshots(true).setSnapshots(true)
-      );
-    page = context.newPage();
   }
 
   /**

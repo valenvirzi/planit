@@ -21,7 +21,7 @@ public class AdminPlansE2E extends E2eBase {
 
   @Test
   void E01_adminCreatesAPlanFromTheThreeStepWizardAndSeesItInTheList() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     String name = "Plan admin E2E uno";
 
     createPlanFromWizard(name);
@@ -30,17 +30,6 @@ public class AdminPlansE2E extends E2eBase {
     page.waitForURL(DETAIL_URL);
     assertTrue(page.locator("main").textContent().contains(name));
 
-    page.navigate(url("/admin/plans"));
-    assertTrue(rowFor(name).count() == 1, "the new plan must be listed");
-  }
-
-  @Test
-  void E02_detailPageIsReadOnlyAndOnlyLinksToTheEdit() {
-    signInAsAdmin();
-    String name = "Plan admin E2E detalle";
-    createPlanFromWizard(name);
-    page.waitForURL(DETAIL_URL);
-
     // AC-08: el detalle no tiene formularios; la edicion vive en /edit.
     assertEquals(0, page.locator("main form").count(), "the detail page must not post anything");
     assertEquals(
@@ -48,14 +37,16 @@ public class AdminPlansE2E extends E2eBase {
       page.locator("main a[href$='/edit']").count(),
       "a single link must lead to the edit page"
     );
+
+    page.navigate(url("/admin/plans"));
+    assertTrue(rowFor(name).count() == 1, "the new plan must be listed");
   }
 
   @Test
   void E03_adminDeactivatesAndDeletesAPlanFromTheList() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     String name = "Plan admin E2E borrar";
-    createPlanFromWizard(name);
-    page.waitForURL(DETAIL_URL);
+    arrange().createPlan(PlanDraft.named(name));
 
     page.navigate(url("/admin/plans"));
     toggleActiveFor(name);

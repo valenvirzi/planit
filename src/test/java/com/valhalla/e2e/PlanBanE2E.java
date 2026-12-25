@@ -5,24 +5,23 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.PlansPage;
-import com.valhalla.e2e.views.RegisterPage;
 import com.valhalla.e2e.views.WebPage;
-import com.valhalla.presentation.shared.LoginRedirects;
 import org.junit.jupiter.api.Test;
 
 public class PlanBanE2E extends E2eBase {
 
   @Test
   void banAndUnbanFromTheParticipantsDialogPreservesPrivatePlanApproval() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
-    plans.createPlanViaExplore("Plan BAN", "Recorrido privado", isoDateIn(30));
-    String detailUrl = page.url();
+    String planId = arrange().createPlan(PlanDraft.named("Plan BAN"));
+    String detailUrl = plans.baseUrl() + "/plans/" + planId;
     try (BrowserContext visitor = browser.newContext()) {
       Page guest = visitor.newPage();
-      registerGuest(guest);
+      new Arrange(visitor).registerUser("Visitante", "BAN", "visitante.ban@unlam.edu.ar");
       guest.navigate(detailUrl + "/public");
       guest.locator("button:has-text('Solicitar participación')").click();
+      new WebPage(guest).waitForPath("/plans");
       page.navigate(detailUrl);
       // [STD] Las solicitudes se responden en su card centrada.
       plans.openRequests();
@@ -57,6 +56,7 @@ public class PlanBanE2E extends E2eBase {
       assertThat(guest.locator("button:has-text('Solicitar participación')")).isVisible();
       assertThat(guest.locator(".stop-details")).hasCount(0);
       guest.locator("button:has-text('Solicitar participación')").click();
+      new WebPage(guest).waitForPath("/plans");
       page.reload();
       plans.openRequests();
       page.locator("form[action*='/join-requests/'] button[value='accept']").click();
@@ -64,16 +64,5 @@ public class PlanBanE2E extends E2eBase {
       assertThat(guest.locator("main h2")).containsText("Plan BAN");
       assertThat(guest.locator(".stop-details")).hasCount(1);
     }
-  }
-
-  private void registerGuest(Page guest) {
-    RegisterPage register = new RegisterPage(guest);
-    register.typeFirstName("Visitante");
-    register.typeLastName("BAN");
-    register.typeEmail("visitante.ban@unlam.edu.ar");
-    register.typePassword("secret123");
-    register.typeConfirmPassword("secret123");
-    register.clickRegister();
-    new WebPage(guest).waitForPath(LoginRedirects.USER_LANDING);
   }
 }

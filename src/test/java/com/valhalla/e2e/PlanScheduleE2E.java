@@ -40,7 +40,7 @@ public class PlanScheduleE2E extends E2eBase {
 
   @BeforeEach
   void signInAndPreparePlanPage() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     this.plans = new PlansPage(page);
     this.planName = "Horario derivado E2E " + System.nanoTime();
   }
@@ -48,8 +48,6 @@ public class PlanScheduleE2E extends E2eBase {
   @Test
   void E01_elHorarioDerivadoSeVeYSeRecalculaAlReordenar() {
     createPlanWithThreeStops();
-    // sobre las stop-details exigen que esté abierta.
-
     // El itinerario ya muestra el horario derivado, sin tocar nada: al menos dos paradas tienen
     // su chip con rango. El hasCount va primero porque es el que reintenta hasta que Vue monta
     // el itinerario; el count() de abajo no reintenta y lea 0 si llega antes.

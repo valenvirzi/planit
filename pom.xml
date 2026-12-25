@@ -36,8 +36,6 @@
              also disarms prepare-agent and the report, and would cost the coverage
              matrix. -->
         <jacoco.gate.skip>false</jacoco.gate.skip>
-        <!-- CI sets this to true together with -DforkCount; see prepare-agent's <append>. -->
-        <jacoco.append>false</jacoco.append>
         <!-- Overridden to true by the dev profile; see prettier plugin <skip>. -->
         <prettier.skip>false</prettier.skip>
     </properties>
@@ -271,10 +269,16 @@
                     <excludes>
                         <exclude>**/e2e/**</exclude>
                     </excludes>
-                    <!-- Load Mockito as a real agent so it stops self-attaching and
+                    <!-- Two JVMs share the classes out. Not one per CPU: each builds its own
+                         Spring contexts, and that eats the gain. Written here and not as the
+                         `forkCount` property, which failsafe reads too: two E2E forks would
+                         wipe each other's database. -->
+                    <forkCount>2</forkCount>
+                    <!-- C1 only (TieredStopAtLevel): these JVMs live too briefly for C2 to pay
+                         for itself. Load Mockito as a real agent so it stops self-attaching and
                          stops warning about dynamic agent loading. @{argLine} keeps
                          the JaCoCo agent injected by prepare-agent. -->
-                    <argLine>@{argLine} -Xshare:off -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
+                    <argLine>@{argLine} -Xshare:off -XX:TieredStopAtLevel=1 -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
                 </configuration>
             </plugin>
 
@@ -474,6 +478,36 @@
                 </executions>
             </plugin>
 
+            <!-- The JaCoCo agent appends, because surefire runs two forks. Without this, a
+                 local `mvn test` could pass the gate on coverage left by an older run that
+                 included lines since deleted. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>drop-stale-coverage</id>
+                        <!-- Right before `test`, a phase that jetty:run does not reach. -->
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.basedir}/.code-quality/jacoco</directory>
+                                    <includes>
+                                        <include>jacoco.exec</include>
+                                    </includes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
@@ -511,14 +545,9 @@
                         <configuration>
                             <!-- Binary file where the collected execution data is stored -->
                             <destFile>${project.basedir}/.code-quality/jacoco/jacoco.exec</destFile>
-                            <!-- Replace, don't append. With the default (true) the agent appends
-                                 to whatever the previous run left behind, so a local `mvn test`
-                                 could pass the gate on coverage measured in an older run that
-                                 included lines since deleted. Safe because surefire forks once
-                                 (forkCount=1): one JVM replaces the file once. With several
-                                 forks each one would erase the others, so CI, which uses two
-                                 on a clean checkout, passes -Djacoco.append=true. -->
-                            <append>${jacoco.append}</append>
+                            <!-- Both surefire forks append to this one file. The run starts
+                                 without it: see drop-stale-coverage in maven-clean-plugin. -->
+                            <append>true</append>
                         </configuration>
                     </execution>
                     <execution>

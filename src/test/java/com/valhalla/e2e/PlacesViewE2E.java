@@ -35,7 +35,7 @@ public class PlacesViewE2E extends E2eBase {
 
   @BeforeEach
   void signInAndOpenPlaces() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     page.navigate(
       placesUrl(),
       new com.microsoft.playwright.Page.NavigateOptions().setWaitUntil(WaitUntilState.COMMIT)

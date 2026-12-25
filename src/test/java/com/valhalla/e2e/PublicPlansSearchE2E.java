@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 import com.microsoft.playwright.Locator;
-import com.valhalla.e2e.views.PlansPage;
 import com.valhalla.e2e.views.WebPage;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -23,18 +22,15 @@ import org.junit.jupiter.api.Test;
  * PublicPlansListE2E}, so it is only asserted here as absent.
  *
  * <p>{@code E2eBase} wipes the database before the test, so the three public plans come from the
- * admin's UI session and the observer of the feed is a fresh anonymous context: the admin's own
+ * admin's session and the observer of the feed is a fresh anonymous context: the admin's own
  * plans never appear in the admin's feed. Names and descriptions are ASCII for the same reason as
  * in {@link PublicPlansRankingE2E}.
  */
 public class PublicPlansSearchE2E extends E2eBase {
 
   private static final String FIRST_PLAN = "Alfa Noche E2E";
-  private static final String FIRST_DESCRIPTION = "Propuesta uno";
   private static final String SECOND_PLAN = "Zeta Noche E2E";
-  private static final String SECOND_DESCRIPTION = "Propuesta dos";
   private static final String OTHER_PLAN = "Parrilla del barrio E2E";
-  private static final String OTHER_DESCRIPTION = "Asado con amigos";
 
   @Test
   void T_SEARCH_001_buscarOrdenarYLimpiarLosFiltrosVuelveAlFeedCompleto() {
@@ -81,15 +77,13 @@ public class PublicPlansSearchE2E extends E2eBase {
     assertThat(page.locator("select[name='sort']").inputValue(), is("popular"));
   }
 
-  /** Creates the three public plans with the admin session, through the create modal. */
+  /** Creates the three public plans with the admin session. */
   private void givenThreePublicPlans() {
-    signInAsAdmin();
-    PlansPage plans = new PlansPage(page);
-    // Dates computed at use time (the wizard's min=${today} expires hardcoded literals).
+    arrange().signInAsAdmin();
     // Relative order is the feed's tie-break: SECOND (+1) < OTHER (+30) < FIRST (+90).
-    plans.createPublicPlanViaExplore(FIRST_PLAN, FIRST_DESCRIPTION, isoDateIn(90));
-    plans.createPublicPlanViaExplore(SECOND_PLAN, SECOND_DESCRIPTION, isoDateIn(1));
-    plans.createPublicPlanViaExplore(OTHER_PLAN, OTHER_DESCRIPTION, isoDateIn(30));
+    arrange().createPlan(PlanDraft.named(FIRST_PLAN).on(isoDateIn(90)).published());
+    arrange().createPlan(PlanDraft.named(SECOND_PLAN).on(isoDateIn(1)).published());
+    arrange().createPlan(PlanDraft.named(OTHER_PLAN).on(isoDateIn(30)).published());
   }
 
   /**

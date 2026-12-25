@@ -5,25 +5,22 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
-import com.microsoft.playwright.Route;
 import com.microsoft.playwright.Tracing;
-import com.valhalla.e2e.views.LoginPage;
+import com.valhalla.e2e.views.WebPage;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.extension.TestWatcher;
 
 /**
- * Shared Playwright lifecycle for the E2E suite: one launch site, one context and page per test,
- * and a screenshot plus trace kept whenever a test fails.
+ * Shared Playwright lifecycle for the E2E suite: one browser for the whole run, one context and
+ * page per test, and a screenshot plus trace kept whenever a test fails.
  *
  * <p>Headless and pacing come from system properties, so watching a run no longer means editing
  * test code:
@@ -40,34 +37,58 @@ abstract class E2eBase {
   private static final int SLOW_MO = Integer.getInteger("e2e.slowMo", 0);
   private static final Path ARTIFACT_DIR = Path.of("target", "e2e-artifacts");
 
-  static Playwright playwright;
+  /**
+   * Hosts the pages link to and the suite must not depend on: web fonts and map tiles. They fail to
+   * resolve inside the browser, so nothing leaves the machine. Not {@code context.route}: while a
+   * route is registered Playwright turns the HTTP cache off, and every page then downloads and
+   * compiles its scripts again. A test that needs a tile to load stubs it on its own page.
+   */
+  private static final String BLOCKED_HOSTS =
+    "--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP fonts.gstatic.com ~NOTFOUND," +
+    " MAP *.tile.openstreetmap.org ~NOTFOUND";
+
   static Browser browser;
 
   BrowserContext context;
   Page page;
 
-  @BeforeAll
-  static void openBrowser() {
-    playwright = Playwright.create();
+  /**
+   * The browser lives in JUnit's root store: the first class launches it and JUnit closes it after
+   * the last one. Tests stay isolated through their context, which is what holds cookies, storage
+   * and cache.
+   */
+  private record SharedBrowser(Playwright playwright, Browser browser) implements AutoCloseable {
+    @Override
+    public void close() {
+      playwright.close();
+    }
+  }
+
+  @RegisterExtension
+  static final BeforeAllCallback sharedBrowser = test ->
+    browser =
+      test
+        .getRoot()
+        .getStore(ExtensionContext.Namespace.GLOBAL)
+        .computeIfAbsent(SharedBrowser.class, key -> launchBrowser(), SharedBrowser.class)
+        .browser();
+
+  private static SharedBrowser launchBrowser() {
+    Playwright playwright = Playwright.create();
     // --hide-scrollbars: los viewports del suite (320x568, 390x844) emulan telefonos, cuyos
     // scrollbars son overlay y no ocupan layout. Sin este flag Chromium de escritorio reserva
     // 15px de scrollbar vertical y el ancho util queda en 305px, lo que hace medir celdas del
     // calendario 1px por debajo del target tactil en CalendarE2E por un artefacto del
     // entorno, no del producto.
-    browser =
-      playwright
-        .chromium()
-        .launch(
-          new BrowserType.LaunchOptions()
-            .setHeadless(!HEADED)
-            .setSlowMo(SLOW_MO)
-            .setArgs(List.of("--hide-scrollbars"))
-        );
-  }
-
-  @AfterAll
-  static void closeBrowser() {
-    playwright.close();
+    Browser chromium = playwright
+      .chromium()
+      .launch(
+        new BrowserType.LaunchOptions()
+          .setHeadless(!HEADED)
+          .setSlowMo(SLOW_MO)
+          .setArgs(List.of("--hide-scrollbars", BLOCKED_HOSTS))
+      );
+    return new SharedBrowser(playwright, chromium);
   }
 
   @BeforeEach
@@ -90,50 +111,67 @@ abstract class E2eBase {
     @Override
     public void testFailed(ExtensionContext test, Throwable cause) {
       saveFailureArtifacts(test);
-      closeContext();
+      closeContexts();
     }
 
     @Override
     public void testSuccessful(ExtensionContext test) {
-      closeContext();
+      closeContexts();
     }
 
     @Override
     public void testAborted(ExtensionContext test, Throwable cause) {
-      closeContext();
+      closeContexts();
     }
   };
 
-  private void closeContext() {
-    context.close();
+  /** All of them, because a test that switches session leaves the earlier ones open. */
+  private void closeContexts() {
+    List.copyOf(browser.contexts()).forEach(BrowserContext::close);
   }
 
   /** Starts a fresh context and page, for a test that has to switch session mid-test. */
   void newContext() {
-    context = browser.newContext();
-    // Hermetic suite: a slow or unreachable fonts.googleapis.com must not postpone the
-    // head scripts. Empty CSS also means fonts.gstatic.com is never requested.
-    context.route(
-      "https://fonts.googleapis.com/**",
-      route -> route.fulfill(new Route.FulfillOptions().setContentType("text/css").setBody(""))
-    );
-    context.tracing().start(new Tracing.StartOptions().setScreenshots(true).setSnapshots(true));
+    newContext(new Browser.NewContextOptions());
+  }
+
+  /** Same, for a test that emulates another device. */
+  void newContext(Browser.NewContextOptions options) {
+    context = browser.newContext(options);
+    // Snapshots only: the screencast slows every page down, passing tests included, and the
+    // snapshots already let the trace viewer show each step.
+    context.tracing().start(new Tracing.StartOptions().setSnapshots(true));
     page = context.newPage();
   }
 
+  /** Builds state for the current context's session; see {@link Arrange}. */
+  Arrange arrange() {
+    return new Arrange(context);
+  }
+
+  /** Opens a path of the app in the current page. */
+  void open(String path) {
+    page.navigate(WebPage.serverUrl() + path);
+  }
+
   /**
-   * Signs the current page in as the seed admin and returns the page object already sitting on
-   * {@code /admin/home}. Both admin-facing suites need this as arrange, so the credentials live
-   * here instead of twice: {@code openContext} wipes the database, which makes the seed the only
-   * account guaranteed to exist.
+   * Waits until the browser build of Tailwind has generated its stylesheet and the layout has
+   * revealed the page. Before that the utility classes have no effect, so a measurement is
+   * meaningless and {@code isVisible()} is false.
    */
-  LoginPage signInAsAdmin() {
-    LoginPage login = new LoginPage(page);
-    login.typeEmail("test@unlam.edu.ar");
-    login.typePassword("password");
-    login.clickSignIn();
-    login.waitForPath("/admin/home");
-    return login;
+  void awaitStyles() {
+    page.waitForFunction(
+      "() => [...document.querySelectorAll('head style')]" +
+      ".some(style => style.textContent.includes('tailwindcss v'))" +
+      " && getComputedStyle(document.documentElement).visibility === 'visible'"
+    );
+  }
+
+  /** Waits two frames: enough for a resize or a scroll to reach the layout being measured. */
+  void awaitLayout() {
+    page.evaluate(
+      "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+    );
   }
 
   /**

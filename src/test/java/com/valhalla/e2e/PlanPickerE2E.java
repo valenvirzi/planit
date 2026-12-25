@@ -3,7 +3,6 @@ package com.valhalla.e2e;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.PlansPage;
 import org.junit.jupiter.api.Test;
 
@@ -18,16 +17,13 @@ public class PlanPickerE2E extends E2eBase {
 
   @Test
   void E01_pickerStaysVisibleForPlaceAlreadyInPlan() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
-    plans.createPlanViaExplore("Plan APL T7", "Reproduccion picker", isoDateIn(30));
-    String planId = detailPlanId();
-
-    // El wizard agrega la primera tarjeta del catálogo: ese lugar ya está en el plan.
-    String inPlanName = planItineraryFirstName(planId);
+    // El plan ya contiene el primer lugar del catálogo.
+    String planId = arrange().createPlan(PlanDraft.named("Plan APL T7"));
 
     plans.navigateToExplore();
-    openDetails(inPlanName);
+    openDetails(planItineraryFirstName(planId));
 
     // El bloque del picker debe pintarse aunque el plan ya contenga el lugar.
     page.waitForFunction("() => document.querySelector('#plan-picker') !== null");
@@ -45,10 +41,9 @@ public class PlanPickerE2E extends E2eBase {
 
   @Test
   void E02_addsSelectedPlaceToOwnPlanFromDetailPanel() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
-    plans.createPlanViaExplore("Plan APL T7b", "Agregado desde detalle", isoDateIn(30));
-    String planId = detailPlanId();
+    String planId = arrange().createPlan(PlanDraft.named("Plan APL T7b"));
 
     plans.navigateToExplore();
     // La última tarjeta nunca es la primera (el catálogo tiene 10+ lugares), así que
@@ -91,7 +86,7 @@ public class PlanPickerE2E extends E2eBase {
    */
   @Test
   void E03_offersCreatePlanWhenUserHasNoPlans() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
     // openContext limpia la BD: el admin no tiene planes propios en este test.
     plans.navigateToExplore();
@@ -120,9 +115,8 @@ public class PlanPickerE2E extends E2eBase {
    */
   @Test
   void E04_addsToTheOpenWizardDraftInsteadOfOfferingCreate() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     PlansPage plans = new PlansPage(page);
-    plans.navigateToExplore();
     plans.navigateToCreatePlanModal();
     // La fecha del borrador queda por delante de la de los planes creados en otros tests (+90).
     plans.typeEventDate(isoDateIn(90));
@@ -151,11 +145,6 @@ public class PlanPickerE2E extends E2eBase {
     );
     String message = page.textContent("#place-details-aside p[role='status']");
     assertTrue(message.contains("proceso"), "the inline feedback must name the open plan");
-  }
-
-  private String detailPlanId() {
-    String url = page.url();
-    return url.substring(url.lastIndexOf('/') + 1);
   }
 
   private String planItineraryFirstName(String planId) {

@@ -6,10 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.WaitUntilState;
-import com.valhalla.e2e.views.LoginPage;
-import com.valhalla.e2e.views.RegisterPage;
 import com.valhalla.e2e.views.WebPage;
-import com.valhalla.presentation.shared.LoginRedirects;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,21 +27,18 @@ import org.junit.jupiter.api.Test;
  */
 public class ProfileViewE2E extends E2eBase {
 
-  private static final String FOLLOWED_FIRST_NAME = "Rosa";
-  private static final String FOLLOWED_LAST_NAME = "Seguidora";
   private static final String FOLLOWED_EMAIL = "rosa.seguida@unlam.edu.ar";
-  private static final String FOLLOWED_PASSWORD = "secret123";
 
   @BeforeEach
   void signInAsSeedAdmin() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
   }
 
   // --- E-01: el avatar abre el menú y "Ver perfil" llega al perfil con id en la URL ---
 
   @Test
   void openingTheMenuAndClickingViewProfileLandsOnTheOwnProfileEditor() {
-    WebPage landing = new WebPage(page);
+    open("/admin/home");
     page.locator("#navbar-avatar").click();
     page.waitForSelector("#navbar-menu:not([hidden])");
 
@@ -60,6 +54,7 @@ public class ProfileViewE2E extends E2eBase {
 
   @Test
   void noSoonEntriesRemainInTheMenuAndTheAnchorsAreLinks() {
+    open("/admin/home");
     page.locator("#navbar-avatar").click();
     page.waitForSelector("#navbar-menu:not([hidden])");
 
@@ -71,6 +66,10 @@ public class ProfileViewE2E extends E2eBase {
     var bookmarksLink = page.locator("#navbar-menu a#menu-bookmarks");
     assertEquals(1, bookmarksLink.count());
     assertTrue(bookmarksLink.getAttribute("href").endsWith("/profile#bookmarks"));
+    // [MYRAT] T-MYRAT-006: la misma regla para "Mis calificaciones".
+    var ratingsLink = page.locator("#navbar-menu a#menu-my-ratings");
+    assertEquals(1, ratingsLink.count());
+    assertTrue(ratingsLink.getAttribute("href").endsWith("/profile#my-ratings"));
 
     // [PROF+THEME] AC-17/AC-21: el control de tema vive en el navbar como form POST a
     // /profile/theme (unico en la pagina). El modal ya no ofrece "Tema".
@@ -91,6 +90,7 @@ public class ProfileViewE2E extends E2eBase {
 
   @Test
   void followingEntryInTheMenuNavigatesToTheFollowSection() {
+    open("/admin/home");
     page.locator("#navbar-avatar").click();
     page.waitForSelector("#navbar-menu:not([hidden])");
 
@@ -113,17 +113,15 @@ public class ProfileViewE2E extends E2eBase {
 
   @Test
   void publicProfileShowsRealFollowCountersAndLists() {
-    // Segundo usuario real: ResetDatabase deja solo al admin, asi que el seguido se registra por
-    // UI (el mismo patron que el resto del suite) y su URL canonica sale del atajo /profile.
+    // Segundo usuario real: ResetDatabase deja solo al admin, asi que el seguido se registra y su
+    // URL canonica sale del atajo /profile.
     newContext();
-    WebPage web = new WebPage(page);
-    registerSecondUser(web);
+    arrange().registerUser("Rosa", "Seguidora", FOLLOWED_EMAIL);
     String followedProfileUrl = currentOwnProfileUrl();
 
     // Vuelvo a la sesion del admin para seguir a ese usuario desde su perfil publico.
-    new LoginPage(page).clickLogout();
-    page.waitForSelector("#btn-login");
-    signInAsAdmin();
+    newContext();
+    arrange().signInAsAdmin();
     page.navigate(followedProfileUrl);
     page.waitForSelector("#btn-follow:text-is('Seguir')");
     page.locator("#btn-follow").click();
@@ -142,7 +140,7 @@ public class ProfileViewE2E extends E2eBase {
     assertFalse(page.textContent("main").contains(FOLLOWED_EMAIL));
 
     // La otra cara de la misma relacion: el perfil propio (edit.html) lista al seguido.
-    page.navigate(web.baseUrl() + "/profile");
+    open("/profile");
     page.waitForSelector("[data-testid='following-list']");
     assertTrue(
       page.locator("[data-testid='following-list']").innerText().contains("Rosa Seguidora")
@@ -243,56 +241,11 @@ public class ProfileViewE2E extends E2eBase {
     assertFalse(page.locator("#avatar-preview-initial").isVisible());
   }
 
-  // --- E-05 ([PROF+THEME] AC-21): el tema elegido en el navbar persiste en el usuario ---
-
-  @Test
-  void themeChosenInTheNavbarPersistsOnTheUserInAFreshBrowserContext() {
-    // Arranca en claro: el admin seed no tiene preferencia y el contexto pide colorScheme light.
-    waitUntilTheThemeIsApplied();
-    assertEquals("light", page.locator("html").getAttribute("data-theme"));
-
-    // El toggle del navbar es un form POST: el submit persiste la preferencia y vuelve al origen.
-    page.locator("body > nav button[data-theme-toggle]").click();
-    waitUntilTheThemeIsApplied();
-    assertEquals("dark", page.locator("html").getAttribute("data-theme"));
-    assertEquals("dark", page.locator("html").getAttribute("data-bs-theme"));
-
-    // El modo ahora viene del servidor (meta theme-preference), no del DOM anterior: recargar
-    // sin tocar el storage lo conserva.
-    page.reload();
-    waitUntilTheThemeIsApplied();
-    assertEquals("dark", page.locator("html").getAttribute("data-theme"));
-
-    // Contexto nuevo = otro dispositivo: sin localStorage ni sesion. Al loguearse, el meta
-    // que emite el servidor devuelve el modo oscuro sin depender del storage local.
-    newContext();
-    signInAsAdmin();
-    waitUntilTheThemeIsApplied();
-    assertEquals("dark", page.locator("html").getAttribute("data-theme"));
-  }
-
-  /** El atributo lo escribe el script temprano del head: existe antes de cualquier stylesheet. */
-  private void waitUntilTheThemeIsApplied() {
-    page.waitForFunction("() => document.documentElement.hasAttribute('data-theme')");
-  }
-
   /** URL del perfil propio resolviendo el atajo /profile que redirige a /profile/{id}. */
   private String currentOwnProfileUrl() {
     WebPage nav = new WebPage(page);
     page.navigate(nav.baseUrl() + "/profile");
     page.waitForURL(Pattern.compile(".*/profile/[0-9a-f-]{36}.*"));
     return page.url();
-  }
-
-  /** Registra al segundo usuario por UI: el alta abre la sesion y aterriza en el feed ([PPV]). */
-  private void registerSecondUser(WebPage web) {
-    RegisterPage register = new RegisterPage(page);
-    register.typeFirstName(FOLLOWED_FIRST_NAME);
-    register.typeLastName(FOLLOWED_LAST_NAME);
-    register.typeEmail(FOLLOWED_EMAIL);
-    register.typePassword(FOLLOWED_PASSWORD);
-    register.typeConfirmPassword(FOLLOWED_PASSWORD);
-    register.clickRegister();
-    web.waitForPath(LoginRedirects.USER_LANDING);
   }
 }

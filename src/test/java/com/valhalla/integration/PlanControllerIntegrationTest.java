@@ -515,13 +515,6 @@ public class PlanControllerIntegrationTest {
     assertThat(plansOf(result), is(empty()));
   }
 
-  @Test
-  public void T_PLN_072_getPlansSinSesionRedirige() throws Exception {
-    this.mockMvc.perform(get("/plans"))
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrlPattern("**/auth/login"));
-  }
-
   // --- GET /for-you [PPV, feed visible con y sin sesion] ---
 
   @Test

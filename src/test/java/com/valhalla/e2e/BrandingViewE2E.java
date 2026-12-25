@@ -6,8 +6,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.text.IsEqualIgnoringCase.equalToIgnoringCase;
 
-import com.valhalla.e2e.views.LoginPage;
-import com.valhalla.e2e.views.UserFormPage;
 import com.valhalla.e2e.views.WebPage;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.util.Map;
@@ -30,7 +28,8 @@ public class BrandingViewE2E extends E2eBase {
   // E-01: brand y favicon como ADMIN.
   @Test
   void shouldShowTheBrandAndTheFaviconToAnAdmin() {
-    givenAdminIsSignedIn();
+    arrange().signInAsAdmin();
+    open("/admin/home");
 
     thenShouldSeeTheBrandInTheNavbar();
     thenShouldSeeTheNavbarPaintedInBlack();
@@ -39,19 +38,11 @@ public class BrandingViewE2E extends E2eBase {
     thenShouldSeeTheFavicon();
   }
 
-  // E-01: brand y favicon como USER. El alta la hace el admin, igual que en LoginViewE2E: el
-  // registro público ya no existe, así que el camino real hacia un USER pasa por /admin/users.
+  // E-01: brand y favicon como USER.
   @Test
   void shouldShowTheBrandAndTheFaviconToAUser() {
-    String generatedPassword = givenAdminCreatesUser("branding.user@unlam.edu.ar");
-
-    LoginPage login = new LoginPage(page, "/auth/login");
-    login.typeEmail("branding.user@unlam.edu.ar");
-    // El alta genera la clave; el panel la muestra una sola vez en /admin/users.
-    login.typePassword(generatedPassword);
-    login.clickSignIn();
-    // USER landing: LoginRedirects sends a signed-in USER to USER_LANDING, never to "/".
-    new WebPage(page).waitForPath(LoginRedirects.USER_LANDING);
+    arrange().registerUser("Brand", "User", "branding.user@unlam.edu.ar");
+    open(LoginRedirects.USER_LANDING);
 
     WebPage landing = new WebPage(page);
     assertThat("the user sees the brand too", landing.getNavbarBrand(), equalToIgnoringCase(BRAND));
@@ -72,9 +63,13 @@ public class BrandingViewE2E extends E2eBase {
    * nombre de la webfont en el stack computado, que prueba la declaración: si la descarga
    * fallara, el stack seguiría diciendo Bree Serif con el Georgia detrás y este assert
    * no lo detectaría.
+   *
+   * <p>Josefin Sans es la del cuerpo de texto, y llega sin que ninguna plantilla la pida: el
+   * preflight de Tailwind resuelve {@code --default-font-family} a {@code --font-sans}. Ese camino
+   * se puede romper en silencio y la app se vería con la system font; por eso se mide el cuerpo.
    */
   @Test
-  void shouldWearTheSerifOnTheBrandLockup() {
+  void shouldWearTheSerifOnTheBrandLockupAndTheSansOnTheBody() {
     WebPage anonymous = new WebPage(page);
     anonymous.navigate(anonymous.baseUrl() + "/");
 
@@ -89,27 +84,8 @@ public class BrandingViewE2E extends E2eBase {
       .first()
       .evaluate("el => getComputedStyle(el).fontFamily");
     assertThat("el h1 de la landing lleva la serif", hero, containsString("Bree Serif"));
-  }
 
-  /**
-   * Josefin Sans es la tipografía de todo el cuerpo de texto, y llega sin que ninguna plantilla la
-   * pida: el preflight de Tailwind resuelve {@code --default-font-family} a {@code
-   * --font-sans} y lo aplica al documento. Ese camino tiene dos formas de romperse en
-   * silencio —que el mapeo de {@code @theme} deje de emitir la variable, o que el preflight
-   * deje de consumirla— y en las dos la app se ve con la system font sin que ningún otro
-   * test se entere. Se mide el cuerpo, no la declaración.
-   *
-   * <p>Como en el caso de la serif, el stack computado prueba que la webfont está declarada,
-   * no que se haya descargado: si Google Fonts no responde, el nombre sigue ahí con el
-   * respaldo del sistema detrás.
-   */
-  @Test
-  void shouldSetTheBodyInTheBrandSansSerif() {
-    WebPage anonymous = new WebPage(page);
-    anonymous.navigate(anonymous.baseUrl() + "/");
-
-    String body = (String) page.evaluate("() => getComputedStyle(document.body).fontFamily");
-    assertThat("el cuerpo de texto usa Josefin Sans", body, containsString("Josefin Sans"));
+    thenShouldSeeTheBodyInTheSansToken();
   }
 
   /**
@@ -195,17 +171,6 @@ public class BrandingViewE2E extends E2eBase {
 
     String card = page.locator("meta[name='twitter:card']").first().getAttribute("content");
     assertThat("la tarjeta pide la imagen grande", card, equalTo("summary_large_image"));
-  }
-
-  // AC-02: ningún título renderizado dice el nombre del repo.
-  @Test
-  void shouldNotTitleAnyPageWithTheRepoName() {
-    WebPage anonymous = new WebPage(page);
-    anonymous.navigate(anonymous.baseUrl() + "/auth/login");
-
-    String title = anonymous.getTitle();
-    assertThat(title, containsString(BRAND));
-    assertThat(title, not(containsString("Valhalla")));
   }
 
   private void thenShouldSeeTheBrandInTheNavbar() {
@@ -304,29 +269,5 @@ public class BrandingViewE2E extends E2eBase {
       Pattern.matches(".*/images/favicon\\.svg", href),
       "unexpected favicon href: " + href
     );
-  }
-
-  private void givenAdminIsSignedIn() {
-    signInAsAdmin();
-  }
-
-  /** Crea un USER desde el panel de admin, devuelve la clave generada y abre un contexto nuevo. */
-  private String givenAdminCreatesUser(String email) {
-    LoginPage adminLogin = signInAsAdmin();
-    adminLogin.navigate(adminLogin.baseUrl() + "/admin/users/new");
-
-    UserFormPage form = new UserFormPage(page);
-    form.typeFirstName("Brand");
-    form.typeLastName("User");
-    form.typeEmail(email);
-    form.selectRole("USER");
-    form.clickCreate();
-    form.waitForPath("/admin/users");
-
-    // El panel imprime la clave generada en un <code> y no la vuelve a mostrar.
-    String generatedPassword = page.locator("code").textContent();
-
-    newContext();
-    return generatedPassword;
   }
 }

@@ -55,7 +55,7 @@ public class PlaceImportE2E extends E2eBase {
 
   @Test
   void shouldReadTheStoredPoisOnEntryWithoutQueryingOverpass() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     List<String> refreshes = new ArrayList<>();
     stubStored(ENVELOPE_LOADED);
     stubRefresh(ENVELOPE_LOADED, refreshes);
@@ -77,7 +77,7 @@ public class PlaceImportE2E extends E2eBase {
 
   @Test
   void shouldQueryOnlyWhenTheLoadButtonIsPressed() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     List<String> refreshes = new ArrayList<>();
     stubStored(ENVELOPE_EMPTY);
     stubRefresh(ENVELOPE_LOADED, refreshes);
@@ -108,7 +108,7 @@ public class PlaceImportE2E extends E2eBase {
 
   @Test
   void shouldListTheStubbedPoisAndOpenThePrefilledForm() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     stubStored(ENVELOPE_EMPTY);
     stubRefresh(ENVELOPE_LOADED);
 
@@ -162,7 +162,7 @@ public class PlaceImportE2E extends E2eBase {
   /** El marker abre el mismo panel que la fila: el mapa tampoco navega al alta. */
   @Test
   void shouldPreviewAMarkerWithoutLeavingThePage() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     stubStored(ENVELOPE_EMPTY);
     stubRefresh(ENVELOPE_LOADED);
 
@@ -193,7 +193,7 @@ public class PlaceImportE2E extends E2eBase {
    */
   @Test
   void shouldMarkThePoiThatIsAlreadyAPlace() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     stubStored(ENVELOPE_EMPTY);
     stubRefresh(ENVELOPE_SAVED);
 
@@ -220,7 +220,7 @@ public class PlaceImportE2E extends E2eBase {
 
   @Test
   void shouldFilterThePoisByName() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     stubStored(ENVELOPE_EMPTY);
     stubRefresh(ENVELOPE_LOADED);
 
@@ -256,7 +256,7 @@ public class PlaceImportE2E extends E2eBase {
    */
   @Test
   void shouldReadTheAreaOnScreenAndOnlyQueryOverpassOnDemand() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     List<String> reads = new ArrayList<>();
     List<String> refreshes = new ArrayList<>();
     stubStored(ENVELOPE_LOADED, reads);
@@ -272,7 +272,7 @@ public class PlaceImportE2E extends E2eBase {
     double citySpan = latitudeSpan(first);
 
     int before = reads.size();
-    view.zoomTo(17);
+    view.zoomTo(14);
     page.waitForCondition(() -> reads.size() > before);
     assertThat(
       "acercarse relee una zona mas chica",
@@ -294,7 +294,7 @@ public class PlaceImportE2E extends E2eBase {
 
   @Test
   void shouldShowTheErrorMessageWhenTheProxyFails() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     stubStored(ENVELOPE_EMPTY);
     stubRefresh(502, "{\"error\":\"Overpass is not available right now\"}");
 
@@ -319,7 +319,7 @@ public class PlaceImportE2E extends E2eBase {
    */
   @Test
   void shouldRenderTheStoredPoisAgainAfterAReload() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     ResetDatabase.seedPoi(PARRILLA, -34.6037, -58.3816, "amenity", "restaurant");
     List<String> requested = new ArrayList<>();
     page.onRequest(request -> requested.add(request.url()));

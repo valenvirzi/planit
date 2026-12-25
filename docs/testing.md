@@ -30,6 +30,8 @@ src/test/java/com/valhalla/
 │   └── DevReloadControllerTest.java # Dev/prod switch of the live-reload endpoint
 ├── e2e/                            # Playwright E2E tests (real browser)
 │   ├── E2eBase.java                # Shared Playwright lifecycle
+│   ├── Arrange.java                # Sign-in, users and plans over HTTP, for the arrange step
+│   ├── PlanDraft.java              # The plan an arrange step asks for
 │   ├── LoginViewE2E.java
 │   ├── UserAuthViewE2E.java
 │   ├── UserViewABME2E.java
@@ -257,8 +259,25 @@ public class LoginViewE2E {
 }
 ```
 
-`E2eBase.signInAsAdmin()` does the admin sign-in that the admin-facing suites use as arrange.
-Use it instead of writing the seed credentials again.
+### Arrange over HTTP, act in the browser
+
+A test drives the UI only for the flow it is about. Everything it needs beforehand comes from
+`arrange()` (`e2e/Arrange.java`), which posts the same forms the pages post, CSRF and validation
+included, over the HTTP client of the browser context. The session it opens is the page's session:
+
+```java
+arrange().signInAsAdmin();
+String planId = arrange().createPlan(PlanDraft.named("Plan E2E").published());
+open("/plans/" + planId);
+```
+
+Signing in or building a plan by clicking costs one to two seconds each time. The forms
+themselves have their own tests: `LoginViewE2E`, `UserAuthViewE2E` and `PlansViewE2E`. `arrange()`
+does not leave the page anywhere, so the test navigates with `open(path)` before looking at it.
+
+`E2eBase` launches Chromium once per JVM. Isolation comes from the browser context, which is new
+in every test, and from `ResetDatabase`. Google Fonts and the OpenStreetMap tiles are blocked by
+host: a test that needs a loaded tile serves its own with `page.route`.
 
 ### What to test
 

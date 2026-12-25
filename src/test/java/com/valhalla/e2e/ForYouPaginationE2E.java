@@ -5,7 +5,6 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 
 import com.microsoft.playwright.Locator;
-import com.valhalla.e2e.views.PlansPage;
 import com.valhalla.e2e.views.WebPage;
 import java.util.List;
 import org.hamcrest.MatcherAssert;
@@ -37,8 +36,6 @@ public class ForYouPaginationE2E extends E2eBase {
   @Test
   void T_PAGE_004_cargarMasAgregaCardsYConservaFiltros() {
     givenNinePublicPlans();
-
-    newContext();
     WebPage web = new WebPage(page);
     web.navigate(web.baseUrl() + "/for-you?q=" + QUERY + "&sort=name&size=3");
     web.waitForPath("/for-you");
@@ -81,14 +78,11 @@ public class ForYouPaginationE2E extends E2eBase {
   }
 
   private void givenNinePublicPlans() {
-    signInAsAdmin();
-    PlansPage plans = new PlansPage(page);
+    arrange().signInAsAdmin();
     for (int index = 0; index < PLAN_NAMES.size(); index++) {
-      plans.createPublicPlanViaExplore(
-        PLAN_NAMES.get(index),
-        "Plan paginado " + (index + 1),
-        isoDateIn(index + 1)
-      );
+      arrange()
+        .createPlan(PlanDraft.named(PLAN_NAMES.get(index)).on(isoDateIn(index + 1)).published());
     }
+    newContext();
   }
 }

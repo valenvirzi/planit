@@ -30,7 +30,7 @@ public class PlaceViewABME2E extends E2eBase {
 
   @Test
   void shouldCreateEditAndDeleteAPlaceWithoutDisturbingTheSeededDataset() {
-    signInAsAdmin();
+    arrange().signInAsAdmin();
     int seededPlaces = openExploreAndCountPlaces();
 
     PlacesAdminPage places = new PlacesAdminPage(page);

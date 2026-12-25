@@ -49,7 +49,7 @@ public class UserProfileTest {
 
   @Test
   public void changePasswordReencodesWithTheEncoderAndNeverStoresPlaintext() {
-    PasswordEncoder encoder = new BCryptPasswordEncoder();
+    PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     String newRaw = "nueva-contrasena";
     String previousHash = user.getPassword();
 
