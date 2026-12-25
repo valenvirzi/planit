@@ -2,7 +2,7 @@ package com.valhalla.infrastructure.rating;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanRepository;
+import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.rating.PlanRating;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.rating.PlanRatingService;
@@ -28,17 +28,17 @@ public class PlanRatingServiceImpl implements PlanRatingService {
   private static final int MAX_SCORE = 5;
 
   private final PlanRatingRepository planRatingRepository;
-  private final PlanRepository planRepository;
+  private final PlanService planService;
   private final UserRepository userRepository;
 
   @Autowired
   public PlanRatingServiceImpl(
     PlanRatingRepository planRatingRepository,
-    PlanRepository planRepository,
+    PlanService planService,
     UserRepository userRepository
   ) {
     this.planRatingRepository = planRatingRepository;
-    this.planRepository = planRepository;
+    this.planService = planService;
     this.userRepository = userRepository;
   }
 
@@ -53,7 +53,7 @@ public class PlanRatingServiceImpl implements PlanRatingService {
     if (score < MIN_SCORE || score > MAX_SCORE) {
       throw new IllegalArgumentException("La calificacion tiene que ser de 1 a 5 estrellas.");
     }
-    Plan plan = planRepository.findById(planId).orElseThrow(PlanNotFoundException::new);
+    Plan plan = planService.getSharedPlan(planId, email);
     if (!plan.getIsPublic()) {
       // Privado e inexistente responden igual (AC-06): el endpoint no es oraculo de ids.
       throw new PlanNotFoundException();
@@ -135,8 +135,8 @@ public class PlanRatingServiceImpl implements PlanRatingService {
     boolean member = plan.isAdministrator(email) || plan.isParticipant(email);
     boolean accessible =
       !plan.isBanned(email) &&
-      (member ||
-        (Boolean.TRUE.equals(plan.getActive()) && Boolean.TRUE.equals(plan.getIsPublic())));
+      plan.isOpenTo(email) &&
+      (member || Boolean.TRUE.equals(plan.getIsPublic()));
     return new RatedPlanView(plan.getId(), plan.getName(), rating.getScore(), accessible, member);
   }
 }

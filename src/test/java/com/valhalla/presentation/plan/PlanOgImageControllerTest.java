@@ -30,7 +30,7 @@ public class PlanOgImageControllerTest {
     PlanOgImageService ogImages = mock(PlanOgImageService.class);
     UUID id = UUID.randomUUID();
     Plan plan = mock(Plan.class);
-    when(planService.getSharedPlan(id)).thenReturn(plan);
+    when(planService.getSharedPlan(id, null)).thenReturn(plan);
     when(ogImages.ogImageFor(plan)).thenReturn(Optional.of(new byte[] { 1, 2, 3 }));
 
     ResponseEntity<byte[]> response = new PlanOgImageController(planService, ogImages).ogImage(id);
@@ -50,7 +50,7 @@ public class PlanOgImageControllerTest {
     PlanOgImageService ogImages = mock(PlanOgImageService.class);
     UUID id = UUID.randomUUID();
     Plan plan = mock(Plan.class);
-    when(planService.getSharedPlan(id)).thenReturn(plan);
+    when(planService.getSharedPlan(id, null)).thenReturn(plan);
     when(ogImages.ogImageFor(plan)).thenReturn(Optional.empty());
 
     ResponseEntity<byte[]> response = new PlanOgImageController(planService, ogImages).ogImage(id);

@@ -11,7 +11,7 @@ crear nuevos (a nombre de la app como usuario promocional), editar cualquier car
 
 La desactivación oculta el plan de listados y feeds (`/plans` del usuario, `/for-you`,
 `/explore`) pero conserva el acceso para los participantes existentes: el detalle sigue
-funcionando para quienes ya están dentro.
+funcionando para quienes ya están dentro. Para el resto, el plan responde como uno que no existe.
 
 Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 (`app@planit.com`), no al admin logueado. Son planes que la plataforma promociona.
@@ -41,7 +41,7 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-11 | Desde el edit el admin puede editar los settings del plan (handleRequests, inviteInternal, inviteByEmail, autoSchedule) |
 | AC-12 | Un plan con `active=false` no aparece en `/for-you`, `/explore` ni en el feed de planes públicos |
 | AC-13 | Un plan con `active=false` sigue siendo accesible por `/plans/{id}` para sus participantes |
-| AC-14 | Un plan con `active=false` NO es accesible para usuarios que no son participantes ni dueño |
+| AC-14 | Un plan con `active=false` NO es accesible para quien no es participante, dueño ni admin de la plataforma, con sesión o sin ella: responde lo mismo que un plan inexistente en todas sus direcciones (detalle, vista pública, itinerario por la API, imagen del link) y acciones (unirse por link o por código, pedir acceso, clonar, calificar, guardar, aceptar una invitación). El login no lo nombra. La imagen del link es la misma para todos, así que tampoco sale para quien participa. Una invitación pendiente no se muestra hasta que el plan vuelva; un plan que ya estaba guardado queda como "Eliminado", con su copia (20-MARK) |
 | AC-15 | `/admin/plans` y todas sus sub-rutas requieren `ROLE_ADMIN`. Sin sesión se redirige a `/admin/login`; un USER común es redirigido a su landing (`/for-you`), igual que el resto de `/admin/**` — no recibe 403 ni llega al controller |
 | AC-16 | El campo `active` tiene default `true` — los planes existentes no se ven afectados por la migración |
 | AC-17 | El admin no puede crear un plan sin nombre (validación `@NotBlank`) |
@@ -166,6 +166,22 @@ verifica además que no persiste nada.
 | S-06 | `anAdminReachesThePlansAbm` — 200 | AC-15 |
 | S-07 | `anInactivePlanIsNotReadableByAnOutsider` | AC-14 |
 | S-08 | `anInactivePlanStaysReadableByItsParticipants` | AC-13 |
+
+El plan desactivado en cada una de sus direcciones y acciones, `integration/InactivePlanAccessTest.java`:
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| S-09 | `anyoneElseReadsTheSameAsForAPlanThatDoesNotExist`: detalle, vista pública, imagen e itinerario, de un plan público y de uno privado | AC-14 |
+| S-10 | `theOwnerAndTheParticipantsKeepReadingIt` | AC-13 |
+| S-11 | `theAdminKeepsReadingIt` | AC-14 |
+| S-12 | `theLinkPreviewIsTheOneAnyoneWouldSee` | AC-14 |
+| S-13 | `theLoginDoesNotNameIt` | AC-14 |
+| S-14 | `anyoneElseCannotUseIt`: clonar, calificar y guardar | AC-14 |
+| S-15 | `anyoneElseCannotAskToJoin` | AC-14 |
+| S-16 | `itsCodeAnswersLikeAnUnknownOne` | AC-14 |
+| S-17 | `aParticipantKeepsUsingIt` | AC-13 |
+| S-18 | `aSavedPlanFallsBackToItsSnapshot` | AC-14 |
+| S-19 | `aPendingInvitationWaitsUntilThePlanIsBack` | AC-14 |
 
 ### E2E (minimos)
 

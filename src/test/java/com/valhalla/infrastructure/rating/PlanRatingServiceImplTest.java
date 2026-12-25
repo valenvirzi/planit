@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanRepository;
+import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.rating.PlanRating;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.rating.RatedPlanView;
@@ -35,18 +35,18 @@ public class PlanRatingServiceImplTest {
 
   private PlanRatingServiceImpl ratingService;
   private PlanRatingRepository planRatingRepositoryMock;
-  private PlanRepository planRepositoryMock;
+  private PlanService planServiceMock;
   private UserRepository userRepositoryMock;
 
   @BeforeEach
   public void init() {
     this.planRatingRepositoryMock = mock(PlanRatingRepository.class);
-    this.planRepositoryMock = mock(PlanRepository.class);
+    this.planServiceMock = mock(PlanService.class);
     this.userRepositoryMock = mock(UserRepository.class);
     this.ratingService =
       new PlanRatingServiceImpl(
         this.planRatingRepositoryMock,
-        this.planRepositoryMock,
+        this.planServiceMock,
         this.userRepositoryMock
       );
   }
@@ -55,7 +55,7 @@ public class PlanRatingServiceImplTest {
 
   @Test
   public void T_CAL_001_rate_creaLaCalificacionDeUnPlanPublico() {
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(publicPlan()));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(publicPlan());
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
     when(this.planRatingRepositoryMock.findByPlanIdAndUserEmail(PLAN_ID, EMAIL))
       .thenReturn(Optional.empty());
@@ -72,7 +72,7 @@ public class PlanRatingServiceImplTest {
     Plan plan = publicPlan();
     User user = user(USER_ID, EMAIL);
     PlanRating existing = new PlanRating(plan, user, 4);
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(plan);
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user));
     when(this.planRatingRepositoryMock.findByPlanIdAndUserEmail(PLAN_ID, EMAIL))
       .thenReturn(Optional.of(existing));
@@ -87,7 +87,7 @@ public class PlanRatingServiceImplTest {
   }
 
   public void T_CAL_002b_rate_nuncaGrabaDosFilasDelMismoUsuario() {
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(publicPlan()));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(publicPlan());
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
     when(this.planRatingRepositoryMock.findByPlanIdAndUserEmail(PLAN_ID, EMAIL))
       .thenReturn(Optional.of(new PlanRating(publicPlan(), user(USER_ID, EMAIL), 1)));
@@ -111,7 +111,7 @@ public class PlanRatingServiceImplTest {
 
   @Test
   public void T_CAL_004_rate_rechazaUnPlanPrivadoComoInexistente() {
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(privatePlan()));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(privatePlan());
 
     assertThrows(PlanNotFoundException.class, () -> this.ratingService.rate(PLAN_ID, EMAIL, 3));
     verify(this.planRatingRepositoryMock, never()).save(any(PlanRating.class));
@@ -119,7 +119,7 @@ public class PlanRatingServiceImplTest {
 
   @Test
   public void T_CAL_005_rate_rechazaUnIdInexistente() {
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.empty());
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenThrow(new PlanNotFoundException());
 
     assertThrows(PlanNotFoundException.class, () -> this.ratingService.rate(PLAN_ID, EMAIL, 3));
     verify(this.planRatingRepositoryMock, never()).save(any(PlanRating.class));
@@ -131,7 +131,7 @@ public class PlanRatingServiceImplTest {
   public void T_CAL_006_rate_elAdministradorPuedeCalificarSuPropioPlan() {
     Plan plan = publicPlan();
     plan.setAdministrator(user(USER_ID, EMAIL));
-    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    when(this.planServiceMock.getSharedPlan(PLAN_ID, EMAIL)).thenReturn(plan);
     when(this.userRepositoryMock.findByEmail(EMAIL)).thenReturn(Optional.of(user(USER_ID, EMAIL)));
     when(this.planRatingRepositoryMock.findByPlanIdAndUserEmail(PLAN_ID, EMAIL))
       .thenReturn(Optional.empty());

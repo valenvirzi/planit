@@ -159,7 +159,7 @@ public class AuthController {
       return;
     }
     try {
-      Plan plan = planService.getSharedPlan(UUID.fromString(sharedPlan.group(1)));
+      Plan plan = planService.getSharedPlan(UUID.fromString(sharedPlan.group(1)), null);
       model.addAttribute("planIsPrivate", !plan.getIsPublic());
       if (plan.getIsPublic()) {
         model.addAttribute("planName", plan.getName());

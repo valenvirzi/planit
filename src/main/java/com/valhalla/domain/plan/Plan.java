@@ -149,6 +149,11 @@ public class Plan {
     );
   }
 
+  /** [PABM] AC-13/AC-14: desactivado, el plan sigue abierto solo para quienes ya son parte. */
+  public boolean isOpenTo(String email) {
+    return getActive() || isAdministrator(email) || isParticipant(email);
+  }
+
   @OneToMany(mappedBy = "plan", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
   @OrderBy("sortOrder ASC")
   private List<PlanPlace> planPlaces = new ArrayList<>();

@@ -8,7 +8,15 @@ import java.util.UUID;
 public interface PlanService {
   void updateBudget(UUID id, PlanBudget budget, String userEmail);
 
-  Plan getSharedPlan(UUID id);
+  /**
+   * El plan de un link, para quien lo abre. Es la puerta de toda ruta que recibe un id de plan sin
+   * saber si quien pregunta participa.
+   *
+   * @param viewerEmail quien lo pide, o null sin sesion
+   * @throws com.valhalla.domain.exception.PlanNotFoundException si no existe, o si esta desactivado
+   *     y quien lo pide no es su dueno, un participante ni un admin
+   */
+  Plan getSharedPlan(UUID id, String viewerEmail);
   void requestToJoin(UUID id, String userEmail);
   void respondToJoinRequest(UUID id, UUID requestId, String action, String userEmail);
   List<PendingJoinRequest> getPendingJoinRequests(UUID id, String userEmail);
