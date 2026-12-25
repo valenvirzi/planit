@@ -4,6 +4,10 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -18,6 +22,8 @@ import org.junit.jupiter.api.Test;
  *       actualiza al lado.
  *   <li>Recalificar reemplaza (AC-04): la cantidad de votos no crece.
  * </ol>
+ *
+ * <p>[CAL] AC-14 suma el recorrido con teclado (E-02) y el voto en un toque (E-03).
  *
  * <p>E2eBase limpia la base antes de cada test. El arrange crea el plan publico como admin y un
  * usuario normal que sera la sesion de la fase de voto; la calificacion semilla la deja la propia sesion admin.
@@ -67,12 +73,111 @@ public class RatingE2E extends E2eBase {
   }
 
   /**
-   * Vota con un solo click: el DOM del radio-group esta invertido (5..1, el combinator ~ rellena
-   * hasta la elegida), y el change del radio ya envia el form por el auto-submit del widget.
-   * La espera es el radio re-renderizado marcado en la respuesta del POST (AC-03).
+   * [CAL] AC-14: con el teclado, elegir no es votar. Las flechas recorren las estrellas en el orden
+   * en que se ven y ninguna sale como voto hasta confirmar con "Calificar" o con Enter.
+   */
+  @Test
+  void T_CAL_022_conElTecladoSoloSeVotaAlConfirmar() {
+    givenPublicPlanAndUser();
+    List<String> votes = recordVotes();
+    awaitStyles();
+    assertThat("sin una eleccion no hay nada que confirmar", confirm().isVisible(), is(false));
+
+    page.locator("input[name='score']").first().focus();
+    page.keyboard().press("Enter");
+    page.keyboard().press("Space");
+    page.keyboard().press("ArrowRight");
+    page.keyboard().press("ArrowRight");
+    assertThat("flecha derecha suma una estrella", checkedScore(), is("3"));
+    assertThat("se rellenan las elegidas", filledStars(), is(3));
+    assertThat(confirm().isVisible(), is(true));
+
+    // La recarga es la prueba de que nada quedo guardado, y de paso de que nada salio en vuelo.
+    page.reload();
+    awaitStyles();
+    assertThat(page.locator("input[name='score']:checked").count(), is(0));
+    assertThat("elegir con el teclado no vota", votes, is(List.of()));
+
+    page.locator("input[name='score']").first().focus();
+    page.keyboard().press("Space");
+    page.keyboard().press("ArrowRight");
+    page.keyboard().press("Tab");
+    page.waitForNavigation(() -> page.keyboard().press("Enter"));
+    awaitStyles();
+    assertThat("un solo voto, el confirmado", votes, is(List.of("2")));
+    assertThat(checkedScore(), is("2"));
+    assertThat("el voto guardado ya no pide confirmacion", confirm().isVisible(), is(false));
+
+    // Enter sobre la estrella guardada no repite el voto; sobre otra, lo cambia.
+    page.locator("input[name='score']:checked").focus();
+    page.keyboard().press("Enter");
+    page.keyboard().press("ArrowRight");
+    page.waitForNavigation(() -> page.keyboard().press("Enter"));
+    assertThat(votes, is(List.of("2", "3")));
+    assertThat(checkedScore(), is("3"));
+    assertThat(page.locator("body").innerText(), containsString("1 calificación"));
+  }
+
+  /** [CAL] AC-01: con el dedo se vota en un paso, y un doble click es un solo voto. */
+  @Test
+  void T_CAL_023_unToqueVotaEnUnPasoYElDobleClickNoVotaDosVeces() {
+    String publicPath = givenPublicPlanAndUser();
+    List<String> votes = recordVotes();
+    awaitStyles();
+
+    page.waitForNavigation(() -> page.locator(".rating-star-option").nth(3).dblclick());
+    awaitStyles();
+    assertThat("el doble click es un voto", votes, is(List.of("4")));
+    page.locator(".rating-star-option").nth(3).click();
+    page.reload();
+    assertThat("tocar la estrella guardada no la repite", votes, is(List.of("4")));
+
+    newContext(
+      new Browser.NewContextOptions().setViewportSize(390, 844).setHasTouch(true).setIsMobile(true)
+    );
+    arrange().signInAsAdmin();
+    open(publicPath);
+    awaitStyles();
+    List<String> touchVotes = recordVotes();
+    page.waitForNavigation(() -> page.locator(".rating-star-option").nth(1).tap());
+    assertThat(touchVotes, is(List.of("2")));
+    assertThat(checkedScore(), is("2"));
+  }
+
+  /** Los puntajes que la pagina actual manda al servidor, en orden. */
+  private List<String> recordVotes() {
+    List<String> votes = new ArrayList<>();
+    page.onRequest(request -> {
+      if ("POST".equals(request.method()) && request.url().endsWith("/ratings")) {
+        votes.add(request.postData().replaceAll(".*score=", ""));
+      }
+    });
+    return votes;
+  }
+
+  private Locator confirm() {
+    return page.locator("[data-rating-submit]");
+  }
+
+  /** Cuantas estrellas se ven amarillas, sin contar las que todavia estan cambiando de color. */
+  private int filledStars() {
+    page.waitForFunction(
+      "() => document.getAnimations().every(animation => animation.playState !== 'running')"
+    );
+    Object filled = page
+      .locator(".rating-star")
+      .evaluateAll(
+        "stars => stars.filter(s => getComputedStyle(s).color === 'rgb(245, 158, 11)').length"
+      );
+    return ((Number) filled).intValue();
+  }
+
+  /**
+   * Vota con un solo click en la estrella, que ya envia el form. La espera es el radio
+   * re-renderizado marcado en la respuesta del POST (AC-03).
    */
   private void rateFromThisPage(int stars) {
-    page.locator(".rating-star-option").nth(5 - stars).click();
+    page.locator(".rating-star-option").nth(stars - 1).click();
     page.waitForSelector("input[name='score'][value='" + stars + "']:checked");
   }
 

@@ -115,7 +115,7 @@ function renderMap() {
  */
 function returnToRatingAfterVoting() {
   const rating = document.querySelector('[data-plan-rating]');
-  rating.addEventListener('change', () => sessionStorage.setItem(RATED_KEY, location.pathname));
+  rating.addEventListener('submit', () => sessionStorage.setItem(RATED_KEY, location.pathname));
 
   const ratedPath = sessionStorage.getItem(RATED_KEY);
   sessionStorage.removeItem(RATED_KEY);

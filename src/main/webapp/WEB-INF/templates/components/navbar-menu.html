@@ -1,6 +1,6 @@
 <div th:fragment="navbar-menu" id="navbar-menu" hidden xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-  class="fixed right-2 top-[var(--nav-h)] z-[1100] w-64 overflow-hidden rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
+  class="fixed right-2 top-[var(--nav-h)] z-[1100] max-h-[calc(100dvh-var(--nav-h)-8px)] w-64 overflow-y-auto overscroll-contain rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
 
   <!-- [PROF] Menú modal del navbar (AC-17/AC-18). Renderizado como hermano del <nav> en
        base.html: los helpers E2E cuentan "body > nav a, body > nav button", y este panel no
@@ -14,7 +14,11 @@
        sigue siendo el piso correcto: gana a cualquier sticky de pagina y se mantiene debajo del
        overlay full-screen del detalle de lugar (z-[2000]): jerarquia overlay-pantalla > menu.
        [NAV] top-[var(--nav-h)]: el panel cuelga del canto inferior de la barra, 48px en phone y
-       72px desde md. El top-16 fijo (64px) lo encimaba 8px sobre la barra de escritorio. -->
+       72px desde md. El top-16 fijo (64px) lo encimaba 8px sobre la barra de escritorio.
+       El alto máximo es lo que queda de pantalla debajo de la barra, con 8px de aire: en un
+       teléfono bajo o acostado las entradas no entran todas y el panel scrollea por dentro, así
+       "Cerrar sesión", la última, siempre se alcanza. dvh y no vh: descuenta la barra del
+       navegador. overscroll-contain: al llegar al final no arrastra la página de atrás. -->
 
   <!-- Variante AUTENTICADA -->
   <div sec:authorize="isAuthenticated()">

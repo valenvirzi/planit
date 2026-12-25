@@ -368,6 +368,63 @@ public class MobileLayoutE2E extends E2eBase {
     );
   }
 
+  /**
+   * [NAV] En un teléfono bajo o acostado el menú no entra entero: scrollea por dentro, sin salirse
+   * de la pantalla ni mover la página de atrás, y se recorre también con Tab. "Cerrar sesión" es
+   * la última entrada y no está en ningún otro lado.
+   */
+  @Test
+  void T_MOB_010_menuEnPantallasBajasSeRecorreEntero() {
+    arrange().signInAsAdmin();
+    for (int[] size : new int[][] { { 320, 568 }, { 390, 664 }, { 844, 390 } }) {
+      page.setViewportSize(size[0], size[1]);
+      open("/for-you");
+      awaitStyles();
+      String where = size[0] + "x" + size[1];
+      page.locator("#navbar-menu-btn").click();
+      Locator logout = page.locator("#btn-logout");
+      assertThat(where + ": arranca fuera de la vista", isFullyInView(logout), is(false));
+
+      page.mouse().move(size[0] - 100, size[1] - 40);
+      page.mouse().wheel(0, 2000);
+      page.waitForFunction(
+        "() => { const m = document.getElementById('navbar-menu');" +
+        " return m.scrollTop + m.clientHeight >= m.scrollHeight - 1; }"
+      );
+      assertThat(where + ": scrollea hasta el final", isFullyInView(logout), is(true));
+      // Con el panel ya en el tope, seguir empujando no pasa a la página.
+      page.mouse().wheel(0, 2000);
+      awaitLayout();
+      assertThat(
+        where + ": la página de atrás no se mueve",
+        ((Number) page.evaluate("() => window.scrollY")).doubleValue(),
+        is(0.0)
+      );
+
+      page.keyboard().press("Escape");
+      assertThat(where + ": Esc cierra", page.locator("#navbar-menu").isVisible(), is(false));
+      page.locator("#navbar-menu-btn").click();
+      page.locator("#navbar-menu").evaluate("menu => { menu.scrollTop = 0; }");
+      page.locator("#menu-following").focus();
+      page.keyboard().press("Tab");
+      assertThat(
+        where + ": Tab llega a la última entrada",
+        page.evaluate("() => document.activeElement.id"),
+        is("btn-logout")
+      );
+      assertThat(where + ": y la trae a la vista", isFullyInView(logout), is(true));
+    }
+  }
+
+  /** Entera dentro de la pantalla y del panel: isVisible() no mira ni el viewport ni el recorte. */
+  private boolean isFullyInView(Locator menuEntry) {
+    return (boolean) menuEntry.evaluate(
+      "entry => { const box = entry.getBoundingClientRect();" +
+      " const panel = document.getElementById('navbar-menu').getBoundingClientRect();" +
+      " return box.top >= panel.top && box.bottom <= Math.min(panel.bottom, window.innerHeight); }"
+    );
+  }
+
   private double navHeight() {
     return (
       (Number) page.evaluate(

@@ -45,7 +45,7 @@ sesion a `/auth/login`.
 | AC-14 | Quien eligio unirse o clonar sin sesion vuelve del login o del registro a `/plans/{id}/public?intent=join` o `?intent=clone`, y la vista le ofrece terminar: un aviso arriba del titulo ("Ya entraste. ¿Te sumás a este plan?" o "Ya entraste. ¿Querés clonar este plan?") con el boton de esa accion, que mientras tanto no se repite entre los CTAs. El GET nunca ejecuta la accion. Sin aviso para el anonimo, para quien ya participa o administra el plan y para cualquier otro valor de `intent` |
 | AC-15 | El recorrido va primero: titulo, fecha y hora, resumen, paradas, mapa, el resto (descripcion, autoria, presupuesto, calificacion, compartir/imprimir/guardar) y las acciones. En un celular de 390x844 la primera parada se ve entera sin desplazarse, sin sesion, con sesion y con el aviso de vuelta, sin importar el largo de la descripcion. El orden del HTML, el que se ve y el del Tab son el mismo en todos los anchos |
 | AC-16 | En pantalla tactil, un dedo sobre el mapa desplaza la pagina y dos dedos mueven y acercan el mapa; un texto debajo lo dice. El arrastre con mouse, los botones de zoom, el teclado y los popups no cambian |
-| AC-17 | Despues de votar, la pagina vuelve a la calificacion en lugar de quedar arriba |
+| AC-17 | Despues de votar, la pagina vuelve a la calificacion en lugar de quedar arriba. Elegir estrellas con el teclado sin confirmar no cuenta como votar (16-CAL AC-14) |
 
 ## Escenarios de Test
 
@@ -121,6 +121,7 @@ sesion a `/auth/login`.
 | E-06 | `PublicPlanViewE2E` | Un dedo sobre el mapa desplaza la pagina; dos dedos mueven el mapa | AC-16 |
 | E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues ofrece "Ver mi plan" | AC-06, AC-08 |
 | E-08 | `PublicPlanViewE2E` | En celular, votar vuelve a la calificacion | AC-17 |
+| E-09 | `PublicPlanViewE2E` | Con teclado, elegir estrellas sin confirmar y volver al plan lo abre arriba; al confirmar se vuelve a la calificacion | AC-17 |
 | E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
 
 ## Notas / decisiones de diseño

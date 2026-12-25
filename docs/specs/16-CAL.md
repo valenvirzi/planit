@@ -56,6 +56,7 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 | AC-11 | El orden del feed lo define [TOP] (`17-TOP.md`), no este widget: la card solo muestra el indicador de estrellas |
 | AC-12 | Al borrar un plan se borran sus calificaciones; no quedan filas huerfanas |
 | AC-13 | `POST /plans/{id}/ratings` exige sesion: un POST anonimo redirige a login y `GET /plans/*/public` sigue `permitAll` sin cambios |
+| AC-14 | Con mouse o dedo, tocar una estrella vota en un paso. Con teclado (o cualquier activacion directa del radio) elegir y votar son dos pasos: las flechas recorren las estrellas en el orden en que se ven (derecha suma una) sin enviar nada, y el boton "Calificar", que aparece cuando la eleccion difiere del voto guardado, o Enter sobre el radio, la confirman. Cada radio se anuncia con su cantidad de estrellas. Enter sobre el puntaje ya guardado y el doble click no envian un voto de mas |
 
 ## Escenarios de Test
 
@@ -90,7 +91,7 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 | I-04 | `POST /plans/{id}/ratings` sobre un plan privado → misma respuesta que un id inexistente | AC-06 |
 | I-05 | La vista publica nunca renderiza emails ni ids de calificadores | AC-02 |
 | I-06 | El indicador de la vista publica y de cada tarjeta de `/for-you` usa la capa de relleno proporcional al promedio | AC-08, AC-10 |
-| I-07 | El widget con sesion tiene los 5 radios de score con el propio preseleccionado y la clase/estilo de hover | AC-03, AC-09 |
+| I-07 | El widget con sesion tiene los 5 radios de score con el propio preseleccionado, en orden 1..5, con su nombre accesible y el boton "Calificar" | AC-03, AC-09, AC-14 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -105,6 +106,8 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `RatingE2E` | Anonimo ve el promedio de un plan publico (fila unica al 80%, sin widget de voto) → login → vota 4 estrellas con un click → el radio queda preseleccionado y el agregado se actualiza al lado → recalifica 4: mismo valor marcado, la cantidad no crece | AC-01, AC-03, AC-04, AC-07, AC-08 |
+| E-02 | `RatingE2E` | Con teclado: Espacio y flechas eligen 3 estrellas sin ningun POST y la recarga vuelve sin voto → elegir 2, Tab y Enter sobre "Calificar" manda un solo voto → Enter sobre la guardada no manda nada → flecha y Enter la cambia | AC-04, AC-14 |
+| E-03 | `RatingE2E` | Doble click en una estrella: un solo voto. Tocar la guardada no la repite. En un telefono, un toque vota | AC-01, AC-14 |
 
 ## Notas / decisiones de diseño
 
@@ -121,9 +124,14 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
   name="score">` con `@{/plans/{id}/ratings}` + `_csrf` oculto: un form postear comun, igual que
   join/clone. La fila es la misma para indicador y voto: mientras no hay voto propio, la capa
   amarilla del fragment pinta el promedio; ya votado, el radio `:checked` (via `:has`) rellena la
-  fila hasta el puntaje propio. El DOM va en orden inverso (5..1) con `flex-row-reverse` para que
-  el combinator `~` rellene hasta la estrella hover/selected (AC-09, sin JS). Con JS el click
-  envia el form solo (auto-submit); `<noscript>` conserva un boton "Calificar" como fallback.
+  fila hasta el puntaje propio. El DOM va en el orden que se ve (1..5) y `:has(~ ...)` rellena
+  hasta la estrella hover/selected (AC-09, sin JS): el orden inverso con `flex-row-reverse` daba
+  vuelta las flechas y la cuenta del lector de pantalla. Sin JS, el boton "Calificar" esta siempre.
+- **Elegir no es votar cuando se usa el teclado (AC-14).** En un grupo de radios la flecha cambia la
+  seleccion, asi que el `change` no distingue a quien ya decidio de quien esta recorriendo. Lo que
+  los distingue es donde cae el click: el del mouse o el dedo, en la etiqueta (el radio esta
+  escondido); el del teclado y los lectores de pantalla, en el radio. Solo el primero envia. El
+  envio pasa siempre por el boton, o sea que siempre dispara `submit`.
 - **Anonimo: indicador envuelto en link al login.** Mismo patron que los CTAs de [PVP]: mismas
   estrellas, mismo relleno, pero el click lleva a `/auth/login?redirect=` con la vuelta a la vista.
   Un POST anonimo se perderia en el redirect al login (por eso el widget de voto solo existe con
