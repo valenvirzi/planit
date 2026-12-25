@@ -77,6 +77,37 @@ cp .env.example .env
 
 **Tip:** the defaults work out of the box , you only need to edit `.env` if you want custom credentials.
 
+## Email
+
+The app sends mail for two things: plan invitations and password recovery (`08-AUT`). Both use the
+same variables, which `docker compose` passes to the app and a host-side JVM reads from its own
+environment:
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `APP_BASE_URL` | Public origin of the site. Every link in a mail starts with it; the request's `Host` header is never used | `http://localhost:8080` |
+| `SMTP_HOST` | Mail server. **Empty means no mail is sent** | empty |
+| `SMTP_PORT` | Port | `587` |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | Credentials | empty |
+| `SMTP_FROM` | Sender address | `planit@localhost` |
+| `SMTP_AUTH` | Authenticate with the server | `true` |
+| `SMTP_STARTTLS` | Upgrade the connection with STARTTLS | `true` |
+| `SMTP_SSL` | TLS from the first byte (usually port 465) | `false` |
+
+**A public deployment needs `SMTP_HOST` and its real `APP_BASE_URL`.** Without them nobody can
+recover a password: the page answers as usual, because it never says whether a mail went out, and
+the log carries `SMTP no configurado: no se mandó un link de recuperación de contraseña`.
+
+**Without SMTP, in development**, ask for the link at `/auth/forgot-password` and open the one the
+app writes to its log (`docker compose logs app`). That happens only when both conditions hold:
+
+- the app runs from the source tree (`mvn jetty:run`, which is what `docker-dev.sh` does): the same
+  signal that turns on the live reload;
+- `APP_BASE_URL` points to `localhost` or `127.0.0.1`.
+
+Any other combination logs the warning above, without the link. A mail that fails to go out is also
+logged without the link or the address.
+
 ## Database schema
 
 **The schema does not migrate. It is rebuilt from the entities, once, on a database that has
@@ -121,6 +152,9 @@ pwsh -File scripts/gate.ps1 reset-db
 
 **That destroys all local data, and losing the data is the point**: the volume goes away and
 Hibernate builds the schema again from the entities. There is no way to clean this up in place.
+
+Adding a whole table is the case `update` does handle: `password_resets` (the pending recovery links)
+appears by itself on the next start, and an existing database needs no reset for it.
 
 Adopting Flyway (or Liquibase) is the durable fix — versioned, reviewable, reversible migrations.
 It is a project-wide decision, and this ticket deliberately does not make it.
