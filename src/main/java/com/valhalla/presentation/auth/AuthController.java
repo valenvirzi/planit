@@ -69,7 +69,7 @@ public class AuthController {
     // destino son compartidos con el handler de login exitoso, así que las dos páginas de login
     // llevan a donde llevaría un login.
     if (LoginRedirects.isSignedIn(authentication)) {
-      return redirectTo(LoginRedirects.afterLogin(redirect, authentication));
+      return LoginRedirects.viewOf(LoginRedirects.afterLogin(redirect, authentication));
     }
     model.addAttribute("error", "true".equals(error));
     addDestination(model, redirect);
@@ -126,7 +126,7 @@ public class AuthController {
         httpRequest,
         httpResponse
       );
-      return redirectTo(LoginRedirects.afterLogin(redirect, authentication));
+      return LoginRedirects.viewOf(LoginRedirects.afterLogin(redirect, authentication));
     } catch (UserAlreadyExists e) {
       model.addAttribute("errorMessage", "Ese correo ya está registrado.");
       return registerView(model, redirect);
@@ -168,10 +168,5 @@ public class AuthController {
     } catch (PlanNotFoundException unknownPlan) {
       return;
     }
-  }
-
-  /** Las llaves van escapadas: en una vista "redirect:" Spring las leería como variables. */
-  private static String redirectTo(String path) {
-    return "redirect:" + path.replace("{", "%7B").replace("}", "%7D");
   }
 }

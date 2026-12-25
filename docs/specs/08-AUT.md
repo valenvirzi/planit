@@ -32,12 +32,12 @@ sin sesión redirigen a `/auth/login`.
 | AC-08 | Con un correo bien escrito la respuesta es siempre la misma pantalla: "Si hay una cuenta con ese correo, te mandamos un link…", el correo que se escribió y qué hacer si no llega. No cambia si no hay cuenta, si está desactivada, si ya se mandó otro hace menos de un minuto o si el correo no pudo salir. Uno mal escrito vuelve al form con el error en el campo |
 | AC-09 | `/auth/logout` invalida la sesión y redirige a `/auth/login` |
 | AC-10 | Las rutas `/auth/**` están abiertas a **quien no sea admin**: un anónimo puede alcanzarlas sin sesión (si no nadie podría registrarse) y un `USER` las usa entera; un `ADMIN` que las cruce es redirigido a `/admin/home` |
-| AC-11 | Rutas protegidas de usuario (`/plans`, `/plans/**`) sin sesión → redirigen a `/auth/login` (no a `/admin/login`). Una URL que ningún controller atiende responde 404, no el login |
-| AC-12 | `/admin/**` requiere rol `ADMIN` **sin excepción**, `/admin/home` incluido. Solo `/admin/login` y `/admin/validate-login` quedan abiertos, porque son el punto de entrada. El flujo admin queda intacto en `/admin/login` |
+| AC-11 | Rutas protegidas de usuario (`/plans`, `/plans/**`) sin sesión → redirigen a `/auth/login` (no a `/admin/login`). Si lo que se abrió es una página, el login la lleva como destino y entrar o crear la cuenta termina ahí (AC-15). Un pedido que no abre una página (un `POST`, la API, un `fetch`, una ruta que no contesta a `GET`) va al login sin destino. Una URL que ningún controller atiende responde 404, no el login |
+| AC-12 | `/admin/**` requiere rol `ADMIN` **sin excepción**, `/admin/home` incluido. Solo `/admin/login` y `/admin/validate-login` quedan abiertos, porque son el punto de entrada. Sin sesión, una página de `/admin/**` pasa por `/admin/login` y vuelve a la que se abrió, también después de un login fallido |
 | AC-13 | Navbar sin sesión: link "Login" → `/auth/login` y "Register" → `/auth/register`. Con sesión: logout. Los items de menú (brand, "Users", "Explore", "Plans") se deciden por el **área** visitada: la variante admin solo dentro de `/admin/**`, la de usuario en el resto, aunque la sesión sea de `ADMIN`. El logout sigue decidido por rol |
-| AC-14 | Un `ADMIN` que entre a `/admin/**` funciona normal; un `USER` y un `ADMIN` que cruzan la línea entre las dos superficies (**no** un anónimo: `/admin/login` tiene que seguir rindiendo) son devueltos a su propio home, no con un 403 |
-| AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación, uno con el email duplicado y la ida y vuelta por la recuperación de contraseña (el link que llega por correo no lo lleva). Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing |
-| AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error |
+| AC-14 | Un `ADMIN` que entre a `/admin/**` funciona normal; un `USER` y un `ADMIN` que cruzan la línea entre las dos superficies (**no** un anónimo: `/admin/login` tiene que seguir rindiendo) son devueltos a su propio home, no con un 403. Por lo mismo, un destino dentro de `/admin/**` solo se sigue si quien entra es `ADMIN`: el resto va directo a su landing |
+| AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación, uno con el email duplicado y la ida y vuelta por la recuperación de contraseña (el link que llega por correo no lo lleva). Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing. Las páginas de login y registro no son un destino |
+| AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error. Un plan desactivado cuenta como inexistente (25-PABM, AC-14) |
 | AC-17 | Abrir el link no lo gasta ni inicia sesión: muestra de qué cuenta es y pide la contraseña nueva dos veces. El token sale de la dirección apenas se abre |
 | AC-18 | La contraseña nueva tiene mínimo 8 caracteres, como en el perfil, y las dos tienen que coincidir. Los errores se ven en el campo y el link sigue sirviendo |
 | AC-19 | Guardar la contraseña nueva reemplaza la anterior, gasta el link, cierra **todas** las sesiones de la cuenta, avisa por correo que la contraseña cambió y termina en `/auth/login` con "Cambiaste tu contraseña. Ingresá con la nueva." |
@@ -113,6 +113,18 @@ El destino y su aviso tienen su propia clase, `integration/SharedPlanLoginTest.j
 | I-25 | Destino a un plan público → aviso con el nombre y lo que sigue | AC-16 |
 | I-26 | Destino a un plan privado → aviso sin ningún dato; plan inexistente u otra página → sin aviso | AC-16 |
 
+La vuelta a la página protegida que se abrió sin sesión, `integration/ReturnAfterLoginTest.java`:
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-27 | Abrir una página protegida (`/plans`, `/plans/calendar`, `/profile`, `/notifications`, …) sin sesión y entrar → esa página, con su query string | AC-11, AC-15 |
+| I-28 | El login que se abre lleva la página en el form y en el link a registro; crear la cuenta también termina en ella | AC-11, AC-15 |
+| I-29 | `POST`, `PUT`, `HEAD`, la API y un `GET` a una ruta que no lo contesta → login sin destino | AC-11 |
+| I-30 | Lo que pide un script, o una dirección que no es una ruta interna segura → login sin destino | AC-11, AC-15 |
+| I-31 | Una página que no existe → 404, no el login | AC-11 |
+| I-32 | Una página de admin sin sesión → `/admin/login` y de vuelta a ella, también después de un login fallido; sin destino, `/admin/home` | AC-12 |
+| I-33 | Un destino de `/admin/**` para quien no es `ADMIN` → su landing, por los dos logins | AC-14 |
+
 La recuperación también, `integration/PasswordRecoveryTest.java`, con un reloj que se puede adelantar
 y un buzón en memoria en lugar del SMTP:
 
@@ -170,6 +182,7 @@ sobre el email mal formado).
 | E-08 | `shouldAnswerTheSameWhenTheEmailHasNoAccount` | recuperación con un correo sin cuenta → "Si hay una cuenta con ese correo…" | AC-08 |
 | E-09 | `PublicPlanViewE2E` | link de un plan en celular → "Unirme al plan" → "Registrate acá" → un error de validación → cuenta creada → vuelve al plan (13-PVP, E-02) | AC-15, AC-16 |
 | E-10 | `shouldOfferAnotherLinkWhenTheOneOpenedWasAlreadyUsed` | el link abierto en dos pestañas → la primera lo usa → la segunda y volver a abrirlo dicen "Este link venció o ya se usó" → "Pedir otro link" | AC-20 |
+| E-11 | `shouldReturnToTheProtectedPageAfterSigningUpAndAfterSigningIn` | `/plans/calendar` sin sesión → login → "Registrate acá" → cuenta creada → `/plans/calendar`; en otro navegador, `/plans/calendar` → login → `/plans/calendar` | AC-11, AC-15 |
 
 E-02 y E-10 no leen el correo: `ResetDatabase.seedPasswordReset` guarda por JDBC un link de token
 conocido, así que la app no tiene ninguna puerta para los tests.
@@ -248,6 +261,11 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   parámetro una sola vez y lo deja como `destination`; el form, los links entre las dos páginas y
   el navbar leen ese atributo. El navbar lo usa solo donde `currentPath` es null (login y
   registro).
+- **Qué se considera abrir una página (AC-11)**: `ReturningLoginEntryPoint` agrega el destino solo a
+  un `GET` que el navegador declara como navegación (`Sec-Fetch-Mode: navigate`). Por HTTP sin
+  cifrar el navegador no manda ese header; ahí alcanza con que acepte `application/xhtml+xml`, que
+  un `fetch` de la app no pide. `LoginOrNotFoundEntryPoint` decide antes si la ruta existe y si
+  contesta a ese pedido.
 - **La acción elegida viaja dentro del destino (AC-16)**: `/plans/{id}/public?intent=join|clone`.
   `intent` no es un parámetro de login: es parte de la ruta de vuelta, así que ningún salto tiene
   que conocerlo. Lo interpreta la vista pública del plan (13-PVP, AC-14).
@@ -394,7 +412,8 @@ public class SecurityConfig {
 | `WEB-INF/templates/pages/auth/user/reset-link-expired.html` | El link que ya no sirve, con el botón para pedir otro (AC-20) |
 | `components/navbar.html` | Sin sesión → "Login" → `/auth/login`, "Register" → `/auth/register`. Con sesión → logout según rol (`/auth/logout` para USER, `/admin/logout` para ADMIN) |
 
-Los templates del flujo admin (`pages/auth/login.html`, `new-user.html`) no se tocan.
+De los templates del flujo admin, `pages/auth/login.html` suma el campo oculto `redirect` (AC-12);
+`new-user.html` no se toca.
 
 ## Archivos a crear/modificar
 
