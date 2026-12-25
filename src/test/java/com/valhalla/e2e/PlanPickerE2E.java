@@ -51,7 +51,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
     String placeName = page.locator("aside[aria-label^='Detalle de '] h2").textContent();
@@ -93,7 +93,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
 
@@ -125,7 +125,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('Ver detalle →')")
+      .locator("button:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
 
