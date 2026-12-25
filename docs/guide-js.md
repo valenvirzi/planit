@@ -312,7 +312,7 @@ src/main/webapp/resources/core/js/
   lib/map-gestures.js      letOneFingerScroll(): un dedo desplaza la página, dos mueven el mapa [shipped]
   lib/category-colors.js   categoryColor(): token de color por categoría  [shipped]
   lib/category-labels.js   categoryLabel(): nombre en castellano de la categoría [shipped]
-  lib/plan-schedule.js     preview del horario: espeja la calculadora del servidor para el creador de planes [shipped]
+  lib/plan-schedule.js     preview del horario: espeja la calculadora del servidor; también los tramos y los conflictos del detalle [shipped]
   lib/print-sheet.js       renderPrintSheet(): los días de la hoja impresa, al día con lo que se edita en el detalle [shipped]
   <vendored>.js            vue.global.prod.js, tailwind-browser.js, lucide.min.js, leaflet.js
 ```

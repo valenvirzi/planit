@@ -72,7 +72,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 
 - `plan-schedule.js` gana un caso: una parada con `timePinned` y hora fijada
   ancla su inicio en esa hora (y su día en `visitDate`); las siguientes siguen
-  la cadena desde ahí. Es el reflejo exacto del pin de 24-SCH D-6, y hoy el
+  la cadena desde ahí, también cuando ese día no es el del plan. Es el reflejo exacto del pin de 24-SCH D-6, y hoy el
   espejo no lo conoce.
 - Al soltar: el `POST /reorder` persiste y `refreshSchedule` trae las horas del
   servidor, que manda sobre el preview (D-4). Con `autoSchedule` off el
@@ -139,6 +139,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | E-03 | `PlanReorderE2E` (táctil) | Drag táctil de la manija en viewport móvil: reordena y la página no scrollea durante el drag | AC-10 |
 | E-04 | `PlanReorderE2E` (pin) | Plan con una parada fijada: al reordenar, el pin conserva su hora y las siguientes salen desde ahí | AC-06 |
 | E-05 | `PlanSavingE2E` (lista) | Con las respuestas retenidas: la lista se bloquea y se desbloquea, un reorden rechazado vuelve atrás, un refresco fallido conserva el orden, quitar una parada con otra levantada, elegir el lugar siguiente mientras se agrega el anterior | AC-05, AC-13, AC-14 |
+| E-06 | `PlanStopsE2E.elArrastreMuestraElDiaFijadoDeUnaParada` | Levantar una parada con otra fijada tres días después: los días del preview son los guardados | AC-06 |
 | E-06 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje pregunta; con todo guardado, no | AC-15 |
 
 ### Convención de JS

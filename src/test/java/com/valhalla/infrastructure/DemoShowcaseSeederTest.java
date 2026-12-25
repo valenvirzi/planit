@@ -3,6 +3,7 @@ package com.valhalla.infrastructure;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -25,6 +26,7 @@ import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRating;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
@@ -202,6 +204,23 @@ public class DemoShowcaseSeederTest {
     assertThat(shared.getParticipants(), hasSize(3));
   }
 
+  @Test
+  public void todasLasParadasSembradasTienenSuHorario() {
+    // given
+    givenEnabledSeederWithGhosts();
+
+    // when
+    this.seeder.onApplicationEvent(null);
+
+    // then
+    for (String shortCode : List.of(MARKER, SHARED)) {
+      for (PlanPlace stop : savedPlan(shortCode).getPlanPlaces()) {
+        assertThat(shortCode, stop.getVisitDate(), is(notNullValue()));
+        assertThat(shortCode, stop.getVisitTime(), is(notNullValue()));
+      }
+    }
+  }
+
   /**
    * [DEMO] El detalle del plan muestra el costo estimado del recorrido (PlaceCostEstimator) contra
    * el tope del presupuesto. Si el tope sembrado queda por debajo, la demo abre con un "te pasas
@@ -218,7 +237,10 @@ public class DemoShowcaseSeederTest {
 
     // then: el tope del plan publico cubre lo que cuesta su propio itinerario
     Plan weekend = savedPlan(MARKER);
-    BigDecimal weekendCost = PlaceCostEstimator.tripCost(weekend.getPlanPlaces());
+    BigDecimal weekendCost = PlaceCostEstimator.tripCost(
+      weekend.getPlanPlaces(),
+      weekend.getTransportMode()
+    );
     assertThat(
       "el presupuesto del weekend cubre su costo estimado (" + weekendCost + ")",
       weekendCost.compareTo(weekend.getBudget().getMaximum()) <= 0,
@@ -229,7 +251,7 @@ public class DemoShowcaseSeederTest {
     Plan shared = savedPlan(SHARED);
     assertThat(
       "el plan compartido no estima ARS 0",
-      PlaceCostEstimator.tripCost(shared.getPlanPlaces()).signum() > 0,
+      PlaceCostEstimator.tripCost(shared.getPlanPlaces(), shared.getTransportMode()).signum() > 0,
       is(true)
     );
   }
