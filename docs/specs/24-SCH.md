@@ -154,8 +154,10 @@ Reglas:
 - Se computa en el dominio sobre la misma cascada y los mismos tramos que la derivación
   (no es una segunda fuente de verdad); vive en `PlanItinerarySummary` y llega al modelo
   como `itinerarySummary`.
-- Es **server-rendered**: los chips del header no se actualizan del lado del cliente, así
-  que el resumen usa el mismo patrón que sus vecinos.
+- Llega **server-rendered** a las dos páginas. En el detalle se recalcula en el navegador al
+  agregar, quitar, reordenar o arrastrar paradas y al cambiar un horario, con
+  `itineraryHeadline()` de `lib/plan-schedule.js`: mismo factor de calle, mismo redondeo y mismo
+  formato, así que el detalle y la vista compartida dicen siempre lo mismo.
 - Un plan sin paradas no muestra el chip.
 - Si algún tramo no tiene coordenadas en ambos extremos, se omite la distancia sin ocultar
   el chip (no se inventa geodesia).
@@ -237,6 +239,7 @@ Día 2 · dom 25/10
 | AC-22 | La vista pública muestra el mismo chip de resumen |
 | AC-23 | Un plan sin paradas no muestra el chip; un tramo sin coordenadas en algún extremo omite la distancia sin ocultar el chip |
 | AC-24 | La hora de inicio es opcional al crear: sin ella las paradas se ven, conservan orden y notas y se guardan, con "Horario por definir" en lugar del rango |
+| AC-25 | El resumen que recalcula el detalle es idéntico al de la vista compartida, también durante el arrastre y con traslados fijados a mano |
 
 ## Escenarios de Test
 
@@ -263,6 +266,7 @@ Día 2 · dom 25/10
 | U-28 | La distancia usa el mismo factor de calle que el estimador de traslado | AC-21 |
 | U-29 | Una sola parada y un itinerario vacío no producen errores | AC-23 |
 | U-30 | El formateo del resumen es español: "6 h 20 min", "45 min", "12,4 km", "1 parada" | AC-21, AC-19 |
+| U-31 | `PlanScheduleMirrorTest`: `lib/plan-schedule.js` usa el mismo factor de calle, radio, límites, velocidades y duraciones por categoría que la calculadora | AC-25 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -282,6 +286,7 @@ Día 2 · dom 25/10
 | I-15 | La vista pública renderiza el mismo chip de resumen | AC-22 |
 | I-16 | Un plan sin paradas no muestra el chip de resumen | AC-23 |
 | I-17 | `POST /plans` con la hora de inicio vacía crea el plan con sus paradas en orden y sin horario | AC-24 |
+| I-18 | El detalle entrega al navegador los minutos de traslado fijados a mano | AC-25 |
 
 ### Tests de Integracion (`infrastructure/plan/PlanScheduleBackfillTest.java`)
 
@@ -297,6 +302,7 @@ Día 2 · dom 25/10
 |---|------|-------|-------------|
 | E-01 | `PlanScheduleE2E` | Crear plan con 3 paradas, ver chips calculados, reordenar y ver el recalculo | AC-01, AC-03, AC-04, AC-12 |
 | E-02 | `PlanWizardE2E` (E01 a E03) | Crear sin hora de inicio y llegar al detalle con las paradas; hora inválida marcada en su paso; borrar la hora con paradas ya cargadas | AC-14, AC-24 |
+| E-03 | `PlanDetailMapE2E.elResumenDelDetalleDiceLoMismoQueLaVistaCompartida` | Fijar un traslado, arrastrar una parada y soltarla: el resumen del detalle es el de la vista compartida en cada paso | AC-25 |
 
 ## Plan de entrega
 

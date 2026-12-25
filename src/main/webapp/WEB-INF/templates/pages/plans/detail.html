@@ -515,8 +515,7 @@
                 <p :class="{ invisible: dragSummary }">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</p>
                 <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
                     <span v-html="iconHtml('route', 14)"></span>
-                    <span>{{ dragSummary.count }} {{ dragSummary.count === 1 ? 'parada' : 'paradas' }} &middot;
-                    {{ dragSummary.timeLabel }} &middot; {{ dragSummary.kmLabel }}</span>
+                    <span>{{ dragSummary }}</span>
                 </p>
             </div>
             <div v-if="planPlaces.length === 0" class="itinerary-empty flex flex-col items-center px-4 py-8 text-center">
@@ -1053,6 +1052,9 @@
         catalogUrl: /*[[@{/api/places}]]*/ '',
         allPlaces: /*[[${allPlaces}]]*/ [],
         itineraryPlaces: /*[[${itineraryPlaces}]]*/ [],
+        // [SCH] Los minutos de traslado fijados a mano, uno por parada y en el mismo orden: sin
+        // ellos el resumen en vivo volvía al traslado calculado.
+        travelMinutes: /*[[${plan.planPlaces.![travelMinutesToNext]}]]*/ [],
         planDate: /*[[${planDateIso}]]*/ '',
         // [REO] Los cuatro valores que el espejo del planificador necesita para previsualizar
         // el horario mientras se arrastra la manija (29-REO D-3/D-5/D-6): ventana del día,

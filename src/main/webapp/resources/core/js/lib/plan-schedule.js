@@ -67,9 +67,8 @@ export function effectiveMinutes(stop) {
 const hasCoordinates = (stop) =>
   stop?.place?.latitude != null && stop?.place?.longitude != null;
 
-/** Distancia en línea recta entre dos paradas, en kilómetros. [REO] Exportada para el resumen
- *  en vivo del reorden (29-REO D-9): los km del preview usan la misma cuenta que el traslado. */
-export function haversineKm(from, to) {
+/** Distancia en línea recta entre dos paradas, en kilómetros. */
+function haversineKm(from, to) {
   const fromLatitude = (from.place.latitude * Math.PI) / 180;
   const toLatitude = (to.place.latitude * Math.PI) / 180;
   const deltaLatitude = toLatitude - fromLatitude;
@@ -82,6 +81,10 @@ export function haversineKm(from, to) {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(haversine));
 }
 
+/** Kilómetros del tramo con el rodeo urbano; `null` si a alguna de las dos le falta coordenada. */
+const roadDistanceKm = (from, to) =>
+  hasCoordinates(from) && hasCoordinates(to) ? haversineKm(from, to) * ROAD_FACTOR : null;
+
 /**
  * Traslado hacia la parada siguiente. Con minutos fijados a mano en la parada de origen manda el
  * override (piso 1, sin el techo del cálculo); sin override, sin coordenadas 15, si no distancia
@@ -90,9 +93,9 @@ export function haversineKm(from, to) {
 export function travelMinutes(from, to, mode) {
   const override = parseInt(from?.travelMinutesToNext, 10);
   if (Number.isFinite(override)) return Math.max(1, override);
-  if (!hasCoordinates(from) || !hasCoordinates(to)) return DEFAULT_GAP_MINUTES;
+  const distanceKm = roadDistanceKm(from, to);
+  if (distanceKm === null) return DEFAULT_GAP_MINUTES;
   const speed = TRANSPORT_SPEEDS[mode] || TRANSPORT_SPEEDS[DEFAULT_MODE];
-  const distanceKm = haversineKm(from, to) * ROAD_FACTOR;
   const minutes =
     Math.round(((distanceKm / speed) * MINUTES_PER_HOUR) / GAP_ROUNDING_MINUTES) *
     GAP_ROUNDING_MINUTES;
@@ -188,4 +191,35 @@ export function formatDuration(minutes) {
   const rest = total % MINUTES_PER_HOUR;
   if (hours === 0) return rest + 'm';
   return rest === 0 ? hours + 'h' : hours + 'h ' + rest + 'm';
+}
+
+/** Duración total del recorrido, escrita como la del servidor: `45 min`, `2 h`, `6 h 20 min`. */
+const totalDurationLabel = (minutes) => {
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = minutes % MINUTES_PER_HOUR;
+  if (hours === 0) return rest + ' min';
+  return rest === 0 ? hours + ' h' : hours + ' h ' + rest + ' min';
+};
+
+/**
+ * Resumen del recorrido en una línea, `5 paradas · 6 h 20 min · 12,4 km`. Espeja
+ * `PlanItinerarySummary.headline()`: el detalle lo recalcula en vivo y tiene que decir lo mismo
+ * que la vista compartida, que lo recibe del servidor. Sin ningún tramo medible no hay kilómetros.
+ */
+export function itineraryHeadline(stops, defaultMode) {
+  let minutes = 0;
+  let distanceKm = null;
+  stops.forEach((stop, index) => {
+    minutes += effectiveMinutes(stop);
+    const next = stops[index + 1];
+    if (!next) return;
+    minutes += travelMinutes(stop, next, stop.transportModeToNext || defaultMode);
+    const legKm = roadDistanceKm(stop, next);
+    if (legKm !== null) distanceKm = (distanceKm ?? 0) + legKm;
+  });
+  return [
+    stops.length + (stops.length === 1 ? ' parada' : ' paradas'),
+    totalDurationLabel(minutes),
+    ...(distanceKm === null ? [] : [distanceKm.toFixed(1).replace('.', ',') + ' km'])
+  ].join(' · ');
 }

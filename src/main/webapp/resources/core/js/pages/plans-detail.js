@@ -12,11 +12,10 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import {
-    effectiveMinutes,
     formatClock,
     formatDate,
     formatDuration,
-    haversineKm,
+    itineraryHeadline as headlineOf,
     scheduleStops
 } from '../lib/plan-schedule.js';
 import {
@@ -100,21 +99,6 @@ const costLabel = (value) => {
     return budgetPeople > 1 ? label + ' × ' + budgetPeople : label;
 };
 
-/* Fallback del traslado cuando no hay ventana del día para derivar el horario: misma cuenta
-   que el espejo `travelMinutes` de plan-schedule (override, piso de 5, techo de 90). */
-function travelMinutesOf(from, to) {
-    const override = parseInt(from?.travelMinutesToNext, 10);
-    if (Number.isFinite(override)) return Math.max(1, override);
-    if (from?.place?.latitude == null || from?.place?.longitude == null
-        || to?.place?.latitude == null || to?.place?.longitude == null) return 15;
-    const mode = from?.transportModeToNext || transportMode || 'WALK';
-    const speeds = { WALK: 4.5, BIKE: 14, BUS: 16, CAR: 22 };
-    const speed = speeds[mode] || 4.5;
-    const distanceKm = haversineKm(from, to) * 1.4;
-    const minutes = Math.round(((distanceKm / speed) * 60) / 5) * 5;
-    return Math.max(5, Math.min(90, minutes));
-}
-
 /** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
     getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
@@ -122,7 +106,9 @@ const routeColor = () =>
 createApp({
     setup() {
         const allPlaces = ref((seed.allPlaces || []).map(parsePlace).filter(p => p && p.id));
-        const planPlaces = ref((seed.itineraryPlaces || []).map(parsePlace).filter(p => p && p.id));
+        const planPlaces = ref((seed.itineraryPlaces || [])
+            .map((entry, index) => parsePlace({ ...entry, travelMinutesToNext: seed.travelMinutes?.[index] }))
+            .filter(p => p && p.id));
         // [SCH] Fecha de la jornada inicial: una parada que cae en ella no repite la fecha en la
         // lista, y las que se corren a otro día sí la muestran.
         const planDate = ref(seed.planDate || '');
@@ -323,59 +309,13 @@ createApp({
         });
 
         /* Resumen del recorrido en vivo (paradas · minutos · km), el mismo que leía el chip del
-           servidor: ahora se recalcula también al agregar, sacar o reordenar paradas, y el drag
-           lo muestra como preview mientras arrastra. */
-        const itineraryStats = computed(() => {
-            const stops = displayPlaces.value.map((pair) => scheduleStopOf(pair.item));
-            let totalMinutes = 0;
-            let schedule = [];
-            if (autoScheduleOn && eventTime && planDate.value) {
-                schedule = scheduleStops({
-                    planDate: planDate.value,
-                    startTime: eventTime,
-                    dayEnd: dayEndTime,
-                    mode: transportMode,
-                    stops
-                });
-            }
-            if (schedule.length) {
-                schedule.forEach((slot) => { totalMinutes += slot.minutes + slot.legMinutes; });
-            } else {
-                stops.forEach((stop, index) => {
-                    totalMinutes += effectiveMinutes(stop);
-                    if (index + 1 < stops.length) {
-                        totalMinutes += travelMinutesOf(stop, stops[index + 1]);
-                    }
-                });
-            }
-            let totalKm = 0;
-            for (let i = 0; i < stops.length - 1; i++) {
-                const from = stops[i];
-                const to = stops[i + 1];
-                if (from.place.latitude != null && from.place.longitude != null
-                    && to.place.latitude != null && to.place.longitude != null) {
-                    totalKm += haversineKm(from, to);
-                }
-            }
-            return {
-                count: stops.length,
-                timeLabel: formatDuration(totalMinutes),
-                kmLabel: totalKm > 0 ? totalKm.toFixed(1).replace('.', ',') + ' km' : ''
-            };
-        });
+           servidor: se recalcula al agregar, sacar o reordenar paradas, y el drag lo muestra como
+           preview mientras arrastra. */
+        const itineraryHeadline = computed(() =>
+            headlineOf(displayPlaces.value.map((pair) => scheduleStopOf(pair.item)), transportMode));
 
-        const itineraryHeadline = computed(() => {
-            const stats = itineraryStats.value;
-            if (!stats.count) return '';
-            return stats.count + (stats.count === 1 ? ' parada' : ' paradas')
-                + ' · ' + stats.timeLabel
-                + (stats.kmLabel ? ' · ' + stats.kmLabel : '');
-        });
-
-        const dragSummary = computed(() => {
-            if (draggingIndex.value === null || hoverSlot.value === null) return null;
-            return itineraryStats.value;
-        });
+        const dragSummary = computed(() =>
+            draggingIndex.value === null || hoverSlot.value === null ? '' : itineraryHeadline.value);
 
         /* [REO] D-3/D-5: el preview del horario vive solo durante el arrastre y solo cuando
            autoSchedule está activo (con él apagado el servidor tampoco recalcula: las filas se
@@ -487,7 +427,6 @@ createApp({
             // El multiplicador de personas solo viaja si el server lo renderizo (gente > 1).
             const peopleTotal = document.getElementById('itinerary-estimated-total');
             if (peopleTotal) peopleTotal.textContent = money(estimatedTotal.value * (budgetPeople || 1));
-            syncItineraryHeadline();
             const amount = overBudgetAmount.value;
             if (over) over.hidden = !(amount > 0);
             if (overAmount) overAmount.textContent = money(amount);
@@ -1012,6 +951,8 @@ createApp({
         });
 
         watch([estimatedTotal, () => planPlaces.value.length], syncEstimatedCost);
+        // post: el chip se monta recién cuando el plan vuelve a tener paradas.
+        watch(itineraryHeadline, syncItineraryHeadline, { flush: 'post' });
         // Recalcula marcadores y recorrido del mapa cuando cambia el itinerario (agregar,
         // quitar, reordenar o refrescar horarios) para que se vea siempre actualizado.
         watch(planPlaces, () => { if (map) renderMarkers(); }, { deep: true });
@@ -1037,7 +978,7 @@ createApp({
             configDialog, openConfig, bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
             placeDialog, availablePlaces, dayGroups, dayCount, directionsUrl, itineraryList,
-            dragSummary, itineraryHeadline,
+            dragSummary,
             dragAnnouncement, canReorderStops,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
             noticeBox, errorBox, categoryStyle,
