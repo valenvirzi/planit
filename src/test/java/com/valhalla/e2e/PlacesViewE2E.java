@@ -179,7 +179,7 @@ public class PlacesViewE2E extends E2eBase {
     page.waitForFunction("() => document.querySelector('.leaflet-popup') === null");
     assertThat(page.locator(".leaflet-popup").count(), is(equalTo(0)));
 
-    cardNamed("MALBA").locator("span:text-is('Ver detalle →')").click();
+    cardNamed("MALBA").locator("button:text-is('Ver detalle →')").click();
     waitForSelectedPlace("MALBA");
     assertThat(page.url(), equalTo(placesUrl()));
   }

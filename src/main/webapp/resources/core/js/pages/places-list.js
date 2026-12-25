@@ -9,10 +9,10 @@ import { apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
+import { normalizeName } from '../lib/map-picker.js';
 import {
   effectiveMinutes,
   formatClock,
-  formatDate,
   formatDuration,
   scheduleStops,
   TRANSPORT_LABELS,
@@ -46,6 +46,8 @@ createApp({
       document.getElementById('explore-app')?.dataset.isLogged === 'true';
     const places = ref([]);
     const selectedPlace = ref(null);
+    const detailTitle = ref(null);
+    let detailTrigger = null;
     const selectedCategory = ref('');
     const searchQuery = ref('');
     const categories = ref([]);
@@ -97,12 +99,20 @@ createApp({
     let draftMarkers = [];
     let draftRouteLine = null;
 
+    const hasActiveFilters = computed(() =>
+      Boolean(selectedCategory.value || searchQuery.value.trim())
+    );
+
     const filteredPlaces = computed(() => {
+      const words = normalizeName(searchQuery.value.trim()).split(/\s+/).filter(Boolean);
       return places.value.filter(place => {
         const matchCategory = !selectedCategory.value || place.category === selectedCategory.value;
-        const matchSearch = !searchQuery.value ||
-          place.name.toLowerCase().includes(searchQuery.value.toLowerCase());
-        return matchCategory && matchSearch;
+        if (!matchCategory) return false;
+        if (!words.length) return true;
+        const haystack = normalizeName(
+          [place.name, place.address, categoryLabel(place.category)].filter(Boolean).join(' ')
+        );
+        return words.every(word => haystack.includes(word));
       });
     });
 
@@ -161,22 +171,27 @@ createApp({
       // Instant: a second animated setView issued mid-zoom-animation is superseded by
       // the first one's target, so rapid card clicks would land on the wrong marker.
       map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: false });
-      // Plans (left) and details (right) overlay the map: center on the uncovered area.
-      const offsetX = (overlayWidth('plans-aside') - overlayWidth('place-details-aside')) / 2;
+      // Entre md y xl el detalle reemplaza a Planes sobre la izquierda; desde xl conviven.
+      let offsetX = 0;
+      if (window.innerWidth >= 1280) {
+        offsetX = (overlayWidth('plans-aside') - overlayWidth('place-details-aside')) / 2;
+      } else if (window.innerWidth >= 768) {
+        offsetX = overlayWidth('place-details-aside') / 2;
+      }
       if (offsetX) map.panBy([-offsetX, 0], { animate: false });
       marker.openPopup();
     };
 
-    const selectPlace = (place) => {
+    const openDetails = async (place, trigger) => {
+      detailTrigger = trigger || document.activeElement;
       selectedPlace.value = place;
-      focusPlace(place);
+      await nextTick();
+      detailTitle.value?.focus({ preventScroll: true });
     };
 
-    // El "+" vive adentro de la tarjeta y su listener está delegado en document
-    // (add-to-plan.js), o sea que corta la propagación tarde: sin este filtro sumar un lugar
-    // también abría su detalle, que en celular tapa el wizard.
-    const onCardClick = (event, place) => {
-      if (!event.target.closest('[data-add-to-plan]')) selectPlace(place);
+    const selectPlace = (place, event) => {
+      openDetails(place, event?.currentTarget);
+      focusPlace(place);
     };
 
     const filteredPlans = computed(() => {
@@ -392,17 +407,24 @@ createApp({
       }
     };
 
-    /* Escape cierra el wizard solo desde el propio panel (o sin foco en ningún lado), y nunca
-       desde un campo: ahí sirve para salir del calendario o de la lista desplegada. */
+    /* Escape cierra la capa de arriba: diálogos, menú de navegación, wizard o detalle de lugar. */
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || event.repeat || !showCreatePlan.value) return;
-      if (discardDialog.value.open) return;
+      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return;
+      if (discardDialog.value?.open || document.querySelector('dialog[open]')) return;
+      if (document.querySelector('[data-nav-menu]:not([hidden])')) return;
       const { target } = event;
-      if (target !== document.body && !planPanel.value.contains(target)) return;
-      if (target.matches('input, select, textarea')) return;
-      // Sin esto, el mismo Escape que abre el diálogo también lo cierra.
-      event.preventDefault();
-      requestCloseCreatePlan();
+      if (showCreatePlan.value && (target === document.body || planPanel.value?.contains(target))) {
+        if (target.matches('input, select, textarea')) return;
+        // Sin esto, el mismo Escape que abre el diálogo también lo cierra.
+        event.preventDefault();
+        requestCloseCreatePlan();
+        return;
+      }
+      if (selectedPlace.value) {
+        if (target.matches('input, select, textarea')) return;
+        event.preventDefault();
+        closeDetails();
+      }
     });
 
     // Recargar o seguir un link con el borrador a medias: pregunta el navegador.
@@ -541,9 +563,13 @@ createApp({
       }
     };
 
-    const closeDetails = () => {
+    const closeDetails = async () => {
       selectedPlace.value = null;
       if (map) map.closePopup();
+      const trigger = detailTrigger;
+      detailTrigger = null;
+      await nextTick();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
 
     /* Leaflet parses a String popup as HTML, and the place name comes from the admin ABM
@@ -593,7 +619,7 @@ createApp({
           marker.getElement()?.setAttribute('aria-label', place.name + ', ' + categoryLabel(place.category));
           marker.bindPopup(popupContent(place), { autoPan: false });
           marker.on('click', () => {
-            selectedPlace.value = place;
+            openDetails(place, marker.getElement());
           });
           markers.push(marker);
           markersByPlaceId.set(place.id, marker);
@@ -711,8 +737,10 @@ createApp({
       // Initialize map centered on Buenos Aires
       map = L.map('map', {
         center: [-34.6037, -58.3816],
-        zoom: 13
+        zoom: 13,
+        zoomControl: false
       });
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
       // Plans aside overlays the left edge: center on the uncovered area. En mobile es un
       // bottom-sheet a todo el ancho (no tapa un costado), asi que no hay costado que
       // centrar: solo corre el mapa en escritorio. [MOBILE]
@@ -772,12 +800,13 @@ createApp({
       plansStatus,
       error,
       selectedPlace,
+      detailTitle,
       selectedCategory,
       searchQuery,
+      hasActiveFilters,
       categories,
       filteredPlaces,
       categoryLabel,
-      formatDate,
       categoryColor,
       categoryIcon,
       lucideIcon,
@@ -789,7 +818,6 @@ createApp({
       applyFilters,
       focusPlace,
       selectPlace,
-      onCardClick,
       closeDetails,
       plansQuery,
       filteredPlans,

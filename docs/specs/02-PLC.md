@@ -23,7 +23,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-04 | Al hacer click en un marker se muestra un popup con nombre y categoria **sin link**, y los detalles del lugar (nombre, categoria, direccion, descripcion, imagen) se muestran en el panel lateral de `/places` sin navegar |
 | AC-05 | La sidebar muestra las cards de lugares sincronizadas con el mapa |
 | AC-06 | Filtrar por categoria actualiza los markers y la sidebar |
-| AC-07 | Buscar por nombre filtra los markers y la sidebar |
+| AC-07 | Buscar por nombre, dirección o categoría (sin distinguir acentos ni mayúsculas, todas las palabras) filtra los markers y la sidebar |
 | AC-08 | Al hacer click en una card de la sidebar, el mapa centra en ese lugar |
 | AC-11 | El seeder carga 10 lugares de Buenos Aires al iniciar la app |
 | AC-12 | El endpoint GET /api/places retorna todos los lugares en JSON |
