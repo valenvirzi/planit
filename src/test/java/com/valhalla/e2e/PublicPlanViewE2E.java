@@ -7,7 +7,10 @@ import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.LoginPage;
@@ -226,6 +229,48 @@ public class PublicPlanViewE2E extends E2eBase {
   }
 
   @Test
+  void T_PVP_022_unDedoSobreElMapaDesplazaLaPaginaYDosMuevenElMapa() {
+    String planPath = givenAPublicPlan();
+    newPhone(390, PHONE_HEIGHT);
+    open(planPath);
+    awaitStyles();
+    page.waitForSelector("#plan-map .leaflet-marker-icon");
+    page
+      .locator("#plan-map")
+      .evaluate("map => map.scrollIntoView({ block: 'center', behavior: 'instant' })");
+    awaitLayout();
+    CDPSession hand = context.newCDPSession(page);
+    BoundingBox map = page.locator("#plan-map").boundingBox();
+    double x = map.x + map.width / 2;
+    double y = map.y + map.height / 2;
+
+    double scrollBefore = scrollY();
+    double pinBefore = pinInsideTheMap();
+    touch(hand, "touchStart", x, y);
+    for (int step = 1; step <= 10; step++) {
+      touch(hand, "touchMove", x, y + step * 12);
+    }
+    touch(hand, "touchEnd");
+    page.waitForFunction("before => window.scrollY < before - 60", scrollBefore);
+    assertThat("un dedo no mueve el mapa", pinInsideTheMap(), is(pinBefore));
+
+    page
+      .locator("#plan-map")
+      .evaluate("map => map.scrollIntoView({ block: 'center', behavior: 'instant' })");
+    awaitLayout();
+    scrollBefore = scrollY();
+    touch(hand, "touchStart", x - 40, y, x + 40, y);
+    for (int step = 1; step <= 10; step++) {
+      touch(hand, "touchMove", x - 40, y + step * 6, x + 40, y + step * 6);
+      awaitLayout();
+    }
+    touch(hand, "touchEnd");
+    awaitLayout();
+    assertThat("dos dedos mueven el mapa", pinInsideTheMap(), greaterThan(pinBefore + 30));
+    assertThat("dos dedos no desplazan la pagina", scrollY(), is(scrollBefore));
+  }
+
+  @Test
   void T_PVP_023_laBarraDelCelularSumaAlPlanAQuienTieneSesion() {
     String planPath = givenAPublicPlan();
     newPhone(390, PHONE_HEIGHT);
@@ -293,6 +338,27 @@ public class PublicPlanViewE2E extends E2eBase {
 
   private double scrollY() {
     return ((Number) page.evaluate("() => window.scrollY")).doubleValue();
+  }
+
+  /** Alto del primer pin dentro del mapa: cambia si se mueve el mapa, no si se desplaza la pagina. */
+  private double pinInsideTheMap() {
+    return topOf("#plan-map .leaflet-marker-icon") - topOf("#plan-map");
+  }
+
+  /** Un toque de verdad, con un punto (x, y) por dedo: el navegador aplica sus reglas de scroll. */
+  private static void touch(CDPSession hand, String type, double... coordinates) {
+    JsonArray points = new JsonArray();
+    for (int finger = 0; finger < coordinates.length / 2; finger++) {
+      JsonObject point = new JsonObject();
+      point.addProperty("x", coordinates[2 * finger]);
+      point.addProperty("y", coordinates[2 * finger + 1]);
+      point.addProperty("id", finger);
+      points.add(point);
+    }
+    JsonObject event = new JsonObject();
+    event.addProperty("type", type);
+    event.add("touchPoints", points);
+    hand.send("Input.dispatchTouchEvent", event);
   }
 
   /** "Lunes 4 de enero", y con el año cuando no es el corriente. */
