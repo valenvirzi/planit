@@ -276,19 +276,61 @@
     }
   </style>
 
-  <!-- Tailwind compiled in the browser: the vendored @tailwindcss/browser script
-       scans the rendered DOM and injects the generated CSS (no build step).
-       The shield below hides the page until the styles are ready, so there is
-       no unstyled flash; it always falls back to visible after 800 ms.
-       [G1] The shield hangs off html.js, and the class is set by the inline script
-       right above it: an html{visibility:hidden} that only JavaScript can lift
-       left the page blank forever without JavaScript (and the noscript below
-       makes it explicit). The non-deferred inline script runs during head
-       parsing, before any paint, so the shield still covers the first frame. -->
-  <script>document.documentElement.classList.add("js");</script>
+  <!-- Tailwind compila en el navegador: el script vendorizado de @tailwindcss/browser recorre el
+       DOM e inyecta el CSS generado (no hay paso de build). El escudo de abajo esconde la página
+       hasta que ese CSS existe, así no se ve un solo cuadro sin estilos; los límites de espera
+       están en el script que lo levanta.
+       [G1] El escudo cuelga de html.awaiting-styles, y la clase la pone el script inline de acá
+       arriba: un html{visibility:hidden} que solo JavaScript puede levantar dejaba la página en
+       blanco para siempre sin JavaScript (y el noscript de abajo lo hace explícito). El script
+       inline corre mientras se parsea el head, antes de cualquier pintura, así que el escudo
+       cubre también el primer cuadro. -->
+  <script>
+    document.documentElement.classList.add("awaiting-styles");
+    /* El navegador pide la webfont recién cuando hay texto para medir, o sea con el body. Pedirla
+       acá la baja a la par de los scripts: llega antes de que se levante el escudo y el texto no
+       se reacomoda a la vista al cambiar de fuente. */
+    if (document.fonts) document.fonts.load('1rem "Josefin Sans"').catch(function () { /* queda la del sistema */ });
+  </script>
   <style>
-    html.js {
+    html.awaiting-styles {
       visibility: hidden;
+    }
+
+    /* Aviso de espera para conexiones lentas. Aparece recién al segundo: en una carga normal los
+       estilos llegan antes y no se llega a pintar nada. Es un pseudo-elemento del propio html, así
+       que se va junto con la clase y no deja un nodo en el body. La demora es de la animación y no
+       de un timer; con movimiento reducido el aviso entra de golpe, en el mismo momento. */
+    html.awaiting-styles::before {
+      content: "Cargando…";
+      visibility: visible;
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+      color: #4b5563;
+      font: 1rem/1.5 var(--typeface-sans);
+      opacity: 0;
+      animation: awaiting-styles-hint 0.3s ease-out 1s forwards;
+    }
+
+    html[data-theme="dark"].awaiting-styles::before {
+      background: var(--dark-page);
+      color: var(--dark-text-muted);
+    }
+
+    @keyframes awaiting-styles-hint {
+      to {
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html.awaiting-styles::before {
+        animation-duration: 0s;
+      }
     }
 
     /* [FLASH] Vue renders its templates in the browser: until each root calls mount(), the
@@ -297,8 +339,8 @@
        visibility keeps those nodes out of layout, so they cannot flash. Vue removes the
        attribute from the root as soon as mount() returns.
 
-       The 5 s fallback below strips any v-cloak left over, so a page whose script never ran
-       ends up showing its raw template (what it does today) instead of a permanently blank
+       The 10 s fallback below (counted from the reveal) strips any v-cloak left over, so a page
+       whose script never ran ends up showing its raw template instead of a permanently blank
        region. Es un temporizador aparte del escudo: quitarlo temprano pintaría el template
        crudo mientras el módulo de la vista todavía carga. */
     [v-cloak] {
@@ -319,7 +361,9 @@
       }
     </style>
   </noscript>
-  <script th:src="@{/js/tailwind-browser.js}" defer></script>
+  <!-- fetchpriority: la página se muestra cuando este script termina, y un script con defer baja
+       con prioridad mínima, detrás de los del body y las imágenes. -->
+  <script id="tailwind-compiler" th:src="@{/js/tailwind-browser.js}" fetchpriority="high" defer></script>
   <script th:src="@{/js/vue.global.prod.js}"></script>
   <script th:src="@{/js/toasts.js}" defer></script>
   <script defer>
@@ -337,40 +381,49 @@
         return false;
       };
 
-      /* Lifting the shield says nothing about Vue: it only means the CSS is there. v-cloak must
-         survive this path and be cleared by mount(), or the raw template is painted in the gap
-         between the reveal and the mount (the bug this was supposed to fix). */
-      const reveal = function () {
-        document.documentElement.style.visibility = "visible";
-      };
-
-      /* Los dos tiempos de abajo son distintos a propósito: qué tan rápido se pinta la página y
-         cuándo se muestra el template crudo no son el mismo problema.
-         - Escudo (visibilidad): 800 ms de techo. Si Tailwind nunca compiló, mostrar la página
-           sin estilos es mejor que una pantalla en blanco. Eran 3 s, y con la caché fría eso era
-           una primera pintura en blanco de tres segundos; el compilador local resuelve en
-           cientos de ms, así que el techo baja sin dejar de cubrir el caso real.
-         - [v-cloak] (template crudo): 5000 ms de techo. Quitar el atributo antes de que Vue
-           monte deja a la vista los {{ }} y los bloques v-if que el CSS venía escondiendo. Con
-           800 ms el barrido corría mientras el módulo de la vista todavía cargaba, y el template
-           crudo quedaba pintado ~700 ms (PlacesViewE2E lo fuerza retrasando places-list.js).
-           Este techo largo solo cubre el caso en que el módulo de la vista nunca corre: si Vue
-           monta, mount() saca el atributo mucho antes. */
+      /* Los dos límites de abajo son distintos a propósito: cuándo se pinta la página y cuándo se
+         muestra el template crudo no son el mismo problema.
+         - Escudo (visibilidad): se levanta cuando el CSS generado existe. Los otros tres caminos
+           son para cuando no va a existir, porque sin estilos la página igual se puede leer:
+             · el script no se pudo descargar (error): enseguida;
+             · se descargó pero no compiló (load y ningún CSS, por ejemplo en un navegador que no
+               lo soporta): 1 s. Compila sin ceder el hilo, así que si iba a haber CSS ya está;
+             · la descarga quedó colgada: 20 s. Con 3G lento y CPU 4x el CSS llega entre 3 y 13 s
+               después de este script, y con 4G lento entre 1 y 6 s. Un techo más corto le muestra
+               la página desarmada justo a quien tiene mala conexión; mientras tanto ve el aviso
+               de "Cargando…".
+         - [v-cloak] (template crudo): 10 s desde que se levanta el escudo. Levantarlo no dice nada
+           de Vue: v-cloak tiene que sobrevivir al reveal y lo saca mount(). Quitarlo antes deja a
+           la vista los {{ }} y los bloques v-if que el CSS venía escondiendo (PlacesViewE2E lo
+           fuerza retrasando places-list.js). Este techo solo cubre el caso en que el módulo de la
+           vista nunca corre. Cuenta desde el reveal, y no desde acá, porque los módulos corren
+           después de Tailwind y en una carga lenta el tiempo se gastaría con el escudo puesto. Con
+           3G lento el detalle de un plan monta unos 6 s después del reveal. */
       const clearCloakFallback = function () {
         const pending = document.querySelectorAll("[v-cloak]");
         for (let i = 0; i < pending.length; i++) pending[i].removeAttribute("v-cloak");
-        /* También revela: si el escudo corto no llegó a correr, nadie dejaría la página visible. */
-        reveal();
       };
 
-      const waitForStyles = function () {
-        if (stylesReady()) { reveal(); return; }
-        setTimeout(waitForStyles, 15);
+      /* El observer corre apenas el compilador escribe su hoja, antes de que el navegador pinte:
+         el primer cuadro visible ya sale con estilos y sin esperar a un timer. */
+      const stylesWatcher = new MutationObserver(function () {
+        if (stylesReady()) reveal();
+      });
+
+      let revealed = false;
+      const reveal = function () {
+        if (revealed) return;
+        revealed = true;
+        stylesWatcher.disconnect();
+        document.documentElement.classList.remove("awaiting-styles");
+        setTimeout(clearCloakFallback, 10000);
       };
 
-      setTimeout(waitForStyles, 15);
-      setTimeout(reveal, 800);
-      setTimeout(clearCloakFallback, 5000);
+      stylesWatcher.observe(document.head, { childList: true, subtree: true });
+      const compiler = document.getElementById("tailwind-compiler");
+      compiler.addEventListener("error", reveal);
+      compiler.addEventListener("load", function () { setTimeout(reveal, 1000); });
+      setTimeout(reveal, 20000);
     })();
   </script>
   <script th:if="${devReloadToken != null}" th:inline="javascript" defer>
