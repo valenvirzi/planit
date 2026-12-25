@@ -1,9 +1,18 @@
 package com.valhalla.presentation.landing;
 
+import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
+import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
+import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.presentation.place.CategoryLabels;
+import com.valhalla.presentation.plan.PlanDates;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,23 +22,17 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * Home pública de PlanIt. La ruta ya estaba expuesta en "/": lo único que aporta esta clase es
- * el modelo que la vista necesita para dibujar la landing (estado de sesión, metadatos de SEO y el
- * itinerario de ejemplo del hero).
- *
- * <p>El itinerario del hero es contenido editorial, no una consulta: son lugares del catálogo que
- * el seed ya carga, escritos acá para que la página no dependa de una base de datos levantada y
- * para que el copy se cambie en un solo lugar.
- *
- * <p>Los dos conteos que la página nombra sí salen de la fuente: {@code placeCount} es el catálogo
- * real (un lugar nuevo o borrado se refleja en la frase sin tocar la plantilla) y
- * {@code categoryCount} es el enum de categorías, que es el conjunto cerrado que el filtro ofrece.
- * Antes eran literales y el copy quedaba viejo en cuanto cambiaba el seed.
+ * Home pública de PlanIt. Expone el estado de sesión, metadatos de SEO, el itinerario del hero
+ * (de un plan público de PlanIt cuando hay uno, o de un ejemplo editorial de Buenos Aires como
+ * respaldo) y los conteos reales del catálogo.
  */
 @Controller
 public class LandingController {
 
   private static final String VIEW_LANDING = "pages/landing";
+  private static final String DEFAULT_HERO_TITLE = "Un sábado por Buenos Aires";
+  private static final int HERO_STOP_LIMIT = 3;
+  private static final DateTimeFormatter HERO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
   private static final String PAGE_TITLE =
     "PlanIt | Armá tu plan de un día y compartilo con un link";
@@ -47,10 +50,18 @@ public class LandingController {
   );
 
   private final PlaceService placeService;
+  private final PlanService planService;
+  private final PlanDates planDates;
 
   @Autowired
-  public LandingController(PlaceService placeService) {
+  public LandingController(
+    PlaceService placeService,
+    PlanService planService,
+    PlanDates planDates
+  ) {
     this.placeService = placeService;
+    this.planService = planService;
+    this.planDates = planDates;
   }
 
   @GetMapping("/")
@@ -64,18 +75,63 @@ public class LandingController {
       userDetails.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))
     );
 
-    // La landing es la home pública y el mensaje de SEO va acá: un buscador arma el título y la
-    // descripción desde el modelo, con el texto genérico del layout como respaldo.
     model.put("pageTitle", PAGE_TITLE);
     model.put("pageDescription", PAGE_DESCRIPTION);
 
-    model.put("heroItinerary", HERO_ITINERARY);
+    Optional<Plan> featured = findFeaturedPlan(userDetails);
+    if (featured.isPresent()) {
+      Plan plan = featured.get();
+      model.put("heroPlanTitle", plan.getName());
+      model.put("heroPlanUrl", "/plans/" + plan.getId() + "/public");
+      model.put("heroItinerary", toHeroStops(plan));
+    } else {
+      model.put("heroPlanTitle", DEFAULT_HERO_TITLE);
+      model.put("heroPlanUrl", null);
+      model.put("heroItinerary", HERO_ITINERARY);
+    }
 
-    // Los conteos del copy: el catálogo se lee del servicio (es la misma fuente que /explore) y
-    // las categorías del enum, que no cuesta nada y no puede desincronizarse del filtro.
     model.put("placeCount", placeService.getAllPlaces().size());
     model.put("categoryCount", PlaceCategory.values().length);
 
     return new ModelAndView(VIEW_LANDING, model);
+  }
+
+  /** Solo planes de PlanIt: la home no muestra el plan de una persona que no lo pidió. */
+  private Optional<Plan> findFeaturedPlan(UserDetails userDetails) {
+    String viewerEmail = userDetails != null ? userDetails.getUsername() : null;
+    return planService
+      .getPublicPlans()
+      .stream()
+      .filter(PlanDiscovery::isPlanIt)
+      .filter(plan -> !planDates.isPast(plan))
+      .filter(plan -> !plan.isBanned(viewerEmail))
+      .filter(this::hasRenderableStops)
+      .findFirst();
+  }
+
+  private boolean hasRenderableStops(Plan plan) {
+    return plan.getPlanPlaces().stream().anyMatch(stop -> stop.getPlace() != null);
+  }
+
+  private List<HeroStop> toHeroStops(Plan plan) {
+    return plan
+      .getPlanPlaces()
+      .stream()
+      .filter(stop -> stop.getPlace() != null)
+      .limit(HERO_STOP_LIMIT)
+      .map(this::toHeroStop)
+      .toList();
+  }
+
+  private HeroStop toHeroStop(PlanPlace stop) {
+    Place place = stop.getPlace();
+    String time = stop.getVisitTime() != null ? stop.getVisitTime().format(HERO_TIME_FORMAT) : "—";
+    String address = place.getAddress() != null ? place.getAddress() : "";
+    return new HeroStop(
+      time,
+      place.getName(),
+      CategoryLabels.labelOf(place.getCategory()),
+      address
+    );
   }
 }
