@@ -68,7 +68,7 @@ Decisiones (2026-10-17, con equipo):
 |---|----------|
 | AC-01 | `Plan` tiene 3 selectores de roles embebidos en `PlanSettings` (`handleRequests`, `inviteInternal`, `inviteByEmail`); los valores fuera de `OWNER/EDITORS/PARTICIPANTS` (y de `OWNER/EDITORS` para solicitudes) se rechazan. El acceso por link lo define `isPublic`, no un permiso de sharing |
 | AC-02 | Los planes nuevos nacen con los defaults: solicitudes `OWNER`, invitar interno `EDITORS`, invitar por email `OWNER` |
-| AC-03 | En la creacion (wizard de `/explore`, paso 3) el dueño elige los 3 selectores y los valores nacen aplicados al plan |
+| AC-03 | En la creacion (wizard de `/explore`, paso 3) se ve solo la visibilidad; los 3 selectores estan en "Permisos avanzados", cerrado, con sus defaults. Los valores nacen aplicados al plan, y si el servidor rechaza uno el bloque vuelve abierto con el foco ahi. En el wizard, el detalle y el alta del admin los rotulos dicen "Quién puede ..." |
 | AC-04 | La configuracion del plan vive en una unica seccion `#configuracion` del detalle `GET /plans/{id}`: datos basicos, roles y baneados, sin navegacion por anclas. Las solicitudes se muestran entre el resumen del plan y el formulario de invitacion. Solo el dueño ve y puede enviar los 3 selectores de permisos (`POST /plans/{id}/settings`); para cualquier otro usuario ese POST responde igual que un id inexistente. `GET /plans/{id}/settings` redirige al detalle (`#config-roles`) y conserva el control owner-only |
 | AC-05 | La seccion `#config-roles` muestra las 3 dropdowns y la seccion `#banned-participants` del mismo detalle muestra la lista de **bans** con quitar-ban por usuario. No existe una pagina separada de configuracion |
 | AC-06 | Plan privado + no participante + con sesion: `GET /plans/{id}/public` muestra la landing de solicitud con el resumen sanitizado (nombre, descripcion, fecha, placeCount, cover) y **sin** datos privados (dueño, participantes, itinerario, emails) |
@@ -521,14 +521,15 @@ File: `src/main/webapp/WEB-INF/templates/pages/places/list.html`
 - `planStep` pasa a 3; el track interno de `w-[200%]` a `w-[300%]`; barra de progreso de 3
   segmentos y label "Paso X de 3" con el paso 3 = "Privacidad".
 - Paso 1 (Datos) y paso 2 (Lugares) sin cambios.
-- Paso 3: los 3 `<select>` con defaults preseleccionados (OWNER / EDITORS / OWNER) y una nota
-  corta: "el link de un plan privado siempre permite solicitar participacion; no hay selector de
-  sharing".
+- Paso 3: el interruptor de visibilidad con su explicacion a la vista y, en un `<details>`
+  cerrado "Permisos avanzados", los 3 `<select>` con defaults preseleccionados (OWNER / EDITORS /
+  OWNER). La explicacion de la visibilidad es el fragmento `visibilityHelp`: el wizard la pone al
+  lado del interruptor (`visibilityExplained`) y las otras dos pantallas, al pie de los selectores.
 - `onPlanSubmit` ya serializa el form completo: los selects viajan en `POST /plans` con los
   nombres de los selector; `PlanRequest` agrega un objeto `settings` con los 3 campos y
   `createPlan` los aplica al plan nuevo (AC-03).
-- Error server-side: vuelve a `/explore` como hoy (el form resetea; los selects son enum-only y
-  su unico error real es un valor corrompido).
+- Error server-side: vuelve a `/explore` con el borrador entero (05-APL-FE, AC-14). Los selects son
+  enum-only y su unico error real es un valor corrompido, que abre "Permisos avanzados".
 
 ## Archivos a crear/modificar
 

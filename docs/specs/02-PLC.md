@@ -29,7 +29,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-12 | El endpoint GET /api/places retorna todos los lugares en JSON |
 | AC-13 | El endpoint GET /api/places?category=X filtra por categoria |
 | AC-14 | GET /places retorna la vista con la lista de lugares |
-| AC-15 | El detalle de un lugar recibe el foco en su titulo al abrirse, desde una card o un marker, con mouse o teclado. Escape o la cruz lo cierran y devuelven el foco a donde estaba. Con el menu, un dialogo o el wizard abiertos, Escape cierra solo esa capa |
+| AC-15 | El detalle de un lugar recibe el foco en su titulo al abrirse, desde una card o un marker, con mouse o teclado. Escape o la cruz lo cierran y devuelven el foco a donde estaba. Con el menu, un dialogo o el wizard abiertos, Escape cierra solo esa capa; si el detalle tapa al wizard, cierra el detalle |
 | AC-16 | Los botones de zoom y el credito de OpenStreetMap quedan a la vista: encima de la barra de pestañas en celular y sin paneles que los tapen. Entre 768 y 1279px el detalle ocupa el lugar del panel Planes; desde 1280px va a la derecha. "Crear un plan" desde el detalle deja a la vista el formulario con el foco en el nombre: debajo de 1280px cierra el detalle, y en celular pasa a la pestaña Planes |
 
 ## Escenarios de Test

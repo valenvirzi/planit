@@ -890,7 +890,7 @@
                             <p th:if="${#fields.hasErrors('eventDate')}" id="eventDate-error" class="mt-1 text-sm text-red-600">Elegí la fecha del plan.</p>
                         </div>
                         <div>
-                            <label for="eventTime" class="field-label">Hora</label>
+                            <label for="eventTime" class="field-label">Hora de inicio</label>
                             <input type="time" th:field="*{eventTime}" class="field" />
                         </div>
                     </div>
@@ -1112,8 +1112,8 @@
                     <dd>{{ selectedStop.item.placeDescription || 'Sin descripción' }}</dd>
                 </div>
                 <div class="place-fact place-fact--wide">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg>Descripción de la visita</dt>
-                    <dd>{{ selectedStop.item.description || 'Sin descripción' }}</dd>
+                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg>Nota</dt>
+                    <dd>{{ selectedStop.item.description || 'Sin nota' }}</dd>
                 </div>
                 <!-- [MERGE] main rearmó la ficha (bloques .place-fact con icono) y la feature
                      reemplazó la fecha/hora cruda por rango, duración y día legibles: se conserva
