@@ -160,11 +160,11 @@
 
             <p class="mt-6 max-w-[46ch] text-lg text-gray-600 text-pretty">
               Buscás lugares en el mapa, armás el plan con horarios y se lo pasás al grupo con un
-              link. Para abrirlo no hace falta cuenta.
+              link. Si el plan es público, lo abren sin cuenta.
             </p>
 
             <!-- Una sola acción rellena arriba del fold. Los dos links de abajo son el camino
-                 de quien llega desde un plan compartido: mirar no pide cuenta. -->
+                 de quien llega desde un plan compartido: mirar uno público no pide cuenta. -->
             <div class="mt-8">
               <a th:unless="${authenticated}" th:href="@{/auth/register}"
                 class="btn-cta">
@@ -316,8 +316,8 @@
               </span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Un link, no una cuenta</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Quien lo recibe lo abre en el celu y ve el itinerario. No tiene que registrarse ni
-                instalar nada.
+                Si el plan es público, quien recibe el link ve el itinerario en el celu sin
+                registrarse ni instalar nada.
               </p>
             </article>
 
@@ -427,14 +427,14 @@
             <li data-reveal class="flex items-start gap-3 sm:px-6">
               <i data-lucide="printer" class="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true"></i>
               <p class="text-base font-medium text-gray-900 text-pretty">
-                El plan se imprime y entra en una hoja para llevar.
+                El plan se imprime para llevarlo en papel.
               </p>
             </li>
 
             <li data-reveal class="flex items-start gap-3 sm:px-6">
               <i data-lucide="lock" class="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true"></i>
               <p class="text-base font-medium text-gray-900 text-pretty">
-                Solo vos podés editarlo.
+                Solo lo editan vos y quienes nombres editores.
               </p>
             </li>
           </ul>
@@ -461,8 +461,8 @@
                 ¿Necesito crear una cuenta para ver un plan que me compartieron?
               </summary>
               <p class="px-4 pb-4 text-sm text-gray-600 text-pretty">
-                No. El link abre el itinerario sin pedirte nada. Registrarse es para crear y editar
-                planes, no para mirarlos.
+                Si es público, no: el link abre el itinerario directamente. Si es privado, tenés que
+                iniciar sesión: desde ahí ves un resumen y podés solicitar participar.
               </p>
             </details>
 
@@ -495,8 +495,7 @@
                 ¿Sirve para una ciudad que no es Buenos Aires?
               </summary>
               <p class="px-4 pb-4 text-sm text-gray-600 text-pretty">
-                Sí. El catálogo arranca con Buenos Aires, pero un plan es un lugar con horario y
-                dirección: el modelo sirve para cualquier ciudad.
+                Por ahora, no. El catálogo de lugares es de Buenos Aires.
               </p>
             </details>
           </div>
@@ -512,7 +511,7 @@
                 {
                   "@type": "Question",
                   "name": "¿Necesito crear una cuenta para ver un plan que me compartieron?",
-                  "acceptedAnswer": { "@type": "Answer", "text": "No. El link abre el itinerario sin pedirte nada. Registrarse es para crear y editar planes, no para mirarlos." }
+                  "acceptedAnswer": { "@type": "Answer", "text": "Si es público, no: el link abre el itinerario directamente. Si es privado, tenés que iniciar sesión: desde ahí ves un resumen y podés solicitar participar." }
                 },
                 {
                   "@type": "Question",
@@ -527,7 +526,7 @@
                 {
                   "@type": "Question",
                   "name": "¿Sirve para una ciudad que no es Buenos Aires?",
-                  "acceptedAnswer": { "@type": "Answer", "text": "Sí. El catálogo arranca con Buenos Aires, pero un plan es un lugar con horario y dirección: el modelo sirve para cualquier ciudad." }
+                  "acceptedAnswer": { "@type": "Answer", "text": "Por ahora, no. El catálogo de lugares es de Buenos Aires." }
                 }
               ]
             }

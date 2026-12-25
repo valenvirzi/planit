@@ -77,7 +77,10 @@ public class PlacesViewE2E extends E2eBase {
     page.locator("#explore-app > aside select").selectOption("RESTAURANT");
     waitForPlaceCount(2);
     assertThat(
-      placeCards().allTextContents().stream().allMatch(cardText -> cardText.contains("RESTAURANT")),
+      placeCards()
+        .allTextContents()
+        .stream()
+        .allMatch(cardText -> cardText.contains("Restaurante")),
       is(true)
     );
 
@@ -88,7 +91,7 @@ public class PlacesViewE2E extends E2eBase {
 
     page
       .locator("#explore-app > aside button")
-      .filter(new Locator.FilterOptions().setHasText("Clear Filters"))
+      .filter(new Locator.FilterOptions().setHasText("Limpiar filtros"))
       .click();
     waitForPlaceCount(TOTAL_PLACES);
   }
@@ -102,7 +105,7 @@ public class PlacesViewE2E extends E2eBase {
     page.locator(".leaflet-popup").waitFor();
 
     assertThat(panel.locator("h2").textContent(), containsString("El Sanjuanino"));
-    assertThat(page.locator(".leaflet-popup").textContent(), containsString("RESTAURANT"));
+    assertThat(page.locator(".leaflet-popup").textContent(), containsString("Restaurante"));
     // [PSHARE-004] El popup linkea a la ficha publica del lugar: href relativo a la raiz
     // /places/{id}, que el navegador resuelve contra el origin de la pagina.
     Locator ficha = page.locator(".leaflet-popup-content a[href^='/places/']");
@@ -136,12 +139,12 @@ public class PlacesViewE2E extends E2eBase {
 
     Locator panel = detailsPanel();
     assertThat(panel.locator("h2").textContent(), equalTo("Parrilla Don Julio"));
-    assertThat(panel.innerText(), containsString("Restaurant"));
+    assertThat(panel.innerText(), containsString("Restaurante"));
     assertThat(panel.innerText(), containsString("Guatemala 4699"));
     assertThat(panel.innerText(), containsString("Parrilla galardonada a nivel internacional"));
     assertThat(panel.locator("img").getAttribute("src"), equalTo("/images/place-placeholder.svg"));
     page.waitForFunction(
-      "() => { const image = document.querySelector(\"aside[aria-label^='Details for '] img\"); " +
+      "() => { const image = document.querySelector(\"aside[aria-label^='Detalle de '] img\"); " +
       "return image !== null && image.complete && image.naturalWidth > 0; }"
     );
     assertThat(
@@ -168,21 +171,21 @@ public class PlacesViewE2E extends E2eBase {
     assertThat(panel.locator("#plan-picker").count(), is(equalTo(0)));
     assertThat(page.locator("div[role='dialog']").count(), is(equalTo(0)));
 
-    panel.locator("button[aria-label='Close place details']").click();
+    panel.locator("button[aria-label='Cerrar el detalle']").click();
     page.waitForFunction(
-      "() => document.querySelector(\"aside[aria-label^='Details for ']\") === null"
+      "() => document.querySelector(\"aside[aria-label^='Detalle de ']\") === null"
     );
     // Leaflet fades the popup out and only removes it from the DOM 200 ms later.
     page.waitForFunction("() => document.querySelector('.leaflet-popup') === null");
     assertThat(page.locator(".leaflet-popup").count(), is(equalTo(0)));
 
-    cardNamed("MALBA").locator("span:text-is('View details →')").click();
+    cardNamed("MALBA").locator("span:text-is('Ver detalle →')").click();
     waitForSelectedPlace("MALBA");
     assertThat(page.url(), equalTo(placesUrl()));
   }
 
   /**
-   * [T12] Sin sesión el "+" "Create plan" del panel de planes manda al login conservando el
+   * [T12] Sin sesión el "+" "Crear plan" del panel de planes manda al login conservando el
    * retorno: abrir el wizard para un anónimo solo lo mandaría a fallar en el submit (POST
    * /plans exige sesión).
    */
@@ -191,7 +194,7 @@ public class PlacesViewE2E extends E2eBase {
     newContext();
     page.navigate(placesUrl());
     // Sin sesión el "+" es un <a> al login, no un <button> que abre el wizard.
-    String createPlan = "aside[aria-label='Plans'] a:has-text('Create plan')";
+    String createPlan = "aside[aria-label='Planes'] a:has-text('Crear plan')";
     page.waitForSelector(createPlan);
 
     page.locator(createPlan).click();
@@ -358,7 +361,7 @@ public class PlacesViewE2E extends E2eBase {
   }
 
   private Locator detailsPanel() {
-    return page.locator("aside[aria-label^='Details for ']");
+    return page.locator("aside[aria-label^='Detalle de ']");
   }
 
   private int placeCardIndex(String placeName) {
@@ -413,7 +416,7 @@ public class PlacesViewE2E extends E2eBase {
 
   private void waitForSelectedPlace(String placeName) {
     page.waitForFunction(
-      "() => document.querySelector(\"aside[aria-label^='Details for '] h2\")?.textContent === '" +
+      "() => document.querySelector(\"aside[aria-label^='Detalle de '] h2\")?.textContent === '" +
       placeName +
       "'"
     );

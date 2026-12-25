@@ -26,6 +26,7 @@ public class PlaceViewABME2E extends E2eBase {
     "E2E Place " + UUID.randomUUID().toString().substring(0, 8);
   private static final String EDITED_NAME = PLACE_NAME + " edited";
   private static final String EDITED_CATEGORY = "MUSEUM";
+  private static final String EDITED_CATEGORY_LABEL = "Museo";
 
   @Test
   void shouldCreateEditAndDeleteAPlaceWithoutDisturbingTheSeededDataset() {
@@ -49,7 +50,7 @@ public class PlaceViewABME2E extends E2eBase {
     placeForm().clickSave();
     places.waitForPath("/admin/places");
     assertThat(places.hasRowWithName(PLACE_NAME), is(true));
-    thenExploreShows(PLACE_NAME, "RESTAURANT", seededPlaces + 1);
+    thenExploreShows(PLACE_NAME, "Restaurante", seededPlaces + 1);
     thenExploreDetailsShow(PLACE_NAME);
 
     // E-05: edicion del nombre y la categoria -> los cambios se ven en las dos vistas.
@@ -61,7 +62,7 @@ public class PlaceViewABME2E extends E2eBase {
     placeForm().clickSave();
     places.waitForPath("/admin/places");
     assertThat(places.hasRowWithName(EDITED_NAME), is(true));
-    thenExploreShows(EDITED_NAME, EDITED_CATEGORY, seededPlaces + 1);
+    thenExploreShows(EDITED_NAME, EDITED_CATEGORY_LABEL, seededPlaces + 1);
     // El update no pierde los campos opcionales: la tarjeta del sidebar los sigue mostrando.
     thenExploreDetailsShow(EDITED_NAME);
 

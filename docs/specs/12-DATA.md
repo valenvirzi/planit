@@ -202,7 +202,7 @@ propiedad en `0` para seguir probando el diff en cada carga.
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `e2e/PlacesViewE2E.java` (recalibrado) | Abrir `/explore`: 12 cards y 12 markers; markers de categoria RESTAURANT identificados por `data-category` (2), sin asertar el hex | AC-07, AC-09 |
-| E-02 | `e2e/PlacesViewE2E.java` (recalibrado) | Filtrar RESTAURANT → 2 lugares; buscar "Don" → 1; Clear Filters → 12 | AC-08, AC-09 |
+| E-02 | `e2e/PlacesViewE2E.java` (recalibrado) | Filtrar RESTAURANT → 2 lugares; buscar "Don" → 1; Limpiar filtros → 12 | AC-08, AC-09 |
 | E-03 | `e2e/PlacesViewE2E.java` (recalibrado) | Seleccionar un lugar del seeder (sin imagen): el panel muestra `/images/place-placeholder.svg` | AC-02 |
 | E-04 | `e2e/PlaceViewABME2E.java` | Admin crea un place desde `/admin/places/new` (con horarios, telefono y web) → aparece en el listado del ABM y en `/explore`, y su panel de detalle muestra los tres datos (telefono como `tel:`, web como `https`) | AC-01, AC-05b |
 | E-05 | `e2e/PlaceViewABME2E.java` | Admin edita el place creado → los cambios se ven en el listado y en `/explore`, y los datos opcionales siguen en el panel de detalle | AC-01, AC-05b |

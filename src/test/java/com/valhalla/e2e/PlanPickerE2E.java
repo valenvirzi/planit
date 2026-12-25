@@ -56,10 +56,10 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('View details →')")
+      .locator("span:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
-    String placeName = page.locator("aside[aria-label^='Details for '] h2").textContent();
+    String placeName = page.locator("aside[aria-label^='Detalle de '] h2").textContent();
 
     page.waitForFunction("() => document.querySelector('#plan-picker') !== null");
     page.selectOption("#plan-picker", planId);
@@ -98,7 +98,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('View details →')")
+      .locator("span:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
 
@@ -131,7 +131,7 @@ public class PlanPickerE2E extends E2eBase {
     page
       .locator("#explore-app > aside article")
       .last()
-      .locator("span:text-is('View details →')")
+      .locator("span:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
 
@@ -175,14 +175,14 @@ public class PlanPickerE2E extends E2eBase {
       .locator("#explore-app > aside article")
       .filter(new Locator.FilterOptions().setHasText(placeName))
       .first()
-      .locator("span:text-is('View details →')")
+      .locator("span:text-is('Ver detalle →')")
       .click();
     waitForDetailsPanel();
   }
 
   private void waitForDetailsPanel() {
     page.waitForFunction(
-      "() => document.querySelector(\"aside[aria-label^='Details for ']\") !== null"
+      "() => document.querySelector(\"aside[aria-label^='Detalle de ']\") !== null"
     );
   }
 }

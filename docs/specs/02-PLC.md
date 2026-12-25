@@ -87,7 +87,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 - **La ficha de lugar es un panel lateral, no una pagina.** No existe
   `pages/places/detail.html` ni ruta `/places/{id}`: `PlaceController` solo tiene
   `@GetMapping` en `/places`. Los detalles se muestran en un
-  `<aside aria-label="Details for ...">` dentro de la misma pagina, con nombre, categoria,
+  `<aside aria-label="Detalle de ...">` dentro de la misma pagina, con nombre, categoria,
   direccion, descripcion e imagen. El popup del marker muestra nombre y categoria y **no**
   lleva ningun link, a proposito: el unico `<a>` que Leaflet mete en el popup es su boton de
   cerrar, y la URL no cambia nunca.
@@ -97,7 +97,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 - **Cubierto por tests**: `PlacesViewE2E.shouldShowDetailsFromMarkerWithoutLeavingPlacesPage`
   asserta `.leaflet-popup-content a == 0` y que la URL sigue siendo `/places`;
   `shouldCenterSelectedCardAndShowClosablePlaceDetails` asserta el contenido del panel y que se
-  puede cerrar con `button[aria-label='Close place details']`.
+  puede cerrar con `button[aria-label='Cerrar el detalle']`.
 - **Trello**: el check `PLC-010` de la card PLC figura COMPLETE por un archivo que no existe.
   Queda obsoleto — el trabajo real es el panel lateral, no un template de detalle.
 - **El servidor no filtra ni lista**: `PlaceController.listPlaces` no consulta el catalogo. Arma

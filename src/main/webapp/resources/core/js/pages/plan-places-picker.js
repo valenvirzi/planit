@@ -14,6 +14,7 @@
  */
 import { apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
+import { categoryLabel } from '../lib/category-labels.js';
 import {
   coordinatesOf,
   createMap,
@@ -28,21 +29,7 @@ const { createApp, ref, computed, watch, nextTick, onMounted } = Vue;
 const ENDPOINT_PLACES = '/api/places';
 const EVENT_ADD = 'plan-places:add';
 const EVENT_CHANGED = 'plan-places:changed';
-const ERROR_LOAD = 'No se pudo leer el catálogo de lugares. Recargue la página.';
-
-/* Etiquetas en castellano de las categorias del enum (PlaceCategory). */
-const CATEGORY_LABELS = {
-  RESTAURANT: 'Restaurante',
-  BAR: 'Bar',
-  CAFE: 'Café',
-  MUSEUM: 'Museo',
-  PARK: 'Parque',
-  SHOPPING: 'Compras',
-  NIGHTLIFE: 'Vida nocturna',
-  CULTURE: 'Cultura',
-  SPORT: 'Deporte',
-  OTHER: 'Otro'
-};
+const ERROR_LOAD = 'No se pudo leer el catálogo de lugares. Recargá la página.';
 
 const BUENOS_AIRES = [-34.6037, -58.3816];
 const CITY_ZOOM = 13;
@@ -95,8 +82,6 @@ createApp({
     const categories = computed(() =>
       [...new Set(places.value.map((place) => place.category))].sort()
     );
-
-    const categoryLabel = (category) => CATEGORY_LABELS[category] || CATEGORY_LABELS.OTHER;
 
     /* Lo que el usuario puede elegir ahora: dentro de la zona, con el filtro, sin lo ya agregado. */
     const results = computed(() => {

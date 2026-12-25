@@ -114,7 +114,7 @@ public class ExploreDarkContrastE2E extends E2eBase {
       "() => document.querySelectorAll('#explore-app > aside article').length >= 10"
     );
 
-    page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Create plan")).click();
+    page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Crear plan")).click();
     page.waitForSelector("#plans-aside");
 
     @SuppressWarnings("unchecked")

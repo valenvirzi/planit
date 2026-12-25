@@ -59,7 +59,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 
 - **El "Add to plan" y su modal se quitaron de `/places`; el picker volvió inline**. No existe
   `pages/places/detail.html` ni ruta `/places/{id}`: la ficha vive como
-  `<aside aria-label="Details for ...">` dentro de `/places` (nombre, categoría,
+  `<aside aria-label="Detalle de ...">` dentro de `/places` (nombre, categoría,
   dirección, descripción e imagen) y ahora cierra con un picker de plan: select de TODOS los
   planes propios (`availablePlans`, UUIDs comparados como string); el plan que ya contiene el
   lugar sale deshabilitado y marcado "(ya contiene el lugar)", porque el backend no rechaza
@@ -74,7 +74,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
   ficha queda informativa. El agregado también sigue vivo en el wizard de creación de `/explore` (tarjeta
   "+" → borrador) y en el detalle del plan; el usuario no pierde el mapa, el filtro aplicado
   ni la posición del scroll.
-- **El "+" "Create plan" del panel de planes manda al login sin sesión** (`th:if` server-side
+- **El "+" "Crear plan" del panel de planes manda al login sin sesión** (`th:if` server-side
   con `isLogged`): `/explore` es `permitAll` pero `POST /plans` exige sesión, así que abrir el
   wizard a un anónimo solo lo mandaría a chocar en el submit. El `<a>` lleva
   `@{/auth/login?redirect=/explore}` para volver al explorador tras autenticarse, el mismo

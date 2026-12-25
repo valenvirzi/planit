@@ -46,7 +46,7 @@
     ? ${ogDescription}
     : (${pageDescription != null}
       ? ${pageDescription}
-      : 'Discover and plan your perfect day in Buenos Aires')">
+      : 'Armá el itinerario de tu día en Buenos Aires y compartilo con un link.')">
   <meta property="og:url" th:if="${ogUrl != null}" th:content="${@siteOrigin.absolute(ogUrl)}">
   <meta property="og:image" th:content="${@siteOrigin.absolute(ogImage != null ? ogImage : '/images/og-image.png')}">
   <meta property="og:image:secure_url" th:content="${@siteOrigin.absolute(ogImage != null ? ogImage : '/images/og-image.png')}">
@@ -67,7 +67,7 @@
     ? ${ogDescription}
     : (${pageDescription != null}
       ? ${pageDescription}
-      : 'Discover and plan your perfect day in Buenos Aires')">
+      : 'Armá el itinerario de tu día en Buenos Aires y compartilo con un link.')">
   <meta name="twitter:image" th:content="${@siteOrigin.absolute(ogImage != null ? ogImage : '/images/og-image.png')}">
 </th:block>
 
@@ -131,7 +131,7 @@
        define pageDescription y el resto de las páginas caen en el texto genérico. -->
   <meta name="description" th:content="${pageDescription != null}
     ? ${pageDescription}
-    : 'Discover and plan your perfect day in Buenos Aires'">
+    : 'Armá el itinerario de tu día en Buenos Aires y compartilo con un link.'">
 
   <!-- El botón de compartir resuelve la URL del plan contra este origen en vez de
        window.location.origin: detrás de ngrok el link público no es el host que ve el

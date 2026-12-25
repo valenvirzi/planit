@@ -1,7 +1,8 @@
 {
-  "name": "PlanIt — Discover and plan your perfect day in Buenos Aires",
+  "name": "PlanIt — Armá tu día en Buenos Aires",
   "short_name": "PlanIt",
-  "description": "Discover and plan your perfect day in Buenos Aires",
+  "description": "Armá el itinerario de tu día en Buenos Aires y compartilo con un link.",
+  "lang": "es-AR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

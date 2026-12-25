@@ -41,7 +41,7 @@ document.addEventListener('confirm-add-to-plan', async (event) => {
   } catch (error) {
     console.error('Error agregando lugar al plan:', error);
     reportError(error.status === 409
-      ? 'El destino ya se encuentra en el plan.'
-      : 'Error al agregar el lugar al plan.');
+      ? 'El lugar ya está en el plan.'
+      : 'No se pudo agregar el lugar al plan. Intentá de nuevo.');
   }
 });

@@ -69,7 +69,7 @@ public class ActionIconsTest {
     CHANGE_PASSWORD,
     1,
     EXPLORER,
-    2 // Create plan (sidebar) y Crear plan (submit del modal)
+    2 // Crear plan (sidebar) y Crear plan (submit del modal)
   );
 
   private static final List<Path> TEMPLATES_OF_THE_INVENTORY = List.copyOf(

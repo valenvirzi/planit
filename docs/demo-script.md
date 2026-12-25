@@ -150,7 +150,7 @@ de que ocurra, para que el salto no quede en silencio.
 
 1. El operador vuelve a la **ventana demo** y la pasa a modo dispositivo (F12). Si alguien
    abre otro navegador, **volvé a loguearte**: la sesión no se comparte.
-2. El operador muestra **`/explore`** en mobile: el mapa con las pestañas **Places / Plans**
+2. El operador muestra **`/explore`** en mobile: el mapa con las pestañas **Lugares / Planes**
    abajo, y el botón **hamburguesa** (≡) del navbar con el menú (**Planes públicos**,
    **Explorar lugares**, **Mis planes**, perfil, notificaciones). En mobile el navbar **no
    queda fijo**: si la página está scrolleada, hay que volver arriba para verlo.

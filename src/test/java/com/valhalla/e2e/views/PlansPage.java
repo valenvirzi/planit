@@ -20,11 +20,11 @@ public class PlansPage extends WebPage {
 
   /**
    * La creación de planes vive en el modal de /explore (ya no existe /plans/new): navega a esa
-   * vista y abre el modal con su botón "Create plan" del panel lateral.
+   * vista y abre el modal con su botón "Crear plan" del panel lateral.
    */
   public void navigateToCreatePlanModal() {
     navigateToExplore();
-    clickElement("aside[aria-label='Plans'] button:has-text('Create plan')");
+    clickElement("aside[aria-label='Planes'] button:has-text('Crear plan')");
   }
 
   public void navigateToExplore() {
@@ -75,7 +75,9 @@ public class PlansPage extends WebPage {
    * nombres y duraciones iguales, y entonces reordenar no cambia ningún horario.
    */
   public void addDraftPlace(int index) {
-    this.page.locator("#explore-app > aside article button[aria-label^='Add ']").nth(index).click();
+    this.page.locator("#explore-app > aside article button[aria-label^='Agregar ']")
+      .nth(index)
+      .click();
   }
 
   /** Paso 3: envía el formulario del modal (POST /plans). */

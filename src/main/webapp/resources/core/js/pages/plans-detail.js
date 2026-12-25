@@ -7,6 +7,7 @@
  * object graphs that a data-* attribute cannot carry without a serializer.
  */
 import { apiFetch } from '../lib/api.js';
+import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import {
@@ -430,10 +431,7 @@ createApp({
             if (overAmount) overAmount.textContent = money(amount);
         };
 
-        const getCategoryLabel = (category) => {
-            const labels = { RESTAURANT: 'Restaurante', BAR: 'Bar', CAFE: 'Café', MUSEUM: 'Museo', PARK: 'Parque', SHOPPING: 'Compras', NIGHTLIFE: 'Vida nocturna', CULTURE: 'Cultura', SPORT: 'Deporte', OTHER: 'Otro' };
-            return labels[category] || 'Lugar';
-        };
+        const getCategoryLabel = (category) => category ? categoryLabel(category) : 'Lugar';
 
         /* A Lucide icon as markup for the template's v-html slots. Trusted: our own SVG.
            The template names icons the way HTML does ("map-pinned", "trash-2"), while

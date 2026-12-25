@@ -1,8 +1,8 @@
 <!DOCTYPE HTML>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{layouts/base :: head('Places')}"></head>
+<head th:replace="~{layouts/base :: head('Explorar lugares - PlanIt')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -43,7 +43,7 @@
          de 1.9, asi que la version no puede quedar en manos de un origen remoto. -->
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
 
-    <!-- [MOBILE] El mapa ocupa toda el area y Places/Plans se despliegan como pestañas desde la
+    <!-- [MOBILE] El mapa ocupa toda el area y Lugares/Planes se despliegan como pestañas desde la
          barra de abajo: dos radios sr-only (uno dentro de cada label) y cada panel se controla
          con group-has-[#id:checked] sobre este #explore-app. Sin JS: ni el Vue ni los scripts se tocan
          (AC-08). Sin tab activo al cargar, el mapa queda limpio de overlays. Desde md vuelve el
@@ -72,7 +72,7 @@
       <aside
         class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-places:checked]:visible group-has-[#tab-places:checked]:pointer-events-auto group-has-[#tab-places:checked]:translate-y-0 group-has-[#tab-places:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute md:static inset-x-0 bottom-12 z-[1040] md:z-auto w-full md:w-80 md:min-w-[20rem] max-h-[40vh] md:max-h-none min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-4 flex flex-col gap-4">
         <div class="flex shrink-0 items-center justify-between">
-          <h1 class="text-2xl font-semibold text-gray-900">Places</h1>
+          <h1 class="text-2xl font-semibold text-gray-900">Lugares</h1>
           <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile,
                donde el panel es una pestaña. En desktop no existe la barra de tabs. -->
           <label for="tab-none" title="Cerrar el panel"
@@ -86,38 +86,40 @@
 
         <!-- Filters -->
         <div class="flex flex-col gap-3">
-          <select v-model="selectedCategory" @change="applyFilters"
+          <select v-model="selectedCategory" @change="applyFilters" aria-label="Categoría"
             class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm">
-            <option value="">All categories</option>
+            <option value="">Todas las categorías</option>
             <option v-for="cat in categories" :key="cat" :value="cat">
-              {{ capitalize(cat) }}
+              {{ categoryLabel(cat) }}
             </option>
           </select>
-          <input v-model="searchQuery" @input="applyFilters" type="text" placeholder="Search by name..."
+          <input v-model="searchQuery" @input="applyFilters" type="text" placeholder="Buscar por nombre"
+            aria-label="Buscar lugares por nombre"
             class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" />
           <button @click="clearFilters"
             class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 font-medium hover:bg-gray-50">
-            Clear Filters
+            Limpiar filtros
           </button>
         </div>
 
         <!-- Results count -->
-        <p class="text-sm text-gray-500">{{ filteredPlaces.length }} place(s) found</p>
+        <p v-if="placesStatus === 'ready'" class="text-sm text-gray-500">
+          {{ filteredPlaces.length }} {{ filteredPlaces.length === 1 ? 'lugar' : 'lugares' }}</p>
 
         <!-- Place cards -->
         <div class="flex flex-col gap-3">
           <article v-for="place in filteredPlaces" :key="place.id" role="button" tabindex="0"
             @click="selectPlace(place)" @keydown.enter.self.prevent="selectPlace(place)"
-            @keydown.space.self.prevent="selectPlace(place)" :aria-label="'Show details for ' + place.name"
+            @keydown.space.self.prevent="selectPlace(place)" :aria-label="'Ver detalle de ' + place.name"
             class="relative cursor-pointer rounded-lg bg-white border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
             :style="{ borderLeftWidth: '4px', borderLeftColor: categoryColor(place.category) }">
             <div class="flex items-stretch">
               <div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
                 <h2 class="text-base font-medium text-gray-900">{{ place.name }}</h2>
-                <span class="place-category-label text-xs font-semibold" :style="{ '--category-color': categoryColor(place.category) }">{{ place.category
+                <span class="place-category-label text-xs font-semibold" :style="{ '--category-color': categoryColor(place.category) }">{{ categoryLabel(place.category)
                   }}</span>
                 <p class="text-sm text-gray-600 line-clamp-2">{{ place.address }}</p>
-                <span class="mt-1 self-start text-sm font-medium text-gray-500">View details &rarr;</span>
+                <span class="mt-1 self-start text-sm font-medium text-gray-500">Ver detalle &rarr;</span>
               </div>
               <img :src="place.imageUrl || '/images/place-placeholder.svg'" :alt="place.name"
                 loading="lazy" decoding="async"
@@ -125,14 +127,20 @@
             </div>
             <button v-if="showCreatePlan || activePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
               :data-place-category="place.category" :data-place-latitude="place.latitude"
-              :data-place-longitude="place.longitude" :aria-label="'Add ' + place.name + ' to a plan'"
+              :data-place-longitude="place.longitude" :aria-label="'Agregar ' + place.name + ' al plan'"
               class="absolute bottom-3 right-3 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-white shadow-lg ring-2 ring-white transition hover:scale-110 hover:bg-blue-600 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
               <img src="/images/add-to-list.svg" alt="" aria-hidden="true" class="h-5 w-5 invert" />
             </button>
           </article>
         </div>
 
-        <p v-if="filteredPlaces.length === 0" class="text-gray-500 text-sm">No places found.</p>
+        <!-- Cargando, sin catálogo, sin coincidencias y error son cuatro cosas distintas. -->
+        <p v-if="placesStatus === 'loading'" class="text-gray-500 text-sm">Cargando lugares…</p>
+        <p v-else-if="placesStatus === 'failed'" class="text-gray-500 text-sm">
+          No se pudieron cargar los lugares. Recargá la página.</p>
+        <p v-else-if="places.length === 0" class="text-gray-500 text-sm">Todavía no hay lugares en el catálogo.</p>
+        <p v-else-if="filteredPlaces.length === 0" class="text-gray-500 text-sm">
+          Ningún lugar coincide con los filtros. Probá con otro nombre o categoría.</p>
       </aside>
 
       <!-- Map -->
@@ -141,13 +149,13 @@
         <!-- [MOBILE] El detalle es una card superpuesta centrada sobre el mapa (margenes a los
              costados, esquinas redondeadas, scroll interno); desde md vuelve al panel derecho
              de altura completa. -->
-        <aside v-if="selectedPlace" id="place-details-aside" role="complementary" :aria-label="'Details for ' + selectedPlace.name"
+        <aside v-if="selectedPlace" id="place-details-aside" role="complementary" :aria-label="'Detalle de ' + selectedPlace.name"
           class="absolute left-4 right-4 top-1/2 z-[1100] max-h-[60vh] -translate-y-1/2 rounded-2xl shadow-xl md:left-auto md:right-0 md:top-0 md:bottom-0 md:z-[1000] md:max-h-none md:translate-y-0 md:rounded-none flex w-auto md:w-80 max-w-full flex-col overflow-y-auto bg-white"
           :style="{ borderLeft: '5px solid ' + categoryColor(selectedPlace.category) }">
           <div class="relative shrink-0">
             <img :src="selectedPlace.imageUrl || '/images/place-placeholder.svg'" :alt="selectedPlace.name"
               class="h-48 w-full bg-gray-100 object-cover" />
-            <button type="button" @click="closeDetails" aria-label="Close place details"
+            <button type="button" @click="closeDetails" aria-label="Cerrar el detalle"
               class="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-gray-700 shadow hover:bg-white">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -163,7 +171,7 @@
                 :style="{ '--category-color': categoryColor(selectedPlace.category) }">
                 <span class="flex h-5 w-5 items-center justify-center"
                   v-html="categoryIcon(selectedPlace.category)"></span>
-                <span>{{ capitalize(selectedPlace.category) }}</span>
+                <span>{{ categoryLabel(selectedPlace.category) }}</span>
               </div>
             </div>
             <p v-if="selectedPlace.address" class="text-sm text-gray-600">{{ selectedPlace.address }}</p>
@@ -175,14 +183,14 @@
               <div v-if="selectedPlace.openingHours" class="flex gap-2">
                 <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Clock')"></span>
                 <div>
-                  <dt class="sr-only">Hours</dt>
+                  <dt class="sr-only">Horarios</dt>
                   <dd class="whitespace-pre-line">{{ selectedPlace.openingHours }}</dd>
                 </div>
               </div>
               <div v-if="selectedPlace.phone" class="flex gap-2">
                 <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Phone')"></span>
                 <div>
-                  <dt class="sr-only">Phone</dt>
+                  <dt class="sr-only">Teléfono</dt>
                   <dd>
                     <a :href="telHref(selectedPlace.phone)"
                       class="text-gray-900 underline-offset-2 hover:underline">
@@ -195,7 +203,7 @@
               <div v-if="websiteHref(selectedPlace.website)" class="flex gap-2">
                 <span class="mt-0.5 shrink-0 text-gray-500" v-html="lucideIcon('Globe')"></span>
                 <div class="min-w-0">
-                  <dt class="sr-only">Website</dt>
+                  <dt class="sr-only">Sitio web</dt>
                   <dd>
                     <a :href="websiteHref(selectedPlace.website)" target="_blank"
                       rel="noopener noreferrer"
@@ -233,7 +241,7 @@
             <!-- [APL] Picker de plan inline en el panel de detalle: select + boton, sin
                  modal (AC3). El boton vive fuera del <article> de la tarjeta para no
                  chocar con el selector de e2e de addDraftPlace
-                 (aside > article > button[aria-label^='Add ']).
+                 (aside > article > button[aria-label^='Agregar ']).
                  [T7] Se listan todos los planes propios: el que ya contiene el lugar
                  queda deshabilitado y marcado, en vez de esconder el picker entero.
                  [T9] El gate es la sesión (isLogged), no la cantidad de planes: logueado
@@ -282,11 +290,11 @@
           </div>
         </aside>
 
-        <!-- Plans discovery: en mobile se despliega desde la tab Plans; en desktop es sidebar. -->
-        <aside v-if="!showCreatePlan && !activePlan" id="plans-aside" role="complementary" aria-label="Plans"
+        <!-- Plans discovery: en mobile se despliega desde la tab Planes; en desktop es sidebar. -->
+        <aside v-if="!showCreatePlan && !activePlan" id="plans-aside" role="complementary" aria-label="Planes"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
           <div class="flex shrink-0 items-center justify-between">
-            <h2 class="text-xl font-semibold text-gray-900">Plans</h2>
+            <h2 class="text-xl font-semibold text-gray-900">Planes</h2>
             <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile. -->
             <label for="tab-none" title="Cerrar el panel"
               class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900 md:hidden">
@@ -296,8 +304,8 @@
               </svg>
             </label>
           </div>
-          <input v-model="plansQuery" type="search" placeholder="Search public plans..."
-            aria-label="Search public plans"
+          <input v-model="plansQuery" type="search" placeholder="Buscar planes públicos"
+            aria-label="Buscar planes públicos"
             class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm" />
           <!-- [APL/T12] Sin sesión el "+" no abre el wizard: manda al login conservando a
                dónde volver (mismo patrón que el CTA anónimo de la vista pública, T_PVP_007).
@@ -308,7 +316,7 @@
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
-            Create plan
+            Crear plan
           </a>
           <button th:if="${isLogged}" type="button" @click="openCreatePlan"
             class="inline-flex items-center gap-2 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700">
@@ -316,9 +324,9 @@
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
-            Create plan
+            Crear plan
           </button>
-          <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Upcoming public plans</h3>
+          <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Próximos planes públicos</h3>
           <ul class="flex flex-col gap-3">
             <li v-for="plan in filteredPlans" :key="plan.id" class="relative">
               <!-- [MARK] Toggle de Guardados del sidebar. Vue renderiza las cards, asi que el
@@ -363,7 +371,7 @@
                      la card: con pr-20 en el <a> la fila de estrellas se quedaba sin ancho y
                      se partia en dos lineas dentro del sidebar de 320px. -->
                 <h4 class="pr-20 text-base font-medium text-gray-900">{{ plan.name }}</h4>
-                <p class="text-xs text-gray-500">{{ formatDate(plan.eventDate) || 'No date' }} &middot; {{ plan.placeCount }} places</p>
+                <p class="text-xs text-gray-500">{{ formatDate(plan.eventDate) || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
                 <!-- [CAL] Indicador read-only del agregado (16-CAL.md, AC-10): la version Vue
                      del fragment components/rating :: indicator, con los mismos estilos de
                      base.html. Solo lectura: el voto vive en la vista del plan. Sin
@@ -390,15 +398,21 @@
               </a>
             </li>
           </ul>
-          <p v-if="filteredPlans.length === 0" class="text-sm text-gray-500">No plans found.</p>
+          <p v-if="plansStatus === 'loading'" class="text-sm text-gray-500">Cargando planes…</p>
+          <p v-else-if="plansStatus === 'failed'" class="text-sm text-gray-500">
+            No se pudieron cargar los planes públicos. Recargá la página.</p>
+          <p v-else-if="publicPlans.length === 0" class="text-sm text-gray-500">
+            Todavía no hay planes públicos próximos.</p>
+          <p v-else-if="filteredPlans.length === 0" class="text-sm text-gray-500">
+            Ningún plan coincide con la búsqueda. Probá con otro nombre.</p>
         </aside>
 
-        <!-- Existing plan being edited: places are added from the Places aside -->
+        <!-- Existing plan being edited: places are added from the Lugares aside -->
         <aside v-if="activePlan" id="plans-aside" role="complementary" aria-labelledby="active-plan-title"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-3 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <h2 id="active-plan-title" class="min-w-0 truncate text-xl font-semibold text-gray-900">{{ activePlan.name }}</h2>
-            <button type="button" @click="closeActivePlan" aria-label="Close plan"
+            <button type="button" @click="closeActivePlan" aria-label="Cerrar el plan"
               class="rounded-full p-1 text-gray-600 hover:bg-gray-100">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -407,10 +421,10 @@
             </button>
           </div>
           <p class="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
-            Usá el botón + de los lugares del panel derecho para agregarlos a este plan.</p>
+            Usá el botón + del panel Lugares para sumar paradas a este plan.</p>
           <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">
-            Itinerary ({{ activePlan.entries.length }})</h3>
-          <p v-if="activePlan.entries.length === 0" class="text-sm text-gray-500">No places yet.</p>
+            Itinerario ({{ activePlan.entries.length }})</h3>
+          <p v-if="activePlan.entries.length === 0" class="text-sm text-gray-500">Este plan todavía no tiene lugares.</p>
           <ol class="flex flex-col gap-2">
             <li v-for="(entry, index) in activePlan.entries" :key="entry.id"
               class="rounded-md border border-gray-200 bg-gray-50 p-3">
@@ -424,16 +438,16 @@
           </ol>
           <a :href="'/plans/' + activePlan.id"
             class="mt-auto rounded-md bg-gray-900 px-4 py-2 text-center text-sm font-medium text-white hover:bg-gray-700">
-            View plan details
+            Ver detalle del plan
           </a>
         </aside>
 
-        <!-- Create plan: replaces the Plans aside in place, leaving the map interactive -->
+        <!-- Create plan: replaces the Planes aside in place, leaving the map interactive -->
         <aside v-if="showCreatePlan" id="plans-aside" role="complementary" aria-labelledby="create-plan-title"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[70vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col overflow-y-auto md:overflow-hidden bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
-            <button type="button" @click="closeCreatePlan" aria-label="Close create plan form"
+            <button type="button" @click="closeCreatePlan" aria-label="Cerrar el formulario"
               class="rounded-full p-1 text-gray-600 hover:bg-gray-100">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -504,7 +518,7 @@
                   <div class="flex w-1/3 shrink-0 flex-col gap-3 overflow-y-auto px-1"
                     :inert="planStep !== 2 ? '' : null">
                     <p v-if="draftPlaces.length === 0" class="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800">
-                      Agregá lugares con el botón + del panel de la derecha. El horario de cada parada se
+                      Agregá lugares con el botón + del panel Lugares. El horario de cada parada se
                       calcula solo a partir de la fecha, la hora de inicio y el modo de traslado.</p>
 
                     <div v-for="group in dayGroups" :key="group.dayIndex" class="flex flex-col gap-2">
@@ -528,7 +542,7 @@
                                 class="rounded p-1 text-red-600 hover:bg-red-100">&times;</button>
                             </div>
                             <p class="mt-1 text-xs text-gray-600">
-                              {{ capitalize(stop.item.place.category) }} · {{ stop.timeRange }} ·
+                              {{ categoryLabel(stop.item.place.category) }} · {{ stop.timeRange }} ·
                               {{ stop.duration }}</p>
                             <input type="text" v-model="stop.item.description"
                               :name="'places[' + stop.index + '].description'" placeholder="Nota (opcional)"
@@ -608,7 +622,7 @@
             </form>
         </aside>
 
-        <!-- [MOBILE] Barra de pestañas: Places y Plans despliegan su panel sobre el mapa. Los
+        <!-- [MOBILE] Barra de pestañas: Lugares y Planes despliegan su panel sobre el mapa. Los
              radios viven dentro de su label (el activo se pinta con peer-checked en el span) y
              los paneles, que estan en otros puntos del arbol, se enteran por las variantes
              group-has-[#id:checked] declaradas en #explore-app. Cero JS (AC-08); md:hidden la deja fuera
@@ -623,7 +637,7 @@
             <input type="radio" name="explore-tab" id="tab-places" class="peer sr-only" />
             <span
               class="rounded-md px-3 py-1.5 text-gray-500 transition-colors peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600">
-              Places
+              Lugares
             </span>
           </label>
           <label for="tab-plans"
@@ -631,7 +645,7 @@
             <input type="radio" name="explore-tab" id="tab-plans" class="peer sr-only" />
             <span
               class="rounded-md px-3 py-1.5 text-gray-500 transition-colors peer-checked:bg-blue-50 peer-checked:text-blue-700 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600">
-              Plans
+              Planes
             </span>
           </label>
         </div>

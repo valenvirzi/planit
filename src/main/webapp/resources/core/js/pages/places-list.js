@@ -7,6 +7,7 @@
  */
 import { apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
+import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import {
   effectiveMinutes,
@@ -51,6 +52,10 @@ createApp({
     const planStartTime = ref('10:00');
     const planTransportMode = ref('WALK');
     const publicPlans = ref([]);
+    /* loading | ready | failed: una lista vacía sola no distingue "todavía no llegó" de "no
+       hay" ni de "falló", y cada caso le dice otra cosa a quien mira el panel. */
+    const placesStatus = ref('loading');
+    const plansStatus = ref('loading');
     const error = ref('');
     const setError = (message) => {
       error.value = message;
@@ -78,11 +83,6 @@ createApp({
         return matchCategory && matchSearch;
       });
     });
-
-    const capitalize = (str) => {
-      if (!str) return '';
-      return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-    };
 
     /* Un icono de Lucide listo para v-html. La librería dibuja con stroke="currentColor", así
        que el color lo pone el contenedor. */
@@ -176,7 +176,7 @@ createApp({
         showCreatePlan.value = false;
         activePlan.value = { id, name, entries };
       } catch (error) {
-        setError(failure(error, 'Error al cargar el plan.'));
+        setError(failure(error, 'No se pudo cargar el plan. Intentá de nuevo.'));
       }
     };
 
@@ -192,8 +192,8 @@ createApp({
       } catch (error) {
         // 409 is a product answer, not a failure: the place is already in the plan.
         setError(error.status === 409
-          ? 'El destino ya se encuentra en el plan.'
-          : failure(error, 'Error al agregar el lugar al plan.'));
+          ? 'El lugar ya está en el plan.'
+          : failure(error, 'No se pudo agregar el lugar al plan. Intentá de nuevo.'));
       }
     };
 
@@ -255,10 +255,10 @@ createApp({
         await loadPlanOptions();
         planMessage.value = 'Agregado a ' + plan.name + '.';
       } catch (error) {
-        planError.value = error.status === 409;
+        planError.value = true;
         planMessage.value = error.status === 409
-          ? 'El destino ya se encuentra en el plan.'
-          : failure(error, 'Error al agregar el lugar al plan.');
+          ? 'El lugar ya está en el plan.'
+          : failure(error, 'No se pudo agregar el lugar al plan. Intentá de nuevo.');
       } finally {
         planBusy.value = false;
       }
@@ -416,7 +416,7 @@ createApp({
     const popupContent = (place) => el('div', {}, [
       el('strong', { text: place.name }),
       el('br'),
-      place.category,
+      categoryLabel(place.category),
       // [MAPS] Como llegar desde el popup del marcador, como en explore: usa la
       // direccion de texto (no la coordenada) para no mandar a otra calle, con el
       // nombre delante para desambiguar.
@@ -544,12 +544,13 @@ createApp({
       await nextTick();
 
       // [PPV] Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
-      // lista vacía (igual que el resto de la página), nunca rompe el mapa ni el panel.
+      // lista vacía con su aviso en el panel, nunca rompe el mapa.
       try {
         const publicResponse = await apiFetch('/api/plans/public');
         publicPlans.value = await publicResponse.json();
+        plansStatus.value = 'ready';
       } catch (error) {
-        // A failed feed leaves the list empty, exactly like having no plans.
+        plansStatus.value = 'failed';
         console.error('Error fetching public plans:', error);
       }
 
@@ -598,13 +599,16 @@ createApp({
       try {
         const response = await apiFetch('/api/places');
         places.value = await response.json();
+        placesStatus.value = 'ready';
       } catch (error) {
-        setError(failure(error, 'Error al cargar los lugares.'));
+        placesStatus.value = 'failed';
+        setError(failure(error, 'No se pudieron cargar los lugares. Recargá la página.'));
       }
 
       // Extract unique categories
       const cats = new Set(places.value.map(p => p.category));
-      categories.value = Array.from(cats).sort();
+      categories.value = Array.from(cats).sort((a, b) =>
+        categoryLabel(a).localeCompare(categoryLabel(b), 'es'));
 
       // Add markers
       updateMarkers();
@@ -627,13 +631,16 @@ createApp({
     return {
       isLogged,
       places,
+      placesStatus,
+      publicPlans,
+      plansStatus,
       error,
       selectedPlace,
       selectedCategory,
       searchQuery,
       categories,
       filteredPlaces,
-      capitalize,
+      categoryLabel,
       formatDate,
       categoryColor,
       categoryIcon,
