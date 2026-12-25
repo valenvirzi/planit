@@ -30,6 +30,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-11 | POST sin token CSRF devuelve 403 Forbidden |
 | AC-12 | Endpoints /api/** no requieren CSRF |
 | AC-13 | Solo hay 1 sesión activa por usuario (la última prevalece) |
+| AC-14 | En `/admin/users`, rotar una contraseña y eliminar una cuenta piden confirmación: dice a quién (nombre y correo) y qué cambia, y "Cancelar" tiene el foco |
 
 ## Escenarios de Test
 
@@ -87,6 +88,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | E-03 | — | *borrado*: `shouldNavigateToHomeWhenUserExists` era subconjunto de E-05 (mismas 3 aserciones y nada más). Sus AC quedaron en E-05. | AC-04, AC-09 → E-05 |
 | E-04 | `shouldRegisterAUserAndSignInSuccessfully` | Admin crea usuario → se loguea con la password generada → home | AC-01, AC-04 |
 | E-05 | `shouldLogoutAndReturnToLoginPage` | Login → Home → Logout → vuelve a `/admin/login` con el aviso de sesión cerrada | AC-04, AC-06, AC-09 |
+| E-06 | `UserViewABME2E.shouldRotateAPasswordOnlyAfterConfirmingWhoseItIs` | Enter o Escape en la pregunta cancelan y la contraseña sigue sirviendo; al aceptar se muestra la nueva | AC-14 |
 
 ## Notas de implementación (desviaciones acordadas vs este spec)
 

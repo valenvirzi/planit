@@ -44,6 +44,8 @@ sin dependencias de red en ningun test.
 | AC-13 | Elegir el mismo POI del importador dos veces **no duplica el lugar**: el link del ABM lleva `externalId=osm:<type>/<id>`, el form lo postea como hidden y el alta reusa la fila de ese `places.external_id` (nullable, unique), quedándose con los datos de la última importación. Un lugar creado a mano queda sin identidad y editar un lugar importado no la pierde |
 | AC-14 | El importador pinta cada punto con **el color de su categoría**, el mismo token que usa `/explore` (sin hex nuevos), y el click en un punto —marker o fila de la lista— abre una **vista previa** sobre el mapa con nombre, categoría, dirección, horarios, teléfono, web y coordenadas, sin navegar; desde ahí se abre el alta pre-llenada. Un punto que ya es un lugar del catálogo (`places.external_id` igual a su `source_key`) se marca como **guardado** en la vista previa y en la lista, ofrece "Ver el lugar guardado" (link al ABM de ese lugar) en vez de crear, y el alta abierta con ese `externalId` muestra el mismo aviso |
 | AC-15 | Repetir "Cargar puntos de esta zona" sobre una zona+tag traída dentro de `place.import.freshness-minutes` (default 15) **no consulta Overpass**: responde con lo guardado en milisegundos y el sobre lo declara con `refreshed: false`. Una zona vencida o nunca traída sí consulta y responde `refreshed: true`. `/pois` nunca consulta y siempre responde `refreshed: false`. Con `place.import.freshness-minutes=0` la ventana queda deshabilitada |
+| AC-16 | Todo alta y edición exige una ubicación posible: latitud de −90 a 90 y longitud de −180 a 180, con punto o coma decimal. Lo valida el servidor y lo adelanta el navegador, con el mensaje al lado del campo y lo escrito intacto. Un punto posible fuera de CABA (`BoundingBox.CABA`) se avisa y se puede guardar. Un lugar guardado antes sin ubicación se sigue listando, no se dibuja en el mapa y su traslado usa el tiempo fijo del planificador; su edición lo avisa y pide el punto para guardar |
+| AC-17 | Eliminar un lugar pide confirmación con su nombre; "Cancelar" tiene el foco |
 
 ## Escenarios de Test
 
@@ -116,6 +118,12 @@ sin dependencias de red en ningun test.
 | U-33 | `savedPlaceIds` descarta identidades `null` o en blanco: sin claves utiles no toca la base | AC-14 |
 | U-34 | `savedPlaceIds` mapea cada identidad guardada a su `id` y omite las que no son ningun lugar | AC-14 |
 
+### Tests Unitarios (`domain/place/PlaceTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-35 | `setLatitude` y `setLongitude` rechazan un valor fuera de rango, `NaN` o infinito, y aceptan los límites y `null` | AC-16 |
+
 ### Tests de Integracion (`integration/PlaceRestControllerTest.java`)
 
 | # | Test | AC que cubre |
@@ -141,6 +149,9 @@ sin dependencias de red en ningun test.
 | I-27 | `GET /admin/places/new?externalId=osm:node/9001&…` pre-llena el hidden `externalId` del form | AC-13 |
 | I-30 | El alta abierta con un `externalId` que ya es un lugar publica `savedPlaceId` con el id de ese lugar y mantiene el pre-llenado | AC-14 |
 | I-31 | El alta abierta con un `externalId` desconocido deja `savedPlaceId` en `null` | AC-14 |
+| I-40 | Una coordenada fuera de rango, no numérica o vacía, en el alta o en la edición, re-renderiza el form con un solo error en ese campo, conserva lo escrito y no persiste | AC-16 |
+| I-41 | Los límites exactos, la coma decimal y los espacios alrededor se aceptan | AC-16 |
+| I-42 | La edición de un lugar guardado sin ubicación lo avisa; el alta no | AC-16 |
 
 ### Tests de Integracion (`infrastructure/place/PlaceRepositoryTest.java`)
 
@@ -150,6 +161,7 @@ sin dependencias de red en ningun test.
 | I-29 | `findByExternalId` queda vacío para una identidad que nunca se importó (los 12 lugares del seeder no tienen identidad) | AC-13 |
 | I-32 | `findByExternalIdIn` devuelve exactamente los lugares de las identidades pedidas y omite las desconocidas | AC-14 |
 | I-33 | `findByExternalIdIn` con un conjunto vacío no explota y devuelve una lista vacía | AC-14 |
+| I-43 | Una fila guardada con una coordenada fuera de rango se puede seguir actualizando: `PlanScheduleBackfill` reescribe lugares al arrancar | AC-16 |
 
 ### Tests de Integracion (`integration/PlaceImageTest.java`)
 
@@ -206,7 +218,8 @@ propiedad en `0` para seguir probando el diff en cada carga.
 | E-03 | `e2e/PlacesViewE2E.java` (recalibrado) | Seleccionar un lugar del seeder (sin imagen): el panel muestra `/images/place-placeholder.svg` | AC-02 |
 | E-04 | `e2e/PlaceViewABME2E.java` | Admin crea un place desde `/admin/places/new` (con horarios, telefono y web) → aparece en el listado del ABM y en `/explore`, y su panel de detalle muestra los tres datos (telefono como `tel:`, web como `https`) | AC-01, AC-05b |
 | E-05 | `e2e/PlaceViewABME2E.java` | Admin edita el place creado → los cambios se ven en el listado y en `/explore`, y los datos opcionales siguen en el panel de detalle | AC-01, AC-05b |
-| E-06 | `e2e/PlaceViewABME2E.java` | Admin da de baja el place → desaparece del listado y de `/explore` | AC-01 |
+| E-06 | `e2e/PlaceViewABME2E.java` | Admin da de baja el place y confirma → desaparece del listado y de `/explore` | AC-01, AC-17 |
+| E-14 | `e2e/PlaceViewABME2E.java` | Una longitud imposible o vacía no se envía: mensaje en el campo, con el foco; un punto de La Plata sólo muestra el aviso, que se va al marcar otro en el mapa | AC-16 |
 | E-07 | `e2e/PlaceImportE2E.java` | Admin entra a `/admin/places/import`: la lista se pinta desde `GET /pois` (stub) sin un solo pedido de ingesta; con el click en "Cargar puntos de esta zona" llega exactamente 1 pedido a `/refresh`, aparecen los 3 POIs, el buscador se habilita y elegir uno abre la vista previa sobre el mapa (sin navegar) con nombre, categoría, dirección, horarios, teléfono, web y coordenadas; "Crear lugar" lleva a `/admin/places/new` con el form pre-llenado (nombre, categoria, direccion, lat/lng, horarios, telefono, web) y el hidden `externalId` con `osm:way/1` | AC-04, AC-05, AC-10, AC-12, AC-13, AC-14 |
 | E-08 | `e2e/PlaceImportE2E.java` | Con la ingesta stubbeada en 502, tras el click la vista muestra el mensaje de error y la lista queda vacia | AC-04, AC-10 |
 | E-09 | `e2e/PlaceImportE2E.java` | El buscador por nombre filtra la lista y los markers en el acto: "PARRILLA" → 1, "cafe" encuentra "Café" (sin acentos ni mayusculas), "zzz" → 0 y limpiar el filtro devuelve los 3 | AC-04, AC-10 |
@@ -789,15 +802,15 @@ siembra la fila por JDBC). Los mock de `OverpassClient` en integracion son `@Moc
 | `domain/place/MapPoiTest.java` | Crear (U-19..U-22) |
 | `infrastructure/place/PoiIngestServiceTest.java` | Crear (U-23..U-27) |
 | `integration/PlaceRestControllerTest.java` | Actualizar (I-01..I-05) |
-| `integration/PlaceAdminControllerTest.java` | Crear (I-06..I-12, I-26, I-27, I-30, I-31) |
+| `integration/PlaceAdminControllerTest.java` | Crear (I-06..I-12, I-26, I-27, I-30, I-31, I-40..I-42) |
 | `domain/place/PlaceServiceImplTest.java` | Actualizar (U-28..U-34, upsert por identidad y `savedPlaceIds`) |
-| `infrastructure/place/PlaceRepositoryTest.java` | Actualizar (I-28, I-29, I-32, I-33, `findByExternalId`/`findByExternalIdIn`) |
+| `infrastructure/place/PlaceRepositoryTest.java` | Actualizar (I-28, I-29, I-32, I-33, I-43, `findByExternalId`/`findByExternalIdIn`) |
 | `integration/PlaceImageTest.java` | Crear (I-13, I-14) |
 | `integration/PlaceImportControllerTest.java` | Crear (I-15..I-25, I-34, I-35; ventana de frescura en `0`) |
 | `integration/PlaceImportFreshnessTest.java` | Crear (I-36..I-39, ventana de frescura en 15) |
 | `integration/PlaceAdminSecurityTest.java` | Crear (S-01..S-04) |
 | `e2e/PlacesViewE2E.java` | Actualizar (E-01..E-03, recalibrado sin hex) |
-| `e2e/PlaceViewABME2E.java` | Crear (E-04..E-06) |
+| `e2e/PlaceViewABME2E.java` | Crear (E-04..E-06, E-14) |
 | `e2e/PlaceImportE2E.java` | Crear (E-07..E-13, `/pois` y `/refresh` stubbeados con `page.route`) |
 | `e2e/views/PlaceImportPage.java` | Crear (page object de la vista de import) |
 | `e2e/ResetDatabase.java` | Actualizar (`DELETE FROM places` + `ALTER SEQUENCE` antes de `plans`; `DELETE FROM poi`/`poi_zone` y `seedPoi`) |

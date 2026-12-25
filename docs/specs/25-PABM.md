@@ -50,6 +50,8 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-20 | El edit permite invitar participantes por correo con rol guest o editor (`POST /admin/plans/{id}/participants/invite`). La invitación actúa con la autoridad del dueño del plan: las reglas de `inviteParticipant` no cambian. El edit lista las invitaciones pendientes |
 | AC-21 | `dayEndTime` no aparece en el admin: ni en el alta, ni en el edit, ni en el detalle. El alta usa el default del planificador (23:00). El update no lo pisa: conserva el valor guardado |
 | AC-22 | Los planes creados por PlanIt (`administrator.email = app@planit.com`) aparecen siempre primero en todos los listados públicos (`/for-you` con cualquier `sort`, el sidebar de `/explore` vía `GET /api/plans/public`), incluso con filtros de texto, categoría, fecha o alcance. Dentro de cada grupo (PlanIt / resto) se conserva el orden del listado. Un plan sin administrador no rompe el orden |
+| AC-23 | El edit guarda cada parte por separado (datos, rol, invitación, parada, configuración) y ningún envío de la página pierde lo que quedó sin guardar en las demás: vuelve escrito, con "Sin guardar" al lado de su botón y un aviso arriba que nombra cada parte y lleva a ella. Lo que se deshace deja de contar. Salir de la página con algo sin guardar pide confirmación, también si el servidor rechazó los datos; sin cambios no pregunta nada |
+| AC-24 | Eliminar un plan pide confirmación con su nombre; "Cancelar" tiene el foco |
 
 ## Escenarios de Test
 
@@ -144,6 +146,7 @@ una fila anterior a la columna la hidrata en null (AC-16).
 | I-11 | `inactivePlanIsHiddenFromThePublicFeedUsedByExplore` | AC-12 |
 | I-12 | `movingAStopDownReordersAndRedirectsToTheEdit` | AC-19 |
 | I-13 | `inviteFromTheEditCreatesAPendingInvitationForTheRecipient` | AC-20 |
+| I-14 | `aRejectedUpdateComesBackMarkedAsUnsavedWithWhatWasTyped` | AC-23 |
 
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 
@@ -168,7 +171,9 @@ verifica además que no persiste nada.
 |---|------|-------|-------------|
 | E-01 | `AdminPlansE2E.E01_adminCreatesAPlanFromTheThreeStepWizardAndSeesItInTheList` | Alta de tres pasos con una parada del picker de mapa → detalle del plan nuevo → aparece en el listado | AC-01, AC-02, AC-03, AC-19 |
 | E-02 | (mismo test que E-01, sobre el detalle en el que aterriza) | El detalle no tiene formularios y ofrece un único link al edit | AC-08 |
-| E-03 | `AdminPlansE2E.E03_adminDeactivatesAndDeletesAPlanFromTheList` | Desactiva desde el listado (toast) y luego elimina (toast, la fila desaparece) | AC-06, AC-07 |
+| E-03 | `AdminPlansE2E.E03_adminDeactivatesAndDeletesAPlanFromTheList` | Desactiva desde el listado (toast) y luego elimina, confirmando (toast, la fila desaparece) | AC-06, AC-07, AC-24 |
+| E-04 | `AdminPlansE2E.E04_savingOnePartOfThePlanKeepsTheUnsavedEditsOfTheOthers` | Edita el nombre y dos paradas, guarda una, reordena y agrega un lugar desde el mapa: lo demás sigue escrito y el aviso lo nombra, hasta que se guarda todo | AC-23 |
+| E-05 | `AdminPlansE2E.E05_leavingTheEditPageAsksOnlyWhenSomethingIsUnsaved` | Salir pregunta con un cambio pendiente y no con uno deshecho; los datos rechazados siguen pendientes después de guardar otra parte | AC-23 |
 
 Cómo correrlos: `.\scripts\gate.ps1 e2e=AdminPlansE2E` levanta PostgreSQL, crea `valhalla_e2e`,
 instala Chromium, exporta `DB_*` y corre `mvn verify`. El suite E2E borra la base antes de cada
@@ -334,6 +339,7 @@ controller manda el default del planificador (23:00) y el update conserva el val
 | `templates/pages/admin/plan-detail.html` | Crear (solo lectura, sin `dayEndTime`) |
 | `templates/components/plan-places-picker.html` | Crear (picker de lugares, AC-19) |
 | `resources/core/js/pages/plan-create.js` | Crear (wizard de tres pasos del alta) |
+| `resources/core/js/pages/plan-edit.js` | Crear (cambios sin guardar del edit, AC-23) |
 | `resources/core/js/pages/plan-places-picker.js` | Crear (Vue del picker de lugares) |
 | `resources/core/js/lib/map-picker.js` | Crear (mapa, markers y búsqueda compartidos con el importador) |
 | `resources/core/js/pages/place-import.js` | Actualizar (usa `lib/map-picker.js`, mismos ids y hooks) |
