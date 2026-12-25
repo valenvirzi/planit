@@ -1088,7 +1088,7 @@
     <script type="module" th:src="@{/js/pages/plans-detail.js}"></script>
 
     <!-- [PRINT] Hoja imprimible: hermano de #plan-app, no hijo, asi Vue no la toca y en pantalla
-         queda oculta. En impresion brand.css oculta todo lo demas y muestra esta hoja. -->
+         queda oculta. Los cambios del recorrido le llegan por lib/print-sheet.js. En impresion brand.css oculta todo lo demas y muestra esta hoja. -->
     <div th:replace="~{components/print-sheet :: sheet}"></div>
 </main>
 </body>

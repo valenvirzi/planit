@@ -840,6 +840,7 @@ public class PlanController {
     view.put("address", place == null ? null : place.getAddress());
     view.put("latitude", place == null ? null : place.getLatitude());
     view.put("longitude", place == null ? null : place.getLongitude());
+    view.put("defaultDurationMinutes", place == null ? null : place.getDefaultDurationMinutes());
     // [SCH] El detalle dibuja el rango con la duración y distingue lo fijado a mano de lo
     // derivado con el pin; el modo del tramo viaja para el seed de la parada.
     view.put("durationMinutes", entry.getDurationMinutes());

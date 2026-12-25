@@ -39,6 +39,7 @@ imprimir.
 | AC-08 | El pie de la hoja imprime la **URL pública absoluta** del plan (`/plans/{id}/public`, con el origen de `siteOrigin`: `PUBLIC_BASE_URL`/`APP_BASE_URL` o el de la request). El código corto se imprime solo en la hoja del detalle del dueño, por la misma restricción de PVP AC-04 |
 | AC-09 | Sin paradas, la hoja imprime la cabecera y el texto `Este plan todavía no tiene lugares.` |
 | AC-10 | `pwsh -File scripts/gate.ps1 all` en verde |
+| AC-11 | La hoja del detalle sigue lo guardado sin recargar: después de reordenar, agregar o quitar una parada, o de cambiar su día, hora, duración o traslado, dice lo mismo que la que arma el servidor al abrir el plan. Vale para el botón Imprimir, Ctrl+P y el menú del navegador |
 
 ## Decisiones / aclaraciones
 
@@ -46,6 +47,11 @@ imprimir.
   imprimir ese DOM depende de que el módulo haya montado y de que el navegador no reordene columnas.
   `PrintSheet` arma días y paradas en Java y `components/print-sheet.html` los renderiza en ambas
   vistas. Así la vista pública (estática) y el detalle comparten markup y datos.
+- **El detalle reescribe los días de la hoja con cada cambio guardado** (AC-11). El servidor la
+  arma al cargar y `lib/print-sheet.js` la vuelve a escribir, con el mismo markup y las mismas
+  cuentas (`lib/plan-schedule.js`), cuando cambian las paradas. No espera a `beforeprint` ni
+  consulta al servidor en ese momento: el navegador no espera una respuesta para abrir el diálogo.
+  Lo que se edita en "Configuración del plan" recarga la página y ya trae la hoja nueva.
 - **"Exportar PDF" no es una librería.** El botón abre el diálogo del navegador, que ya ofrece
   "Guardar como PDF" en todas las plataformas. Agregar un generador de PDF en el servidor sería otra
   tarjeta y otro costo.
@@ -104,6 +110,7 @@ imprimir.
 | E-PRINT-01 | Con `media print` emulada, navbar, mapa y botones no se renderizan; el nombre del plan y la primera parada sí | AC-02 |
 | E-PRINT-02 | Un plan de más de un día imprime un encabezado por día y el orden coincide con el itinerario | AC-05 |
 | E-PRINT-03 | Con tema oscuro activo, el texto impreso es negro sobre blanco | AC-03 |
+| E-PRINT-04 | Reordenar, agregar, cambiar duración, hora y día, y quitar todas las paradas: después de cada paso, y sin recargar, la hoja es la misma que arma el servidor para quien abre el plan | AC-09, AC-11 |
 
 ## Archivos a crear/modificar
 
@@ -113,9 +120,10 @@ imprimir.
 | `domain/plan/PlanScheduleCalculator.java` | Actualizar (exponer `travelMinutes` para el tramo impreso) |
 | `presentation/plan/PlanController.java` | Actualizar (`printDays` en detalle y vista pública; `administratorName` y `shortCode` en el detalle) |
 | `templates/components/print-sheet.html` | Crear (cabecera, días, paradas, pie; compartido por ambas vistas) |
+| `resources/core/js/lib/print-sheet.js` | Crear (reescribe los días de la hoja cuando cambia el recorrido) |
 | `templates/pages/plans/detail.html` | Actualizar (botón Imprimir + hoja de impresión) |
 | `templates/pages/plans/public.html` | Actualizar (botón Imprimir + hoja de impresión) |
 | `resources/css/brand.css` | Actualizar (`@media print` y estilos de la hoja) |
 | `test/.../PrintSheetTest.java` | Crear (U-PRINT-01..08) |
 | `test/.../PrintSheetIntegrationTest.java` | Crear (I-PRINT-01..04) |
-| `test/.../PrintItineraryE2E.java` | Crear (E-PRINT-01..03) |
+| `test/.../PrintItineraryE2E.java` | Crear (E-PRINT-01..04) |

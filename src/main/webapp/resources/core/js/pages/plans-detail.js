@@ -27,6 +27,7 @@ import {
     directionsLink,
     directionsUrl
 } from '../lib/places-map.js';
+import { renderPrintSheet } from '../lib/print-sheet.js';
 
 const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 const seed = window.PLAN_DETAIL_SEED || {};
@@ -82,6 +83,8 @@ const parsePlace = (p) => {
         // el popup y la lista del itinerario (el dataset trae direccion y coordenada
         // desfasadas, asi que el link usa el texto).
         address: target.address,
+        // Sin fecha el plan no guarda la duración de cada parada: vale la típica del lugar.
+        defaultDurationMinutes: target.defaultDurationMinutes ?? null,
         latitude: target.latitude ?? target.lat,
         longitude: target.longitude ?? target.lng
     };
@@ -323,7 +326,12 @@ createApp({
            coordenadas y la categoría anidadas en `place`, la duración y el traslado propio
            arriba y el pin del horario tal como viaja en el seed. */
         const scheduleStopOf = (item) => ({
-            place: { latitude: item.latitude, longitude: item.longitude, category: item.category },
+            place: {
+                latitude: item.latitude,
+                longitude: item.longitude,
+                category: item.category,
+                defaultDurationMinutes: item.defaultDurationMinutes
+            },
             durationMinutes: item.durationMinutes,
             transportModeToNext: item.transportModeToNext,
             travelMinutesToNext: item.travelMinutesToNext,
@@ -999,6 +1007,11 @@ createApp({
         watch([estimatedTotal, () => planPlaces.value.length], syncEstimatedCost);
         // post: el chip se monta recién cuando el plan vuelve a tener paradas.
         watch(itineraryHeadline, syncItineraryHeadline, { flush: 'post' });
+        // El papel dice lo guardado, no la vista previa del arrastre: así sale bien con el botón, con
+        // Ctrl+P o desde el menú del navegador.
+        watch(planPlaces, (places) => {
+            renderPrintSheet(places.map((item) => ({ ...item, place: item })), transportMode);
+        }, { deep: true });
         // Los pines y la línea siguen al orden visible: el guardado o, durante el arrastre, el de la
         // vista previa.
         watch(displayPlaces, () => { if (map) renderStops(); }, { deep: true });

@@ -4,7 +4,8 @@
   <!-- [PRINT] Hoja imprimible del itinerario, compartida por el detalle del dueño y la vista
        pública. En pantalla no existe (`.print-sheet { display: none }` en brand.css); en
        `@media print` reemplaza al tablero. Los datos salen de `printDays` (PrintSheet), así que
-       el orden, los días y los tramos son los mismos en las dos vistas y no dependen de Vue. -->
+       el orden, los días y los tramos son los mismos en las dos vistas. En el detalle,
+       lib/print-sheet.js reescribe los días con este mismo markup cuando cambia el recorrido. -->
   <div th:fragment="sheet" class="print-sheet" data-print-sheet>
     <header class="print-sheet-head">
       <p class="print-sheet-kicker">Itinerario</p>
