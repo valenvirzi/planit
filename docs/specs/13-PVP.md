@@ -35,13 +35,14 @@ sesion a `/auth/login`.
 | AC-04 | Un plan con `isPublic = false` responde **exactamente igual** que un id inexistente: la vista publica no revela que el plan exista |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
 | AC-06 | Los CTAs "Unirse al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) estan siempre visibles bajo el titulo, arriba del contenido |
-| AC-07 | Sin sesion se ven los **mismos** CTAs ("Unirse al plan" y "Clonar plan"), pero como links a `/auth/login` conservando a donde volver; no ejecutan join/clone |
+| AC-07 | Sin sesion se ven los **mismos** CTAs ("Unirse al plan" y "Clonar plan"), pero como links a `/auth/login` conservando a donde volver y que accion se eligio (AC-14); no ejecutan join/clone |
 | AC-08 | Si el usuario logueado ya es administrator o participant, no se muestra "Unirse"; se muestra el link "Ver mi plan" a `/plans/{id}` |
 | AC-09 | `GET /plans/{id}/public` es `permitAll`: responde 200 sin sesion y sin redirigir a login |
 | AC-10 | El resto de `/plans/**` sigue protegido: `GET /plans/{id}` y `POST /plans/{id}/clone` sin sesion siguen redirigiendo a `/auth/login` |
 | AC-11 | El link es copiable y compartible: no lleva tokens, ni shortCode en la URL, ni parametros de sesion |
 | AC-12 | Muestra un mapa (Leaflet) sobre el itinerario con un marcador numerado por parada (mismo estilo de circulo por categoria que el detalle del plan), usando las coordenadas de cada lugar del plan, y una linea que une las paradas en orden cuando hay 2 o mas |
 | AC-13 | Sin sesion el mapa y el itinerario se ven igual: la lectura no depende de la sesion |
+| AC-14 | Quien eligio unirse o clonar sin sesion vuelve del login o del registro a `/plans/{id}/public?intent=join` o `?intent=clone`, y la vista le ofrece terminar: un aviso arriba del titulo ("Ya entraste. ¿Te sumás a este plan?" o "Ya entraste. ¿Querés clonar este plan?") con el boton de esa accion, que mientras tanto no se repite entre los CTAs. El GET nunca ejecuta la accion. Sin aviso para el anonimo, para quien ya participa o administra el plan y para cualquier otro valor de `intent` |
 
 ## Escenarios de Test
 
@@ -81,6 +82,9 @@ sesion a `/auth/login`.
 | I-08 | `GET /plans/{id}/public` anonimo muestra los mismos CTAs pero como links al login con `redirect`, sin forms ni CSRF | AC-07 |
 | I-09 | `GET /plans/{id}/public` muestra el contador de participantes sin exponer emails ni la lista | AC-03 |
 | I-10 | `GET /plans/{id}/public` renderiza el contenedor del mapa y las coordenadas de cada parada del itinerario | AC-12 |
+| I-11 | Los CTAs sin sesion llevan la accion elegida dentro del `redirect` (`SharedPlanLoginTest`) | AC-07, AC-14 |
+| I-12 | `?intent=join` y `?intent=clone` con sesion muestran el aviso con un unico form de esa accion, sin unir ni clonar (`SharedPlanLoginTest`) | AC-14 |
+| I-13 | `intent` no muestra aviso al anonimo, al dueño, a un participante ni con otro valor (`SharedPlanLoginTest`) | AC-14 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -96,6 +100,7 @@ sesion a `/auth/login`.
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PublicPlanViewE2E` | Sin sesion, abrir el link publico → ver nombre, fecha, itinerario, mapa con marcadores y los CTAs al login; el CTA anonimo te lleva al login y te devuelve al plan | AC-01, AC-02, AC-07, AC-09, AC-12, AC-13 |
+| E-02 | `PublicPlanViewE2E` | En celular y sin cuenta: "Unirme al plan" → "Registrate acá" → un error de validacion → cuenta creada → vuelve al plan con el aviso enfocado → se suma con el teclado | AC-07, AC-14 |
 
 ## Notas / decisiones de diseño
 
@@ -116,6 +121,10 @@ sesion a `/auth/login`.
   anonimo no ve un texto propio ("Inicia sesion para unirte o clonar") sino los mismos botones
   que el logueado; sin sesion cada uno es un link a `/auth/login?redirect=` con la vuelta a esta
   vista. Asi el CTA que el usuario aprende a usar en la vista publica es el mismo siempre.
+- **La accion pendiente se confirma, no se ejecuta (AC-14).** `intent` llega en la URL y cualquiera
+  puede armarla: por eso solo decide que boton se ofrece, y unirse o clonar sigue siendo un POST
+  con CSRF. El foco arranca en el aviso (no en el boton) para que un lector de pantalla lo anuncie
+  y un Enter de mas no sume a nadie. "Compartir" copia la URL sin `intent`.
 - **Mapa read-only, sin el catalogo.** A diferencia de `pages/plans/detail.html` (que muestra
   todos los lugares y los del plan resaltados), aca solo se marcan las paradas del plan,
   numeradas en orden de visita: la vista es para mirar, no para editar. El JSON de paradas sale
@@ -296,10 +305,10 @@ Sigue el layout compartido (`layouts/base :: head` + `layout`), Tailwind con los
     </form>
 
     <a th:if="${!isLogged}"
-       th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}"
+       th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public?intent=join'})}"
        class="bg-primary text-white px-4 py-2 rounded-md font-medium">Unirme al plan</a>
     <a th:if="${!isLogged}"
-       th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}"
+       th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public?intent=clone'})}"
        class="bg-primary text-white px-4 py-2 rounded-md font-medium">Clonar plan</a>
 
     <a th:if="${isParticipant or isPlanAdministrator}" th:href="@{/plans/{id}(id=${plan.id})}"

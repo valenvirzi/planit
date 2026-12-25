@@ -15,16 +15,19 @@
       <p th:if="${param.logout}" role="status" class="notice notice--ok">
         Cerraste sesión.
       </p>
+      <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
       <form th:action="@{/auth/validate-login}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <!-- El navbar anonimo pasa ?redirect=<pagina de origen>; el POST del form lo reenvia al
-             success handler para que el login vuelva a donde estaba (no a la landing). -->
-        <input type="hidden" name="redirect" th:value="${param.redirect[0]}" th:if="${param.redirect != null}">
+             success handler para que el login vuelva a donde estaba (no a la landing).
+             `destination` es ese parametro ya validado por AuthController. -->
+        <input type="hidden" name="redirect" th:value="${destination}" th:if="${destination != null}">
 
         <div class="mt-4">
           <label for="email" class="field-label">Correo electrónico</label>
           <input type="email" id="email" name="username" autocomplete="username" required autofocus
+            th:attr="aria-describedby=${planIsPrivate != null} ? 'plan-notice'"
             class="field" />
         </div>
 
@@ -45,7 +48,9 @@
           <a th:href="@{/auth/forgot-password}" class="link">¿Olvidaste tu contraseña?</a>
         </p>
         <p class="text-gray-600">
-          ¿No tenés cuenta? <a th:href="@{/auth/register}" class="link">Registrate acá</a>
+          ¿No tenés cuenta? <a
+            th:href="${destination == null} ? @{/auth/register} : @{/auth/register(redirect=${destination})}"
+            class="link">Registrate acá</a>
         </p>
       </div>
     </div>

@@ -36,6 +36,8 @@ sin sesión redirigen a `/auth/login`.
 | AC-12 | `/admin/**` requiere rol `ADMIN` **sin excepción**, `/admin/home` incluido. Solo `/admin/login` y `/admin/validate-login` quedan abiertos, porque son el punto de entrada. El flujo admin queda intacto en `/admin/login` |
 | AC-13 | Navbar sin sesión: link "Login" → `/auth/login` y "Register" → `/auth/register`. Con sesión: logout. Los items de menú (brand, "Users", "Explore", "Plans") se deciden por el **área** visitada: la variante admin solo dentro de `/admin/**`, la de usuario en el resto, aunque la sesión sea de `ADMIN`. El logout sigue decidido por rol |
 | AC-14 | Un `ADMIN` que entre a `/admin/**` funciona normal; un `USER` y un `ADMIN` que cruzan la línea entre las dos superficies (**no** un anónimo: `/admin/login` tiene que seguir rindiendo) son devueltos a su propio home, no con un 403 |
+| AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación y uno con el email duplicado. Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing |
+| AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error |
 
 ## Escenarios de Test
 
@@ -53,6 +55,12 @@ sin sesión redirigen a `/auth/login`.
 | U-08 | `showForgotPassword()` devuelve vista `pages/auth/user/forgot-password` | n/a |
 | U-09 | `recover()` con email registrado → devuelve password temporal | AC-07 |
 | U-10 | `recover()` con email inexistente → vista con mensaje "Email no encontrado" | AC-08 |
+| U-11 | `register()` con destino interno → inicia sesión y redirige a ese destino | AC-15 |
+| U-12 | `register()` con llaves en el destino → van escapadas (en una vista `redirect:` serían variables) | AC-15 |
+| U-13 | `register()` con destino externo → landing | AC-15 |
+| U-14 | `showLogin()` con sesión activa y destino → redirige al destino | AC-15 |
+| U-15 | `showLogin()` hacia un plan privado → el model solo dice que es privado | AC-16 |
+| U-16 | `showLogin()` hacia un plan inexistente → formulario sin aviso, con el destino intacto | AC-15, AC-16 |
 
 ### Tests de Integracion (`integration/AuthControllerTest.java`)
 
@@ -77,6 +85,18 @@ sin sesión redirigen a `/auth/login`.
 | I-17 | `GET /auth/forgot-password` → 200, vista recuperación con el form ya bound (el botón `#btn-recover` renderiza) | n/a |
 | I-18 | `GET /explore` con sesión `ADMIN` → navbar de usuario (link a `/explore`, sin link a `/admin/users`) | AC-13 |
 | I-19 | `GET /admin/home` con sesión `ADMIN` → navbar admin (link a `/admin/users`, sin link a `/explore`) | AC-13 |
+
+El destino y su aviso tienen su propia clase, `integration/SharedPlanLoginTest.java`:
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-20 | `GET /auth/login` y `/auth/register` con destino → va en el form, en el link a la otra página y en los del navbar; el navbar de cualquier página lleva la vuelta también en "Crear cuenta gratis" | AC-15 |
+| I-21 | `POST /auth/register` con destino → redirige ahí, con su query string | AC-15 |
+| I-22 | `POST /auth/register` con error de validación o email duplicado → conserva destino y aviso | AC-15, AC-16 |
+| I-23 | `POST /auth/validate-login` fallido con destino que trae query string → vuelve entero en `redirect` | AC-15 |
+| I-24 | Destino externo, `//`, con `\` o con caracteres de control → se descarta en login y registro | AC-15 |
+| I-25 | Destino a un plan público → aviso con el nombre y lo que sigue | AC-16 |
+| I-26 | Destino a un plan privado → aviso sin ningún dato; plan inexistente u otra página → sin aviso | AC-16 |
 
 ### Tests de Seguridad (`integration/SecurityConfigTest.java`)
 
@@ -108,6 +128,7 @@ sobre el email mal formado).
 | E-06 | `shouldNotSendAMalformedEmailToTheServer` | email mal formado → el navegador lo rechaza, el request no sale | AC-02 |
 | E-07 | `shouldTellTheUserTheCredentialsAreWrong` | registro → logout → login con password incorrecta → alerta en `/auth/login?error=true` | AC-05 |
 | E-08 | `shouldTellTheUserTheEmailIsUnknownOnRecovery` | recuperación con email inexistente → "Email no encontrado" | AC-08 |
+| E-09 | `PublicPlanViewE2E` | link de un plan en celular → "Unirme al plan" → "Registrate acá" → un error de validación → cuenta creada → vuelve al plan (13-PVP, E-02) | AC-15, AC-16 |
 
 E-03 y E-07 asertan el texto que renderiza la vista, no la URL. Un assert de path pasa igual
 contra la página de error, así que no distingue un logout de un fallo de login.
@@ -164,9 +185,18 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   `/plans`, que ningún controller sirve: el login terminaba en la página de error devuelta con
   HTTP 200, así que el destino roto era invisible. `/` sí existe (`LandingController`) y es
   público. `/plans` sigue sin construirse: es el trabajo de 03-PLN, no de este spec.
+- **El destino es un dato del model, no `param.redirect` (AC-15)**: `AuthController` valida el
+  parámetro una sola vez y lo deja como `destination`; el form, los links entre las dos páginas y
+  el navbar leen ese atributo. El navbar lo usa solo donde `currentPath` es null (login y
+  registro).
+- **La acción elegida viaja dentro del destino (AC-16)**: `/plans/{id}/public?intent=join|clone`.
+  `intent` no es un parámetro de login: es parte de la ruta de vuelta, así que ningún salto tiene
+  que conocerlo. Lo interpreta la vista pública del plan (13-PVP, AC-14).
+- **Privado se distingue de inexistente (AC-16)**: quien no tiene sesión puede saber que un id
+  corresponde a un plan privado, decisión de producto. Es lo único que se le dice.
 - **Registro = entrar (AC-01)**: `POST /auth/register` no manda al login: crea la cuenta y abre
   la sesión en la misma request con `infrastructure/security/ProgrammaticSignIn`, y el destino lo
-  decide `LoginRedirects.landingFor`, la misma regla que un login normal. Detalles que no son
+  decide `LoginRedirects.afterLogin`, la misma regla que un login normal. Detalles que no son
   opcionales: el contexto **no se persiste solo** (`SecurityContextHolderFilter` de Spring
   Security 6 sólo carga y limpia, guardar es trabajo de cada mecanismo de autenticación), así que
   hace falta el `SecurityContextRepository.saveContext(...)` explícito; y hace falta
@@ -267,6 +297,8 @@ public class SecurityConfig {
 
 - `GET /auth/login` — vista `pages/auth/user/login`, atributo `error` si `?error=true` (patrón de LOG).
 - `GET /auth/register` — vista `pages/auth/user/register` con form.
+- Las dos reciben `?redirect=` y dejan en el model `destination` y, si es un plan compartido,
+  `planIsPrivate`, `planName` y `planIntent` para `components/plan-notice.html` (AC-15, AC-16).
 - `POST /auth/register` — valida `RegisterRequest` (`@NotBlank` + `@Email` en email,
   `@Size(min = 6)` en password) → `LoginService.register(email, password)` (crea rol `USER`
   activo) → `ProgrammaticSignIn.signIn(...)` y redirige al landing que fija `LoginRedirects`

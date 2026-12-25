@@ -5,8 +5,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.is;
 
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.valhalla.e2e.views.LoginPage;
+import com.valhalla.e2e.views.PlansPage;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -81,18 +83,77 @@ public class PublicPlanViewE2E extends E2eBase {
     assertThat(page.url(), containsString("/auth/login?redirect="));
 
     // Se rellena el form YA CARGADO (el que abrio el CTA): new LoginPage(page) navega a
-    // /admin/login y perderia el redirect, que es justo lo que este test verifica.
+    // /admin/login y perderia el redirect, que es justo lo que este test verifica. El primer
+    // intento falla: el destino, que trae su propio query string, tiene que llegar entero.
+    page.fill("#email", "carla@unlam.edu.ar");
+    page.fill("#password", "otra-clave");
+    page.click("#btn-login");
+    page.waitForSelector("p.alert-danger");
+    assertThat(page.locator("#plan-notice").innerText(), containsString("clonar " + PLAN_NAME));
     page.fill("#email", "carla@unlam.edu.ar");
     page.fill("#password", Arrange.PASSWORD);
     page.click("#btn-login");
 
-    // Termina en la vista publica del mismo plan, ahora con los CTAs de quien no participa: forms
-    // que ejecutan join/clone, no links al login.
+    // Termina en la vista publica del mismo plan, que ofrece terminar de clonarlo, ahora con los
+    // CTAs de quien no participa: forms que ejecutan join/clone, no links al login.
     page.waitForSelector("button:has-text('Clonar plan')");
-    assertThat(page.url(), endsWith(planPath));
+    assertThat(page.url(), endsWith(planPath + "?intent=clone"));
+    assertThat(
+      page.locator("[data-return-notice]").innerText(),
+      containsString("¿Querés clonar este plan?")
+    );
+    assertThat(page.locator("button:has-text('Clonar plan')").count(), is(1));
     assertThat(page.locator("button:has-text('Unirme al plan')").count(), is(1));
     assertThat(page.locator("a:has-text('Unirme al plan')").count(), is(0));
     assertThat(page.locator("a:has-text('Clonar plan')").count(), is(0));
+  }
+
+  /**
+   * El camino de quien recibe el link en el celular y no tiene cuenta: elige unirse, se registra
+   * (con un error en el medio) y vuelve al plan, que le ofrece terminar lo que habia elegido.
+   */
+  @Test
+  void T_PVP_008_quienRecibeElLinkCreaLaCuentaYSeSumaAlPlan() {
+    String planPath = givenAPublicPlan();
+    newContext(new Browser.NewContextOptions().setViewportSize(390, 844).setHasTouch(true));
+
+    open(planPath);
+    page.locator("main a:has-text('Unirme al plan')").click();
+    page.locator("main a:has-text('Registrate acá')").click();
+
+    page.waitForSelector("#btn-register");
+    assertThat(page.locator("#plan-notice").innerText(), containsString("sumarte a " + PLAN_NAME));
+    register("otra-clave");
+    page.waitForSelector("#confirmPassword-error");
+    assertThat(page.locator("#plan-notice").innerText(), containsString("sumarte a " + PLAN_NAME));
+    register(Arrange.PASSWORD);
+
+    // Vuelve al plan con el aviso enfocado y sin haberse sumado: eso lo decide el boton.
+    Locator notice = page.locator("[data-return-notice]");
+    notice.waitFor();
+    assertThat(page.url(), endsWith(planPath + "?intent=join"));
+    assertThat(notice.innerText(), containsString("¿Te sumás a este plan?"));
+    assertThat(page.locator("body").innerText(), containsString("0 participantes"));
+    page.waitForFunction("() => document.activeElement.matches('[data-return-notice]')");
+    page.keyboard().press("Tab");
+    assertThat(notice.locator("button:focus").innerText(), is("Unirme al plan"));
+
+    page.keyboard().press("Enter");
+    new PlansPage(page).waitForDetailPath();
+    assertThat(page.url(), endsWith(planPath.replace("/public", "")));
+
+    open(planPath + "?intent=join");
+    assertThat(page.locator("a:has-text('Ver mi plan')").count(), is(1));
+    assertThat(notice.count(), is(0));
+  }
+
+  private void register(String confirmation) {
+    page.fill("#firstName", "Rita");
+    page.fill("#lastName", "Perez");
+    page.fill("#email", "rita@unlam.edu.ar");
+    page.fill("#password", Arrange.PASSWORD);
+    page.fill("#confirmPassword", confirmation);
+    page.click("#btn-register");
   }
 
   /** The admin owns a public plan with two stops, the minimum that draws the itinerary line. */

@@ -520,7 +520,7 @@ public class PlanControllerIntegrationTest {
   @Test
   public void I01_getForYou_anonimoResponde200ConElListado() throws Exception {
     // given: sin @WithMockUser, la request es anonima — el visitante tambien ve el feed
-    givenPublicPlanFor(this.ownerId, PLAN_NAME);
+    UUID planId = givenPublicPlanFor(this.ownerId, PLAN_NAME);
 
     // when/then
     MvcResult result =
@@ -530,9 +530,12 @@ public class PlanControllerIntegrationTest {
         .andExpect(model().attributeExists("publicPlans"))
         .andReturn();
 
-    // then: el CTA de la card sin sesion es un link al login con la vuelta, no un form POST
+    // then: el CTA de la card sin sesion es un link al login con la vuelta al plan, no un form POST
     String html = result.getResponse().getContentAsString();
-    assertThat(html, containsString("href=\"/auth/login?redirect=/for-you\""));
+    assertThat(
+      html,
+      containsString("href=\"/auth/login?redirect=/plans/" + planId + "/public?intent%3Dclone\"")
+    );
   }
 
   @Test
