@@ -118,6 +118,9 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | AC-10 | El reorden funciona en pantalla táctil y el scroll de la página no se rompe (`touch-action` limitado a la manija) |
 | AC-11 | Los cambios de posición se anuncian en un `aria-live` y `prefers-reduced-motion` desactiva la animación |
 | AC-12 | La ranura de inserción funciona a través de los grupos de día: mover una parada a otro día reacomoda y re-agrupa en vivo |
+| AC-13 | Mientras se guarda un cambio, y hasta que vuelven los horarios nuevos, la lista queda bloqueada a la vista: "Guardando…" en la cabecera, `aria-busy`, y manijas, "Agregar" y "Eliminar" deshabilitados para el mouse, el dedo y el teclado. Ningún cambio se ignora en silencio y los que quedan en espera (24-SCH AC-26) salen de a uno y en orden. Al terminar por teclado el foco vuelve a la manija, salvo que la persona ya esté en otra parte |
+| AC-14 | Si el servidor guardó el cambio pero no se pudieron traer los horarios, el orden nuevo queda y el aviso lo dice y pide recargar; no se revierte |
+| AC-15 | Salir de la página con un cambio sin terminar de guardar pregunta antes |
 
 ## Escenarios de Test
 
@@ -135,6 +138,8 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | E-02 | `PlanReorderE2E` (teclado) | Foco en la manija, Enter levanta, ↓ mueve, Enter suelta: el orden persiste | AC-09 |
 | E-03 | `PlanReorderE2E` (táctil) | Drag táctil de la manija en viewport móvil: reordena y la página no scrollea durante el drag | AC-10 |
 | E-04 | `PlanReorderE2E` (pin) | Plan con una parada fijada: al reordenar, el pin conserva su hora y las siguientes salen desde ahí | AC-06 |
+| E-05 | `PlanSavingE2E` (lista) | Con las respuestas retenidas: la lista se bloquea y se desbloquea, un reorden rechazado vuelve atrás, un refresco fallido conserva el orden, quitar una parada con otra levantada, elegir el lugar siguiente mientras se agrega el anterior | AC-05, AC-13, AC-14 |
+| E-06 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje pregunta; con todo guardado, no | AC-15 |
 
 ### Convención de JS
 

@@ -128,7 +128,7 @@ public class PlanControllerTest {
     User owner = new User();
     owner.setEmail(OWNER_EMAIL);
     shared.setAdministrator(owner);
-    when(planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(shared);
+    when(planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(shared);
     assertThat(
       controller.showPublicPlan(PLAN_ID, null).getViewName(),
       is("redirect:/auth/login?redirect=/plans/" + PLAN_ID + "/public")
@@ -144,7 +144,7 @@ public class PlanControllerTest {
   public void PET_landingAlwaysShowsSummaryAndPendingState() {
     Plan shared = plan(PLAN_ID, "Privado");
     shared.setIsPublic(false);
-    when(planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(shared);
+    when(planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(shared);
     Authentication visitor = petSession("visitor@test.com");
     ModelAndView landing = controller.showPublicPlan(PLAN_ID, visitor);
     assertThat(landing.getViewName(), is("pages/plans/request"));
@@ -387,7 +387,7 @@ public class PlanControllerTest {
   @Test
   public void showPlan_mandaALaVistaPublicaAQuienNoParticipa() {
     Plan plan = plan(PLAN_ID, "Ajeno");
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     for (boolean isPublic : new boolean[] { true, false }) {
       plan.setIsPublic(isPublic);
@@ -404,15 +404,10 @@ public class PlanControllerTest {
   }
 
   @Test
-  public void showPlan_noMandaALaVistaPublicaAUnBaneadoNiAUnPlanDesactivado() {
+  public void showPlan_noMandaALaVistaPublicaAUnBaneado() {
     Plan plan = plan(PLAN_ID, "Ajeno");
     plan.setIsPublic(true);
-    plan.setActive(false);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
-    assertThrows(
-      PlanNotFoundException.class,
-      () -> this.controller.showPlan(PLAN_ID, this.authentication)
-    );
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     User banned = new User();
     banned.setEmail(OWNER_EMAIL);
@@ -455,7 +450,7 @@ public class PlanControllerTest {
   public void T_MARK_007d_showPublicPlan_marcaElGuardadoDelVisitante() {
     Plan plan = plan(PLAN_ID, "Publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
     when(this.planBookmarkServiceMock.isBookmarked(PLAN_ID, OWNER_EMAIL)).thenReturn(true);
     Authentication visitor = new UsernamePasswordAuthenticationToken(
       new org.springframework.security.core.userdetails.User(
@@ -481,7 +476,7 @@ public class PlanControllerTest {
       "anonymousUser",
       AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")
     );
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, anonymous);
 
@@ -525,7 +520,7 @@ public class PlanControllerTest {
   @Test
   public void T_PLN_063_showPlan_propagaPlanNotFoundException() {
     // given
-    when(this.planServiceMock.getSharedPlan(MISSING_PLAN_ID))
+    when(this.planServiceMock.getSharedPlan(eq(MISSING_PLAN_ID), any()))
       .thenThrow(new PlanNotFoundException());
 
     // when and then
@@ -539,18 +534,18 @@ public class PlanControllerTest {
   public void T_PVP_001_showPublicPlan_retornaLaVistaYElPlanEnElModelo() {
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
 
     assertThat(view.getViewName(), is(equalTo("pages/plans/public")));
     assertThat(view.getModel().get("plan"), is(sameInstance(plan)));
-    verify(this.planServiceMock, times(1)).getSharedPlan(PLAN_ID);
+    verify(this.planServiceMock, times(1)).getSharedPlan(eq(PLAN_ID), any());
   }
 
   @Test
   public void T_PVP_002_showPublicPlan_propagaPlanNotFoundException() {
-    when(this.planServiceMock.getSharedPlan(MISSING_PLAN_ID))
+    when(this.planServiceMock.getSharedPlan(eq(MISSING_PLAN_ID), any()))
       .thenThrow(new PlanNotFoundException());
 
     assertThrows(
@@ -563,14 +558,14 @@ public class PlanControllerTest {
   public void T_PVP_008_showPublicPlan_conIdInexistentePropagaPlanNotFoundException() {
     // U-03: el id que nadie conoce sigue el mismo camino que un plan privado (U-02). La
     // distinción real vive en el servicio; acá se prueba que el controller no la filtra.
-    when(this.planServiceMock.getSharedPlan(UNKNOWN_PLAN_ID))
+    when(this.planServiceMock.getSharedPlan(eq(UNKNOWN_PLAN_ID), any()))
       .thenThrow(new PlanNotFoundException());
 
     assertThrows(
       PlanNotFoundException.class,
       () -> this.controller.showPublicPlan(UNKNOWN_PLAN_ID, this.authentication)
     );
-    verify(this.planServiceMock, times(1)).getSharedPlan(UNKNOWN_PLAN_ID);
+    verify(this.planServiceMock, times(1)).getSharedPlan(eq(UNKNOWN_PLAN_ID), any());
   }
 
   @Test
@@ -581,7 +576,7 @@ public class PlanControllerTest {
     plan.addPlanPlace(stop(PLACE_ID, "Centro historico", 2));
     plan.addPlanPlace(stop(PLACE_ID, "Mirador", 3));
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -600,7 +595,7 @@ public class PlanControllerTest {
     // given: con anonimo el Authentication existe, pero el principal no es un UserDetails
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
     Authentication anonymous = new AnonymousAuthenticationToken(
       "key",
       "anonymousUser",
@@ -624,7 +619,7 @@ public class PlanControllerTest {
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setShortCode("ABCD1234");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
     // El principal de una sesión real es un UserDetails, no un String (ver currentEmail)
     Authentication visitor = new UsernamePasswordAuthenticationToken(
       new org.springframework.security.core.userdetails.User(
@@ -655,7 +650,7 @@ public class PlanControllerTest {
     admin.setLastName("Gomez");
     plan.setAdministrator(admin);
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -674,7 +669,7 @@ public class PlanControllerTest {
     admin.setLastName(null);
     plan.setAdministrator(admin);
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -698,7 +693,7 @@ public class PlanControllerTest {
       plan.getParticipants().add(participant);
     }
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -728,7 +723,7 @@ public class PlanControllerTest {
     entry.setTimePinned(true);
     plan.addPlanPlace(entry);
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -754,7 +749,7 @@ public class PlanControllerTest {
     plan.addPlanPlace(visit(firstDay, LocalTime.of(11, 45)));
     plan.addPlanPlace(visit(firstDay.plusDays(1), LocalTime.of(10, 0)));
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -994,7 +989,7 @@ public class PlanControllerTest {
     // given
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
     // El principal de una sesion real es un UserDetails, no un String (ver currentEmail)
     Authentication visitor = new UsernamePasswordAuthenticationToken(
       new org.springframework.security.core.userdetails.User(
@@ -1022,7 +1017,7 @@ public class PlanControllerTest {
     // given
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
 
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
@@ -1037,7 +1032,7 @@ public class PlanControllerTest {
     // given: el anonimo ve el indicador pero nunca un widget de voto (AC-05)
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setIsPublic(true);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
     Authentication anonymous = new AnonymousAuthenticationToken(
       "key",
       "anonymousUser",
@@ -1055,7 +1050,8 @@ public class PlanControllerTest {
   public void T_CAL_011_ratePlan_calificaConElEmailDeLaSesionYVuelveALaVistaPublica() {
     // given
     RatingRequest form = new RatingRequest(4);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan(PLAN_ID, "Viaje publico"));
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any()))
+      .thenReturn(plan(PLAN_ID, "Viaje publico"));
 
     // when
     ModelAndView view =
@@ -1144,7 +1140,7 @@ public class PlanControllerTest {
     User owner = new User();
     owner.setEmail(OWNER_EMAIL);
     plan.setAdministrator(owner);
-    when(this.planServiceMock.getSharedPlan(PLAN_ID)).thenReturn(plan);
+    when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
     when(this.planServiceMock.getParticipatingPlan(PLAN_ID, OWNER_EMAIL)).thenReturn(plan);
   }
 

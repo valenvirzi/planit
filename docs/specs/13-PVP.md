@@ -32,7 +32,7 @@ sesion a `/auth/login`.
 | AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento. La fecha se escribe con el dia y el mes en palabras ("Lunes 4 de enero · 11:00"), y con el año solo cuando no es el corriente. Las tarjetas de plan (feed, Mis planes, Guardados, perfil y ficha de lugar) y la solicitud para sumarse a un plan privado escriben el dia igual, sin la hora |
 | AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre y categoria del lugar, descripcion de la parada y horario de visita. Con mas de un dia, o si el unico dia no es el del encabezado, cada jornada lleva su titulo ("Día 2 · viernes 1 de enero"). Entre dos paradas del mismo dia dice el traslado ("10 min en colectivo"). Dias, horarios y traslados son los de la hoja impresa ([PRINT]) |
 | AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes, que lo incluye: es la misma que muestra el detalle; nunca la lista de participantes ni sus emails |
-| AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente o un link cortado responde 404 con "Este plan ya no existe o el link está incompleto" y una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
+| AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente, un link cortado o un plan desactivado (25-PABM, AC-14) responde 404 con "Este plan ya no existe o el link está incompleto" y una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
 | AC-06 | Los CTAs "Unirme al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) son lo ultimo de la pagina y quedan pegados al borde de abajo mientras no entren en pantalla, sin tapar el final. No se fijan con el aviso de vuelta a la vista (AC-14) ni en pantallas de menos de 30rem de alto |
 | AC-07 | Sin sesion se ven los **mismos** CTAs ("Unirse al plan" y "Clonar plan"), pero como links a `/auth/login` conservando a donde volver y que accion se eligio (AC-14); no ejecutan join/clone |
@@ -173,6 +173,7 @@ sesion a `/auth/login`.
 - **El mapa se mueve con dos dedos.** Con uno, el gesto de leer quedaba atrapado en 320px de mapa. Se
   decide por gesto (`pointerType`) y no por dispositivo, porque una notebook puede tener mouse y
   pantalla tactil. Sin dos dedos, los botones de zoom y el doble toque llegan a cualquier punto.
+  El gesto vive en `lib/map-gestures.js`, compartido con el detalle del plan (25-STD AC-15).
 - **Mapa read-only, sin el catalogo.** A diferencia de `pages/plans/detail.html` (que muestra
   todos los lugares y los del plan resaltados), aca solo se marcan las paradas del plan,
   numeradas en orden de visita: la vista es para mirar, no para editar. El JSON de paradas sale

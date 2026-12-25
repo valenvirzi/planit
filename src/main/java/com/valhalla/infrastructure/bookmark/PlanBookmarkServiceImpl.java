@@ -56,7 +56,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
   @Override
   public void save(UUID planId, String userEmail) {
     User user = userRepository.findByEmail(userEmail).orElseThrow(UserNotFoundException::new);
-    Plan plan = planRepository.findById(planId).orElseThrow(PlanNotFoundException::new);
+    Plan plan = planService.getSharedPlan(planId, userEmail);
     if (!plan.getIsPublic()) {
       // Privado e inexistente responden igual: guardar no confirma que el id exista.
       throw new PlanNotFoundException();
@@ -127,11 +127,12 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
 
   /**
    * El plan vivo gana mientras siga accesible: asi la card refleja las ediciones del autor. Si el
-   * usuario perdio el acceso, cae al snapshot y la card muestra "Privado".
+   * usuario perdio el acceso, cae al snapshot y la card muestra "Privado". Un plan desactivado se ve
+   * como uno borrado ([PABM] AC-14).
    */
   private BookmarkEntry toEntry(PlanBookmark bookmark, String userEmail) {
     Optional<Plan> live = planRepository.findById(bookmark.getPlanId());
-    if (live.isEmpty()) {
+    if (live.filter(plan -> plan.isOpenTo(userEmail)).isEmpty()) {
       return fromSnapshot(bookmark, BookmarkStatus.DELETED);
     }
     Plan plan = live.get();
@@ -224,6 +225,9 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
   }
 
   private static boolean isAccessible(Plan plan, String userEmail) {
-    return (plan.getIsPublic() || plan.isAdministrator(userEmail) || plan.isParticipant(userEmail));
+    return (
+      plan.isOpenTo(userEmail) &&
+      (plan.getIsPublic() || plan.isAdministrator(userEmail) || plan.isParticipant(userEmail))
+    );
   }
 }

@@ -11,9 +11,13 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.SelectOption;
+import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -121,6 +125,48 @@ public class PlanDetailMapE2E extends E2eBase {
     page.locator("#add-place-panel button").click();
     assertThat(page.locator(STOP_PINS)).hasCount(3);
     assertStopsFillTheMap();
+  }
+
+  /** El mapa está en medio de la página: el dedo que la recorre no puede quedar atrapado en él. */
+  @Test
+  void unDedoSobreElMapaDesplazaLaPaginaYDosMuevenElMapa() {
+    Browser.NewContextOptions phone = new Browser.NewContextOptions()
+      .setViewportSize(PHONE_W, PHONE_H)
+      .setIsMobile(true)
+      .setHasTouch(true);
+    newContext(phone);
+    arrange().signInAsAdmin();
+    String planId = openPlan(PlanDraft.named("Mapa con el dedo E2E").withStops(3).published());
+    new MapTouch(page, "#map").assertOneFingerScrollsThePageAndTwoMoveTheMap();
+    assertThat(page.getByText("Usá dos dedos para mover el mapa.")).isVisible();
+
+    // Quien participa sin editar ve el mismo mapa.
+    newContext(phone);
+    arrange().registerUser("Carla", "Perez", "carla@unlam.edu.ar");
+    open("/plans/" + planId + "/public");
+    page.locator("[data-plan-actions] button:has-text('Unirme al plan')").tap();
+    new PlansPage(page).waitForDetailPath();
+    awaitStyles();
+    assertThat(page.locator(".drag-handle")).hasCount(0);
+    new MapTouch(page, "#map").assertOneFingerScrollsThePageAndTwoMoveTheMap();
+  }
+
+  /** Con mouse no cambia nada: arrastrar mueve el mapa. */
+  @Test
+  void conMouseElMapaSeSigueArrastrando() {
+    openPlan(PlanDraft.named("Mapa con mouse E2E").withStops(3));
+    Locator map = page.locator("#map");
+    map.evaluate("map => map.scrollIntoView({ block: 'center', behavior: 'instant' })");
+    awaitLayout();
+    double before = pins().get(0).top();
+    BoundingBox box = map.boundingBox();
+    page.mouse().move(box.x + 20, box.y + box.height - 40);
+    page.mouse().down();
+    page.mouse().move(box.x + 20, box.y + box.height - 100, new Mouse.MoveOptions().setSteps(6));
+    page.mouse().up();
+    awaitLayout();
+    assertTrue(pins().get(0).top() < before - 30, "el mapa acompaña al mouse");
+    assertThat(page.getByText("Usá dos dedos para mover el mapa.")).isHidden();
   }
 
   /** Dos paradas en el mismo punto se ven las dos, y una sin ubicación no rompe el mapa. */

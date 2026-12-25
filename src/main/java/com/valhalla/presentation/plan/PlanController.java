@@ -113,7 +113,7 @@ public class PlanController {
   @GetMapping("/{id}")
   public ModelAndView showPlan(@PathVariable UUID id, Authentication authentication) {
     String userEmail = authentication == null ? null : authentication.getName();
-    Plan shared = planService.getSharedPlan(id);
+    Plan shared = planService.getSharedPlan(id, userEmail);
     if (!shared.isAdministrator(userEmail) && !shared.isParticipant(userEmail)) {
       return redirectOutsider(shared, userEmail);
     }
@@ -251,10 +251,6 @@ public class PlanController {
     if (plan.isBanned(userEmail)) {
       throw new PlanBannedException();
     }
-    // [PABM] AC-14: un plan desactivado, para quien no participa, no existe.
-    if (!plan.getActive()) {
-      throw new PlanNotFoundException();
-    }
     return new ModelAndView(REDIRECT_PLAN_DETAIL + plan.getId() + PUBLIC_SUFFIX);
   }
 
@@ -283,7 +279,7 @@ public class PlanController {
 
   @GetMapping("/{id}/public")
   public ModelAndView showPublicPlan(@PathVariable UUID id, Authentication authentication) {
-    Plan plan = planService.getSharedPlan(id);
+    Plan plan = planService.getSharedPlan(id, currentEmail(authentication));
     if (plan.isBanned(currentEmail(authentication))) {
       throw new PlanBannedException();
     }

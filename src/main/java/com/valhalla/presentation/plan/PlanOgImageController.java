@@ -35,7 +35,8 @@ public class PlanOgImageController {
 
   @GetMapping("/{id}/og-image")
   public ResponseEntity<byte[]> ogImage(@PathVariable UUID id) {
-    Plan plan = planService.getSharedPlan(id);
+    // Sin mirar la sesion: la respuesta se guarda en caches compartidos.
+    Plan plan = planService.getSharedPlan(id, null);
     return ogImages
       .ogImageFor(plan)
       .map(jpg ->

@@ -47,6 +47,7 @@ src/main/java/com/valhalla/
 └── MyServletInitializer.java  # Bootstrap for external servlet containers
 
 src/main/webapp/
+├── WEB-INF/jetty-ee10-web.xml  # response compression, read by Jetty from the WAR
 ├── WEB-INF/templates/
 │   ├── layouts/base.html   # page chrome: head + layout decorator
 │   ├── components/
