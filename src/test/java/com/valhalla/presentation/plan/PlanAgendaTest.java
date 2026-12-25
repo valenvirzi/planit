@@ -78,12 +78,18 @@ class PlanAgendaTest {
     unnamed.setEmail("anonima@test.com");
     Plan byUnnamed = plan("C sin nombre", "2026-12-31", null);
     byUnnamed.setAdministrator(unnamed);
+    Plan ownerless = plan("D sin organizador", "2026-12-31", null);
 
-    List<PlanAgenda.Card> cards = agenda(List.of(own), List.of(shared, byUnnamed)).upcoming();
+    List<PlanAgenda.Card> cards = agenda(List.of(own), List.of(shared, byUnnamed, ownerless))
+      .upcoming();
 
-    assertEquals(List.of(true, false, false), cards.stream().map(PlanAgenda.Card::owned).toList());
+    assertEquals(
+      List.of(true, false, false, false),
+      cards.stream().map(PlanAgenda.Card::owned).toList()
+    );
     assertEquals("Organiza Lucía Peralta", cards.get(1).participation());
     assertEquals("Participás en este plan", cards.get(2).participation());
+    assertEquals("Participás en este plan", cards.get(3).participation());
   }
 
   private static PlanAgenda agenda(List<Plan> own, List<Plan> participating) {
