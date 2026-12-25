@@ -251,6 +251,8 @@ feeds that into the same banner as its own failures.
 The server-rendered bookmark toggle uses the global toast `#bookmark-alert` that
 `layouts/base.html` mounts once. `bookmark-toggle.js` writes the sentence there and rolls the
 optimistic icon back; `/explore` keeps its own banner because Vue already owns that surface.
+A server-rendered view with no place of its own for the sentence calls `window.planitToast(message)`
+(`toasts.js`), as `pages/notifications.js` and `share-plan.js` do.
 
 Every `await` on a request sits inside a `try`, and the loading flag is cleared in the
 `catch` as well: a spinner that never stops is a worse failure than the original error.
@@ -303,6 +305,7 @@ src/main/webapp/resources/core/js/
   pages/plans-public.js    the read-only public plan map                 [shipped]
   pages/place-form.js      the place form: map pin, coordinate errors     [shipped]
   pages/plan-edit.js       admin plan edit: keeps unsaved parts on submit [shipped]
+  pages/notifications.js   la bandeja sin recargar: marcar, abrir un grupo, borrar, paginar [shipped]
   bookmark-toggle.js       server-rendered bookmark toggle + rollback    [shipped]
   lib/api.js               csrfToken(), apiFetch(), ApiError             [shipped]
   lib/dom.js               el()                                          [shipped]

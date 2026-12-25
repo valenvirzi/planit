@@ -74,10 +74,10 @@
     <section class="mt-8">
       <h2 class="text-lg font-semibold text-gray-900">Planes públicos que incluyen este lugar</h2>
       <ul th:if="${!publicPlans.isEmpty()}" class="mt-3 grid gap-3 sm:grid-cols-2">
-        <li th:each="plan : ${publicPlans}" class="flex">
-          <a th:href="@{/plans/{id}/public(id=${plan.id})}" class="place-card w-full flex-col items-start! gap-1!">
-            <h3 class="max-w-full break-words font-semibold text-gray-900" th:text="${plan.name}">Plan</h3>
-            <p class="line-clamp-2 text-sm text-gray-600" th:text="${plan.description}">Descripción</p>
+        <li th:each="plan : ${publicPlans}" class="flex min-w-0">
+          <a th:href="@{/plans/{id}/public(id=${plan.id})}" class="place-card w-full min-w-0 flex-col items-start! gap-1! break-words">
+            <h3 class="max-w-full font-semibold text-gray-900" th:text="${plan.name}">Plan</h3>
+            <p class="line-clamp-2 max-w-full text-sm text-gray-600" th:text="${plan.description}">Descripción</p>
             <p class="text-xs text-gray-500" th:if="${plan.eventDate != null}"
               th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</p>
           </a>
