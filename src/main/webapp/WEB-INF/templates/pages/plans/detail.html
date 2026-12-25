@@ -133,11 +133,11 @@
            una card centrada. Sin scroll interno, así ninguna queda recortada. */
         .plan-summary-card { flex: 0 0 auto; overflow: visible; }
 
-        /* [STD] AC-01: chips de lectura de la ficha, rotulo chico sobre el valor. El resumen del
-           itinerario es el unico valor que no entra en media columna: ocupa la fila entera. */
+        /* [STD] AC-01: chips de lectura de la ficha, rotulo chico sobre el valor. La fecha y el
+           resumen del itinerario ocupan la fila entera; los otros cuatro van de a dos. */
         .plan-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; }
         .plan-chip { display: flex; flex-direction: column; min-width: 0; padding: 8px 12px; border-radius: 10px; background: var(--plan-inset); }
-        .plan-chip--wide { grid-column: 1 / -1; }
+        :is(.plan-chip:first-child, .plan-chip--wide) { grid-column: 1 / -1; }
         .plan-chip__label { color: var(--plan-muted); font-size: 0.75rem; line-height: 1.25; }
         .plan-chip__value { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
@@ -170,12 +170,14 @@
         /* [DIS] La fila: manija, numero y tarjeta alineados arriba, a la altura del nombre. La
            linea punteada une un numero con el siguiente; --rail es el centro del circulo, que se
            corre cuando la fila trae la manija (antes la linea pasaba por la manija). */
-        .place-item { --rail: 15px; position: relative; display: flex; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
+        .place-item { --rail: 15px; position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
         .place-item:has(.drag-handle) { --rail: 47px; }
         .place-item:last-child { padding-bottom: 0; }
         .place-item:not(:last-child)::before { content: ''; position: absolute; top: 45px; bottom: -5px; left: var(--rail); border-left: 2px dashed var(--plan-line); }
         .place-item > .stop-number { margin-top: 9px; }
-        .itinerary-stop { flex: 1; flex-wrap: wrap; gap: 8px; padding: 12px; }
+        .itinerary-stop { flex: 1; flex-wrap: wrap; min-width: 0; gap: 8px; padding: 12px; }
+        /* El tramo va debajo de la tarjeta, alineado con ella y al lado de la línea punteada. */
+        .stop-leg { display: flex; flex: 0 0 100%; align-items: center; gap: 8px; padding-left: calc(var(--rail) + 24px); color: var(--plan-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
         html[data-theme="dark"] .itinerary-stop { border-color: var(--dark-border-strong); }
         /* [REO] D-1/D-7/D-8: la manija es un botón real (enfocable y con teclado). touch-action
            none va solo en ella: el drag funciona en táctil sin robarle el scroll a la página. */
@@ -208,7 +210,15 @@
         .stop-title:hover { text-decoration: underline; text-underline-offset: 3px; }
         /* [DIS] Todo par icono+texto del itinerario queda a la misma altura. */
         .stop-schedule { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--plan-muted); font-size: 0.875rem; }
-        .stop-schedule > span { display: inline-flex; align-items: center; gap: 5px; }
+        .stop-schedule > :is(span, button) { display: inline-flex; align-items: center; gap: 5px; }
+        .stop-time { min-height: 24px; text-align: left; cursor: pointer; }
+        .stop-time__text { text-decoration: underline; text-underline-offset: 3px; }
+        .stop-time:hover .stop-time__text { text-decoration-thickness: 2px; }
+        @media (pointer: coarse) { .stop-time { min-height: 44px; } }
+        /* Mismo par de colores que .badge-app--warn, en un bloque que admite más de una línea. */
+        .schedule-conflict { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
+        .schedule-conflict > span { flex: 0 0 auto; margin-top: 2px; }
+        html[data-theme="dark"] .schedule-conflict { background: rgb(245 158 11 / 0.18); color: #fcd34d; }
         .stop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .stop-description { margin-top: 6px; overflow: hidden; color: var(--plan-muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
         /* [STD-011/AC-11] Las acciones de la parada van en su propia fila: al lado del contenido
@@ -284,7 +294,7 @@
         .place-fact dt { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--plan-muted); font-size: 0.8125rem; }
         .place-fact dt svg { flex: 0 0 auto; }
         .place-fact dd { font-size: 0.9375rem; overflow-wrap: anywhere; }
-        .visit-editor { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--plan-line); }
+        .visit-editor { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--plan-line); }
 
         /* [DIS] AC-10: switch con la paleta (inactivo gris, activo --primary) y el estado a la
            vista: el badge que dice Privado/Publico es uno solo, el que corresponde al estado del
@@ -440,13 +450,18 @@
             <div class="plan-chips">
                 <span class="plan-chip">
                     <small class="plan-chip__label">Fecha</small>
-                    <!-- [SCH] dd/mm/yyyy, el mismo formato visible que la vista pública y el
-                         itinerario; el input del form de edición sigue pidiendo ISO. -->
-                    <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, 'dd/MM/yyyy') : 'Sin fecha'}">01/12/2026</span>
+                    <!-- [PVP] La fecha en palabras, igual que en la vista pública. -->
+                    <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : 'Sin fecha'}">Martes 1 de diciembre</span>
                 </span>
                 <span class="plan-chip">
                     <small class="plan-chip__label">Hora</small>
                     <span v-pre class="plan-chip__value" th:text="${plan.eventTime != null ? #temporals.format(plan.eventTime, 'HH:mm') : 'Sin hora'}">18:30</span>
+                </span>
+                <!-- [SCH] Con qué se calculan los traslados: sin modo elegido, a pie. -->
+                <span class="plan-chip">
+                    <small class="plan-chip__label">Traslado</small>
+                    <span v-pre class="plan-chip__value" data-plan-mode
+                        th:text="${ {'WALK': 'A pie', 'BIKE': 'Bicicleta', 'BUS': 'Colectivo', 'CAR': 'Auto'}.get(planTransportMode) }">A pie</span>
                 </span>
                 <span class="plan-chip">
                     <small class="plan-chip__label">Visibilidad</small>
@@ -574,13 +589,20 @@
                             <div class="stop-content">
                                 <button type="button" class="stop-title" aria-haspopup="dialog" @click="showPlace(stop.item)">{{ stop.item.name }}</button>
                                 <div class="stop-schedule">
-                                    <span v-if="stop.timeRange" class="font-mono font-semibold text-primary"><span v-html="iconHtml('clock', 14)"></span>{{ stop.timeRange }}</span>
-                                    <span v-else>Horario por definir</span>
+                                    <!-- Quien puede editar cambia la hora desde la hora misma. -->
+                                    <button th:if="${canEditPlan}" type="button" class="stop-time" :class="{ 'font-mono font-semibold text-primary': stop.timeRange }"
+                                        aria-haspopup="dialog" :aria-label="(stop.timeRange || 'Horario por definir') + ', cambiar la hora de ' + stop.item.name"
+                                        @click="showPlace(stop.item, 'visitTime')"><span v-html="iconHtml('clock', 14)"></span><span class="stop-time__text">{{ stop.timeRange || 'Horario por definir' }}</span></button>
+                                    <th:block th:unless="${canEditPlan}">
+                                        <span v-if="stop.timeRange" class="font-mono font-semibold text-primary"><span v-html="iconHtml('clock', 14)"></span>{{ stop.timeRange }}</span>
+                                        <span v-else>Horario por definir</span>
+                                    </th:block>
                                     <span v-if="stop.durationLabel"><span v-html="iconHtml('hourglass', 14)"></span>{{ stop.durationLabel }}</span>
                                     <!-- La fecha solo aparece cuando la parada cae fuera de la
                                          jornada del plan: repetir el Día 1 en cada parada sobra. -->
                                     <span v-if="stop.dateLabel"><span v-html="iconHtml('calendar', 14)"></span>{{ stop.dateLabel }}</span>
                                 </div>
+                                <p v-if="stop.conflict" class="schedule-conflict mt-2"><span v-html="iconHtml('triangle-alert', 14)"></span>{{ stop.conflict }}</p>
                                 <div class="stop-tags">
                                     <!-- El color de la categoría va en el ícono, mezclado para que
                                          se lea; el nombre queda en el gris del chip. -->
@@ -603,12 +625,15 @@
                                 <button type="button" class="stop-details btn-app btn-app--sm btn-app--neutral" aria-haspopup="dialog" @click="showPlace(stop.item)">Ver m&aacute;s</button>
                                 <!-- "Quitar" y no "Eliminar" en el nombre accesible: el plan tiene su
                                      propio boton de borrar el plan y son acciones distintas. -->
-                                <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex)" type="button" class="stop-remove btn-app btn-app--sm btn-app--icon btn-app--quiet" :disabled="saving"
+                                <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex, $event)" type="button" class="stop-remove btn-app btn-app--sm btn-app--icon btn-app--quiet" :disabled="saving"
                                     :aria-label="'Quitar ' + stop.item.name + ' del recorrido'" title="Quitar del recorrido">
                                     <span v-html="iconHtml('trash-2', 16)"></span>
                                 </button>
                             </div>
                         </div>
+                        <!-- Cómo se llega a la siguiente y cuánto tarda, al lado de la línea que las
+                             une. Los minutos calculados son una estimación y se dicen así. -->
+                        <p v-if="stop.leg" class="stop-leg"><span v-html="iconHtml(LEG_ICONS[stop.leg.mode], 16)"></span><span><span class="sr-only">Hasta la próxima parada: </span>{{ stop.leg.estimated ? 'Unos ' : '' }}{{ stop.leg.label }}</span></p>
                     </li>
                 </ol>
             </div>
@@ -616,6 +641,7 @@
                  off-screen y solo habla cuando dragAnnouncement cambia. La posición visible y
                  el nombre de la parada se componen en el JS; vacío no anuncia nada. -->
             <p id="reorder-live" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
+            <p id="conflict-live" class="sr-only" aria-live="polite">{{ conflictAnnouncement }}</p>
         </section>
 
         <!-- Con el dedo el mapa se mueve de a dos (map-gestures.js): uno solo desplaza la página, y
@@ -946,45 +972,120 @@
     </dialog>
 
     <!-- [DIS-B02/B04] Ficha del lugar: título + chip de categoría arriba, bloques con icono
-         (dirección, cómo llegar, descripciones, horario/duración/día y posición) y el editor de
-         horario para quien puede editar. tabindex="-1" y el render previo a showModal
+         (dirección, cómo llegar, descripciones, horario/duración/día y posición) y, antes, el
+         editor de la parada para quien puede editar. tabindex="-1" y el render previo a showModal
          (plans-detail.js) hacen que el dialog abra con su título ya montado: aria-labelledby
          resuelve y el foco cae dentro; Escape lo cierra (nativo del <dialog>). -->
-    <dialog ref="placeDialog" aria-labelledby="place-detail-title" tabindex="-1" class="plan-modal">
-        <template v-if="selectedEntry">
+    <dialog ref="placeDialog" aria-labelledby="place-detail-title" tabindex="-1" class="plan-modal" @close="onPlaceClosed">
+        <template v-if="selectedStop">
             <div class="modal-head">
                 <div>
-                    <h3 id="place-detail-title" class="text-xl font-semibold">{{ selectedEntry.name }}</h3>
+                    <h3 id="place-detail-title" class="text-xl font-semibold">{{ selectedStop.item.name }}</h3>
                     <!-- cat-* no pinta nada: es la marca de la categoría que lee el E2E. El color
                          entra por el token, como en la fila y en el pin. -->
-                    <span class="place-chip badge-app mt-1" :class="'cat-' + (selectedEntry.category || 'OTHER')"><span class="place-category-label" :style="categoryStyle(selectedEntry.category)" v-html="categoryIconHtml(selectedEntry.category, 14)"></span>{{ getCategoryLabel(selectedEntry.category) }}</span>
+                    <span class="place-chip badge-app mt-1" :class="'cat-' + (selectedStop.item.category || 'OTHER')"><span class="place-category-label" :style="categoryStyle(selectedStop.item.category)" v-html="categoryIconHtml(selectedStop.item.category, 14)"></span>{{ getCategoryLabel(selectedStop.item.category) }}</span>
                 </div>
                 <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar" data-close-dialog @click="placeDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+            </div>
+            <!-- El aviso de la ficha del plan queda detrás del diálogo: acá se repite. -->
+            <p v-if="requestError" class="notice notice--danger mb-4" role="alert">{{ requestError }}</p>
+            <!-- La región existe antes que el aviso: así un lector lo anuncia cuando aparece. -->
+            <div role="status">
+                <p v-for="text in selectedConflicts" :key="text" class="schedule-conflict mb-4"><span v-html="iconHtml('triangle-alert', 16)"></span>{{ text }}</p>
+            </div>
+            <!-- [SCH] AC-15 + [DIS-B03] (MERGE): el editor está detrás de canEditPlan (owner O
+                 editor), la misma condición que el resto de la edición del itinerario. Va antes que
+                 los datos: en un teléfono es lo que se viene a hacer. -->
+            <div th:if="${canEditPlan}" class="visit-editor">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="font-semibold">Editar la parada</h4>
+                    <span role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
+                </div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="field-label" :for="'visit-date-' + selectedStop.item.entryId">Día</label>
+                        <input type="date" class="field" :id="'visit-date-' + selectedStop.item.entryId"
+                            :min="planDate || null"
+                            :value="fieldValue('visitDate')" @input="setDraft('visitDate', $event.target.value)"
+                            @change="updateEntry('visitDate', $event.target.value)">
+                    </div>
+                    <div>
+                        <label class="field-label" :for="'visit-time-' + selectedStop.item.entryId">Hora</label>
+                        <input type="time" class="field" :id="'visit-time-' + selectedStop.item.entryId" data-field="visitTime"
+                            :value="fieldValue('visitTime')" @input="setDraft('visitTime', $event.target.value)"
+                            @change="updateEntry('visitTime', $event.target.value)">
+                    </div>
+                </div>
+                <!-- AC-06/AC-07 sin botones nuevos: el texto explica que fijar corre la cadena y
+                     que vaciar los dos campos devuelve la parada al cálculo automático. -->
+                <p class="mt-2 mb-4 text-sm text-gray-600">Fijar el día o la hora recalcula las paradas siguientes. Si vaciás los dos, el horario vuelve a calcularse solo.</p>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label class="field-label" :for="'visit-duration-' + selectedStop.item.entryId">Duración (min)</label>
+                        <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedStop.item.entryId"
+                            :value="fieldValue('durationMinutes')" placeholder="Según el lugar"
+                            :aria-invalid="durationRejected ? 'true' : null"
+                            :aria-describedby="durationRejected ? 'duration-error' : null"
+                            @input="setDraft('durationMinutes', $event.target.value)"
+                            @change="updateDuration">
+                        <p v-if="durationRejected" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
+                    </div>
+                    <!-- [SCH] El tramo a la parada siguiente, que la última no tiene. Vacío = calculado
+                         por distancia y modo; el servidor aplica los minutos con piso de 1. -->
+                    <template v-if="!selectedStop.isLast">
+                        <div>
+                            <label class="field-label" :for="'travel-mode-' + selectedStop.item.entryId">Cómo van a la siguiente</label>
+                            <select class="field" :id="'travel-mode-' + selectedStop.item.entryId"
+                                :value="fieldValue('transportModeToNext')"
+                                @change="setDraft('transportModeToNext', $event.target.value); updateEntry('transportModeToNext', $event.target.value)">
+                                <option value="">Según el plan ({{ defaultModeLabel }})</option>
+                                <option value="WALK">A pie</option>
+                                <option value="BIKE">Bicicleta</option>
+                                <option value="BUS">Colectivo</option>
+                                <option value="CAR">Auto</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" :for="'travel-minutes-' + selectedStop.item.entryId">Traslado a la siguiente (min)</label>
+                            <input type="number" min="1" class="field" :id="'travel-minutes-' + selectedStop.item.entryId"
+                                :value="fieldValue('travelMinutesToNext')" placeholder="Según el cálculo"
+                                @input="setDraft('travelMinutesToNext', $event.target.value)"
+                                @change="updateEntry('travelMinutesToNext', $event.target.value)">
+                        </div>
+                    </template>
+                    <div class="sm:col-span-2">
+                        <label class="field-label" :for="'visit-note-' + selectedStop.item.entryId">Nota</label>
+                        <textarea class="field" rows="2" maxlength="255" :id="'visit-note-' + selectedStop.item.entryId"
+                            :value="fieldValue('description')" placeholder="Ej.: reservar mesa, llevar abrigo"
+                            @input="setDraft('description', $event.target.value)"
+                            @change="updateEntry('description', $event.target.value)"></textarea>
+                    </div>
+                </div>
             </div>
             <dl class="place-facts">
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>Dirección</dt>
-                    <dd>{{ selectedEntry.address || 'Sin dirección' }}</dd>
+                    <dd>{{ selectedStop.item.address || 'Sin dirección' }}</dd>
                 </div>
                 <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCION del lugar
                      (la misma que se muestra arriba), no la coordenada: el dataset las trae
                      desfasadas. El nombre delante desambigua direcciones vagas. Sin direccion,
                      sin link. -->
-                <template v-if="selectedEntry.address">
+                <template v-if="selectedStop.item.address">
                     <div class="place-fact">
                         <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>Cómo llegar</dt>
                         <dd><a class="link inline-block py-0.5"
-                            :href="'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent((selectedEntry.name + ' ' + selectedEntry.address).trim())"
+                            :href="'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent((selectedStop.item.name + ' ' + selectedStop.item.address).trim())"
                             target="_blank" rel="noopener">Abrir en Google Maps</a></dd>
                     </div>
                 </template>
                 <div class="place-fact place-fact--wide">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>Descripción del lugar</dt>
-                    <dd>{{ selectedEntry.placeDescription || 'Sin descripción' }}</dd>
+                    <dd>{{ selectedStop.item.placeDescription || 'Sin descripción' }}</dd>
                 </div>
                 <div class="place-fact place-fact--wide">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg>Descripción de la visita</dt>
-                    <dd>{{ selectedEntry.description || 'Sin descripción' }}</dd>
+                    <dd>{{ selectedStop.item.description || 'Sin descripción' }}</dd>
                 </div>
                 <!-- [MERGE] main rearmó la ficha (bloques .place-fact con icono) y la feature
                      reemplazó la fecha/hora cruda por rango, duración y día legibles: se conserva
@@ -992,67 +1093,21 @@
                      (el chip de categoría de arriba ya la cubre y el ISO vive en el editor). -->
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>Horario de visita</dt>
-                    <dd>{{ selectedEntry.timeRange || 'Sin horario' }}</dd>
+                    <dd>{{ selectedStop.timeRange || 'Sin horario' }}</dd>
                 </div>
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></svg>Duración</dt>
-                    <dd>{{ selectedEntry.durationLabel || 'Sin duración' }}</dd>
+                    <dd>{{ selectedStop.durationLabel || 'Sin duración' }}</dd>
                 </div>
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M8 13h.01" /><path d="M12 13h.01" /><path d="M16 13h.01" /><path d="M8 17h.01" /><path d="M12 17h.01" /><path d="M16 17h.01" /></svg>Día</dt>
-                    <dd>{{ selectedEntry.dateLabel || 'Sin día' }}</dd>
+                    <dd>{{ formatDate(selectedStop.item.visitDate) || 'Sin día' }}</dd>
                 </div>
                 <div class="place-fact">
                     <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5h10" /><path d="M11 12h10" /><path d="M11 19h10" /><path d="M4 4h1v5" /><path d="M4 9h2" /><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" /></svg>Posición en el itinerario</dt>
-                    <dd>{{ selectedEntry.sortOrder }}</dd>
+                    <dd>{{ selectedStop.position + 1 }}</dd>
                 </div>
             </dl>
-            <!-- [SCH] AC-15 + [DIS-B03] (MERGE): el editor de horario está detrás de canEditPlan
-                 (owner O editor), la misma condición que el resto de la edición del itinerario. -->
-            <div th:if="${canEditPlan}" class="visit-editor">
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h4 class="font-semibold">Editar horario de la visita</h4>
-                    <span role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
-                </div>
-                <!-- El aviso de la ficha del plan queda detrás del diálogo: acá se repite. -->
-                <p v-if="requestError" class="notice notice--danger mb-3" role="alert">{{ requestError }}</p>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="field-label" :for="'visit-date-' + selectedEntry.id">Día</label>
-                        <input type="date" class="field" :id="'visit-date-' + selectedEntry.id"
-                            :value="fieldValue('visitDate')" @input="drafts.visitDate = $event.target.value"
-                            @change="updateEntry('visitDate', $event.target.value)">
-                    </div>
-                    <div>
-                        <label class="field-label" :for="'visit-time-' + selectedEntry.id">Hora</label>
-                        <input type="time" class="field" :id="'visit-time-' + selectedEntry.id"
-                            :value="fieldValue('visitTime')" @input="drafts.visitTime = $event.target.value"
-                            @change="updateEntry('visitTime', $event.target.value)">
-                    </div>
-                    <div>
-                        <label class="field-label" :for="'visit-duration-' + selectedEntry.id">Duración (min)</label>
-                        <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedEntry.id"
-                            :value="fieldValue('durationMinutes')" placeholder="Según el lugar"
-                            :aria-invalid="durationRejected ? 'true' : null"
-                            :aria-describedby="durationRejected ? 'duration-error' : null"
-                            @input="drafts.durationMinutes = $event.target.value"
-                            @change="updateDuration">
-                        <p v-if="durationRejected" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
-                    </div>
-                    <!-- [SCH] Minutos del tramo a la parada siguiente; vacío = calculado por
-                         distancia y modo. El servidor lo aplica con piso de 1 al rederivar. -->
-                    <div>
-                        <label class="field-label" :for="'travel-minutes-' + selectedEntry.id">Traslado a la siguiente (min)</label>
-                        <input type="number" min="1" class="field" :id="'travel-minutes-' + selectedEntry.id"
-                            :value="fieldValue('travelMinutesToNext')" placeholder="Según el cálculo"
-                            @input="drafts.travelMinutesToNext = $event.target.value"
-                            @change="updateEntry('travelMinutesToNext', $event.target.value)">
-                    </div>
-                </div>
-                <!-- AC-06/AC-07 sin botones nuevos: el texto explica que fijar corre la cadena y
-                     que vaciar los dos campos devuelve la parada al cálculo automático. -->
-                <p class="mt-3 text-sm text-gray-600">Fijar el día o la hora recalcula las paradas siguientes. Si vaciás los dos, el horario vuelve a calcularse solo.</p>
-            </div>
         </template>
     </dialog>
     </div>
@@ -1103,6 +1158,8 @@
         // [SCH] Los minutos de traslado fijados a mano, uno por parada y en el mismo orden: sin
         // ellos el resumen en vivo volvía al traslado calculado.
         travelMinutes: /*[[${plan.planPlaces.![travelMinutesToNext]}]]*/ [],
+        // La ficha se abre sin esperar al servidor: lo que dice del lugar ya tiene que estar acá.
+        placeDescriptions: /*[[${plan.planPlaces.![place.description]}]]*/ [],
         planDate: /*[[${planDateIso}]]*/ '',
         // [REO] Los cuatro valores que el espejo del planificador necesita para previsualizar
         // el horario mientras se arrastra la manija (29-REO D-3/D-5/D-6): ventana del día,

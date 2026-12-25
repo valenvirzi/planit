@@ -165,6 +165,25 @@ public class PlanScheduleBackfillTest {
   }
 
   @Test
+  public void unPlanConFechaYHoraNoQuedaConParadasSinHorario() {
+    // given: un plan con las duraciones cargadas que nunca paso por el planificador
+    Plan plan = this.planRepository.findById(this.planId).orElseThrow();
+    plan.getPlanPlaces().forEach(stop -> stop.setDurationMinutes(MUSEUM_DURATION_MINUTES));
+    this.planRepository.save(plan);
+
+    // when
+    this.backfill.backfill();
+    int segundaCorrida = this.backfill.backfill();
+
+    // then
+    Plan updated = this.planRepository.findById(this.planId).orElseThrow();
+    assertThat(updated.getPlanPlaces().get(0).getVisitDate(), is(equalTo(EVENT_DATE)));
+    assertThat(updated.getPlanPlaces().get(0).getVisitTime(), is(equalTo(EVENT_TIME)));
+    assertThat(updated.getPlanPlaces().get(1).getVisitTime(), is(equalTo(SECOND_STOP_START)));
+    assertThat(segundaCorrida, is(equalTo(0)));
+  }
+
+  @Test
   public void sinHoraDeInicioCompletaLasDuracionesYNoInventaHoras() {
     // given: un plan viejo al que le falta la hora de arranque
     Plan plan = this.planRepository.findById(this.planId).orElseThrow();
@@ -181,6 +200,8 @@ public class PlanScheduleBackfillTest {
       assertThat(stop.getVisitDate(), is(nullValue()));
       assertThat(stop.getVisitTime(), is(nullValue()));
     }
+    // Y no vuelve a entrar en cada arranque: no hay hora de la que partir.
+    assertThat(this.backfill.backfill(), is(equalTo(0)));
   }
 
   private Place saveMuseum(String name) {

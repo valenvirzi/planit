@@ -1,0 +1,351 @@
+package com.valhalla.e2e;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Route;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Las paradas del detalle: cómo se llega a la siguiente, qué pasa cuando un horario fijado no se
+ * puede cumplir, qué se edita desde la ficha y cómo vuelve una parada quitada.
+ */
+public class PlanStopsE2E extends E2eBase {
+
+  private static final String CLOCK_RANGE = "\\d{2}:\\d{2} – \\d{2}:\\d{2}";
+
+  private String planDate;
+
+  @BeforeEach
+  void openACarPlan() {
+    this.planDate = isoDateIn(30);
+    arrange().signInAsAdmin();
+    String planId = arrange()
+      .createPlan(PlanDraft.named("Paradas E2E").on(this.planDate).by("CAR").withStops(3));
+    open("/plans/" + planId);
+    awaitStyles();
+    assertThat(page.locator(".place-item")).hasCount(3);
+  }
+
+  /** [SCH] AC-27: el tramo va entre las dos paradas, con los minutos y el modo que usa el horario. */
+  @Test
+  void cadaParadaDiceComoSeLlegaALaSiguiente() {
+    assertThat(page.locator("[data-plan-mode]")).hasText("Auto");
+    Locator legs = page.locator(".stop-leg");
+    assertThat(legs).hasCount(2);
+    assertThat(legs.first())
+      .hasText(Pattern.compile("Hasta la próxima parada: Unos \\d+ min en auto"));
+    List<String> screen = legs.allInnerTexts().stream().map(PlanStopsE2E::withoutEstimate).toList();
+    assertEquals(printedLegs(), screen, "la hoja impresa y la pantalla hacen la misma cuenta");
+    // Quien no elige modo gasta lo del modo del plan: dos tramos en auto son $4.000.
+    int byCar = estimatedCost();
+
+    openStop(0);
+    saving(() -> page.locator("select[id^='travel-mode']").selectOption("BIKE"));
+    saving(() -> commit("travel-minutes", "12"));
+    page.keyboard().press("Escape");
+    assertThat(legs.first()).hasText(Pattern.compile("parada: 12 min en bici$"));
+    assertEquals(byCar - 2000, estimatedCost());
+    screen = legs.allInnerTexts().stream().map(PlanStopsE2E::withoutEstimate).toList();
+    assertEquals(printedLegs(), screen);
+
+    page.reload();
+    assertThat(legs.first()).hasText(Pattern.compile("parada: 12 min en bici$"));
+    assertEquals(byCar - 2000, estimatedCost());
+    openStop(2);
+    assertThat(page.locator("select[id^='travel-mode']")).hasCount(0);
+    assertThat(field("travel-minutes")).hasCount(0);
+  }
+
+  /** [SCH] AC-28: un horario que no se puede cumplir se guarda igual, y se dice cuál se pisa. */
+  @Test
+  void fijarUnaHoraQueRompeElOrdenAvisaSinImpedirlo() {
+    String firstName = page.locator(".stop-title").first().innerText();
+    String warning = "Empieza antes de que termine la parada 1, " + firstName + ".";
+    assertThat(page.locator(".schedule-conflict")).hasCount(0);
+
+    openStop(1);
+    assertThat(field("visit-date")).hasAttribute("min", this.planDate);
+    saving(() -> commit("visit-time", "08:00"));
+    assertThat(dialog().locator("[role='status'] .schedule-conflict")).hasText(warning);
+    page.keyboard().press("Escape");
+    Locator rows = page.locator(".place-item");
+    assertThat(rows.nth(1).locator(".schedule-conflict")).hasText(warning);
+    assertThat(rows.nth(2).locator(".schedule-conflict")).hasCount(0);
+    // La otra parada también lo cuenta: el arreglo puede estar en cualquiera de las dos.
+    openStop(0);
+    assertThat(dialog().locator(".schedule-conflict")).containsText("empieza antes de que termine");
+    page.keyboard().press("Escape");
+
+    page.reload();
+    assertThat(rows.nth(1).locator(".schedule-conflict")).hasText(warning);
+    openStop(1);
+    saving(() -> commit("visit-time", "18:00"));
+    assertThat(page.locator(".schedule-conflict")).hasCount(0);
+
+    // Un día anterior al del plan, en la primera parada: no hay con quién chocar y se avisa igual.
+    page.keyboard().press("Escape");
+    openStop(0);
+    saving(() -> commit("visit-date", isoDateIn(20)));
+    assertThat(dialog().locator(".schedule-conflict"))
+      .hasText("Cae antes de la fecha del plan, el " + dateLabel(this.planDate) + ".");
+  }
+
+  /** [SCH] AC-28: un conflicto que aparece al reordenar se anuncia sin mover el foco. */
+  @Test
+  void unConflictoQueApareceAlReordenarSeAnuncia() {
+    openStop(2);
+    saving(() -> commit("visit-time", "18:00"));
+    page.keyboard().press("Escape");
+    assertThat(page.locator("#conflict-live")).hasText("");
+    page.locator(".drag-handle").nth(2).press("Enter");
+    page.keyboard().press("ArrowUp");
+    page.keyboard().press("ArrowUp");
+    saving(() -> page.keyboard().press("Enter"));
+    // Fijada a las 18:00 y primera: las demás siguen desde ahí y no hay conflicto.
+    assertThat(page.locator("#conflict-live")).hasText("");
+
+    openStop(1);
+    saving(() -> commit("visit-time", "09:00"));
+    page.keyboard().press("Escape");
+    page.locator(".drag-handle").nth(1).press("Enter");
+    page.keyboard().press("ArrowDown");
+    saving(() -> page.keyboard().press("Enter"));
+    assertThat(page.locator("#conflict-live")).containsText("Parada 3");
+    assertThat(page.locator("#conflict-live")).containsText("Empieza antes de que termine");
+  }
+
+  /** [REO] AC-13: el preview del arrastre respeta el día fijado, también si no es el del plan. */
+  @Test
+  void elArrastreMuestraElDiaFijadoDeUnaParada() {
+    String pinned = isoDateIn(33);
+    openStop(1);
+    // [DIS] La ficha dice el día siempre; la fila, solo cuando no es el del plan.
+    assertThat(dialog().locator(".place-fact:has(dt:text-is('Día'))"))
+      .containsText(dateLabel(planDate));
+    saving(() -> commit("visit-date", pinned));
+    page.keyboard().press("Escape");
+    Locator days = page.locator(".itinerary-day h4");
+    List<String> saved = days.allInnerTexts();
+    assertThat(days.nth(1)).containsText(dateLabel(pinned).substring(0, 5));
+
+    page.locator(".drag-handle").first().press("Enter");
+    assertThat(page.locator(".is-dragged")).hasCount(1);
+    assertEquals(saved, days.allInnerTexts());
+    assertThat(page.locator(".stop-schedule").nth(1)).containsText(dateLabel(pinned));
+    page.keyboard().press("Escape");
+  }
+
+  /** [STD] AC-06: la hora se cambia desde la hora, y en la ficha editar va antes que leer. */
+  @Test
+  void laHoraDeLaFilaAbreLaFichaEnEseCampo() {
+    Locator time = page.locator(".stop-time").nth(1);
+    assertThat(time).hasText(Pattern.compile(CLOCK_RANGE));
+    String range = time.innerText().trim();
+    assertTrue(
+      time.getAttribute("aria-label").startsWith(range),
+      "el nombre empieza con lo visible"
+    );
+    time.press("Enter");
+    assertThat(field("visit-time")).isFocused();
+    assertTrue(
+      dialog().locator(".visit-editor").boundingBox().y <
+      dialog().locator(".place-facts").boundingBox().y,
+      "el editor va antes que los datos"
+    );
+    page.keyboard().press("Escape");
+    assertThat(time).isFocused();
+  }
+
+  /** [SCH] AC-29: la nota se edita con el mismo tope que al crear el plan. */
+  @Test
+  void laNotaDeUnaParadaSeEditaDesdeLaFicha() {
+    openStop(0);
+    Locator note = page.locator("textarea[id^='visit-note']");
+    assertThat(note).hasAttribute("maxlength", "255");
+    saving(() -> {
+      note.fill("Llevar abrigo");
+      note.press("Tab");
+    });
+    page.keyboard().press("Escape");
+    assertThat(page.locator(".stop-description").first()).hasText("Llevar abrigo");
+    page.reload();
+    openStop(0);
+    assertThat(note).hasValue("Llevar abrigo");
+    saving(() -> commit("visit-duration", "50"));
+    assertThat(note).hasValue("Llevar abrigo");
+    saving(() -> {
+      note.fill("");
+      note.press("Tab");
+    });
+    assertThat(page.locator(".stop-description")).hasCount(0);
+  }
+
+  /** [SCH] AC-06: vaciar la hora y el día, en cualquier orden, vuelve al horario calculado. */
+  @Test
+  void vaciarElDiaYLaHoraVuelveAlHorarioCalculado() {
+    String derived = page.locator(".stop-schedule").nth(1).innerText();
+    for (List<String> order : List.of(
+      List.of("visit-time", "visit-date"),
+      List.of("visit-date", "visit-time")
+    )) {
+      openStop(1);
+      saving(() -> commit("visit-time", "17:00"));
+      assertThat(page.locator(".stop-pinned")).hasCount(1);
+      saving(() -> commit(order.get(0), ""));
+      assertThat(field(order.get(0))).hasValue("");
+      saving(() -> commit(order.get(1), ""));
+      assertThat(page.locator(".stop-pinned")).hasCount(0);
+      assertThat(field("visit-date")).hasValue(this.planDate);
+      page.keyboard().press("Escape");
+      assertEquals(derived, page.locator(".stop-schedule").nth(1).innerText());
+    }
+  }
+
+  /** [SCH] AC-30: deshacer devuelve la parada entera a su lugar, también con el teclado. */
+  @Test
+  void quitarUnaParadaSePuedeDeshacer() {
+    openStop(1);
+    saving(() -> commit("visit-time", "17:00"));
+    saving(() -> commit("visit-duration", "50"));
+    saving(() -> commit("travel-minutes", "12"));
+    saving(() -> page.locator("select[id^='travel-mode']").selectOption("BUS"));
+    saving(() -> {
+      page.locator("textarea[id^='visit-note']").fill("Pedir mesa afuera");
+      page.keyboard().press("Tab");
+    });
+    page.keyboard().press("Escape");
+    List<String> before = page.locator(".place-item").allInnerTexts();
+    String removed = page.locator(".stop-title").nth(1).innerText();
+
+    page.locator(".stop-remove").nth(1).press("Enter");
+    assertThat(page.locator(".place-item")).hasCount(2);
+    Locator undo = page.locator(".planit-toast-action");
+    assertThat(page.locator(".planit-toast[role='status']"))
+      .containsText("Quitaste " + removed + ".");
+    assertThat(undo).isFocused();
+    page.keyboard().press("Enter");
+    assertThat(page.locator(".place-item")).hasCount(3);
+    awaitIdle();
+    assertThat(page.locator(".planit-toast")).hasCount(0);
+    assertThat(page.locator(".stop-title").nth(1)).isFocused();
+    assertEquals(before, page.locator(".place-item").allInnerTexts());
+    page.reload();
+    assertThat(page.locator(".place-item")).hasCount(3);
+    assertEquals(before, page.locator(".place-item").allInnerTexts());
+  }
+
+  /** [SCH] AC-30: dos bajas seguidas vuelven a su orden, y deshacer se puede reintentar. */
+  @Test
+  void variasBajasSeDeshacenEnCualquierOrdenYSiFallaSeReintenta() {
+    List<String> before = page.locator(".stop-title").allInnerTexts();
+    page.locator(".stop-remove").first().click();
+    assertThat(page.locator(".place-item")).hasCount(2);
+    awaitIdle();
+    page.locator(".stop-remove").first().click();
+    assertThat(page.locator(".place-item")).hasCount(1);
+    awaitIdle();
+    Locator undo = page.locator(".planit-toast-action");
+    assertThat(undo).hasCount(2);
+
+    page.route("**/places/restore", Route::abort);
+    undo.first().click();
+    assertThat(page.locator("#plan-summary [role='alert']"))
+      .hasText("No se pudo volver a poner " + before.get(0) + ". Probá de nuevo.");
+    assertThat(undo).hasCount(2);
+    assertThat(page.locator(".place-item")).hasCount(1);
+    page.unrouteAll();
+
+    // Quedó último el aviso de la primera parada: se deshace antes que la segunda.
+    undo.last().click();
+    assertThat(page.locator(".place-item")).hasCount(2);
+    awaitIdle();
+    assertEquals(
+      List.of(before.get(0), before.get(2)),
+      page.locator(".stop-title").allInnerTexts()
+    );
+    undo.first().click();
+    assertThat(page.locator(".place-item")).hasCount(3);
+    awaitIdle();
+    assertEquals(before, page.locator(".stop-title").allInnerTexts());
+    page.reload();
+    assertThat(page.locator(".stop-title")).hasText(before.toArray(String[]::new));
+  }
+
+  /** La ficha y la fila entran a 320px sin scroll horizontal y con la hora al alcance del dedo. */
+  @Test
+  void laFilaYLaFichaEntranEnUnCelularChico() {
+    page.setViewportSize(320, 640);
+    openStop(1);
+    saving(() -> commit("visit-time", "08:00"));
+    Object overflow = page.evaluate(
+      """
+      () => {
+        const dialog = document.querySelector('dialog[open]');
+        return {
+          page: document.documentElement.scrollWidth - window.innerWidth,
+          dialog: dialog.scrollWidth - dialog.clientWidth
+        };
+      }
+      """
+    );
+    assertEquals(Map.of("page", 0, "dialog", 0), overflow);
+    assertNotEquals(0, dialog().locator(".schedule-conflict").count());
+  }
+
+  private Locator dialog() {
+    return page.locator("dialog[aria-labelledby='place-detail-title']");
+  }
+
+  private Locator field(String id) {
+    return page.locator("input[id^='" + id + "']");
+  }
+
+  private void openStop(int index) {
+    page.locator(".stop-details").nth(index).click();
+    assertThat(page.locator(".visit-editor")).isVisible();
+  }
+
+  private void commit(String id, String value) {
+    Locator input = field(id);
+    input.fill(value);
+    input.press("Tab");
+  }
+
+  /** Hace un cambio y espera a que se guarde y a que llegue el horario nuevo. */
+  private void saving(Runnable change) {
+    page.waitForResponse(
+      response -> !"GET".equals(response.request().method()) && response.ok(),
+      change
+    );
+    awaitIdle();
+  }
+
+  private void awaitIdle() {
+    assertThat(page.locator(".itinerary-list").first()).hasAttribute("aria-busy", "false");
+  }
+
+  private int estimatedCost() {
+    return Integer.parseInt(page.locator("#itinerary-estimated-cost").innerText().replace(".", ""));
+  }
+
+  private List<String> printedLegs() {
+    return page
+      .locator(".print-stop-leg")
+      .allTextContents()
+      .stream()
+      .map(leg -> leg.replace("→ ", "").trim())
+      .toList();
+  }
+
+  private static String withoutEstimate(String leg) {
+    return leg.replaceFirst("(?s)^Hasta la próxima parada:\\s*(Unos )?", "").trim();
+  }
+}

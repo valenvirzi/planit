@@ -24,8 +24,8 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | AC-03 | Al agregar un lugar desde el wizard o desde el detalle del plan se muestra feedback visual (redirect o mensaje) |
 | AC-04 | El detalle del plan (/plans/{id}) muestra el itinerario con los lugares en orden |
 | AC-05 | El itinerario agrupa las paradas por día y cada una muestra numero de orden, nombre, categoria y su horario como chip con rango `HH:mm – HH:mm`, duración y fecha (la fecha solo aparece cuando difiere del Día 1) |
-| AC-06 | Se puede editar duración, día y hora de visita desde el diálogo de la parada, y los minutos de traslado del tramo anterior desde ahí o desde el paso 2; fijar el día o la hora recalcula las paradas siguientes y las marca como fijadas a mano |
-| AC-07 | Se puede eliminar un lugar del itinerario con boton X |
+| AC-06 | Se puede editar duración, día, hora y nota de la visita desde el diálogo de la parada, y el modo y los minutos del traslado a la siguiente desde ahí o desde el paso 2; la hora de la fila abre el diálogo en ese campo; fijar el día o la hora recalcula las paradas siguientes y las marca como fijadas a mano |
+| AC-07 | Se puede quitar un lugar del itinerario con un toque y deshacerlo desde el aviso (24-SCH AC-30) |
 | AC-08 | El mapa muestra markers numerados por cada lugar del itinerario |
 | AC-09 | El mapa dibuja una linea de ruta entre los lugares en orden |
 | AC-10 | El mapa del detalle encuadra **solo las paradas del plan**, con acercamiento máximo 16; sin paradas muestra la ciudad. Encuadra al cargar y cada vez que se agrega, quita o reordena una parada; si alguien lo movió, un cambio de horario o de tamaño no lo toca. Los lugares que no están en el plan se dibujan solo con "Agregar lugar al plan" abierto y nunca cambian el encuadre. Dos paradas a menos de 40 m se dibujan lado a lado; una sin ubicación no se dibuja |
@@ -97,16 +97,16 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
   el rango derivado y el tramo al siguiente con su selector de modo (opción "Según el plan") y un
   input de minutos de traslado (vacío = calculado, mínimo 1). La fila del tramo es una sola
   línea —selector de modo + input de minutos, sin rótulo propio ni hint— y el default calculado
-  queda a la vista como placeholder del input. El diálogo "Ver más" del detalle no lo muestra porque
-  `plans-detail.js` no tiene los minutos del tramo (no están en el itinerario del servidor): ahí
-  el input sigue con placeholder "auto". El
+  queda a la vista como placeholder del input. En el diálogo "Ver más" el input vacío dice "Según el
+  cálculo", y lo calculado se lee en el tramo del recorrido. El
   detalle de la programación vive en la spec 24-SCH (PR #42), no acá.
 - **El itinerario agrupa por día y edita por diálogo**: los chips son de solo lectura (rango,
   duración, fecha solo si difiere del Día 1 y badge "Fijado" cuando el usuario fijó el horario).
-  La edición de duración/día/hora está en el diálogo de la parada y manda un
+  La edición de duración, día, hora, nota y tramo está en el diálogo de la parada y manda un
   `PlanPlaceUpdateRequest` completo a `PUT /api/plans/{id}/places/{entryId}`, que recalcula la
-  cadena de horarios. El diálogo también edita los minutos de traslado del tramo: vacío vuelve al
-  cálculo, un valor se persiste como override.
+  cadena de horarios. Los minutos del tramo vacíos vuelven al cálculo y un valor se persiste como
+  override; la nota viaja solo cuando se cambia. Deshacer una baja es un solo pedido,
+  `POST /api/plans/{id}/places/restore`, con el lugar, la posición y los mismos datos.
 - **El form "Editar plan" expone el modo del plan**: además de fecha y hora de inicio tiene
   `transportMode`, uno de los campos que usa el planificador para derivar el horario. El cierre
   de la ventana (`dayEndTime`) es el default fijo 23:00 y ya no tiene input.

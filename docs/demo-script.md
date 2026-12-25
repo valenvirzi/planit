@@ -78,9 +78,9 @@ Los datos salen de los seeders (`.\scripts\gate.ps1 seed`, ver `docs/setup.md`).
    existiendo para el teclado. El horario se recalcula en el acto. Decí: *"Con teclado
    también funciona: Enter, flechas y Enter."*
 4. El bloque **Presupuesto** muestra **Tu presupuesto: ARS 30.000 – 45.000 /
-   persona**, con la nota *Entradas y comida*. Debajo, **Costo estimado: ARS 37.000,00 /
-   persona**, que la app suma sola con el precio de cada categoría. Decí: *"Si el recorrido
-   se pasa del tope, acá aparece en rojo cuánto te pasás."*
+   persona**, con la nota *Entradas y comida*. Debajo, **Costo estimado: ARS 40.750 /
+   persona**, que la app suma sola con el precio de cada categoría y los traslados. Decí:
+   *"Si el recorrido se pasa del tope, acá aparece en rojo cuánto te pasás."*
 5. El botón **Imprimir** (barra superior del plan) abre el diálogo del navegador, donde se
    elige *Guardar como PDF*. No hace falta guardar: alcanza con mostrar el diálogo. Decí:
    *"El plan se puede imprimir o guardar en PDF."*

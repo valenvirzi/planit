@@ -25,6 +25,9 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
   @Autowired
   private PlanPlaceService itineraryService;
 
+  @jakarta.persistence.PersistenceContext
+  private jakarta.persistence.EntityManager entityManager;
+
   // El alta repetida del mismo lugar necesita el id de cada fila, y add() devuelve siempre la
   // primera: este helper solo confirma el alta y deja que el test lea el itinerario.
   private void postPlace(UUID placeId) throws Exception {
@@ -314,6 +317,101 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
     }
 
     assertEquals(before, entries.findById(id).orElseThrow().getDurationMinutes());
+  }
+
+  @Test
+  void laNotaTieneElMismoTopeQueAlCrearYSoloCambiaSiSeEnvia() throws Exception {
+    UUID id = add(first);
+    String longest = "n".repeat(255);
+    putEntry(id, "{\"description\":\"" + longest + "\"}")
+      .andExpect(status().isOk())
+      .andExpect(jsonValue("/description", longest));
+    putEntry(id, "{\"description\":\"" + longest + "n\"}")
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonValue("/error", "La nota de una parada admite hasta 255 caracteres"));
+    putEntry(id, "{\"durationMinutes\":45}").andExpect(status().isOk());
+    assertEquals(longest, entries.findById(id).orElseThrow().getDescription());
+
+    putEntry(id, "{\"description\":\"\"}").andExpect(status().isOk());
+    assertNull(entries.findById(id).orElseThrow().getDescription());
+  }
+
+  @Test
+  void deshacerUnaBajaDevuelveLaParadaEnteraASuLugar() throws Exception {
+    plan.setEventDate(java.time.LocalDate.of(2026, 12, 1));
+    plan.setEventTime(java.time.LocalTime.of(10, 0));
+    plans.save(plan);
+    UUID id = add(first);
+    add(second);
+    String visit =
+      "{\"visitDate\":\"2026-12-02\",\"visitTime\":\"09:30\",\"durationMinutes\":45," +
+      "\"transportModeToNext\":\"BIKE\",\"travelMinutesToNext\":30,\"description\":\"Llevar abrigo\"}";
+    putEntry(id, visit).andExpect(status().isOk());
+    mvc
+      .perform(delete(url + "/" + id).with(user("apl@test.com")).with(csrf()))
+      .andExpect(status().isOk());
+
+    restore("{\"placeId\":\"" + first + "\",\"position\":0,\"visit\":" + visit + "}")
+      .andExpect(status().isOk())
+      .andExpect(jsonValue("/placeId", first))
+      .andExpect(jsonValue("/sortOrder", 1))
+      .andExpect(jsonValue("/timePinned", true));
+
+    // Lo que importa es lo que quedo en la base, no la coleccion en memoria.
+    entityManager.flush();
+    entityManager.clear();
+    var stops = entries.findByPlanId(plan.getId());
+    assertEquals(
+      java.util.List.of(first, second),
+      stops.stream().map(e -> e.getPlace().getId()).toList()
+    );
+    PlanPlace restored = stops.get(0);
+    assertEquals(java.time.LocalDate.of(2026, 12, 2), restored.getVisitDate());
+    assertEquals(java.time.LocalTime.of(9, 30), restored.getVisitTime());
+    assertEquals(45, restored.getDurationMinutes());
+    assertEquals(TransportMode.BIKE, restored.getTransportModeToNext());
+    assertEquals(30, restored.getTravelMinutesToNext());
+    assertEquals("Llevar abrigo", restored.getDescription());
+    assertEquals(java.time.LocalTime.of(10, 45), stops.get(1).getVisitTime());
+  }
+
+  @Test
+  void deshacerConDatosInvalidosDevuelve400YNoEscribe() throws Exception {
+    for (String body : java.util.List.of(
+      "{}",
+      "{\"placeId\":\"" + first + "\",\"position\":0}",
+      "{\"placeId\":\"" + first + "\",\"visit\":{}}",
+      "{\"placeId\":\"" + first + "\",\"position\":0,\"visit\":{\"durationMinutes\":2}}",
+      "{\"placeId\":\"" +
+      first +
+      "\",\"position\":0,\"visit\":{\"description\":\"" +
+      "n".repeat(256) +
+      "\"}}"
+    )) {
+      restore(body).andExpect(status().isBadRequest());
+    }
+    assertTrue(entries.findByPlanId(plan.getId()).isEmpty());
+  }
+
+  private org.springframework.test.web.servlet.ResultActions putEntry(UUID id, String body)
+    throws Exception {
+    return mvc.perform(
+      put(url + "/" + id)
+        .with(user("apl@test.com"))
+        .with(csrf())
+        .contentType("application/json")
+        .content(body)
+    );
+  }
+
+  private org.springframework.test.web.servlet.ResultActions restore(String body) throws Exception {
+    return mvc.perform(
+      post(url + "/restore")
+        .with(user("apl@test.com"))
+        .with(csrf())
+        .contentType("application/json")
+        .content(body)
+    );
   }
 
   @Test

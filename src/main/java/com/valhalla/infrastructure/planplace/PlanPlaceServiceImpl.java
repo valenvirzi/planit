@@ -82,6 +82,14 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
   ) {
     PlanPlace entry = ownedEntry(planId, id, ownerEmail);
     requireValidDuration(changes.durationMinutes(), entry.getDurationMinutes());
+    applyChanges(entry, changes);
+    // [SCH] La parada editada puede correr a las siguientes: se deriva el plan completo, no la fila.
+    PlanScheduler.apply(entry.getPlan());
+    entry.getPlace().getName();
+    return repository.save(entry);
+  }
+
+  private static void applyChanges(PlanPlace entry, PlanPlaceUpdate changes) {
     entry.setDurationMinutes(changes.durationMinutes());
     entry.setTransportModeToNext(changes.transportModeToNext());
     // [SCH] Nulo no es "dejar como esta": es volver al calculo por distancia y modo.
@@ -91,9 +99,33 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     // [SCH] Una fecha u hora enviada es un pin aunque llegue una sola de las dos: el usuario eligio
     // ese dato y la derivacion tiene que arrancar de ahi en vez de pisarlo.
     entry.setTimePinned(changes.visitDate() != null || changes.visitTime() != null);
-    // [SCH] La parada editada puede correr a las siguientes: se deriva el plan completo, no la fila.
-    PlanScheduler.apply(entry.getPlan());
-    entry.getPlace().getName();
+    if (changes.description() != null) {
+      entry.setDescription(changes.description().isBlank() ? null : changes.description());
+    }
+  }
+
+  @Override
+  public PlanPlace restorePlace(
+    UUID planId,
+    UUID placeId,
+    int position,
+    PlanPlaceUpdate visit,
+    String ownerEmail
+  ) {
+    Plan plan = planService.getEditablePlan(planId, ownerEmail);
+    requireValidDuration(visit.durationMinutes(), null);
+    PlanPlace entry = new PlanPlace();
+    entry.setPlan(plan);
+    entry.setPlace(places.findById(placeId).orElseThrow(PlanNotFoundException::new));
+    applyChanges(entry, visit);
+    // El recorrido pudo cambiar desde que se quito: la posicion se ajusta a lo que hay ahora.
+    List<PlanPlace> stops = plan.getPlanPlaces();
+    stops.sort(Comparator.comparing(PlanPlace::getSortOrder));
+    stops.add(Math.max(0, Math.min(position, stops.size())), entry);
+    for (int index = 0; index < stops.size(); index++) {
+      stops.get(index).setSortOrder(index + 1);
+    }
+    PlanScheduler.apply(plan);
     return repository.save(entry);
   }
 

@@ -51,7 +51,25 @@ class PlaceCostEstimatorTest {
     second.setPlace(place(PlaceCategory.CAFE)); // 4000
     second.setTransportModeToNext(TransportMode.CAR); // no suma (último)
 
-    assertEquals(new BigDecimal("16750"), PlaceCostEstimator.tripCost(List.of(first, second)));
+    assertEquals(
+      new BigDecimal("16750"),
+      PlaceCostEstimator.tripCost(List.of(first, second), null)
+    );
+  }
+
+  @Test
+  void tripCostCobraElModoDelPlanEnLosTramosSinModoPropio() {
+    PlanPlace first = new PlanPlace();
+    first.setPlace(place(PlaceCategory.MUSEUM)); // 5000, tramo en auto como el plan: 2000
+    PlanPlace second = new PlanPlace();
+    second.setPlace(place(PlaceCategory.CAFE)); // 4000
+    second.setTransportModeToNext(TransportMode.WALK); // el tramo manda sobre el plan: 0
+    PlanPlace third = new PlanPlace();
+    third.setPlace(place(PlaceCategory.CULTURE)); // 4000
+    List<PlanPlace> trip = List.of(first, second, third);
+
+    assertEquals(new BigDecimal("15000"), PlaceCostEstimator.tripCost(trip, TransportMode.CAR));
+    assertEquals(new BigDecimal("13000"), PlaceCostEstimator.tripCost(trip, TransportMode.WALK));
   }
 
   @Test
@@ -60,11 +78,11 @@ class PlaceCostEstimatorTest {
     PlanPlace withPlace = new PlanPlace();
     withPlace.setPlace(place(PlaceCategory.PARK));
 
-    assertEquals(BigDecimal.ZERO, PlaceCostEstimator.tripCost(List.of(nullPlace, withPlace)));
-    assertEquals(BigDecimal.ZERO, PlaceCostEstimator.tripCost(List.of()));
+    assertEquals(BigDecimal.ZERO, PlaceCostEstimator.tripCost(List.of(nullPlace, withPlace), null));
+    assertEquals(BigDecimal.ZERO, PlaceCostEstimator.tripCost(List.of(), TransportMode.CAR));
     assertEquals(
       BigDecimal.ZERO,
-      PlaceCostEstimator.tripCost(java.util.Collections.singletonList(null))
+      PlaceCostEstimator.tripCost(java.util.Collections.singletonList(null), null)
     );
   }
 

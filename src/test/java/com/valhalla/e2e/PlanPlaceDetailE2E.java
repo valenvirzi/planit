@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
  */
 public class PlanPlaceDetailE2E extends E2eBase {
 
-  // [SCH] El tile FECHA del resumen se unificó a dd/mm/yyyy con el resto de la feature; el
+  // [SCH] El tile FECHA del resumen dice la fecha en palabras, igual que la vista pública; el
   // input del form de edición sigue value ISO. Ambas fechas se computan en el @BeforeEach:
   // el #plan-date del wizard lleva min=${today}, así que un literal duro vence contra el reloj.
   private static final String PLAN_TIME = "20:00";
@@ -81,7 +81,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(page.locator(".stop-details")).hasCount(1);
     assertThat(page.locator(".stop-schedule").first()).hasText(rangeFrom(START_TIME));
     assertThat(page.locator(".stop-pinned")).hasCount(0);
-    assertThat(page.locator("#plan-summary")).containsText(dateLabel(eventDate));
+    assertThat(page.locator("#plan-summary")).containsText(dayInWords(eventDate));
     assertThat(page.locator("#plan-summary")).containsText(START_TIME);
     assertThat(page.locator("input[name='eventDate']")).hasValue(eventDate);
     assertThat(page.locator("input[name='eventTime']")).hasValue(START_TIME);
@@ -96,7 +96,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(page.locator("#plan-summary")).containsText(PLAN_TIME);
     assertThat(page.locator(".stop-schedule").first()).hasText(rangeFrom(PLAN_TIME));
 
-    // The details dialog fetches the itinerary instead of reading the rendered snapshot: it
+    // The details dialog reads the same live list as the itinerary: it
     // shows the range as text and the stop's position in the itinerary.
     Locator dialog = openStopDetails(0);
     assertThat(dialog).containsText("Horario de visita");
@@ -109,8 +109,8 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(page.locator(".stop-details")).hasCount(1);
     assertThat(page.locator(".stop-schedule").first()).containsText(PLAN_TIME);
 
-    // The detail page has no date/time editor, so the change goes through the very endpoint the
-    // app calls. Pinning the stop onto another day moves it out of the plan's own day: the
+    // The change goes through the very endpoint the app calls, as if someone else had made it, and
+    // the dialog picks it up. Pinning the stop onto another day moves it out of the plan's own day: the
     // dialog and the itinerary both pick up the new time and the dd/mm/yyyy day, and the stop is
     // now marked as pinned instead of derived.
     updateVisitDetails(pinnedDate, PINNED_TIME);
@@ -444,12 +444,12 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertFalse(visibleValues.contains(eventDate), "la fecha solo en la ficha: " + visibleValues);
     assertFalse(visibleValues.contains(START_TIME), "la hora solo en la ficha: " + visibleValues);
 
-    // AC-01: la ficha es la fuente de lectura — 5 chips (fecha, hora, visibilidad, código y el
-    // resumen del itinerario de 24-SCH) y una descripción con clamp de 3 líneas; el tile
+    // AC-01: la ficha es la fuente de lectura — 6 chips (fecha, hora, traslado, visibilidad, código
+    // y el resumen del itinerario de 24-SCH) y una descripción con clamp de 3 líneas; el tile
     // ADMINISTRADOR ya no existe.
     Locator summary = page.locator("#plan-summary");
-    assertThat(summary.locator(".plan-chip")).hasCount(5);
-    assertThat(summary).containsText(dateLabel(eventDate));
+    assertThat(summary.locator(".plan-chip")).hasCount(6);
+    assertThat(summary).containsText(dayInWords(eventDate));
     assertThat(summary).containsText(START_TIME);
     assertThat(summary).containsText("Privado");
     assertThat(summary).containsText("Código");
@@ -465,7 +465,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     String text = page.locator("body").innerText();
     assertEquals(1, occurrences(text, planName), "el nombre se ve una sola vez");
     assertEquals(1, occurrences(text, PLAN_DESCRIPTION), "la descripción se ve una sola vez");
-    assertEquals(1, occurrences(text, dateLabel(eventDate)), "la fecha se ve una sola vez");
+    assertEquals(1, occurrences(text, dayInWords(eventDate)), "la fecha se ve una sola vez");
     assertEquals(
       1,
       occurrences(summary.innerText(), START_TIME),
