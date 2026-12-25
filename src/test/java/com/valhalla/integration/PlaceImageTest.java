@@ -86,7 +86,12 @@ public class PlaceImageTest {
   // --- helpers ---
 
   private void givenPlaceThroughTheAbm(String name, String imageUrl) throws Exception {
-    var request = post("/admin/places").with(csrf()).param("name", name).param("category", "OTHER");
+    var request = post("/admin/places")
+      .with(csrf())
+      .param("name", name)
+      .param("category", "OTHER")
+      .param("latitude", "-34.6037")
+      .param("longitude", "-58.3816");
     if (imageUrl != null) {
       request = request.param("imageUrl", imageUrl);
     }

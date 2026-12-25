@@ -1,6 +1,8 @@
 package com.valhalla.presentation.place;
 
 import com.valhalla.domain.place.PlaceCategory;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,8 +27,16 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
 
   private String imageUrl;
 
+  // Obligatorias: sin un punto posible el lugar no entra al mapa y los traslados del plan se
+  // calculan con un tiempo fijo.
+  @NotNull(message = "Escribí la latitud o marcá el punto en el mapa.")
+  @DecimalMin(value = "-90", message = "La latitud va de -90 a 90.")
+  @DecimalMax(value = "90", message = "La latitud va de -90 a 90.")
   private Double latitude;
 
+  @NotNull(message = "Escribí la longitud o marcá el punto en el mapa.")
+  @DecimalMin(value = "-180", message = "La longitud va de -180 a 180.")
+  @DecimalMax(value = "180", message = "La longitud va de -180 a 180.")
   private Double longitude;
 
   // Identidad del POI de origen cuando el alta viene del importador; null en un alta manual.

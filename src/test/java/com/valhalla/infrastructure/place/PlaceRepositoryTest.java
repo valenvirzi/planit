@@ -14,6 +14,8 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.integration.JpaIntegrationTest;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,9 @@ public class PlaceRepositoryTest {
 
   @Autowired
   private PlaceRepository placeRepository;
+
+  @PersistenceContext
+  private EntityManager entityManager;
 
   @Test
   public void shouldFindSeededPlaces() {
@@ -111,5 +116,25 @@ public class PlaceRepositoryTest {
     place.setCategory(PlaceCategory.CAFE);
     place.setExternalId(externalId);
     return place;
+  }
+
+  /** Al arrancar se reescriben lugares viejos: una fila de antes de la regla no puede frenarlo. */
+  @Test
+  public void shouldStillUpdateAStoredRowWhoseCoordinatesAreOutOfRange() {
+    Place place = imported("Fila vieja", "osm:node/77");
+    placeRepository.save(place);
+    entityManager.flush();
+    entityManager
+      .createQuery("UPDATE Place p SET p.longitude = 200 WHERE p.id = :id")
+      .setParameter("id", place.getId())
+      .executeUpdate();
+    entityManager.clear();
+
+    Place stored = placeRepository.findById(place.getId()).orElseThrow();
+    stored.setDefaultDurationMinutes(45);
+    placeRepository.save(stored);
+    entityManager.flush();
+
+    assertThat(stored.getLongitude(), is(200.0));
   }
 }

@@ -78,7 +78,12 @@ public class PlaceAdminSecurityTest {
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
   public void shouldNotPersistAnythingWhenACommonUserPostsToThePlacesAbm() throws Exception {
     this.mockMvc.perform(
-        post("/admin/places").with(csrf()).param("name", "Alta Negada").param("category", "CAFE")
+        post("/admin/places")
+          .with(csrf())
+          .param("name", "Alta Negada")
+          .param("category", "CAFE")
+          .param("latitude", "-34.6037")
+          .param("longitude", "-58.3816")
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));

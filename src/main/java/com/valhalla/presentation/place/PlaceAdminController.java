@@ -2,6 +2,7 @@ package com.valhalla.presentation.place;
 
 import com.valhalla.domain.exception.PlaceInUseException;
 import com.valhalla.domain.exception.PlaceNotFoundException;
+import com.valhalla.domain.place.BoundingBox;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
@@ -13,7 +14,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,6 +55,17 @@ public class PlaceAdminController {
   @Autowired
   public PlaceAdminController(PlaceService placeService) {
     this.placeService = placeService;
+  }
+
+  @InitBinder(ATTR_PLACE_FORM)
+  void readCoordinatesWithEitherDecimalSeparator(WebDataBinder binder) {
+    binder.registerCustomEditor(Double.class, new CoordinateEditor());
+  }
+
+  /** El form avisa, sin bloquear, cuando el punto queda fuera de la zona que cubre el catalogo. */
+  @ModelAttribute("catalogArea")
+  BoundingBox catalogArea() {
+    return BoundingBox.CABA;
   }
 
   @GetMapping

@@ -16,6 +16,9 @@ import org.hibernate.annotations.UuidGenerator;
 @Table(name = "places")
 public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 extra (openingHours, phone, website, externalId, defaultDurationMinutes) son columnas opcionales, un getter/setter cada una, sin comportamiento.
 
+  private static final double MAX_LATITUDE = 90;
+  private static final double MAX_LONGITUDE = 180;
+
   @Id
   @UuidGenerator(algorithm = UuidVersion7Generator.class)
   private UUID id;
@@ -46,6 +49,9 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   @Column(name = "image_url")
   private String imageUrl;
 
+  // Pueden faltar en una fila vieja, y entonces el lugar no se dibuja en el mapa. El rango lo
+  // cuidan los setters y no una anotacion: Hibernate valida la fila entera en cada update, y
+  // PlanScheduleBackfill reescribe lugares viejos al arrancar.
   private Double latitude;
   private Double longitude;
 
@@ -125,7 +131,7 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   }
 
   public void setLatitude(Double latitude) {
-    this.latitude = latitude;
+    this.latitude = requireWithin(MAX_LATITUDE, latitude);
   }
 
   public Double getLongitude() {
@@ -133,7 +139,7 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   }
 
   public void setLongitude(Double longitude) {
-    this.longitude = longitude;
+    this.longitude = requireWithin(MAX_LONGITUDE, longitude);
   }
 
   public String getOpeningHours() {
@@ -166,5 +172,13 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
 
   public void setExternalId(String externalId) {
     this.externalId = externalId;
+  }
+
+  /** Escrito en positivo para rechazar tambien NaN, que no es menor ni mayor que nada. */
+  private static Double requireWithin(double limit, Double coordinate) {
+    if (coordinate == null || Math.abs(coordinate) <= limit) {
+      return coordinate;
+    }
+    throw new IllegalArgumentException("Coordinate out of range: " + coordinate);
   }
 }
