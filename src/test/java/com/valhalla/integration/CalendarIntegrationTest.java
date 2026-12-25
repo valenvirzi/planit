@@ -1,5 +1,6 @@
 package com.valhalla.integration;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -10,13 +11,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.valhalla.domain.place.Place;
+import com.valhalla.domain.place.PlaceCategory;
+import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanInvitation;
 import com.valhalla.domain.plan.PlanRepository;
+import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +48,9 @@ class CalendarIntegrationTest {
 
   @Autowired
   private PlanRepository plans;
+
+  @Autowired
+  private PlaceRepository places;
 
   private MockMvc mvc;
   private User viewer;
@@ -110,14 +121,64 @@ class CalendarIntegrationTest {
   void selectingAnotherDayChangesTheAgenda() throws Exception {
     savePlan("Plan del primer dia", viewer, "2024-02-01");
     Plan selected = savePlan("Plan del dia elegido", viewer, "2024-02-29");
-    mvc
+    String html = mvc
       .perform(get(URL).param("month", "2024-02").param("date", "2024-02-29").with(user(EMAIL)))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString(selected.getName())))
-      .andExpect(content().string(not(containsString("Plan del primer dia"))))
       .andExpect(content().string(containsString("month=2024-03")))
       .andExpect(content().string(containsString("month=2024-01")))
-      .andExpect(content().string(containsString("date=2024-02-29")));
+      .andExpect(content().string(containsString("date=2024-02-29")))
+      .andReturn()
+      .getResponse()
+      .getContentAsString(StandardCharsets.UTF_8);
+    assertThat(agenda(html), containsString(selected.getName()));
+    assertThat(agenda(html), not(containsString("Plan del primer dia")));
+  }
+
+  @Test
+  void everyDayWithStopsShowsThePlanAndSaysWhichDayItIs() throws Exception {
+    Plan weekend = savePlan("Finde en Palermo", viewer, "2024-01-31");
+    weekend.addPlanPlace(stop("2024-01-31", "10:30"));
+    weekend.addPlanPlace(stop("2024-02-01", "15:00"));
+    plans.save(weekend);
+    String html = mvc
+      .perform(get(URL).param("month", "2024-02").param("date", "2024-02-01").with(user(EMAIL)))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString(StandardCharsets.UTF_8);
+    assertThat(
+      html,
+      containsString(
+        "aria-label=\"Miércoles 31 de enero de 2024, 1 plan: 10:30 Finde en Palermo (Día 1 de 2)\""
+      )
+    );
+    assertThat(
+      html,
+      containsString(
+        "aria-label=\"Jueves 1 de febrero de 2024, 1 plan: 15:00 Finde en Palermo (Día 2 de 2)\""
+      )
+    );
+    assertThat(html, containsString("aria-label=\"Viernes 2 de febrero de 2024, sin planes\""));
+    assertThat(agenda(html), containsString("15:00"));
+    assertThat(agenda(html), containsString("Día 2 de 2"));
+  }
+
+  @Test
+  void aBusyDaySummarisesInTheCellAndListsEveryPlan() throws Exception {
+    for (String name : List.of("Museo", "Parque", "Teatro", "Bar")) {
+      savePlan(name, viewer, "2024-02-29");
+    }
+    String html = mvc
+      .perform(get(URL).param("month", "2024-02").param("date", "2024-02-29").with(user(EMAIL)))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("+3 más")))
+      .andExpect(content().string(containsString("29 de febrero de 2024, 4 planes: 10:30 Bar")))
+      .andReturn()
+      .getResponse()
+      .getContentAsString(StandardCharsets.UTF_8);
+    for (String name : List.of("Museo", "Parque", "Teatro", "Bar")) {
+      assertThat(agenda(html), containsString(name));
+    }
   }
 
   @Test
@@ -162,7 +223,27 @@ class CalendarIntegrationTest {
     mvc
       .perform(get(URL).param("month", "invalid").param("date", "2024-02-30").with(user(EMAIL)))
       .andExpect(status().isOk())
-      .andExpect(model().attribute("selectedDate", LocalDate.now()));
+      .andExpect(
+        model()
+          .attribute("selectedDate", LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")))
+      );
+  }
+
+  /** La lista del día elegido, sin la grilla: los nombres están en las dos. */
+  private static String agenda(String html) {
+    return html.substring(html.indexOf("Planes del día seleccionado"));
+  }
+
+  private PlanPlace stop(String date, String time) {
+    Place place = new Place();
+    place.setName("Museo de prueba");
+    place.setCategory(PlaceCategory.MUSEUM);
+    places.save(place);
+    PlanPlace stop = new PlanPlace();
+    stop.setPlace(place);
+    stop.setVisitDate(LocalDate.parse(date));
+    stop.setVisitTime(LocalTime.parse(time));
+    return stop;
   }
 
   private User saveUser(String email) {

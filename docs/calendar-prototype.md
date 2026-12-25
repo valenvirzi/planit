@@ -3,19 +3,25 @@
 Implementado en la rama `task-51-CAL`.
 
 Se accede desde **Mi calendario** en el menú del avatar del navbar, tanto en
-escritorio como en móvil. La ruta `/plans/calendar` requiere iniciar sesión.
+escritorio como en móvil, y desde el encabezado de **Mis planes**. La ruta `/plans/calendar` requiere iniciar sesión.
 
 La vista mensual muestra los planes propios y los planes en los que el usuario
-participa. Cada plan aparece en su fecha de inicio (`eventDate`), con su hora
-cuando está disponible, y permite abrir su detalle. Las invitaciones pendientes
-no se incluyen. Los planes sin fecha se muestran en una sección aparte.
+participa. Cada plan aparece en todos los días en los que tiene paradas, también
+si empezó el mes anterior; un plan sin paradas con fecha queda en la suya
+(`eventDate`). El primer día lleva la hora del plan y los siguientes, la de su
+primera parada; en la lista del día, un plan de varios días dice además cuál es
+("Día 2 de 3"). Cada plan permite abrir su detalle. Las invitaciones pendientes
+no se incluyen. Los planes sin ninguna fecha se muestran en una sección aparte.
 
-Las semanas comienzan el lunes. Se puede avanzar o retroceder un mes y volver
+El día de hoy es el de Buenos Aires, no el del servidor. Las semanas comienzan el lunes. Se puede avanzar o retroceder un mes y volver
 al mes actual con **Hoy**; el día actual queda destacado. La cuadrícula compacta
 se adapta al ancho disponible sin desplazamiento horizontal, con celdas de altura
-adaptada a la pantalla y controles táctiles de al menos 44 píxeles. Cada día muestra
-la cantidad de planes; al seleccionarlo se muestran nombres completos, horarios y
-enlaces en un panel lateral en escritorio y debajo de la cuadrícula en móvil.
+adaptada a la pantalla y controles táctiles de al menos 44 píxeles. En el celular
+cada día muestra la cantidad de planes. Desde 640 píxeles muestra la hora y el nombre,
+cortado si no entra: hasta dos planes, o el primero y "+N más". El nombre accesible del
+día dice la fecha en palabras y todos sus planes completos. Al seleccionar un día se
+muestran nombres completos, horarios y enlaces, por hora, en un panel lateral desde
+1024 píxeles y debajo de la cuadrícula en pantallas más angostas.
 La lista del día tiene altura limitada y desplazamiento propio cuando hay muchos
 planes. Los planes sin fecha se consultan en una sección desplegable. Se reutilizan el layout,
 las tipografías, los colores y el soporte de tema oscuro existentes.
@@ -27,7 +33,7 @@ vuelve al mes actual. El renderizado se hace con Thymeleaf, sin dependencias
 nuevas de ejecución ni JavaScript adicional.
 
 Este primer alcance es de consulta: no permite crear, editar ni arrastrar
-eventos, y no desglosa los días del itinerario de los planes de varios días.
+eventos.
 La actualización de la tarjeta de Trello queda pendiente porque sus herramientas
 no están disponibles en esta sesión.
 
@@ -37,10 +43,11 @@ Se agregaron pruebas después del prototipo inicial:
 
 | Clase | Cobertura |
 | --- | --- |
-| `CalendarControllerTest` | Mes actual, semanas completas de lunes a domingo, meses de cuatro a seis semanas, año bisiesto, cambios de año, límites, fechas inválidas, selección del día, etiquetas en español, combinación de planes y planes sin fecha. |
-| `CalendarIntegrationTest` | Ruta con seguridad y persistencia reales sobre HSQLDB; sesión obligatoria, planes propios y participaciones privadas, exclusión de planes ajenos e invitaciones pendientes, aislamiento del usuario autenticado, navegación, estados vacíos, ausencia de hora y escape de HTML. |
+| `CalendarControllerTest` | Mes actual, semanas completas de lunes a domingo, meses de cuatro a seis semanas, año bisiesto, cambios de año, límites, fechas inválidas, selección del día, etiquetas en español, combinación de planes, planes sin fecha, planes de varios días, orden por hora, resumen de la celda y el día de Buenos Aires. |
+| `PlanCalendarEntryTest` | Los días que ocupa un plan: con paradas, sin paradas, con paradas sin fecha y sin ninguna fecha; la hora y el número de cada día. |
+| `CalendarIntegrationTest` | Ruta con seguridad y persistencia reales sobre HSQLDB; sesión obligatoria, planes propios y participaciones privadas, exclusión de planes ajenos e invitaciones pendientes, aislamiento del usuario autenticado, navegación, estados vacíos, ausencia de hora, escape de HTML, un plan que empieza el mes anterior y singular y plural en el nombre accesible. |
 | `PlanPlaceTimePinnedTest` | Regresión del error de inicio con `time_pinned` nulo y cambios de la marca de horario fijo. |
-| `CalendarE2E` | Acceso desde el avatar, navegación mensual y diaria, apertura del detalle, viewports 320×568, 390×844 y 1280×720, controles táctiles, ausencia de desborde horizontal y agenda con muchos planes. |
+| `CalendarE2E` | Acceso desde el avatar, navegación mensual y diaria, apertura del detalle, viewports 320×568, 390×844 y 1280×720, controles táctiles, ausencia de desborde horizontal, hora y nombre en la celda, "+N más" y agenda con muchos planes. |
 
 Los casos parametrizados usan `junit-jupiter-params` con la misma versión de JUnit
 del proyecto, únicamente en el alcance de tests.

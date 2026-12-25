@@ -97,6 +97,38 @@ class CalendarE2E extends E2eBase {
   }
 
   @Test
+  void cellsNameThePlansWhenThereIsRoomAndCountThemOnAPhone() {
+    arrange().signInAsAdmin();
+    createPlan(NAME);
+    page.setViewportSize(1280, 720);
+    page.navigate(baseUrl() + "/plans/calendar?month=2026-08&date=2026-08-31");
+    awaitStyles();
+    Locator cell = page.locator("a[aria-current='date']");
+    Locator name = cell.getByText(NAME);
+    assertThat(name).isVisible();
+    assertThat(cell.getByText("10:30")).isVisible();
+    assertTrue((Boolean) name.evaluate("el => el.scrollWidth > el.clientWidth"), "se corta");
+    assertThat(cell).hasAccessibleName("Lunes 31 de agosto, 1 plan: 10:30 " + NAME);
+
+    for (int index = 0; index < 3; index++) {
+      createPlan("Salida " + index);
+    }
+    page.reload();
+    awaitStyles();
+    assertThat(cell.getByText("+3 más")).isVisible();
+    assertTrue(
+      (Boolean) cell.evaluate(
+        "el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth"
+      ),
+      "lo que dice la celda entra en la celda"
+    );
+
+    page.setViewportSize(390, 844);
+    assertThat(cell.getByText("+3 más")).isHidden();
+    assertThat(cell.getByText("4", new Locator.GetByTextOptions().setExact(true))).isVisible();
+  }
+
+  @Test
   void manyPlansRemainReachableWithoutGrowingTheCalendar() {
     arrange().signInAsAdmin();
     for (int index = 0; index < 9; index++) {

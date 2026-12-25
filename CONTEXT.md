@@ -120,8 +120,9 @@ while the author sees their own score in the plan's star row and in "Mis calific
 ## Key Concepts
 
 **User calendar**: Monthly, read-only view at `/plans/calendar` of the User's owned
-Plans and Plans they participate in. Entries use the Plan's start date and time,
-link to its detail, and exclude pending invitations. Undated Plans appear separately.
+Plans and Plans they participate in. A Plan appears on every day it has stops (on its own
+date when none of them is dated), links to its detail, and excludes pending invitations.
+Undated Plans appear separately.
 See `docs/calendar-prototype.md` for the initial scope.
 
 **Plan invitation**: A pending invitation sent by a registered User to another registered
