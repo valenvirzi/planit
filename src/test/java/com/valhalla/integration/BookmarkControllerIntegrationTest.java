@@ -195,7 +195,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(view().name("pages/profile/edit"))
       .andExpect(content().string(containsString("Todavía no guardaste planes")))
-      .andExpect(content().string(not(containsString("<p hidden=\"hidden\""))))
+      .andExpect(content().string(not(containsString("data-bookmarks-empty hidden=\"hidden\""))))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
 
     UUID planId = givenPublicPlan(PLAN_NAME, 1);
@@ -208,7 +208,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Quitar")))
       .andExpect(content().string(containsString("action=\"/bookmarks/" + planId + "/remove\"")))
       // el estado vacio espera oculto: aparece si se quita la ultima card sin recargar
-      .andExpect(content().string(containsString("<p hidden=\"hidden\"")))
+      .andExpect(content().string(containsString("data-bookmarks-empty hidden=\"hidden\"")))
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
   }
 
