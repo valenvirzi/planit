@@ -5,6 +5,7 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDateMove;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
@@ -214,8 +215,8 @@ public class PlanAdminController {
     if (bindingResult.hasErrors()) {
       return renderFormWithError(planForm, true, firstError(bindingResult), id);
     }
-    planService.updateAnyPlan(id, toPlan(planForm));
-    return confirmed(editOf(id), "Plan actualizado.");
+    PlanDateMove move = planService.updateAnyPlan(id, toPlan(planForm));
+    return confirmed(editOf(id), PlanDateMoveNotice.after("Plan actualizado.", move));
   }
 
   /** AC-06: alterna el estado y vuelve al listado con el resultado como toast. */

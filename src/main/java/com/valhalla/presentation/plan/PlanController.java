@@ -10,6 +10,7 @@ import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDateMove;
 import com.valhalla.domain.plan.PlanItinerarySummary;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
@@ -597,8 +598,11 @@ public class PlanController {
       view.addObject(BindingResult.MODEL_KEY_PREFIX + ATTR_PLAN_FORM, bindingResult);
       return view;
     }
-    planService.updatePlan(id, toPlan(planForm), authentication.getName());
-    return confirmed(REDIRECT_PLAN_DETAIL + id, "Cambios guardados.");
+    PlanDateMove move = planService.updatePlan(id, toPlan(planForm), authentication.getName());
+    return confirmed(
+      REDIRECT_PLAN_DETAIL + id,
+      PlanDateMoveNotice.after("Cambios guardados.", move)
+    );
   }
 
   /**

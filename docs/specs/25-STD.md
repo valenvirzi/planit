@@ -97,6 +97,8 @@ La hora/fecha de las tarjetas del recorrido son dato de parada, no duplicados.
 | AC-19 | El nombre del plan es el único `h1`; los paneles y diálogos son `h2` y lo de adentro `h3`, sin saltos de nivel (#58) |
 | AC-20 | Entre 1024 y 1279 px las acciones de la cabecera del dueño y las de cada parada entran en **una sola fila**, también con un nombre largo (#58). Con el dedo, los botones chicos de la página miden 44 px; con mouse, 36 |
 | AC-21 | Sin conexión, cualquier cambio dice "Sin conexión. Probá de nuevo." y deja el plan como estaba (#58) |
+| AC-22 | **Compartir un plan privado pregunta antes** (#71): un diálogo chico dice que quien reciba el link va a necesitar cuenta y aprobación, y ofrece compartir igual o, a quien puede cambiar la visibilidad, "Hacer público", que guarda, actualiza la ficha, la hoja impresa y la configuración sin recargar y sigue con compartir. Si no se pudo guardar, lo dice y el plan sigue privado. El menú del sistema o el portapapeles salen del clic en el diálogo. Un plan público se comparte directo. En Mis planes avisa lo mismo y remite al plan para hacerlo público |
+| AC-23 | **La descripción cortada se puede leer entera** (#71): cuando no entra en tres líneas aparece "Ver más" debajo, para cualquiera que vea el plan; abre el texto entero y pasa a "Ver menos". Si entra, no hay botón. Se vuelve a medir al cambiar el ancho o al llegar la tipografía |
 
 ## Escenarios de Test
 
@@ -122,6 +124,8 @@ completa.
 | V-12 | A 390×844 con pantalla táctil, el texto de los dos dedos se ve debajo del mapa; a 1440×900 con mouse no aparece y el mapa ocupa todo el alto de su celda | AC-15 |
 | V-13 | Con el módulo de la página demorado, en 390×844 y 1440×900 y en ambos temas: se lee todo lo del servidor, no hay botones que no respondan y al activarse nada salta de lugar | AC-18 |
 | V-14 | A 1024, 1100 y 1279 px, como dueño, editor y participante, y con un nombre largo: ninguna acción de la parada queda sola en otra línea | AC-20 |
+| V-15 | `PlanShareE2E`, con mouse y con pantalla táctil: explicación, foco, compartir igual, hacer público, falla al guardar, plan público sin diálogo y tarjetas de Mis planes | AC-22 |
+| V-16 | `PlanPlaceDetailE2E.aLongDescriptionOpensAndCloses`: el botón aparece solo si el texto se corta, también al cambiar el ancho; con teclado, a 320 px y con una palabra muy larga | AC-23 |
 
 Verificar como administrador y como editor, en 1440×900 y 390×844, en **claro y oscuro**.
 

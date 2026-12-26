@@ -21,7 +21,7 @@
         </li>
         <li>
           <span class="print-meta-label">Visibilidad</span>
-          <span class="print-meta-value" th:text="${plan.isPublic} ? 'Público' : 'Privado'">Privado</span>
+          <span class="print-meta-value" data-plan-visibility th:text="${plan.isPublic} ? 'Público' : 'Privado'">Privado</span>
         </li>
         <!-- El mismo importe y las mismas palabras que la vista pública (plan-budget :: estimate). -->
         <li th:if="${plan.budget != null and plan.budget.estimated}" th:with="budget=${plan.budget}">

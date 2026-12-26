@@ -38,6 +38,8 @@ import {
     directionsUrl
 } from '../lib/places-map.js';
 import { renderPrintSheet } from '../lib/print-sheet.js';
+import { usePrivateShare } from '../lib/private-share.js';
+import { initReadMore } from '../lib/read-more.js';
 
 const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 const seed = window.PLAN_DETAIL_SEED || {};
@@ -170,6 +172,7 @@ createApp({
             displayStops.value.find((stop) => stop.item.entryId === selectedId.value) || null);
         const requestError = ref('');
         const requestNotice = ref('');
+        const itineraryNotice = ref('');
         // Cuántos cambios faltan guardar, contando el que está viajando; ver save().
         const pendingSaves = ref(0);
         const saving = computed(() => pendingSaves.value > 0);
@@ -217,6 +220,22 @@ createApp({
             event.preventDefault();
             selectConfigTab(CONFIG_TABS[next]);
         };
+        /* Al hacer público el plan desde "Compartir" la página no se recarga: el chip de la ficha, el
+           interruptor de la configuración (con defaultChecked, para que descartar cambios no lo
+           deshaga) y lo que se pregunta al salir dicen lo nuevo. */
+        const privateShare = usePrivateShare({
+            startsPublic: seed.isPublic === true,
+            publishUrl: seed.publishUrl || '',
+            onPublished: () => {
+                // La ficha y la hoja impresa.
+                document.querySelectorAll('[data-plan-visibility]').forEach((label) => { label.textContent = 'Público'; });
+                const visibility = configDialog.value.querySelector('[name="isPublic"]');
+                visibility.defaultChecked = true;
+                visibility.checked = true;
+                const leaving = document.querySelector('[data-leave-public]');
+                if (leaving) leaving.dataset.confirmMessage = leaving.dataset.leavePublic;
+            }
+        });
         const bannedDialog = ref(null);
         // [STD-009] bannedTrigger devuelve el foco al botón de Participantes al cerrar el diálogo.
         const bannedTrigger = ref(null);
@@ -373,6 +392,7 @@ createApp({
             if (saving.value) return;
             requestError.value = '';
             requestNotice.value = '';
+            itineraryNotice.value = '';
             addNotice.value = null;
         };
 
@@ -380,7 +400,8 @@ createApp({
            hicieron: el siguiente sale cuando el anterior terminó, también si falló, y así ninguno
            se arma con datos viejos ni pisa a otro. Mientras tanto la lista queda bloqueada a la
            vista (saving); lo que se escribe en la ficha o en el nombre espera su turno. Un rechazo
-           del servidor o la falta de conexión se explican solos; `failure` es para lo demás. */
+           del servidor o la falta de conexión se explican solos; `failure` es para lo demás. Un 409
+           es que otra persona agregó o quitó paradas: se carga el recorrido nuevo y se dice. */
         let lastSave = Promise.resolve();
         // Cambia con cada guardado y con cada consulta: lo pedido antes ya no es lo último.
         let revision = 0;
@@ -393,7 +414,10 @@ createApp({
             pendingSaves.value++;
             lastSave = lastSave
                 .then(change)
-                .catch((error) => { report(error instanceof ApiError ? error.message : failure); })
+                .catch((error) => {
+                    if (error.status === 409) return reloadItinerary();
+                    report(error instanceof ApiError ? error.message : failure);
+                })
                 .finally(() => { pendingSaves.value--; });
             return lastSave;
         };
@@ -414,9 +438,8 @@ createApp({
         };
 
         /* El servidor recalcula el plan entero después de cada cambio de horario, de un reorden o
-           de una baja: copiar los datos sobre las paradas ya presentes evita reemplazar el array y
-           perder el orden optimista de la UI. Va siempre después de un cambio que el servidor ya
-           guardó: si falla, no lo deshace ni lo da por perdido. */
+           de una baja. Va siempre después de un cambio que ya guardó: si falla, no lo deshace ni lo
+           da por perdido. */
         const refreshSchedule = async () => {
             let entries;
             try { entries = await itineraryRequest(); } catch (error) {
@@ -425,25 +448,53 @@ createApp({
                     : 'El cambio se guardó, pero no se pudo actualizar el horario. Recargá la página.';
                 return;
             }
-            if (Array.isArray(entries)) applySchedule(entries);
+            if (Array.isArray(entries)) await applyItinerary(entries);
         };
 
-        const applySchedule = (entries) => {
-            const byId = new Map(planPlaces.value.map(p => [p.entryId, p]));
-            const ordered = [];
-            entries.forEach((entry) => {
-                const item = byId.get(entry.id);
-                if (!item) return;
-                applyEntry(item, entry);
-                ordered.push(item);
-            });
-            // Conserva el orden devuelto por el servidor y agrega cualquier entrada local no presente.
-            if (ordered.length === planPlaces.value.length) {
-                planPlaces.value = ordered;
-            } else if (ordered.length > 0) {
-                const seen = new Set(ordered.map(p => p.entryId));
-                planPlaces.value = ordered.concat(planPlaces.value.filter(p => !seen.has(p.entryId)));
+        /** Lo mismo cuando el cambio se rechazó porque el recorrido ya era otro. */
+        const reloadItinerary = async () => {
+            let entries;
+            try { entries = await itineraryRequest(); } catch (error) {
+                requestError.value = error.status === 401
+                    ? error.message
+                    : 'El recorrido cambió mientras tanto y no pudimos cargar la versión nueva. Recargá la página.';
+                return;
             }
+            await applyItinerary(entries, true);
+        };
+
+        /* El recorrido tal como está en el servidor. Las paradas que ya estaban siguen siendo las
+           mismas, con los datos nuevos encima. Si alguien agregó o quitó alguna, se dice. */
+        const applyItinerary = async (entries, rejected = false) => {
+            const known = new Map(planPlaces.value.map((stop) => [stop.entryId, stop]));
+            const current = new Set(entries.map((entry) => entry.id));
+            const gone = planPlaces.value.filter((stop) => !current.has(stop.entryId));
+            const changed = rejected || gone.length > 0 || entries.length !== known.size;
+            gone.forEach((stop) => forgetPlace(planPlaces.value.indexOf(stop)));
+            planPlaces.value = entries.map((entry) => {
+                const item = known.get(entry.id)
+                    || parsePlace({ ...entry, id: entry.placeId, entryId: entry.id });
+                applyEntry(item, entry);
+                return item;
+            });
+            if (changed) await tellItineraryChanged(rejected);
+        };
+
+        /* El aviso va arriba de la lista nueva. La ficha de una parada quitada se cierra; la de otra
+           lo dice adentro. Si el foco se fue con lo que ya no está, queda en el título del recorrido;
+           un cambio que sí se guardó ya sabe a dónde devolverlo. */
+        const itineraryNoticeBox = ref(null);
+        const tellItineraryChanged = async (rejected) => {
+            itineraryNotice.value = 'El recorrido cambió mientras tanto. Ya cargamos la versión nueva.';
+            await nextTick();
+            if (placeDialog.value.open) {
+                if (selectedStop.value) return;
+                placeDialog.value.close();
+            } else if (!rejected) return;
+            if (document.activeElement === document.body) {
+                document.getElementById('itinerary-heading').focus({ preventScroll: true });
+            }
+            itineraryNoticeBox.value.scrollIntoView({ block: 'nearest' });
         };
 
         /** `dd/mm` para el encabezado del día, igual que el creador. */
@@ -840,12 +891,7 @@ createApp({
                     : 'No se pudo consultar si hubo cambios: ves lo último que cargó la página.';
                 return;
             }
-            if (stale()) return;
-            if (!entries.some((entry) => entry.id === entryId)) {
-                requestError.value = 'Este lugar ya no pertenece al plan. Recargá la página.';
-                return;
-            }
-            applySchedule(entries);
+            if (!stale()) await applyItinerary(entries);
         };
 
         /* Al cerrar, el foco vuelve solo al botón que abrió la ficha, salvo que la parada haya
@@ -1434,7 +1480,7 @@ createApp({
             dragSummary,
             dragAnnouncement, conflictAnnouncement, canReorderStops, planDate, defaultModeLabel, LEG_ICONS,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
-            noticeBox, errorBox, categoryStyle, suggestionLosesWork, suggesting, onSuggest,
+            noticeBox, errorBox, itineraryNotice, itineraryNoticeBox, ...privateShare, categoryStyle, suggestionLosesWork, suggesting, onSuggest,
             onSuggestConfirmed,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
             formatDate, onPlaceClosed, setDraft, fieldValue, durationRejected, updateDuration, addPlace,
@@ -1442,4 +1488,5 @@ createApp({
         };
     }
 }).mount('#plan-app');
+initReadMore(document.querySelector('[data-plan-description]'), 'plan-description-clamp');
 initBudgetDescription();

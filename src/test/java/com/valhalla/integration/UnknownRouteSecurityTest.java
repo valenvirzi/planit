@@ -119,6 +119,7 @@ public class UnknownRouteSecurityTest {
       "POST, /users/" + ID + "/follow",
       "POST, /for-you",
       "POST, /api/plans/" + ID + "/places",
+      "POST, /api/plans/" + ID + "/publish",
       "DELETE, /api/plans/" + ID + "/bookmarks",
     }
   )

@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.planplace;
 
+import com.valhalla.domain.exception.ItineraryChangedException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
@@ -147,9 +148,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
   public void reorderPlaces(UUID planId, List<UUID> entryIds, String ownerEmail) {
     Plan plan = planService.getEditablePlan(planId, ownerEmail);
     List<PlanPlace> entries = repository.findByPlanId(planId);
-    if (!matches(entryIds, entries)) {
-      throw new IllegalArgumentException("Provide each itinerary entry exactly once");
-    }
+    requireCurrentStops(entryIds, entries);
     reorder(entries, entryIds);
     // [SCH] El planificador recorre la coleccion del plan, que conserva el orden con el que se
     // cargo: hay que reordenarla en memoria antes de derivar, o el horario nuevo seguiria al viejo.
@@ -177,16 +176,21 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     }
   }
 
-  private boolean matches(List<UUID> entryIds, List<PlanPlace> entries) {
-    if (entryIds == null || entryIds.size() != entries.size()) {
-      return false;
+  /** Una lista con ids repetidos o vacios esta mal armada; una con otras paradas quedo vieja. */
+  private static void requireCurrentStops(List<UUID> entryIds, List<PlanPlace> entries) {
+    java.util.Set<UUID> sent = entryIds == null
+      ? java.util.Set.of()
+      : new java.util.HashSet<>(entryIds);
+    if (entryIds == null || sent.size() != entryIds.size() || sent.contains(null)) {
+      throw new IllegalArgumentException("Provide each itinerary entry exactly once");
     }
-    java.util.Set<UUID> expected = new java.util.HashSet<>(entryIds);
     java.util.Set<UUID> actual = new java.util.HashSet<>();
     for (PlanPlace entry : entries) {
       actual.add(entry.getId());
     }
-    return expected.equals(actual);
+    if (!sent.equals(actual)) {
+      throw new ItineraryChangedException();
+    }
   }
 
   private void reorder(List<PlanPlace> entries, List<UUID> entryIds) {
@@ -210,9 +214,9 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
 
   private PlanPlace ownedEntry(UUID planId, UUID id, String ownerEmail) {
     planService.getEditablePlan(planId, ownerEmail);
-    PlanPlace entry = repository.findById(id).orElseThrow(PlanNotFoundException::new);
+    PlanPlace entry = repository.findById(id).orElseThrow(ItineraryChangedException::new);
     if (!planId.equals(entry.getPlan().getId())) {
-      throw new PlanNotFoundException();
+      throw new ItineraryChangedException();
     }
     return entry;
   }

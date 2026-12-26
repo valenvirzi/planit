@@ -320,6 +320,64 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
   }
 
   @Test
+  void reordenarUnRecorridoQueOtraPersonaCambioResponde409YNoEscribe() throws Exception {
+    postPlace(first);
+    postPlace(second);
+    postPlace(first);
+    var seen = entries.findByPlanId(plan.getId()).stream().map(PlanPlace::getId).toList();
+    mvc
+      .perform(delete(url + "/" + seen.get(1)).with(user("apl@test.com")).with(csrf()))
+      .andExpect(status().isOk());
+
+    reorder(java.util.List.of(seen.get(2), seen.get(1), seen.get(0)))
+      .andExpect(status().isConflict())
+      .andExpect(jsonValue("/error", "El recorrido cambió mientras tanto. Recargá la página."));
+
+    // Lo mismo si la lista quedo corta porque alguien agrego una parada.
+    reorder(java.util.List.of(seen.get(2))).andExpect(status().isConflict());
+    assertEquals(
+      java.util.List.of(seen.get(0), seen.get(2)),
+      entries.findByPlanId(plan.getId()).stream().map(PlanPlace::getId).toList()
+    );
+  }
+
+  @Test
+  void reordenarConUnaListaMalArmadaSigueSiendo400() throws Exception {
+    UUID id = add(first);
+    reorder(java.util.List.of(id, id))
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonValue("/error", "No se pudo guardar el cambio. Revisá los datos."));
+  }
+
+  @Test
+  void editarOQuitarUnaParadaQueYaNoEstaResponde409() throws Exception {
+    UUID id = add(first);
+    mvc
+      .perform(delete(url + "/" + id).with(user("apl@test.com")).with(csrf()))
+      .andExpect(status().isOk());
+
+    putEntry(id, "{\"durationMinutes\":45}").andExpect(status().isConflict());
+    mvc
+      .perform(delete(url + "/" + id).with(user("apl@test.com")).with(csrf()))
+      .andExpect(status().isConflict());
+    // Un dato invalido conserva su motivo aunque la parada ya no este.
+    putEntry(id, "{\"description\":\"" + "n".repeat(256) + "\"}")
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonValue("/error", "La nota de una parada admite hasta 255 caracteres"));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions reorder(java.util.List<UUID> ids)
+    throws Exception {
+    return mvc.perform(
+      post(url + "/reorder")
+        .with(user("apl@test.com"))
+        .with(csrf())
+        .contentType("application/json")
+        .content(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(ids))
+    );
+  }
+
+  @Test
   void laNotaTieneElMismoTopeQueAlCrearYSoloCambiaSiSeEnvia() throws Exception {
     UUID id = add(first);
     String longest = "n".repeat(255);
@@ -499,7 +557,7 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
           .with(user("apl@test.com"))
           .with(csrf())
           .contentType("application/json")
-          .content("[]")
+          .content("[null]")
       )
       .andExpect(status().isBadRequest());
     assertEquals(1, entries.findByPlanId(plan.getId()).get(0).getSortOrder());

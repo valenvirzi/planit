@@ -1,5 +1,6 @@
 package com.valhalla.presentation.plan;
 
+import com.valhalla.domain.exception.ItineraryChangedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.plan.TransportMode;
@@ -124,6 +125,14 @@ public class PlanPlaceRestController {
       .body(Map.of("error", "No encontramos ese plan o esa parada. Recargá la página."));
   }
 
+  /** Otra persona agregó o quitó paradas: la página carga el recorrido nuevo con este status. */
+  @ExceptionHandler(ItineraryChangedException.class)
+  public ResponseEntity<Map<String, String>> itineraryChanged() {
+    return ResponseEntity
+      .status(HttpStatus.CONFLICT)
+      .body(Map.of("error", "El recorrido cambió mientras tanto. Recargá la página."));
+  }
+
   /** El motivo es para quien edita: dice los límites, que el mensaje genérico no puede dar. */
   @ExceptionHandler(VisitDurationOutOfRangeException.class)
   public ResponseEntity<Map<String, String>> durationOutOfRange(
@@ -175,6 +184,7 @@ public class PlanPlaceRestController {
     String category,
     Double latitude,
     Double longitude,
+    Integer defaultDurationMinutes,
     Integer durationMinutes,
     String transportModeToNext,
     Integer travelMinutesToNext,
@@ -198,6 +208,7 @@ public class PlanPlaceRestController {
         entry.getPlace().getCategory() == null ? null : entry.getPlace().getCategory().name(),
         entry.getPlace().getLatitude(),
         entry.getPlace().getLongitude(),
+        entry.getPlace().getDefaultDurationMinutes(),
         entry.getDurationMinutes(),
         entry.getTransportModeToNext() == null ? null : entry.getTransportModeToNext().name(),
         entry.getTravelMinutesToNext(),

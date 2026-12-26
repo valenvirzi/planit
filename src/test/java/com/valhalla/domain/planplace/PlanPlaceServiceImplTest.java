@@ -3,6 +3,7 @@ package com.valhalla.domain.planplace;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.valhalla.domain.exception.ItineraryChangedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.place.*;
@@ -457,7 +458,7 @@ class PlanPlaceServiceImplTest {
   @Test
   void unknownEntryRejected() {
     assertThrows(
-      PlanNotFoundException.class,
+      ItineraryChangedException.class,
       () -> service.removePlaceFromPlan(PLAN_ID, UNKNOWN_ENTRY_ID, "owner")
     );
   }
@@ -478,12 +479,26 @@ class PlanPlaceServiceImplTest {
   void invalidReorderRejectedBeforeSaving() {
     for (List<UUID> ids : Arrays.asList(
       null,
-      List.<UUID>of(),
-      List.of(UNKNOWN_ENTRY_ID),
-      List.of(ENTRY_ID, ENTRY_ID)
+      List.of(ENTRY_ID, ENTRY_ID),
+      Arrays.asList(ENTRY_ID, null)
     )) {
       assertThrows(
         IllegalArgumentException.class,
+        () -> service.reorderPlaces(PLAN_ID, ids, "owner")
+      );
+    }
+    verify(repository, never()).save(any());
+  }
+
+  @Test
+  void aReorderOfAnotherItineraryIsToldApartAndSavesNothing() {
+    for (List<UUID> ids : List.of(
+      List.<UUID>of(),
+      List.of(UNKNOWN_ENTRY_ID),
+      List.of(ENTRY_ID, UNKNOWN_ENTRY_ID)
+    )) {
+      assertThrows(
+        ItineraryChangedException.class,
         () -> service.reorderPlaces(PLAN_ID, ids, "owner")
       );
     }

@@ -23,6 +23,7 @@ import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDateMove;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.TransportMode;
@@ -80,6 +81,7 @@ public class PlanAdminControllerTest {
   @BeforeEach
   public void setUp() {
     this.planServiceMock = mock(PlanService.class);
+    when(planServiceMock.updateAnyPlan(any(), any())).thenReturn(PlanDateMove.NONE);
     this.planPlaceServiceMock = mock(PlanPlaceService.class);
     this.controller = new PlanAdminController(planServiceMock, planPlaceServiceMock, LATE_NIGHT);
     // Sin request activo confirmed() no puede dejar toast: se monta uno con flash de salida.

@@ -26,6 +26,7 @@ import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDateMove;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -956,7 +957,7 @@ public class PlanControllerTest {
     PlanRequest form = new PlanRequest("Nombre nuevo", null, null, null);
     ArgumentCaptor<Plan> captor = ArgumentCaptor.forClass(Plan.class);
     when(this.planServiceMock.updatePlan(eq(PLAN_ID), captor.capture(), eq(OWNER_EMAIL)))
-      .thenReturn(plan(PLAN_ID, "Nombre nuevo"));
+      .thenReturn(PlanDateMove.NONE);
 
     // when
     ModelAndView view =

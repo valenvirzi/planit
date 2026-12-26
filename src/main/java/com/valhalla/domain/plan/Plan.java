@@ -19,6 +19,7 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -323,8 +324,11 @@ public class Plan {
    * Copies only the fields the form owns. {@code id}, {@code shortCode} and {@code administrator}
    * are deliberately left alone: a form post never carries them, so copying them would blank the
    * owner and the share code on every update. {@code active} belongs to the admin's form alone.
+   *
+   * @return las paradas de horario fijo que se corrieron con la fecha del plan
    */
-  public void updateFrom(Plan changes) {
+  public PlanDateMove updateFrom(Plan changes) {
+    LocalDate previousDate = getEventDate();
     this.name = changes.getName();
     this.description = changes.getDescription();
     setEventDate(changes.getEventDate());
@@ -332,5 +336,26 @@ public class Plan {
     setDayEndTime(changes.getDayEndTime());
     setTransportMode(changes.getTransportMode());
     this.isPublic = changes.getIsPublic();
+    return moveStops(previousDate, getEventDate());
+  }
+
+  /**
+   * [SCH] Al pasar de una fecha a otra, cada parada conserva su distancia al primer dia. Son dias
+   * enteros, asi que la hora no cambia. Sin fecha antes o despues no hay distancia que conservar.
+   */
+  private PlanDateMove moveStops(LocalDate from, LocalDate to) {
+    if (from == null || to == null || from.equals(to)) {
+      return PlanDateMove.NONE;
+    }
+    long days = ChronoUnit.DAYS.between(from, to);
+    List<PlanPlace> dated = planPlaces
+      .stream()
+      .filter(stop -> stop.getVisitDate() != null)
+      .toList();
+    dated.forEach(stop -> stop.setVisitDate(stop.getVisitDate().plusDays(days)));
+    return new PlanDateMove(
+      days,
+      dated.stream().filter(PlanPlace::isTimePinned).map(PlanPlace::getVisitDate).toList()
+    );
   }
 }

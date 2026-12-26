@@ -9,6 +9,7 @@ import com.valhalla.domain.notification.NotificationService;
 import com.valhalla.domain.paging.ResultPage;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDateMove;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanInvitation;
 import com.valhalla.domain.plan.PlanJoinRequest;
@@ -807,20 +808,32 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   @Override
-  public Plan updatePlan(UUID id, Plan changes, String ownerEmail) {
+  public PlanDateMove updatePlan(UUID id, Plan changes, String ownerEmail) {
     Plan existing = getEditablePlan(id, ownerEmail);
     boolean wasPublic = Boolean.TRUE.equals(existing.getIsPublic());
-    existing.updateFrom(changes);
+    PlanDateMove move = existing.updateFrom(changes);
     // [SCH] Cambiar la fecha, la hora de inicio, el fin de dia o el modo recalcula el itinerario
     // entero: el horario es una funcion de esa configuracion, no un dato independiente.
     PlanScheduler.apply(existing);
-    Plan saved = planRepository.save(existing);
+    saveAnnouncing(existing, wasPublic);
+    return move;
+  }
+
+  @Override
+  public void publishPlan(UUID id, String userEmail) {
+    Plan plan = getEditablePlan(id, userEmail);
+    boolean wasPublic = plan.getIsPublic();
+    plan.setIsPublic(true);
+    saveAnnouncing(plan, wasPublic);
+  }
+
+  private void saveAnnouncing(Plan plan, boolean wasPublic) {
+    Plan saved = planRepository.save(plan);
     // [NOTIF] AC-03: publicar un plan existente es el "cambio relevante" que se notifica a los
     // seguidores; editar un plan ya publico no genera ruido.
     if (!wasPublic && Boolean.TRUE.equals(saved.getIsPublic())) {
       notificationService.notifyNewPlan(saved.getAdministrator(), saved.getId(), saved.getName());
     }
-    return saved;
   }
 
   @Override
@@ -1062,17 +1075,18 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   @Override
-  public Plan updateAnyPlan(UUID id, Plan changes) {
+  public PlanDateMove updateAnyPlan(UUID id, Plan changes) {
     Plan plan = getAnyPlan(id);
     // [PABM] El admin no edita la ventana del dia: el valor guardado (23:00 por defecto) se conserva
     // aunque el objeto cambios no lo traiga.
     LocalTime dayEnd = plan.getDayEndTime();
-    plan.updateFrom(changes);
+    PlanDateMove move = plan.updateFrom(changes);
     plan.setDayEndTime(dayEnd);
     plan.setActive(changes.getActive());
     // [SCH] Mismo motivo que updatePlan: cambiar fecha u horario recalcula el itinerario.
     PlanScheduler.apply(plan);
-    return planRepository.save(plan);
+    planRepository.save(plan);
+    return move;
   }
 
   /** [PABM] Baja admin: ratings primero (FK owner), el resto viaja con las cascadas (AC-07). */

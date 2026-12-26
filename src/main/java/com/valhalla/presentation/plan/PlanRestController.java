@@ -2,6 +2,8 @@ package com.valhalla.presentation.plan;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
+import com.valhalla.domain.exception.PlanBannedException;
+import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
@@ -13,9 +15,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -94,6 +101,20 @@ public class PlanRestController {
         )
       )
       .toList();
+  }
+
+  /** "Hacer público" al compartir desde el detalle, sin recargar la página. */
+  @PostMapping("/{id}/publish")
+  public void publish(@PathVariable UUID id, Principal principal) {
+    planService.publishPlan(id, principal.getName());
+  }
+
+  /** En JSON, como lo lee la página, y sin decir si el plan existe. */
+  @ExceptionHandler({ PlanNotFoundException.class, PlanBannedException.class })
+  public ResponseEntity<Map<String, String>> notFound() {
+    return ResponseEntity
+      .status(HttpStatus.NOT_FOUND)
+      .body(Map.of("error", "El plan ya no existe o no tenés permiso para cambiarlo."));
   }
 
   /**

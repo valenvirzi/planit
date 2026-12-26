@@ -150,7 +150,18 @@
       </div>
     </div>
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>
-  <script th:src="@{/js/share-plan.js}"></script>
+    <dialog id="private-share-dialog" aria-labelledby="private-share-heading" aria-describedby="private-share-text"
+      class="m-auto max-h-[86dvh] w-[min(28rem,92vw)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl backdrop:bg-black/50">
+      <h2 id="private-share-heading" class="text-lg font-semibold">Este plan es privado</h2>
+      <p id="private-share-text" class="mt-2 text-gray-700">Quien reciba el link va a necesitar una cuenta y que le aprueben la solicitud para verlo. Si querés que lo vea cualquiera, hacelo público desde el plan.</p>
+      <div class="mt-6 flex flex-wrap justify-end gap-2">
+        <button type="button" id="private-share-cancel" class="btn-app btn-app--neutral">Cancelar</button>
+        <button type="button" id="private-share-accept" autofocus class="btn-app">Copiar igual</button>
+      </div>
+    </dialog>
+  <script type="module" th:src="@{/js/pages/plans-list.js}"></script>
+  <!-- defer: corre después del módulo de arriba. Antes, un clic temprano compartiría sin avisar. -->
+  <script th:src="@{/js/share-plan.js}" defer></script>
   </main>
 
 </body>
