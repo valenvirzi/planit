@@ -343,6 +343,10 @@
             .stop-actions { gap: 4px; }
             .stop-details { padding-inline: 0.5rem; }
         }
+        /* Con la barra de scroll a la vista la columna pierde 17px, justo los de la papelera. */
+        @media (min-width: 64rem) and (max-width: 79.9375rem) {
+            #itinerary-panel { padding-inline: 12px; }
+        }
     </style>
 </head>
 <body th:replace="~{layouts/base :: layout(~{::main})}">
