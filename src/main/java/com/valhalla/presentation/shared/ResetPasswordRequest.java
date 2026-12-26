@@ -4,9 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 /**
- * [AUT] La contraseña que se elige desde el link del correo. El mínimo es el del cambio desde el
- * perfil (8) y no el del registro (6), porque la cuenta ya existe. La confirmación y el máximo se
- * revisan en el controller.
+ * [AUT] La contraseña que se elige desde el link del correo. El mínimo (8) es el mismo del registro
+ * y del cambio desde el perfil. La confirmación y el máximo se revisan en el controller.
  */
 public class ResetPasswordRequest {
 

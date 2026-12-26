@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +71,8 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     }
     List<PlanPlace> itinerary = repository.findByPlanId(planId);
     itinerary.forEach(entry -> entry.getPlace().getName());
+    // Las notas dependen de quien mira: el controller lo pregunta con la sesion ya cerrada.
+    Hibernate.initialize(plan.getParticipants());
     return itinerary;
   }
 

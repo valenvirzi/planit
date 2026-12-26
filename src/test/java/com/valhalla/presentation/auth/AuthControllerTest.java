@@ -246,7 +246,7 @@ public class AuthControllerTest {
       "'', Ingresá una contraseña",
       "'   ', Ingresá una contraseña",
       "'        ', Ingresá una contraseña",
-      "'12345', La contraseña debe tener al menos 6 caracteres",
+      "'1234567', La contraseña debe tener al menos 8 caracteres",
     }
   )
   public void shouldGiveASinglePasswordError(String password, String message) {

@@ -23,7 +23,7 @@ sin sesión redirigen a `/auth/login`.
 | # | Criterio |
 |---|----------|
 | AC-01 | Un visitante puede crear cuenta desde `/auth/register` con email + password. Queda activa inmediatamente con rol `USER`, y el registro deja la sesión abierta (cae en `/explore`, sin pasar por `/auth/login`) |
-| AC-02 | El email debe ser válido y la password mínimo 6 caracteres. Errores visibles en el form, uno solo por campo y siempre el mismo. Si las dos contraseñas no coinciden se avisa antes de enviar, sin perder lo escrito; el servidor lo comprueba igual. El foco va al primer campo por corregir |
+| AC-02 | El email debe ser válido y la password mínimo 8 caracteres. Errores visibles en el form, uno solo por campo y siempre el mismo. Si las dos contraseñas no coinciden se avisa antes de enviar, sin perder lo escrito; el servidor lo comprueba igual. El foco va al primer campo por corregir |
 | AC-03 | Un email ya registrado no puede volver a registrarse (error en `/auth/register`). El aviso ofrece "Iniciá sesión con ese correo": lleva al login con el correo escrito y el mismo destino, sin poner el correo en la dirección |
 | AC-04 | Login en `/auth/login` con email + password correctos de una cuenta activa → inicia sesión y redirige a `/` (usuario `USER`). Un `ADMIN` va a `/admin/home` |
 | AC-05 | Login con credenciales inválidas o cuenta desactivada → mensaje de error en `/auth/login`, igual en `/admin/login`. El correo escrito vuelve al form, exista o no la cuenta, y el foco va a la contraseña. El correo no viaja en la dirección y se muestra una sola vez; la contraseña no vuelve nunca |
@@ -39,7 +39,7 @@ sin sesión redirigen a `/auth/login`.
 | AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación, uno con el email duplicado y la ida y vuelta por la recuperación de contraseña (el link que llega por correo no lo lleva). Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing. Las páginas de login y registro no son un destino |
 | AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error. Un plan desactivado cuenta como inexistente (25-PABM, AC-14) |
 | AC-17 | Abrir el link no lo gasta ni inicia sesión: muestra de qué cuenta es y pide la contraseña nueva dos veces. El token sale de la dirección apenas se abre |
-| AC-18 | La contraseña nueva tiene mínimo 8 caracteres, como en el perfil, y las dos tienen que coincidir. Los errores se ven en el campo y el link sigue sirviendo |
+| AC-18 | La contraseña nueva tiene mínimo 8 caracteres, como en el registro y el perfil, y las dos tienen que coincidir. Los errores se ven en el campo y el link sigue sirviendo |
 | AC-19 | Guardar la contraseña nueva reemplaza la anterior, gasta el link, cierra **todas** las sesiones de la cuenta, avisa por correo que la contraseña cambió y termina en `/auth/login` con "Cambiaste tu contraseña. Ingresá con la nueva." |
 | AC-20 | Un link vencido, usado, reemplazado por otro más nuevo o mal copiado muestra "Este link venció o ya se usó" con un botón para pedir otro (HTTP 410). Lo mismo si después de pedirlo la cuenta se desactivó, cambió de correo o cambió de contraseña por otro camino |
 | AC-21 | Sale como mucho un correo por minuto para cada cuenta. El último link que salió es el único que vale |
@@ -180,7 +180,7 @@ sobre el email mal formado).
 | E-02 | `shouldChooseANewPasswordFromTheMailedLink` | pedir el link → abrirlo → un error de confirmación → guardar → la sesión del otro dispositivo se cierra → login con la nueva → `/explore` | AC-07, AC-17, AC-18, AC-19 |
 | E-03 | `shouldSignOutAndReturnToLogin` | registro (sesión abierta) → navbar "Logout" → `/auth/login` con el aviso de sesión cerrada | AC-09 |
 | E-04 | `shouldTellTheUserTheEmailIsAlreadyRegistered` | registrar un email que ya existe → alerta en el form → "Iniciá sesión con ese correo" → login con el correo escrito → el destino | AC-03, AC-15 |
-| E-05 | `shouldRejectAPasswordShorterThanSixCharacters` | password de 3 chars → error de campo, sin `minlength` que lo frene; el foco queda en la contraseña | AC-02 |
+| E-05 | `shouldRejectAPasswordShorterThanEightCharacters` | password de 7 chars → error de campo, sin `minlength` que lo frene; el foco queda en la contraseña | AC-02 |
 | E-06 | `shouldNotSendAMalformedEmailToTheServer` | email mal formado → el navegador lo rechaza, el request no sale | AC-02 |
 | E-07 | `shouldTellTheUserTheCredentialsAreWrong` | registro → logout → login con password incorrecta → alerta en `/auth/login?error=true`; el correo sigue escrito y el foco en la contraseña | AC-05 |
 | E-08 | `shouldAnswerTheSameWhenTheEmailHasNoAccount` | recuperación con un correo sin cuenta → "Si hay una cuenta con ese correo…" | AC-08 |

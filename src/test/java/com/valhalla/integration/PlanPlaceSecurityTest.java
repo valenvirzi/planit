@@ -78,6 +78,37 @@ class PlanPlaceSecurityTest extends PlanPlaceWebFixture {
     mvc.perform(get(url)).andExpect(status().isOk()).andExpect(jsonValue("/0/placeId", first));
   }
 
+  /** 13-PVP AC-02: la nota la lee quien va, tambien por la API. */
+  @Test
+  void onlyWhoGoesReadsTheNoteOfAPublicPlan() throws Exception {
+    UUID id = add(first);
+    mvc
+      .perform(
+        put(url + "/" + id)
+          .with(user("apl@test.com"))
+          .with(csrf())
+          .contentType("application/json")
+          .content("{\"description\":\"Tocar timbre en el 2B\"}")
+      )
+      .andExpect(status().isOk());
+    plan = plans.findById(plan.getId()).orElseThrow();
+    plan.setIsPublic(true);
+    plans.save(plan);
+
+    mvc
+      .perform(get(url).with(user("apl@test.com")))
+      .andExpect(jsonValue("/0/description", "Tocar timbre en el 2B"));
+    mvc.perform(get(url).with(user("other@test.com"))).andExpect(noNote());
+    mvc.perform(get(url)).andExpect(noNote());
+  }
+
+  private static org.springframework.test.web.servlet.ResultMatcher noNote() {
+    return result -> {
+      assertEquals(200, result.getResponse().getStatus());
+      assertFalse(result.getResponse().getContentAsString().contains("Tocar timbre"));
+    };
+  }
+
   @Test
   void otherOwnerCannotUpdateDeleteOrReorder() throws Exception {
     UUID id = add(first);
