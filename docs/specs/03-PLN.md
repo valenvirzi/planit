@@ -31,8 +31,10 @@ y navegar por el mapa no modifica el plan.
 La visibilidad es la única regla de acceso por link: un plan público puede abrirse
 sin sesión; un plan privado muestra a quien tenga el link una landing con un resumen
 sanitizado y la opción de solicitar participación (ver la spec `21-PET`). No hay una
-configuración de "compartir por link" ni un botón de copia en el detalle; la URL se
-comparte fuera de la aplicación y su acceso lo define la visibilidad del plan.
+configuración de "compartir por link": "Compartir" manda la URL y el acceso lo define la
+visibilidad del plan. Con un plan privado el detalle lo explica antes y ofrece hacerlo
+público en el momento (`25-STD`, AC-22), con `POST /api/plans/{id}/publish`: solo quien
+puede editar el plan, no toca ningún otro dato y avisa a los seguidores una sola vez.
 
 La configuración del plan vive en una única sección `#configuracion` del detalle, sin
 navegación por anclas, con una pestaña por formulario: **Datos básicos** (`#config-datos`),

@@ -9,6 +9,14 @@ document.addEventListener('click', (event) => {
   const base =
     document.querySelector('meta[name="public-base-url"]')?.content || window.location.origin;
   const absoluteUrl = new URL(url, base).href;
+  const share = () => shareLink(absoluteUrl, button);
+  // Quien tenga algo que decir antes cancela el evento y llama a share() desde su propio clic: el
+  // menu del sistema y el portapapeles necesitan el gesto (lib/private-share.js).
+  const asked = new CustomEvent('share-plan', { bubbles: true, cancelable: true, detail: { share } });
+  if (button.dispatchEvent(asked)) share();
+});
+
+function shareLink(absoluteUrl, button) {
   // Solo la URL: con title o text en el payload, WhatsApp y compañía concatenan ese texto
   // antes del link en el mensaje. La descripcion del plan ya la muestra la tarjeta OG del
   // preview, asi que cualquier texto extra es redundancia.
@@ -19,7 +27,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   copyLink(absoluteUrl, button);
-});
+}
 
 // El texto nuevo del botón no se anuncia, y en los de solo ícono lo tapa el aria-label: el aviso va
 // aparte. La región existe desde la carga porque una que nace con el texto puesto no se lee.

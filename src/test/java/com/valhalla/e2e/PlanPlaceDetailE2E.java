@@ -652,6 +652,49 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /** Ficha, recorrido, mapa y personas, en ese orden en la pantalla y también para el teclado. */
+  /** [STD] AC-23: "Ver más" aparece solo si el texto se corta, y lo abre entero. */
+  @Test
+  void aLongDescriptionOpensAndCloses() {
+    String text = "Llevar abrigo y agua.\n".repeat(6) + "x".repeat(200);
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Descripción larga").describedAs(text)));
+    awaitStyles();
+    Locator description = page.locator("#plan-description");
+    Locator more = page.locator("[data-plan-description] button");
+    assertThat(more).hasText("Ver más");
+    assertThat(more).hasAttribute("aria-expanded", "false");
+    double closed = description.boundingBox().height;
+
+    more.press("Enter");
+    assertThat(more).hasText("Ver menos");
+    assertThat(more).hasAttribute("aria-expanded", "true");
+    assertThat(more).isFocused();
+    assertTrue(description.boundingBox().height >= closed * 3, "se ve el texto entero");
+    page.setViewportSize(320, 740);
+    awaitLayout();
+    assertEquals(
+      0,
+      page.evaluate("() => Math.max(0, document.documentElement.scrollWidth - innerWidth)"),
+      "una palabra muy larga no ensancha la página"
+    );
+    assertEquals(
+      true,
+      description.evaluate("text => text.scrollWidth <= text.clientWidth"),
+      "ni se sale de la ficha"
+    );
+    more.press("Enter");
+    assertThat(more).hasText("Ver más");
+
+    // Entra en tres líneas en el escritorio y no en un teléfono chico.
+    page.setViewportSize(1440, 900);
+    String shortText = "Una vuelta por el centro con amigos, sin apuro y con agua fresca.";
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Corta").describedAs(shortText)));
+    awaitStyles();
+    assertThat(more).isHidden();
+    description.evaluate("text => { text.textContent += ' ' + 'Algo más. '.repeat(12); }");
+    page.setViewportSize(320, 740);
+    assertThat(more).isVisible();
+  }
+
   private void assertStackedInReadingOrder() {
     List<String> blocks = List.of(
       "#plan-summary",
