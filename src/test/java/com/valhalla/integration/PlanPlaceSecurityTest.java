@@ -116,7 +116,7 @@ class PlanPlaceSecurityTest extends PlanPlaceWebFixture {
   }
 
   @Test
-  void entryFromAnotherPlanIsNotFound() throws Exception {
+  void entryFromAnotherPlanAnswersLikeOneThatIsGone() throws Exception {
     UUID id = add(first);
     com.valhalla.domain.plan.Plan other = new com.valhalla.domain.plan.Plan();
     other.setName("Other");
@@ -128,7 +128,7 @@ class PlanPlaceSecurityTest extends PlanPlaceWebFixture {
           .with(user("apl@test.com"))
           .with(csrf())
       )
-      .andExpect(status().isNotFound());
+      .andExpect(status().isConflict());
     assertTrue(entries.findById(id).isPresent());
   }
 }
