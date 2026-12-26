@@ -85,7 +85,7 @@ public class PrintSheetIntegrationTest {
     assertThat(sheet, containsString("Museo"));
     assertThat(sheet, containsString("Av. Siempre Viva 742"));
     assertThat(sheet, containsString("09:00 – 10:30"));
-    assertThat(sheet, containsString("1h 30m"));
+    assertThat(sheet, containsString("1 h 30 min"));
     assertThat(sheet, containsString("25 min en colectivo"));
   }
 

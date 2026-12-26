@@ -80,8 +80,13 @@ public record PlanItinerarySummary(int stopCount, int totalMinutes, Double dista
    * {@code "45 min"} y las horas exactas van sin minutos, {@code "2 h"}.
    */
   public String durationLabel() {
-    int hours = totalMinutes / MINUTES_PER_HOUR;
-    int rest = totalMinutes % MINUTES_PER_HOUR;
+    return durationLabel(totalMinutes);
+  }
+
+  /** Unos minutos escritos como en todo el sitio: {@code "45 min"}, {@code "2 h"}, {@code "1 h 30 min"}. */
+  public static String durationLabel(int minutes) {
+    int hours = minutes / MINUTES_PER_HOUR;
+    int rest = minutes % MINUTES_PER_HOUR;
     if (hours == 0) {
       return rest + " min";
     }

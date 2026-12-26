@@ -71,9 +71,9 @@ public class PrintSheetTest {
     PrintSheet sheet = PrintSheet.of(plan);
 
     assertThat(sheet.days().get(0).stops().get(0).schedule(), is(equalTo("09:00 – 10:30")));
-    assertThat(sheet.days().get(0).stops().get(0).duration(), is(equalTo("1h 30m")));
-    assertThat(sheet.days().get(0).stops().get(1).duration(), is(equalTo("45m")));
-    assertThat(sheet.days().get(0).stops().get(2).duration(), is(equalTo("2h")));
+    assertThat(sheet.days().get(0).stops().get(0).duration(), is(equalTo("1 h 30 min")));
+    assertThat(sheet.days().get(0).stops().get(1).duration(), is(equalTo("45 min")));
+    assertThat(sheet.days().get(0).stops().get(2).duration(), is(equalTo("2 h")));
     assertThat(sheet.days().get(0).stops().get(3).schedule(), is(equalTo("Horario por definir")));
   }
 
