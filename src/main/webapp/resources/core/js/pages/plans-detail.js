@@ -94,8 +94,8 @@ const parsePlace = (p) => {
         name: target.name || 'Sin nombre',
         category,
         // [MAPS] La direccion viaja en el modelo para armar el "Como llegar" de la ficha,
-        // el popup y la lista del itinerario (el dataset trae direccion y coordenada
-        // desfasadas, asi que el link usa el texto).
+        // el popup y la lista del itinerario (el link usa el texto, para
+        // que Google Maps abra la ficha del lugar).
         address: target.address,
         imageUrl: target.imageUrl || '',
         // Sin fecha el plan no guarda la duración de cada parada: vale la típica del lugar.
@@ -715,7 +715,7 @@ createApp({
                     text: (stopNumber ? 'Parada ' + stopNumber + ' · ' : '') + getCategoryLabel(place.category)
                 }),
                 // [MAPS] Como llegar desde el propio popup del mapa: usa la direccion de texto (no
-                // la coordenada, que el dataset trae desfasada), con el nombre delante para
+                // la coordenada, que abriria un punto suelto), con el nombre delante para
                 // desambiguar; mismo criterio que el resto.
                 el('br'),
                 directionsLink(place, { class: 'link link--alone mt-1 inline-block py-1 font-medium' }),

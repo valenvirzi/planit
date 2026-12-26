@@ -1129,8 +1129,8 @@
                     <dd>{{ selectedStop.item.address || 'Sin dirección' }}</dd>
                 </div>
                 <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCION del lugar
-                     (la misma que se muestra arriba), no la coordenada: el dataset las trae
-                     desfasadas. El nombre delante desambigua direcciones vagas. Sin direccion
+                     (la misma que se muestra arriba), no la coordenada: asi Google Maps abre
+                     la ficha del lugar y no un punto suelto. El nombre delante desambigua direcciones vagas. Sin direccion
                      va a la coordenada. -->
                 <template v-if="directionsUrl(selectedStop.item)">
                     <div class="place-fact">

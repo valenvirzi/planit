@@ -1744,8 +1744,8 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then: el link apunta a las directions de Google Maps con la DIRECCION del lugar (el
-    // dataset trae direccion y coordenada desfasadas, asi que el link sigue el texto). El
+    // then: el link apunta a las directions de Google Maps con la DIRECCION del lugar (asi
+    // Google Maps abre la ficha del lugar y no un punto suelto). El
     // destino va url-encoded; se decodifica para comparar sin atarse a %20 vs +.
     assertThat(html, containsString("maps/dir/?api=1"));
     java.util.regex.Matcher destino = java.util.regex.Pattern
