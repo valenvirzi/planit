@@ -1027,6 +1027,26 @@ html[data-theme="dark"] .link {
   color: var(--dark-link);
 }
 
+/* --- Con el dedo --------------------------------------------------------------
+ * .link--alone es el link que va solo en su renglón o cierra una frase corta ("Registrate acá"):
+ * es una acción, y con el dedo mide 44px como el resto. El relleno sale del alto de la línea, así
+ * también sirve con texto de dos líneas o recortado. Un link en medio de un párrafo no la lleva.
+ * Con mouse nada cambia. El zoom de Leaflet sigue la misma regla, y también .cover-action. */
+@media (pointer: coarse) {
+  .link--alone {
+    display: inline-block;
+    min-width: 2.75rem;
+    max-width: 100%;
+    padding-block: calc((2.75rem - 1lh) / 2);
+  }
+
+  .leaflet-touch .leaflet-bar.leaflet-control-zoom a {
+    width: 2.75rem;
+    height: 2.75rem;
+    line-height: 2.75rem;
+  }
+}
+
 /* --- Campos -----------------------------------------------------------------
  * El borde es lo único que dice "acá se escribe": usa el Borde Accionable (3.8:1 sobre
  * blanco) y no el Borde de Ficha (2.07:1). 16px de texto en celular a propósito: con menos,
@@ -1257,6 +1277,13 @@ html[data-theme="dark"] .plan-card-footer { border-color: var(--dark-border); }
   color: #374151;
   cursor: pointer;
   transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+@media (pointer: coarse) {
+  .cover-action {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
 }
 
 .cover-action:hover,

@@ -55,12 +55,12 @@
         <p>
           <a
             th:href="${destination == null} ? @{/auth/forgot-password} : @{/auth/forgot-password(redirect=${destination})}"
-            class="link">¿Olvidaste tu contraseña?</a>
+            class="link link--alone">¿Olvidaste tu contraseña?</a>
         </p>
         <p class="text-gray-600">
           ¿No tenés cuenta? <a
             th:href="${destination == null} ? @{/auth/register} : @{/auth/register(redirect=${destination})}"
-            class="link">Registrate acá</a>
+            class="link link--alone">Registrate acá</a>
         </p>
       </div>
     </div>
