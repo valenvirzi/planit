@@ -160,7 +160,7 @@ public class PlaceViewABME2E extends E2eBase {
     placeCards().filter(new Locator.FilterOptions().setHasText(name)).first().click();
     Locator details = page.locator("#place-details-aside");
     details.waitFor();
-    assertThat(details.textContent(), containsString("Mo-Su 12:00-23:00"));
+    assertThat(details.textContent(), containsString("Todos los días 12:00 a 23:00"));
     assertThat(details.textContent(), containsString("+54 11 4444-5555"));
     assertThat(
       "el telefono se puede marcar",
