@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.not;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Dialog;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.valhalla.e2e.views.ForgotPasswordPage;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.RegisterPage;
@@ -331,9 +332,12 @@ public class UserAuthViewE2E extends E2eBase {
     registerPage.typePassword(PASSWORD);
     registerPage.typeConfirmPassword(PASSWORD);
     context.clearCookies();
+    // Con la conexión lenta se puede volver antes de que carguen los módulos de la página.
+    page.route("**/js/lib/kept-form.js*", Route::abort);
     registerPage.clickRegister();
 
     thenTheHeadingIs("La página quedó vieja");
+    page.unroute("**/js/lib/kept-form.js*");
     page.click(BACK_LINK);
     thenWhatWasTypedIsBack();
     assertThat(page.inputValue("#firstName"), is(FIRST_NAME));

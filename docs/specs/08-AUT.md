@@ -203,7 +203,7 @@ sobre el email mal formado).
 | E-11 | `shouldReturnToTheProtectedPageAfterSigningUpAndAfterSigningIn` | `/plans/calendar` sin sesión → login → "Registrate acá" → cuenta creada → `/plans/calendar`; en otro navegador, `/plans/calendar` → login → `/plans/calendar` | AC-11, AC-15 |
 | E-12 | `shouldWarnAboutPasswordsThatDoNotMatchBeforeSending` | contraseñas distintas → aviso en el campo sin enviar nada → corregirla → cuenta creada | AC-02 |
 | E-13 | `FirstLoadE2E` | con los estilos retenidos, el foco llega al mostrarse la página; no se le saca a quien ya lo movió; en pantalla táctil solo va al campo por corregir | AC-23 |
-| E-14 | `shouldRecoverWhatWasTypedWhenThePageWentStale` | registro con la página vieja → "La página quedó vieja" → volver al form → todo escrito menos las contraseñas → cuenta creada | AC-06, AC-24 |
+| E-14 | `shouldRecoverWhatWasTypedWhenThePageWentStale` | registro con la página vieja → "La página quedó vieja" → volver al form sin esperar a que termine de cargar → todo escrito menos las contraseñas → cuenta creada | AC-06, AC-24 |
 | E-15 | `shouldKeepTheProfileChangesWhenTheSessionEnds` | perfil a medio editar con la sesión terminada → "Tu sesión se cerró" → login → el perfil con los cambios sin guardar; otra cuenta en la misma pestaña no los ve | AC-06, AC-24 |
 | E-16 | `shouldTellADeactivatedAccountOnlyWithItsPassword` | cuenta desactivada: con otra contraseña, el error de siempre; con la suya, que está desactivada, y al recargar no se repite | AC-05 |
 

@@ -5,8 +5,8 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex flex-1 items-center justify-center p-4"
-    th:attr="data-form-rejected=${sessionClosed} ? 'true'">
+  <main class="flex flex-1 items-center justify-center p-4">
+    <th:block th:if="${sessionClosed}"><th:block th:replace="~{components/form-rejected :: mark}"></th:block></th:block>
     <div class="w-full max-w-md panel p-6 sm:p-8">
       <h1 class="mb-6 text-2xl font-semibold text-gray-900">Iniciar sesión</h1>
 

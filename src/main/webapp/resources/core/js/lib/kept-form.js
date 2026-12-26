@@ -83,13 +83,9 @@ document.addEventListener('submit', (event) => {
   });
 });
 
-/* La página que sigue a un envío dice cómo terminó: con data-form-rejected no se guardó nada y lo
-   escrito espera; cualquier otra ya lo procesó. */
-const entry = read();
-if (entry && !entry.rejected) {
-  if (document.querySelector('[data-form-rejected]')) write({ ...entry, rejected: true });
-  else forget();
-}
+/* La página que sigue a un envío dice cómo terminó: si no se guardó nada, components/form-rejected ya
+   lo dejó marcado y lo escrito espera; cualquier otra lo procesó. */
+if (!read()?.rejected) forget();
 const note = document.querySelector('[data-kept-form-note]');
 if (note) note.hidden = !read()?.rejected;
 
