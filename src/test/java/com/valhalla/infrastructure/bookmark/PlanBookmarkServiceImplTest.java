@@ -136,7 +136,7 @@ public class PlanBookmarkServiceImplTest {
     assertThat(row.getPlaceName(), is("Cafe"));
     assertThat(row.getPlaceCategory(), is(PlaceCategory.CAFE));
     assertThat(row.getPlaceAddress(), is("Calle 1"));
-    assertThat(row.getDescription(), is("Primera parada"));
+    assertThat(row.getDescription(), is((String) null)); // la nota es de quienes van
     assertThat(row.getVisitDate(), is(LocalDate.of(2026, 11, 7)));
     assertThat(row.getVisitTime(), is(LocalTime.of(9, 0)));
     assertThat(row.getSortOrder(), is(1));

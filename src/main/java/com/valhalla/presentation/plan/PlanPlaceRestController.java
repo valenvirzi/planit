@@ -41,10 +41,11 @@ public class PlanPlaceRestController {
 
   @GetMapping
   public List<ItineraryEntry> getItinerary(@PathVariable UUID planId, Principal principal) {
+    String email = principal == null ? null : principal.getName();
     return service
-      .getItinerary(planId, principal == null ? null : principal.getName())
+      .getItinerary(planId, email)
       .stream()
-      .map(ItineraryEntry::from)
+      .map(entry -> ItineraryEntry.from(entry, entry.getDescriptionFor(email)))
       .toList();
   }
 
@@ -190,6 +191,10 @@ public class PlanPlaceRestController {
     boolean timePinned
   ) {
     static ItineraryEntry from(PlanPlace entry) {
+      return from(entry, entry.getDescription());
+    }
+
+    static ItineraryEntry from(PlanPlace entry, String description) {
       return new ItineraryEntry(
         entry.getId(),
         entry.getPlace().getId(),
@@ -197,7 +202,7 @@ public class PlanPlaceRestController {
         entry.getSortOrder(),
         entry.getVisitDate() == null ? null : entry.getVisitDate().toString(),
         entry.getVisitTime() == null ? null : entry.getVisitTime().toString(),
-        entry.getDescription(),
+        description,
         entry.getPlace().getDescription(),
         entry.getPlace().getAddress(),
         entry.getPlace().getCategory() == null ? null : entry.getPlace().getCategory().name(),

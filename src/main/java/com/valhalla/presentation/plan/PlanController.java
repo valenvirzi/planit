@@ -305,11 +305,11 @@ public class PlanController {
     model.put(ATTR_PLAN, plan);
     model.put(
       "itineraryPlaces",
-      plan.getPlanPlaces().stream().map(PlanController::placeView).toList()
+      plan.getPlanPlaces().stream().map(PlanController::publicPlaceView).toList()
     );
     // [PRINT] Misma hoja que el detalle. La vista publica dibuja con estos mismos dias, horarios y
-    // tramos el recorrido en pantalla: lo que se lee y lo que se imprime no pueden diferir. Va sin
-    // las notas de las visitas, que se imprimen solo desde el detalle.
+    // tramos el recorrido en pantalla: lo que se lee y lo que se imprime no pueden diferir. Las
+    // notas de las visitas no salen de aca: ni en pantalla, ni en el HTML, ni en papel (AC-02).
     model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
     // [SCH] Mismo resumen que el detalle: el plan se lee con sus numeros en las dos vistas.
     model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
@@ -872,6 +872,13 @@ public class PlanController {
       plan.addPlanPlace(entry);
     }
     return plan;
+  }
+
+  /** Lo mismo que ve quien participa, sin la nota de la visita. */
+  private static Map<String, Object> publicPlaceView(PlanPlace entry) {
+    Map<String, Object> view = placeView(entry);
+    view.remove("description");
+    return view;
   }
 
   private static Map<String, Object> placeView(PlanPlace entry) {

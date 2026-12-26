@@ -36,7 +36,7 @@ visto en un plan propio.
 | AC-03 | La copia tiene `shortCode` nuevo y unico; nunca hereda el del original |
 | AC-04 | La copia nace **privada** (`isPublic = false`) aunque el original sea publico |
 | AC-05 | Se copian nombre, descripcion, fecha y hora del evento, hora de cierre del dia, traslado y presupuesto. La copia de un plan sorpresa tambien es un plan sorpresa |
-| AC-06 | Se copia el itinerario completo: cada `PlanPlace` con mismo lugar, descripcion, fecha/hora de visita, si ese horario esta fijado, duracion, traslado hacia la siguiente y posicion; los `Place` son los mismos persistidos, no se duplican |
+| AC-06 | Se copia el itinerario completo: cada `PlanPlace` con mismo lugar, fecha/hora de visita, si ese horario esta fijado, duracion, traslado hacia la siguiente y posicion. La nota de cada parada se copia solo si quien clona ya la podia leer (creo el plan o participa; 13-PVP, AC-02); los `Place` son los mismos persistidos, no se duplican |
 | AC-07 | La copia no tiene participantes |
 | AC-08 | El original queda intacto: mismos participantes, mismo `shortCode`, mismo itinerario |
 | AC-09 | Un plan publico lo puede clonar cualquier usuario autenticado, aunque no sea participant |
@@ -56,7 +56,7 @@ visto en un plan propio.
 | U-02 | `clonePlan()` genera un `shortCode` distinto del original | AC-03 |
 | U-03 | `clonePlan()` de un plan publico deja la copia con `isPublic = false` | AC-04 |
 | U-04 | `clonePlan()` copia nombre, descripcion, fecha y hora | AC-05 |
-| U-05 | `clonePlan()` copia todos los `PlanPlace` con sus lugares, descripciones, fechas y orden | AC-06 |
+| U-05 | `clonePlan()` copia todos los `PlanPlace` con sus lugares, fechas y orden; las notas, solo para quien creo el plan o participa | AC-06 |
 | U-14 | `clonePlan()` conserva traslado, cierre del dia, estilo sorpresa y personas, y en cada parada el horario fijado, la duracion y el traslado del tramo | AC-05, AC-06 |
 | U-06 | `clonePlan()` deja la copia sin participantes | AC-07 |
 | U-07 | `clonePlan()` con plan privado y cloner que no es administrator ni participant lanza `PlanNotFoundException` | AC-10 |
@@ -110,7 +110,7 @@ visto en un plan propio.
   como quiera y evita una decision de diseno que nadio pidio. Si el equipo lo quiere, es un cambio
   de una linea en el paso 2.
 - **Los `Place` no se duplican.** El clon referencia las mismas entidades `Place` del catalogo: lo
-  que se copia es la fila de `PlanPlace` (descripcion, fechas, posicion), no el lugar. Borrar un
+  que se copia es la fila de `PlanPlace` (fechas, posicion y, si corresponde, nota), no el lugar. Borrar un
   lugar del catalogo sigue teniendo el mismo efecto sobre todas las copias que sobre el original —
   es el mismo contrato que ya rige para los planes normales.
 - **Privado ≡ inexistente.** `clonePlan()` lanza `PlanNotFoundException` y

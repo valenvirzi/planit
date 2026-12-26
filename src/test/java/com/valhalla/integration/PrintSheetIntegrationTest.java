@@ -148,17 +148,18 @@ public class PrintSheetIntegrationTest {
     assertThat(StringUtils.countOccurrencesOf(sheet, "print-stop-note"), is(1));
   }
 
-  /** I-PRINT-06: la hoja de la vista publica no lleva las notas, ni escondidas en el HTML. */
+  /** I-PRINT-06: la vista publica no lleva las notas en ninguna parte: ni pantalla, ni mapa, ni hoja. */
   @Test
-  public void thePublicSheetHasNoVisitNotes() throws Exception {
+  public void thePublicViewHasNoVisitNotes() throws Exception {
     UUID planId = givenPlanWithThreeStops(true);
     givenNote(planId, 0, "Tocar timbre en el 2B");
 
-    String sheet = printSheet(html("/plans/" + planId + "/public"));
+    String html = html("/plans/" + planId + "/public");
 
-    assertThat(sheet, containsString("Museo de impresion"));
-    assertThat(sheet, not(containsString("Tocar timbre")));
-    assertThat(sheet, not(containsString("print-stop-note")));
+    assertThat(html, containsString("Museo de impresion"));
+    assertThat(html, containsString("PUBLIC_PLAN_SEED"));
+    assertThat(html, not(containsString("Tocar timbre")));
+    assertThat(printSheet(html), not(containsString("print-stop-note")));
   }
 
   /** I-PRINT-07: un solo renglon de presupuesto, el mismo en las dos vistas. */

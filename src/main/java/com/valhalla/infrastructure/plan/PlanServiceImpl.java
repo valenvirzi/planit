@@ -993,7 +993,8 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     for (PlanPlace entry : source.getPlanPlaces()) {
       PlanPlace entryCopy = new PlanPlace();
       entryCopy.setPlace(entry.getPlace()); // same persisted Place entity, not a copy (AC-06)
-      entryCopy.setDescription(entry.getDescription());
+      // The note travels only to someone who could already read it (AC-06).
+      entryCopy.setDescription(entry.getDescriptionFor(clonerEmail));
       // The copy keeps the date of the plan, so a pinned day still falls where it was chosen.
       entryCopy.setVisitDate(entry.getVisitDate());
       entryCopy.setVisitTime(entry.getVisitTime());
