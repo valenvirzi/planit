@@ -22,14 +22,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * Vista "Importar del mapa" y sus dos endpoints JSON (AC-04, AC-05). La consulta la hace el backend
+ * Vista "Importar del mapa" y sus endpoints JSON (AC-04, AC-05). La consulta la hace el backend
  * a traves de {@link OverpassClient}: el navegador nunca habla con Overpass y ningun test depende de
  * la red (AC-10).
  *
@@ -41,7 +43,8 @@ import org.springframework.web.servlet.ModelAndView;
  *   <tr><th>Paso</th><th>Endpoint</th><th>Red</th></tr>
  *   <tr><td>Entrar o mover el mapa</td><td>{@code GET /pois}</td><td>ninguna: lee de la base</td></tr>
  *   <tr><td>"Cargar puntos de esta zona"</td><td>{@code GET /refresh}</td><td>Overpass + diff, o solo la base si la zona esta fresca</td></tr>
- *   <tr><td>Elegir un punto</td><td>{@code /admin/places/new?…}</td><td>ninguna</td></tr>
+ *   <tr><td>"Crear lugar" o "Crear N lugares"</td><td>{@code POST /places}</td><td>ninguna: lee de la base</td></tr>
+ *   <tr><td>"Editar antes de crear"</td><td>{@code /admin/places/new?…}</td><td>ninguna</td></tr>
  * </table>
  *
  * <p>La ventana de frescura es lo que evita pagar los 25-45 s dos veces por la misma zona: una
@@ -64,10 +67,23 @@ public class PlaceImportController {
 
   private static final String VIEW_IMPORT = "pages/admin/place-import";
   private static final String MODEL_CABA = "cabaBounds";
+  private static final String MODEL_MAX_PLACES = "maxPlaces";
   private static final String ERROR_KEY = "error";
   private static final String ERROR_QUERY = "Unsupported query: use amenity or shop";
   private static final String ERROR_BOX = "The visible area must be inside CABA";
   private static final String ERROR_OVERPASS = "Overpass is not available right now";
+
+  /** Lo que trae una carga entera: elegir todo lo cargado tiene que entrar en un pedido. */
+  private static final int MAX_PLACES = 300;
+
+  /** Estos tres los lee el admin: los muestra la vista tal cual. */
+  private static final String ERROR_NO_KEYS = "Elegí al menos un punto.";
+  private static final String ERROR_TOO_MANY =
+    "Podés crear hasta " + MAX_PLACES + " lugares por vez.";
+  private static final String ERROR_CREATE = "No se pudieron crear los lugares. Probá de nuevo.";
+
+  private static final String PARAM_KEY = "key";
+  private static final String FIELD_RESULTS = "results";
 
   /** Campos del sobre: los mismos para los dos endpoints, para que la vista no distinga. */
   private static final String FIELD_POIS = "pois";
@@ -103,6 +119,7 @@ public class PlaceImportController {
   private final OverpassClient overpassClient;
   private final PoiIngestService poiIngestService;
   private final PlaceService placeService;
+  private final PoiCatalog poiCatalog;
 
   /** Cuanto vale lo guardado de una zona antes de volver a pedirla. */
   private final Duration freshness;
@@ -112,11 +129,13 @@ public class PlaceImportController {
     OverpassClient overpassClient,
     PoiIngestService poiIngestService,
     PlaceService placeService,
+    PoiCatalog poiCatalog,
     @Value("${place.import.freshness-minutes:15}") long freshnessMinutes
   ) {
     this.overpassClient = overpassClient;
     this.poiIngestService = poiIngestService;
     this.placeService = placeService;
+    this.poiCatalog = poiCatalog;
     this.freshness = Duration.ofMinutes(freshnessMinutes);
   }
 
@@ -136,7 +155,8 @@ public class PlaceImportController {
           PARAM_EAST,
           BoundingBox.CABA.east()
         )
-      );
+      )
+      .addObject(MODEL_MAX_PLACES, MAX_PLACES);
   }
 
   /** Tag OSM ya validado: key del allowlist y value no vacio. */
@@ -164,6 +184,33 @@ public class PlaceImportController {
   @ResponseBody
   public ResponseEntity<Object> refreshPois(@RequestParam Map<String, String> params) {
     return respond(params, true);
+  }
+
+  /**
+   * Crea los lugares de los puntos elegidos sin salir del mapa. Solo viajan las claves: los datos
+   * salen de lo guardado ({@link PoiCatalog}). Las claves se leen del mapa crudo porque como
+   * {@code List<String>} Spring partiria por comas un valor que llega solo.
+   */
+  @PostMapping("/places")
+  @ResponseBody
+  public ResponseEntity<Object> createPlaces(@RequestParam MultiValueMap<String, String> params) {
+    List<String> keys = params.getOrDefault(PARAM_KEY, List.of());
+    if (keys.isEmpty()) {
+      return badRequest(ERROR_NO_KEYS);
+    }
+    if (keys.size() > MAX_PLACES) {
+      return badRequest(ERROR_TOO_MANY);
+    }
+    try {
+      return ResponseEntity.ok(Map.of(FIELD_RESULTS, poiCatalog.createPlaces(keys)));
+    } catch (RuntimeException exception) {
+      if (LOGGER.isLoggable(Level.SEVERE)) {
+        LOGGER.log(Level.SEVERE, "Could not create the chosen places", exception);
+      }
+      return ResponseEntity
+        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .body(Map.of(ERROR_KEY, ERROR_CREATE));
+    }
   }
 
   /**

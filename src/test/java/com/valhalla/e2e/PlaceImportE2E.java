@@ -1,17 +1,22 @@
 package com.valhalla.e2e;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThan;
 
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.PlaceFormPage;
 import com.valhalla.e2e.views.PlaceImportPage;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +33,9 @@ import org.junit.jupiter.api.Test;
 public class PlaceImportE2E extends E2eBase {
 
   private static final String PARRILLA = "Parrilla del Puerto";
+
+  private static final int PHONE_WIDTH = 390;
+  private static final int PHONE_HEIGHT = 844;
 
   /** Id con el que el backend marca que un POI ya es una fila de places. */
   private static final String SAVED_PLACE_ID = "0192f0c4-7b3a-7c2e-9f10-2a1b3c4d5e6f";
@@ -118,7 +126,7 @@ public class PlaceImportE2E extends E2eBase {
     view.clickLoad();
     view.waitForPois(3);
 
-    assertThat(view.statusText(), is("3 punto(s) encontrados"));
+    assertThat(view.statusText(), is("3 puntos encontrados"));
     assertThat("el POI sin coordenadas no tiene marker", view.markerCount(), is(2));
 
     view.selectPoi(PARRILLA);
@@ -131,7 +139,7 @@ public class PlaceImportE2E extends E2eBase {
     );
     assertThat("el panel es el del punto elegido", view.previewName(), is(PARRILLA));
     assertThat(view.previewAddress(), is("Av. Corrientes 1234"));
-    assertThat(view.previewHours(), is("Mo-Su 12:00-23:00"));
+    assertThat(view.previewHours(), is("Todos los días 12:00 a 23:00"));
     assertThat(view.previewPhone(), is("+54 11 4444-5555"));
     assertThat(view.previewWebsite(), is("https://parrilla.example.com"));
     assertThat(view.previewCoordinates(), is("-34.6037, -58.3816"));
@@ -143,7 +151,7 @@ public class PlaceImportE2E extends E2eBase {
     );
     assertThat("el punto todavia no es un lugar", view.hasCreateAction(), is(true));
 
-    view.clickCreateFromPreview();
+    view.clickEditBeforeCreating();
     view.waitForPath("/admin/places/new");
     page.waitForFunction("() => document.querySelector('#name')?.value === '" + PARRILLA + "'");
 
@@ -213,7 +221,7 @@ public class PlaceImportE2E extends E2eBase {
     assertThat(
       "el link lleva al lugar que ya existe",
       view.savedPlaceHref(),
-      endsWith("/admin/places/" + SAVED_PLACE_ID + "/edit")
+      containsString("/admin/places/" + SAVED_PLACE_ID + "/edit?importView=")
     );
     assertThat("no se ofrece crear un lugar que ya existe", view.hasCreateAction(), is(false));
   }
@@ -234,7 +242,7 @@ public class PlaceImportE2E extends E2eBase {
     view.waitForPois(1);
     assertThat("el filtro no distingue mayusculas", view.poiCount(), is(1));
     assertThat("el mapa muestra solo el punto filtrado", view.markerCount(), is(1));
-    assertThat(view.statusText(), is("1 de 3 punto(s)"));
+    assertThat(view.statusText(), is("1 de 3 puntos"));
 
     view.filterByName("cafe");
     view.waitForPois(1);
@@ -348,6 +356,290 @@ public class PlaceImportE2E extends E2eBase {
     );
   }
 
+  /**
+   * El alta directa, contra el servidor de verdad: el punto se vuelve un lugar sin salir del mapa,
+   * y volver del form deja la misma zona, el mismo zoom y el mismo tipo.
+   */
+  @Test
+  void shouldCreateThePlaceWithoutLeavingTheMap() {
+    arrange().signInAsAdmin();
+    ResetDatabase.seedPoi(PARRILLA, -34.6037, -58.3816, "amenity", "restaurant");
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(1);
+    view.zoomTo(15);
+    view.waitForPois(1);
+    view.selectPoi(PARRILLA);
+    view.waitForPreview();
+    view.clickCreateFromPreview();
+    view.waitForSavedLink();
+
+    assertThat("la fila queda guardada", view.savedBadgeCount(), is(1));
+    assertThat("el foco pasa al link del lugar", view.focusedElement(), is("poi-saved-link"));
+    String zone = page.url();
+    assertThat(zone, containsString("/admin/places/import?view="));
+    assertThat(zone, containsString(",15,restaurant"));
+
+    view.clickSavedLink();
+    page.waitForURL("**/admin/places/*/edit**");
+    assertThat(new PlaceFormPage(page).getName(), is(PARRILLA));
+
+    page.getByText("Cancelar").click();
+    view.waitForPois(1);
+    assertThat("cancelar vuelve a la misma zona", page.url(), is(zone));
+    assertThat("el lugar sigue guardado", view.savedBadgeCount(), is(1));
+  }
+
+  /** Lo elegido con un filtro no se pierde al sacarlo, y un doble click crea una sola vez. */
+  @Test
+  void shouldCreateTheChosenPoisOnce() {
+    arrange().signInAsAdmin();
+    List<String> created = new ArrayList<>();
+    stubStored(ENVELOPE_LOADED);
+    stubCreate(
+      200,
+      """
+      {"results":[
+        {"key":"osm:node/2","outcome":"CREATED","placeId":"%s"},
+        {"key":"osm:way/1","outcome":"EXISTING","placeId":"%s"}]}
+      """.formatted(SAVED_PLACE_ID, SAVED_PLACE_ID),
+      created
+    );
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.filterByName("bar");
+    view.waitForPois(1);
+    view.chooseAll();
+    view.filterByName("");
+    view.waitForPois(3);
+
+    assertThat("solo se eligio lo filtrado", view.createChosenLabel(), is("Crear 1 lugar"));
+    view.choose(PARRILLA);
+    assertThat(view.createChosenLabel(), is("Crear 2 lugares"));
+
+    view.doubleClickCreateChosen();
+
+    assertThat(view.waitForCreateResult(), is("Se creó 1 lugar. 1 ya estaba en el catálogo."));
+    assertThat(
+      "viajan las claves y nada mas, una sola vez",
+      created,
+      contains("key=osm%3Anode%2F2&key=osm%3Away%2F1")
+    );
+    assertThat("los dos quedan guardados", view.savedBadgeCount(), is(2));
+    assertThat("el foco pasa al resultado", view.focusedElement(), is("import-result"));
+  }
+
+  @Test
+  void shouldKeepTheSelectionWhenTheCreationFails() {
+    arrange().signInAsAdmin();
+    stubStored(ENVELOPE_LOADED);
+    stubCreate(500, "{\"error\":\"x\"}", new ArrayList<>());
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.choose(PARRILLA);
+    view.clickCreateChosen();
+    view.waitForError();
+
+    assertThat(view.errorText(), is("No se pudieron crear los lugares. Probá de nuevo."));
+    assertThat("se puede reintentar", view.createChosenLabel(), is("Crear 1 lugar"));
+    assertThat(view.isChosen(PARRILLA), is(true));
+    assertThat(view.savedBadgeCount(), is(0));
+  }
+
+  /**
+   * Al reintentar, el error desaparece y el link al form sube hasta donde estaba el botón: el segundo
+   * toque de un doble click no abre el form.
+   */
+  @Test
+  void shouldNotOpenTheFormWhileThePlaceIsBeingCreated() {
+    arrange().signInAsAdmin();
+    stubStored(ENVELOPE_LOADED);
+    List<Route> held = new ArrayList<>();
+    page.route("**/admin/places/import/places", held::add);
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.selectPoi(PARRILLA);
+    view.waitForPreview();
+    view.clickCreateFromPreview();
+    page.waitForCondition(() -> !held.isEmpty());
+
+    BoundingBox link = page.locator("#poi-edit").boundingBox();
+    page.mouse().click(link.x + link.width / 2, link.y + link.height / 2);
+    held.get(0).fulfill(new Route.FulfillOptions().setStatus(500).setBody("{}"));
+
+    page.waitForSelector("#poi-preview [role='alert']:has-text('No se pudo crear el lugar')");
+    assertThat(page.url(), containsString("/admin/places/import"));
+  }
+
+  /** Mover el mapa conserva lo elegido que sigue en la zona y avisa de lo que se fue. */
+  @Test
+  void shouldTellWhichChosenPoisLeftTheZone() {
+    arrange().signInAsAdmin();
+    AtomicReference<String> stored = new AtomicReference<>(ENVELOPE_LOADED);
+    page.route(
+      "**/admin/places/import/pois**",
+      route ->
+        route.fulfill(
+          new Route.FulfillOptions()
+            .setContentType("application/json; charset=utf-8")
+            .setBody(stored.get())
+        )
+    );
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.chooseAll();
+    assertThat(view.createChosenLabel(), is("Crear 3 lugares"));
+
+    stored.set(envelope(closePois(1), "null"));
+    view.dragMap(200);
+    view.waitForPois(1);
+
+    assertThat(
+      view.waitForSelectionNote(),
+      is("2 puntos elegidos ya no están en la lista y salieron de la selección.")
+    );
+    assertThat("el que sigue en la zona sigue elegido", view.isChosen("Punto 1"), is(true));
+    assertThat(view.createChosenLabel(), is("Crear 1 lugar"));
+  }
+
+  @Test
+  void shouldGroupThePoisThatFallTogetherAndZoomIn() {
+    arrange().signInAsAdmin();
+    stubStored(envelope(closePois(4), "null"));
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(4);
+
+    assertThat("los puntos juntos son un grupo", view.groupLabels(), contains("4"));
+    assertThat(view.markerCount(), is(0));
+
+    view.clickFirstGroup();
+    view.waitForMarkers(4);
+    assertThat("de cerca cada punto va suelto", view.groupLabels(), hasSize(0));
+  }
+
+  /** Elegir una fila lleva el mapa hasta el punto, sin releer la zona y sin que el panel lo tape. */
+  @Test
+  void shouldShowTheChosenRowOnTheMapWithoutReadingAgain() {
+    arrange().signInAsAdmin();
+    List<String> reads = new ArrayList<>();
+    stubStored(ENVELOPE_LOADED, reads);
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.choose("Bar Sin Datos");
+    int readsBefore = reads.size();
+    int movesBefore = view.moves();
+
+    view.selectPoi(PARRILLA);
+    view.waitForPreview();
+    view.waitForMoveAfter(movesBefore);
+    view.waitForRingInSight();
+
+    assertThat("el movimiento propio no relee la zona", reads.size(), is(readsBefore));
+    assertThat("lo elegido sigue elegido", view.isChosen("Bar Sin Datos"), is(true));
+    assertThat("el foco pasa a la vista previa", view.focusedElement(), is(PARRILLA));
+
+    page.keyboard().press("Escape");
+    page.waitForFunction("() => !document.querySelector('#poi-preview')");
+    assertThat("al cerrar vuelve a la fila", view.focusedElement(), containsString(PARRILLA));
+
+    view.dragMap(200);
+    page.waitForCondition(() -> reads.size() > readsBefore);
+  }
+
+  /** En celular la lista y el mapa se turnan; elegir una fila lleva al mapa. */
+  @Test
+  void shouldSwitchBetweenTheListAndTheMapOnAPhone() {
+    arrange().signInAsAdmin();
+    page.setViewportSize(PHONE_WIDTH, PHONE_HEIGHT);
+    stubStored(ENVELOPE_LOADED);
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    assertThat("arranca en la lista", view.isListVisible(), is(true));
+    assertThat(view.isMapVisible(), is(false));
+
+    view.selectPoi(PARRILLA);
+    view.waitForPreview();
+    view.waitForRingInSight();
+    assertThat("la fila abre el mapa", view.isMapVisible(), is(true));
+    assertThat(view.isListVisible(), is(false));
+
+    view.closePreview();
+    assertThat(
+      "el foco queda en la pestaña de la lista",
+      view.focusedElement(),
+      containsString("tab-list")
+    );
+    view.openTab("list");
+    assertThat(view.isListVisible(), is(true));
+    assertThat("la lista sigue como estaba", view.poiCount(), is(3));
+  }
+
+  /** Lo que se entiende se traduce; una sola parte rara deja el texto original entero. */
+  @Test
+  void shouldReadTheOpeningHoursInSpanish() {
+    arrange().signInAsAdmin();
+    stubStored(ENVELOPE_EMPTY);
+    new PlaceImportPage(page).navigateToImport();
+
+    Map<String, String> expected = Map.ofEntries(
+      Map.entry("Mo-Th,Su 06:00-02:00", "Lun a jue y dom 06:00 a 02:00"),
+      Map.entry("Mo-Su 12:00-23:00", "Todos los días 12:00 a 23:00"),
+      Map.entry("24/7", "Abierto las 24 horas"),
+      Map.entry("Tu off", "Mar cerrado"),
+      Map.entry(
+        "Mo-Fr 08:00-20:00; Sa 09:00-13:00; PH off",
+        "Lun a vie 08:00 a 20:00; sáb 09:00 a 13:00; feriados cerrado"
+      ),
+      Map.entry(
+        "Tu-Sa 12:00-16:00, 20:30-00:00; Mo 12:00-16:00",
+        "Mar a sáb 12:00 a 16:00 y 20:30 a 00:00; lun 12:00 a 16:00"
+      ),
+      Map.entry("Mo-Fr 09:00-18:00, Sa 10:00-14:00", "Lun a vie 09:00 a 18:00; sáb 10:00 a 14:00"),
+      Map.entry("Fr-Sa,Mo 10:00-26:00", "Vie, sáb y lun 10:00 a 02:00"),
+      Map.entry("18:00+", "Desde 18:00"),
+      Map.entry("Mo-Fr sunrise-sunset", "Mo-Fr sunrise-sunset"),
+      Map.entry("Mo-Fr 09:00-18:00; Jan off", "Mo-Fr 09:00-18:00; Jan off"),
+      Map.entry("consultar", "consultar")
+    );
+    expected.forEach((raw, readable) ->
+      assertThat(
+        page.evaluate(
+          "async (raw) =>" + " (await import('/js/lib/opening-hours.js')).readableHours(raw)",
+          raw
+        ),
+        is(readable)
+      )
+    );
+  }
+
+  /** Puntos a pocos metros uno del otro: de lejos son un solo grupo. */
+  private static String closePois(int count) {
+    return IntStream
+      .rangeClosed(1, count)
+      .mapToObj(number ->
+        """
+        {"name":"Punto %d","latitude":%s,"longitude":-58.3816,"category":"BAR",
+         "externalId":"osm:node/%d","savedPlaceId":null}
+        """.formatted(number, -34.6037 - number * 0.0004, number + 1)
+      )
+      .collect(Collectors.joining(",", "[", "]"));
+  }
+
   /** El sobre que devuelven los dos endpoints: `pois` y `fetchedAt` (null = zona nunca cargada). */
   private static String envelope(String pois, String fetchedAt) {
     return "{\"pois\":" + pois + ",\"fetchedAt\":" + fetchedAt + "}";
@@ -450,6 +742,22 @@ public class PlaceImportE2E extends E2eBase {
 
   private void stubRefresh(int status, String body, List<String> requested) {
     stub("**/admin/places/import/refresh**", status, body, requested);
+  }
+
+  /** Stub de la creacion, guardando el cuerpo de cada pedido. */
+  private void stubCreate(int status, String body, List<String> bodies) {
+    page.route(
+      "**/admin/places/import/places",
+      route -> {
+        bodies.add(route.request().postData());
+        route.fulfill(
+          new Route.FulfillOptions()
+            .setStatus(status)
+            .setContentType("application/json; charset=utf-8")
+            .setBody(body)
+        );
+      }
+    );
   }
 
   private void stub(String pattern, int status, String body, List<String> requested) {

@@ -32,7 +32,7 @@ sin dependencias de red en ningun test.
 | AC-02 | `imageUrl` es opcional en el form (la ayuda dice "si queda vacía, se muestra una imagen genérica"): vacio guarda `null` y la vista cae al default `/images/place-placeholder.svg`; con una URL cargada, `/explore` muestra esa imagen |
 | AC-03 | Un usuario con rol USER no accede a `/admin/places*`: la cadena `/admin/**` lo redirige a su home sin renderizar el ABM; un anonimo queda redirigido sin renderizarlo tampoco |
 | AC-04 | La vista "Importar del mapa" muestra POIs reales de CABA (amenities/comercios) en un mapa Leaflet; al entrar y al mover el mapa los pinta **desde la base**, sin consultar Overpass. El admin elige el tipo de lugar y presiona "Cargar puntos de esta zona": recién ahí el backend consulta Overpass (a través de `OverpassClient`, sin API key, acotado al área visible del mapa y recortado a CABA) y guarda lo traído. Si esa zona+tag ya se trajo dentro de la ventana de frescura, el botón responde con lo guardado sin consultar Overpass (AC-15) |
-| AC-05 | Al elegir un POI en el importador (la vista previa y despues "Crear lugar"), el form del ABM queda pre-lleno con nombre, direccion, coordenadas, horarios, telefono, web y categoria OSM mapeada; el admin puede revisar y cambiar cualquier campo antes de guardar, y guardar crea el place con esos datos |
+| AC-05 | Con "Editar antes de crear", en la vista previa de un POI del importador, el form del ABM queda pre-lleno con nombre, direccion, coordenadas, horarios, telefono, web y categoria OSM mapeada; el admin puede revisar y cambiar cualquier campo antes de guardar, y guardar crea el place con esos datos. Guardar o cancelar vuelve al importador en la misma zona, el mismo zoom y el mismo tipo |
 | AC-05b | El panel de detalle de `/explore` muestra horarios, telefono y web de un place cuando existen (el telefono como `tel:`, la web como enlace `https`), y no muestra filas vacias para los que no los tienen |
 | AC-06 | Tags OSM sin mapping explicito caen en `OTHER` y el admin siempre puede cambiar la categoria antes de guardar |
 | AC-07 | El dataset mantiene los 10 places actuales del seeder y agrega lugares nuevos; cada categoria de `PlaceCategory` tiene al menos un lugar (hoy `SPORT` y `OTHER` no tienen ninguno) |
@@ -42,10 +42,13 @@ sin dependencias de red en ningun test.
 | AC-11 | No se puede dar de baja un lugar que forma parte de planes: el ABM informa el motivo, no borra, y el place sigue en la base (la FK `plan_places.place_id` no se rompe) |
 | AC-12 | Lo traído queda en la base: una fila por POI en `poi` (identidad natural `osm:<type>/<id>` en `source_key`, unique) y una de cobertura por zona y tag en `poi_zone(zone_key, tag_key, tag_value, fetched_at)`. Cuando la zona se vuelve a pedir (vencida la ventana de frescura), aplica **sólo el diff**: inserta lo nuevo, actualiza únicamente lo que cambió, marca `REMOVED` lo que Overpass dejó de devolver (baja lógica) y reactiva lo que reaparece; recargar con datos idénticos no escribe ninguna fila. Un fallo de Overpass no toca lo guardado, y la vista muestra la antigüedad de la última carga o que la zona nunca se cargó |
 | AC-13 | Elegir el mismo POI del importador dos veces **no duplica el lugar**: el link del ABM lleva `externalId=osm:<type>/<id>`, el form lo postea como hidden y el alta reusa la fila de ese `places.external_id` (nullable, unique), quedándose con los datos de la última importación. Un lugar creado a mano queda sin identidad y editar un lugar importado no la pierde |
-| AC-14 | El importador pinta cada punto con **el color de su categoría**, el mismo token que usa `/explore` (sin hex nuevos), y el click en un punto —marker o fila de la lista— abre una **vista previa** sobre el mapa con nombre, categoría, dirección, horarios, teléfono, web y coordenadas, sin navegar; desde ahí se abre el alta pre-llenada. Un punto que ya es un lugar del catálogo (`places.external_id` igual a su `source_key`) se marca como **guardado** en la vista previa y en la lista, ofrece "Ver el lugar guardado" (link al ABM de ese lugar) en vez de crear, y el alta abierta con ese `externalId` muestra el mismo aviso |
+| AC-14 | El importador pinta cada punto con **el color de su categoría**, el mismo token que usa `/explore` (sin hex nuevos), y el click en un punto —marker o fila de la lista— abre una **vista previa** sobre el mapa con nombre, categoría, dirección, horarios, teléfono, web y coordenadas, sin navegar; desde ahí se crea el lugar (AC-18). Los horarios se leen en castellano y lo guardado no cambia; un texto que no se entiende entero se muestra como vino. Un punto que ya es un lugar del catálogo (`places.external_id` igual a su `source_key`) se marca como **guardado** en la vista previa y en la lista, ofrece "Ver el lugar guardado" (link al ABM de ese lugar) en vez de crear, y el alta abierta con ese `externalId` muestra el mismo aviso |
 | AC-15 | Repetir "Cargar puntos de esta zona" sobre una zona+tag traída dentro de `place.import.freshness-minutes` (default 15) **no consulta Overpass**: responde con lo guardado en milisegundos y el sobre lo declara con `refreshed: false`. Una zona vencida o nunca traída sí consulta y responde `refreshed: true`. `/pois` nunca consulta y siempre responde `refreshed: false`. Con `place.import.freshness-minutes=0` la ventana queda deshabilitada |
 | AC-16 | Todo alta y edición exige una ubicación posible: latitud de −90 a 90 y longitud de −180 a 180, con punto o coma decimal. Lo valida el servidor y lo adelanta el navegador, con el mensaje al lado del campo y lo escrito intacto. Un punto posible fuera de CABA (`BoundingBox.CABA`) se avisa y se puede guardar. Un lugar guardado antes sin ubicación se sigue listando, no se dibuja en el mapa y su traslado usa el tiempo fijo del planificador; su edición lo avisa y pide el punto para guardar |
 | AC-17 | Eliminar un lugar pide confirmación con su nombre; "Cancelar" tiene el foco |
+| AC-18 | "Crear lugar" crea el lugar sin salir del mapa: el punto queda "Guardado", con link al lugar. La lista permite elegir varios puntos, o todos los que deja el filtro, y crearlos juntos ("Crear 12 lugares"), hasta 300 por vez; el resultado dice cuántos se crearon, cuántos ya estaban, a cuáles les faltan datos y cuáles fallaron, que siguen elegidos. El servidor crea desde sus puntos guardados: del navegador sólo recibe las claves. Un punto que ya es un lugar no se toca, y dos pedidos iguales a la vez crean uno solo |
+| AC-19 | Con el mapa alejado, los puntos que caen juntos se dibujan como un grupo con su cantidad; al activarlo el mapa se acerca. Elegir una fila lleva el mapa hasta el punto y lo marca con un aro que la vista previa no tapa, sin releer la zona |
+| AC-20 | Al mover el mapa, los puntos elegidos que siguen en la lista siguen elegidos; de los que ya no están se avisa cuántos salieron de la selección |
 
 ## Escenarios de Test
 
@@ -117,6 +120,20 @@ sin dependencias de red en ningun test.
 | U-32 | `savedPlaceIds` con una lista vacia devuelve un mapa vacio y no consulta el repositorio | AC-14 |
 | U-33 | `savedPlaceIds` descarta identidades `null` o en blanco: sin claves utiles no toca la base | AC-14 |
 | U-34 | `savedPlaceIds` mapea cada identidad guardada a su `id` y omite las que no son ningun lugar | AC-14 |
+| U-43 | `createIfNew` con una identidad ya guardada devuelve vacío y no toca ese lugar | AC-18 |
+| U-44 | `createIfNew` con una identidad nueva crea el lugar, y no pisa el que otro pedido haya guardado en el medio | AC-18 |
+
+### Tests Unitarios (`presentation/place/PoiCatalogTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-36 | El lugar se crea con los datos de la fila `poi`, identidad incluida | AC-18 |
+| U-37 | Una clave repetida crea un solo lugar | AC-18 |
+| U-38 | Un punto que ya es un lugar responde `EXISTING` con su `id` y no se escribe | AC-18 |
+| U-39 | Si otro pedido lo creó mientras tanto, responde `EXISTING` con el `id` de ese lugar | AC-18 |
+| U-40 | Uno que no se puede guardar responde `FAILED` y los demás se crean igual | AC-18 |
+| U-41 | Un punto sin lo que exige el catálogo, o sin identidad de OSM, responde `INCOMPLETE` y no se guarda | AC-18 |
+| U-42 | Una clave desconocida o de un punto `REMOVED` responde `MISSING` | AC-18 |
 
 ### Tests Unitarios (`domain/place/PlaceTest.java`)
 
@@ -155,6 +172,7 @@ sin dependencias de red en ningun test.
 | I-40 | Una coordenada fuera de rango, no numérica o vacía, en el alta o en la edición, re-renderiza el form con un solo error en ese campo, conserva lo escrito y no persiste | AC-16 |
 | I-41 | Los límites exactos, la coma decimal y los espacios alrededor se aceptan | AC-16 |
 | I-42 | La edición de un lugar guardado sin ubicación lo avisa; el alta no | AC-16 |
+| I-47 | El form abierto con `importView` vuelve a esa zona del importador al guardar y al cancelar; un valor con otra forma vuelve al listado | AC-05 |
 
 ### Tests de Integracion (`infrastructure/place/PlaceRepositoryTest.java`)
 
@@ -190,6 +208,9 @@ sin dependencias de red en ningun test.
 | I-25 | Un 502 de Overpass responde 502 con el mensaje de error y deja las filas guardadas intactas (`ACTIVE`) | AC-12 |
 | I-34 | El sobre de `/pois` trae la `category` y el `externalId` de cada punto; un POI sin identidad de OSM responde `externalId: null` | AC-14 |
 | I-35 | Con un lugar guardado que tiene `external_id` igual al `source_key` de un POI, ese punto responde con su `savedPlaceId` y los demás con `null`, con una sola consulta al catálogo | AC-14 |
+| I-44 | `POST /admin/places/import/places` crea el lugar con los datos guardados, sin leer otros del pedido, y `/pois` ya lo marca con su `savedPlaceId` | AC-18 |
+| I-45 | Un pedido con varios puntos responde uno por uno y crea sólo los nuevos | AC-18 |
+| I-46 | Sin claves o con más de 300 responde 400 con el motivo y no crea nada | AC-18 |
 
 ### Tests de Integración (`integration/PlaceImportFreshnessTest.java`)
 
@@ -211,6 +232,7 @@ propiedad en `0` para seguir probando el diff en cada carga.
 | S-02 | Anonimo: `GET /admin/places` queda redirigido sin renderizar el ABM | AC-03 |
 | S-03 | USER con sesion: `POST /admin/places` / `POST /admin/places/{id}/delete` no persisten ningun cambio | AC-03 |
 | S-04 | USER con sesion: `GET /admin/places/import/pois` no responde POIs (mismo destino que S-01) | AC-03 |
+| S-05 | USER con sesión, o ADMIN sin token CSRF: `POST /admin/places/import/places` no crea nada | AC-03, AC-18 |
 
 ### E2E (minimos)
 
@@ -223,13 +245,20 @@ propiedad en `0` para seguir probando el diff en cada carga.
 | E-05 | `e2e/PlaceViewABME2E.java` | Admin edita el place creado → los cambios se ven en el listado y en `/explore`, y los datos opcionales siguen en el panel de detalle | AC-01, AC-05b |
 | E-06 | `e2e/PlaceViewABME2E.java` | Admin da de baja el place y confirma → desaparece del listado y de `/explore` | AC-01, AC-17 |
 | E-14 | `e2e/PlaceViewABME2E.java` | Una longitud imposible o vacía no se envía: mensaje en el campo, con el foco; un punto de La Plata sólo muestra el aviso, que se va al marcar otro en el mapa | AC-16 |
-| E-07 | `e2e/PlaceImportE2E.java` | Admin entra a `/admin/places/import`: la lista se pinta desde `GET /pois` (stub) sin un solo pedido de ingesta; con el click en "Cargar puntos de esta zona" llega exactamente 1 pedido a `/refresh`, aparecen los 3 POIs, el buscador se habilita y elegir uno abre la vista previa sobre el mapa (sin navegar) con nombre, categoría, dirección, horarios, teléfono, web y coordenadas; "Crear lugar" lleva a `/admin/places/new` con el form pre-llenado (nombre, categoria, direccion, lat/lng, horarios, telefono, web) y el hidden `externalId` con `osm:way/1` | AC-04, AC-05, AC-10, AC-12, AC-13, AC-14 |
+| E-07 | `e2e/PlaceImportE2E.java` | Admin entra a `/admin/places/import`: la lista se pinta desde `GET /pois` (stub) sin un solo pedido de ingesta; con el click en "Cargar puntos de esta zona" llega exactamente 1 pedido a `/refresh`, aparecen los 3 POIs, el buscador se habilita y elegir uno abre la vista previa sobre el mapa (sin navegar) con nombre, categoría, dirección, horarios, teléfono, web y coordenadas; "Editar antes de crear" lleva a `/admin/places/new` con el form pre-llenado (nombre, categoria, direccion, lat/lng, horarios, telefono, web) y el hidden `externalId` con `osm:way/1` | AC-04, AC-05, AC-10, AC-12, AC-13, AC-14 |
 | E-08 | `e2e/PlaceImportE2E.java` | Con la ingesta stubbeada en 502, tras el click la vista muestra el mensaje de error y la lista queda vacia | AC-04, AC-10 |
 | E-09 | `e2e/PlaceImportE2E.java` | El buscador por nombre filtra la lista y los markers en el acto: "PARRILLA" → 1, "cafe" encuentra "Café" (sin acentos ni mayusculas), "zzz" → 0 y limpiar el filtro devuelve los 3 | AC-04, AC-10 |
 | E-10 | `e2e/PlaceImportE2E.java` | La lectura viaja con el area visible (`south`/`west`/`north`/`east` en la URL) y a zoom 17 pide una zona mas chica que la vista inicial; mover el mapa (zoom y arrastres) vuelve a leer de la base sin un solo pedido de ingesta y sin vaciar la lista | AC-04, AC-10, AC-12 |
 | E-11 | `e2e/PlaceImportE2E.java` | Con un POI sembrado por JDBC en `poi`, entrar y recargar la pagina pinta ese punto (lista y marker) desde la base, sin un solo pedido de ingesta | AC-04, AC-12 |
 | E-12 | `e2e/PlaceImportE2E.java` | El click en un marker abre la vista previa sin salir de `/admin/places/import`, y el punto de categoría de la vista previa se pinta con el token de marca de esa categoría (rojo de `RESTAURANT`) | AC-14 |
 | E-13 | `e2e/PlaceImportE2E.java` | Con un POI que ya es un lugar (`savedPlaceId` en el stub): la fila muestra "Guardado", la vista previa avisa que ya está en el catálogo, el link "Ver el lugar guardado" apunta a `/admin/places/<id>/edit` y no hay acción de crear | AC-14 |
+| E-15 | `e2e/PlaceImportE2E.java` | Con un POI sembrado, "Crear lugar" lo crea contra el servidor sin salir del mapa: la fila queda "Guardado" y el foco pasa al link. Abrir el lugar y cancelar vuelve a la misma zona y zoom | AC-05, AC-18 |
+| E-16 | `e2e/PlaceImportE2E.java` | Elegir todos con un filtro elige sólo lo filtrado; un doble click en "Crear 2 lugares" manda un solo pedido, con las claves y nada más, y el resultado dice lo creado y lo que ya estaba. Si el servidor falla, la selección queda para reintentar | AC-18 |
+| E-17 | `e2e/PlaceImportE2E.java` | Al mover el mapa, el elegido que sigue en la lista sigue elegido y se avisa que otros 2 salieron | AC-20 |
+| E-18 | `e2e/PlaceImportE2E.java` | Cuatro puntos juntos son un grupo "4"; al activarlo el mapa se acerca y quedan sueltos | AC-19 |
+| E-19 | `e2e/PlaceImportE2E.java` | Elegir una fila mueve el mapa hasta su aro, a la vista, sin una lectura nueva; Escape devuelve el foco a la fila | AC-19 |
+| E-20 | `e2e/PlaceImportE2E.java` | Los horarios de OSM se leen en castellano, y el que no se entiende queda como vino | AC-14 |
+| E-21 | `e2e/PlaceImportE2E.java` | A 390 px se ve la lista o el mapa; elegir una fila pasa al mapa con el punto a la vista | [MOBILE] AC-03 |
 
 El importador tiene E2E sin tocar la red: el navegador ejecuta la vista real y `page.route` intercepta
 `GET /admin/places/import/pois` y `GET /admin/places/import/refresh` antes de que salgan,
@@ -338,7 +367,16 @@ dominio / fila sembrada), nunca dentro de la lógica de la vista.
 - **Mover el mapa vuelve a leer, no vacía la lista.** La lista y los markers son lo que hay en la
   base para la caja visible; al panear o acercarse se pide esa caja de nuevo (local) y la lista se
   reemplaza por lo que corresponda. Si la zona nueva nunca se cargó, la vista lo dice ("esta zona
-  todavía no se cargó") en vez de mostrar "no hay puntos", que es otra cosa.
+  todavía no se cargó") en vez de mostrar "no hay puntos", que es otra cosa. El movimiento que hace
+  la propia página para mostrar el punto elegido no relee: la lista y la selección quedan como
+  estaban hasta que el admin mueve el mapa.
+- **La zona viaja en la URL.** `?view=lat,lng,zoom,tipo` se actualiza con `replaceState` en cada
+  movimiento. El form la recibe en `importView` y, si tiene esa forma, vuelve ahí al guardar o
+  cancelar; cualquier otro valor se ignora y se vuelve al listado.
+- **Crear desde el mapa manda claves, no datos.** `POST /admin/places/import/places` recibe `key`
+  repetido y `PoiCatalog` arma cada alta desde la fila `poi`, con la misma validación que el form.
+  Cada lugar va en su propia transacción: uno que falla no se lleva a los demás. A diferencia del
+  alta por form, un punto que ya es un lugar no se actualiza: pisaría lo que el admin editó.
 - **Buscador por nombre del importador: local, no otra consulta.** El input "Filtrar por nombre"
   tamiza los POIs ya leídos (`computed` sobre `pois`), sin volver a golpear nada: el usuario escribe
   tecla por tecla y cada consulta cuesta ~30 s. Compara sin acentos ni mayúsculas ("cafe" encuentra
@@ -399,8 +437,8 @@ dominio / fila sembrada), nunca dentro de la lógica de la vista.
   de hasta 300 puntos no dispara 300 selects. La misma consulta alimenta el aviso del alta
   (`/admin/places/new?externalId=…` publica `savedPlaceId` como atributo del modelo).
 - **La vista previa no navega.** El click del marker y el de la fila llaman a `selectPoi(poi)`, que
-  abre el panel sobre el mapa (`#poi-preview`, `role="region"`) con todos los datos; el alta se abre
-  desde ahí con "Crear lugar". Un punto ya guardado no ofrece crear: ofrece "Ver el lugar guardado"
+  abre el panel sobre el mapa (`#poi-preview`, `role="region"`) con todos los datos; desde ahí se
+  crea el lugar, o se abre el alta con "Editar antes de crear". Un punto ya guardado no ofrece crear: ofrece "Ver el lugar guardado"
   al ABM de ese lugar, porque reimportar pisaría con datos de OSM lo que el admin editó a mano. El
   panel vive dentro del contenedor relativo del mapa (no es un `<aside>` hijo de la app) para no
   tocar los selectores del listado que usan los E2E.
@@ -421,8 +459,10 @@ dominio / fila sembrada), nunca dentro de la lógica de la vista.
   `GET /admin/places/import/refresh` (ingesta, el único que llama a `OverpassClient`). La interfaz
   en el dominio permite mockearla con `@MockBean` en los tests de integración (AC-10) y sustituir
   el proveedor en el futuro (ej. Photon) sin tocar la vista.
-- **Sin clustering.** Con 12 lugares en CABA los pines no se agrupan: no se agrega el plugin
-  de clustering (decision de [CONTEXT.md] D7).
+- **Sin plugin de clustering.** En `/explore`, con 12 lugares, los pines no se agrupan (decision de
+  [CONTEXT.md] D7). El importador llega a 300 puntos por zona: agrupa con una grilla de 64 px en
+  `lib/map-picker.js` hasta el zoom 17. Los grupos no tienen parada de Tab: la vía de teclado es la
+  lista.
 - **El seeder sigue sin setear `imageUrl`.** Las imagenes reales de places las carga el admin
   via ABM; el dataset de prueba no inventa assets.
 
@@ -615,6 +655,7 @@ public class PlaceAdminController {
   // GET "/import"              -> vista del mapa     pages/admin/place-import
   // GET "/import/pois"         -> JSON: lo guardado de la caja (sin red)
   // GET "/import/refresh"      -> JSON: Overpass + diff, y devuelve lo guardado
+  // POST "/import/places"      -> JSON: crea los lugares de los puntos elegidos
 }
 ```
 
@@ -632,7 +673,7 @@ el POI ya importado (AC-13); si falta, el alta es manual y no busca nada. Cuando
 un lugar, el handler publica `savedPlaceId` en el modelo y `place-form.html` muestra el aviso con el
 link al ABM de ese lugar (AC-14, I-30/I-31).
 
-Los dos endpoints del importador comparten forma y sobre, y solo uno toca la red:
+Los dos endpoints de lectura del importador comparten forma y sobre, y solo uno toca la red:
 
 - `GET /admin/places/import/pois?amenity=...&south=..&west=..&north=..&east=..`: valida la forma
   (un tag del allowlist, los cuatro bordes y ningun parametro de mas) y el recorte a CABA, y
@@ -653,6 +694,12 @@ el catálogo se consulta una sola vez por request con `PlaceService.savedPlaceId
 `fetchedAt` en `null` significa "esta zona y este tag nunca se cargaron", que es distinto de
 "cargada sin resultados". `refreshed` dice si esa misma request pagó Overpass: es lo que permite
 distinguir "se actualizó y no cambió nada" de "no se consultó porque lo guardado todavía vale".
+
+`POST /admin/places/import/places` crea los lugares de los puntos elegidos: un form param `key` por
+punto (`osm:<tipo>/<id>`), de 1 a 300. Responde `{"results":[{"key","outcome","placeId"}]}` con
+`outcome` `CREATED`, `EXISTING`, `INCOMPLETE` (le falta algo que el catálogo exige), `MISSING` (no es
+un punto guardado) o `FAILED`; una clave repetida cuenta una vez. Sin claves, o con más de 300,
+responde 400 con el motivo.
 
 ### 7. Vistas del ABM
 
@@ -675,7 +722,8 @@ Files nuevos en `src/main/webapp/WEB-INF/templates/pages/admin/`:
   mover el mapa pide `/admin/places/import/pois` (lee de la base); el boton pide `/refresh`. Los
   markers se pintan con el color de su categoria (`lib/category-colors.js`, los mismos tokens que
   `/explore`) y el click —marker o fila— abre la vista previa `#poi-preview` sobre el mapa, sin
-  navegar: muestra los datos del punto y desde ahí "Crear lugar" lleva a `/admin/places/new?...`.
+  navegar: muestra los datos del punto, "Crear lugar" y "Editar antes de crear", que lleva a
+  `/admin/places/new?...`. La lista tiene un checkbox por punto y la barra para crear los elegidos.
   Un punto que ya es un lugar se marca en la fila y en la vista previa, y ofrece "Ver el lugar
   guardado" en vez de crear.
 
@@ -759,7 +807,7 @@ Los archivos de test nuevos siguen los nombres y paquetes existentes:
 `domain/place/MapPoiTest.java` (U-19..U-22),
 `infrastructure/place/PoiIngestServiceTest.java` (U-23..U-27),
 `e2e/PlaceViewABME2E.java` (espejo de `e2e/UserViewABME2E.java`, con page objects en
-`e2e/views/`) y `e2e/PlaceImportE2E.java` (E-07..E-11: el navegador corre la vista real y
+`e2e/views/`) y `e2e/PlaceImportE2E.java` (E-07..E-13, E-15..E-21: el navegador corre la vista real y
 `page.route` intercepta `/pois` y `/refresh`, asi que no sale a internet; el caso de lectura real
 siembra la fila por JDBC). Los mock de `OverpassClient` en integracion son `@MockBean` (AC-10).
 
@@ -791,7 +839,9 @@ siembra la fila por JDBC). Los mock de `OverpassClient` en integracion son `@Moc
 | `infrastructure/place/PoiIngestService.java` | Crear (snap de zona, diff, cobertura) |
 | `infrastructure/PlaceDataSeeder.java` | Actualizar (12 lugares, `imageUrl` opcional) |
 | `presentation/place/PlaceAdminController.java` | Crear (ABM + importador; publica `savedPlaceId` en el alta) |
-| `presentation/place/PlaceImportController.java` | Crear (`/import`, `/pois` y `/refresh`; sobre de `PoiView`) |
+| `presentation/place/PlaceImportController.java` | Crear (`/import`, `/pois`, `/refresh` y `/places`; sobre de `PoiView`) |
+| `presentation/place/PoiCatalog.java` | Crear (puntos guardados → lugares, con un resultado por punto) |
+| `presentation/place/ImportView.java` | Crear (zona del importador a la que vuelve el form) |
 | `presentation/place/PoiView.java` | Crear (DTO del importador: categoría, identidad y lugar guardado) |
 | `presentation/place/EditPlaceRequest.java` | Crear (DTO del form, espejo de `EditUserRequest`) |
 | `templates/pages/admin/places.html` | Crear (listado, espejo de `users.html`) |
@@ -806,14 +856,15 @@ siembra la fila por JDBC). Los mock de `OverpassClient` en integracion son `@Moc
 | `infrastructure/place/PoiIngestServiceTest.java` | Crear (U-23..U-27) |
 | `integration/PlaceRestControllerTest.java` | Actualizar (I-01..I-05) |
 | `integration/PlaceAdminControllerTest.java` | Crear (I-06..I-12, I-26, I-27, I-30, I-31, I-40..I-42) |
-| `domain/place/PlaceServiceImplTest.java` | Actualizar (U-28..U-34, upsert por identidad y `savedPlaceIds`) |
+| `domain/place/PlaceServiceImplTest.java` | Actualizar (U-28..U-34, U-43, U-44, upsert por identidad y `savedPlaceIds`) |
+| `presentation/place/PoiCatalogTest.java` | Crear (U-36..U-42) |
 | `infrastructure/place/PlaceRepositoryTest.java` | Actualizar (I-28, I-29, I-32, I-33, I-43, `findByExternalId`/`findByExternalIdIn`) |
 | `integration/PlaceImageTest.java` | Crear (I-13, I-14) |
-| `integration/PlaceImportControllerTest.java` | Crear (I-15..I-25, I-34, I-35; ventana de frescura en `0`) |
+| `integration/PlaceImportControllerTest.java` | Crear (I-15..I-25, I-34, I-35, I-44..I-46; ventana de frescura en `0`) |
 | `integration/PlaceImportFreshnessTest.java` | Crear (I-36..I-39, ventana de frescura en 15) |
-| `integration/PlaceAdminSecurityTest.java` | Crear (S-01..S-04) |
+| `integration/PlaceAdminSecurityTest.java` | Crear (S-01..S-04; S-05 vive en `PlaceImportControllerTest`) |
 | `e2e/PlacesViewE2E.java` | Actualizar (E-01..E-03, recalibrado sin hex) |
 | `e2e/PlaceViewABME2E.java` | Crear (E-04..E-06, E-14) |
-| `e2e/PlaceImportE2E.java` | Crear (E-07..E-13, `/pois` y `/refresh` stubbeados con `page.route`) |
+| `e2e/PlaceImportE2E.java` | Crear (E-07..E-13, E-15..E-21, `/pois` y `/refresh` stubbeados con `page.route`) |
 | `e2e/views/PlaceImportPage.java` | Crear (page object de la vista de import) |
 | `e2e/ResetDatabase.java` | Actualizar (`DELETE FROM places` + `ALTER SEQUENCE` antes de `plans`; `DELETE FROM poi`/`poi_zone` y `seedPoi`) |

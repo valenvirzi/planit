@@ -39,6 +39,14 @@ public interface PlaceService {
 
   Place create(EditPlaceRequest request);
 
+  /**
+   * Alta que nunca pisa: si la identidad del POI ya es un lugar no toca nada. {@link #create}, en
+   * cambio, le escribe encima, que es lo que pide quien guarda el form.
+   *
+   * @return el lugar nuevo, o vacio si ya existia
+   */
+  Optional<Place> createIfNew(EditPlaceRequest request);
+
   Place update(UUID id, EditPlaceRequest request);
 
   void delete(UUID id);

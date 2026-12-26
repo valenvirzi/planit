@@ -138,7 +138,8 @@ de que ocurra, para que el salto no quede en silencio.
 3. **`/admin/places`**: el ABM de lugares. Edita uno para mostrar el formulario.
 4. **`/admin/places/import`**: el mapa de Palermo ya tiene los **751 POIs** cargados (238
    restaurantes, 178 de ropa, 164 cafés, 109 bares, 31 farmacias, 21 de noche, 10
-   teatros). Filtra por categoría y señala los pins. Decí: *"Los puntos vienen de
+   teatros). Cambia el tipo de lugar, acerca el mapa desde un grupo y elige un punto de la lista:
+   el mapa va hasta él. Si crea uno, queda "Guardado" sin salir del mapa. Decí: *"Los puntos vienen de
    OpenStreetMap, guardados en la base; el mapa los lee de ahí."* **No toques "Cargar
    puntos de esta zona" ni "Actualizar puntos de esta zona"**: consultan Overpass y
    dependen de internet.

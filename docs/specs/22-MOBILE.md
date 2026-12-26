@@ -30,7 +30,8 @@ escritorio.
   de 640 px, con todas sus acciones a la vista y de ≥44 px de alto. Desde 640 px son tablas y, si
   no entran, scrollean **en su propio contenedor** (`overflow-x-auto`).
 - **AC-03:** `/explore` en mobile es **mapa a pantalla completa** con una barra de pestañas
-  Places/Plans abajo que despliega cada panel; `/admin/place-import` pasa a columna única.
+  Places/Plans abajo que despliega cada panel; `/admin/places/import` usa la misma barra para elegir entre la lista y el
+  mapa, y elegir un punto de la lista pasa al mapa.
 - **AC-04:** el detalle del plan es legible a **320 px** (ancho de los modelos viejos): el título
   ocupa un ancho razonable (≥60 px medidos), las acciones tienen su propia fila y el itinerario
   no se corta.
@@ -155,14 +156,16 @@ Users/Places si admin).
 `table-app--cards` (`brand.css`): debajo de 640 px cada fila se apila y cada celda muestra el
 nombre de su columna, que sale de `data-label`.
 
-### 3. Explorador con pestañas + place-import apilado
+### 3. Explorador e importador con pestañas
 
 `places/list.html`: `#app` lleva la clase `group` y la barra de tabs (radios sr-only dentro de
 sus labels + `tab-none`, `md:hidden`) vive al pie del contenedor del mapa; el panel de
 filtros/lugares y los tres `#plans-aside` declaran sus variantes `group-has-…` con resets
 `md:…` para escritorio; las cruzes de cierre son `label[for="tab-none"]`; el detalle
 (`#place-details-aside`) es card centrada en mobile y panel lateral en desktop.
-`admin/place-import.html`: de dos columnas a `flex-col` en mobile.
+`admin/place-import.html`: debajo de `md` la lista y el mapa ocupan el mismo lugar y una barra al pie
+(`#tab-list`, `#tab-map`, con `aria-pressed`) elige cuál se ve. El otro queda `invisible`, no
+`hidden`: el mapa conserva su tamaño y no relee la zona, y la lista conserva su scroll.
 
 ### 4. Paneles del explorador (`places/list.html`)
 
@@ -195,6 +198,6 @@ verificación en `target/`: `navbar-anon-mobile.png`, `detail-mobile-320.png`,
   bottom-sheets + guard de `panBy`.
 - `src/main/webapp/WEB-INF/templates/pages/admin/users.html` — tabla con `overflow-x-auto`, tarjetas en mobile.
 - `src/main/webapp/WEB-INF/templates/pages/admin/places.html` — tabla con `overflow-x-auto`, tarjetas en mobile.
-- `src/main/webapp/WEB-INF/templates/pages/admin/place-import.html` — apilado en mobile.
+- `src/main/webapp/WEB-INF/templates/pages/admin/place-import.html` — lista y mapa con pestañas en mobile.
 - `src/test/java/com/valhalla/presentation/mobile/MobileTemplatesTest.java` — T-MOB-001 (nuevo).
 - `src/test/java/com/valhalla/e2e/MobileLayoutE2E.java` — T-MOB-002…006, 008 (nuevo).

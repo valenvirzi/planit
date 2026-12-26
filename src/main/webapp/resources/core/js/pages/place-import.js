@@ -6,9 +6,10 @@
  * `Vue` and `L` are globals from the vendored classic scripts, which run before this
  * module. The CABA box comes from the page, because only Thymeleaf knows the backend value.
  *
- * Dos endpoints y una regla: leer es barato, consultar cuesta medio minuto. `/pois` se pide
- * al entrar y cada vez que el mapa se mueve, y sale de la base; `/refresh` solo cuando el
- * admin presiona el boton, porque es el unico que habla con Overpass.
+ * Leer es barato, consultar cuesta medio minuto. `/pois` se pide al entrar y cada vez que el
+ * admin mueve el mapa, y sale de la base; `/refresh` solo cuando presiona el boton, porque es el
+ * unico que habla con Overpass. `/places` crea los lugares de los puntos elegidos: viajan sus
+ * claves y nada mas.
  */
 import { apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
@@ -16,23 +17,32 @@ import { categoryLabel } from '../lib/category-labels.js';
 import {
   coordinatesOf,
   createMap,
-  drawPoiMarkers,
+  createPoiLayer,
   intersects,
   normalizeName,
-  orDash
+  orDash,
+  revealBeside
 } from '../lib/map-picker.js';
+import { readableHours } from '../lib/opening-hours.js';
 
-const CABA = (window.PLACE_IMPORT_SEED || {}).cabaBounds ?? null;
-const { createApp, ref, computed, watch, onMounted } = Vue;
+const { cabaBounds: CABA = null, maxPlaces = 0 } = window.PLACE_IMPORT_SEED || {};
+const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 
 const ENDPOINT_STORED = '/admin/places/import/pois';
 const ENDPOINT_REFRESH = '/admin/places/import/refresh';
+const ENDPOINT_CREATE = '/admin/places/import/places';
 
 /* Dos errores distintos a proposito: "no se pudo leer lo guardado" y "Overpass no contesto"
    piden cosas distintas del admin. */
 const ERROR_STORED = 'No se pudieron leer los puntos guardados. Recargá la página.';
 const ERROR_REFRESH =
   'No se pudieron traer los puntos de OpenStreetMap. Probá de nuevo en unos segundos.';
+
+const ERROR_CREATE_ONE = 'No se pudo crear el lugar. Probá de nuevo.';
+const ERROR_CREATE_MANY = 'No se pudieron crear los lugares. Probá de nuevo.';
+const ERROR_MISSING = 'Este punto ya no está entre los cargados. Actualizá la zona.';
+
+const STATUS_REFRESHING = 'Consultando OpenStreetMap: puede tardar hasta 30 s...';
 
 /* Cada cuanto se recalcula el "hace X" de la ultima carga, sin recargar la pagina. */
 const CLOCK_TICK_MS = 30000;
@@ -49,10 +59,48 @@ const QUERIES = [
   { label: 'Museos', key: 'amenity', value: 'museum', category: 'MUSEUM' }
 ];
 
+const DEFAULT_ZONE = { center: [-34.6037, -58.3816], zoom: 13, query: QUERIES[0] };
+const MAX_ZOOM = 19;
+
+/* La zona viaja en la URL como "lat,lng,zoom,tipo": recargar, o volver del form, deja el mapa
+   donde estaba. Lo que no se entiende abre el mapa de siempre. */
+const zoneFromUrl = () => {
+  const view = new URLSearchParams(location.search).get('view') || '';
+  const match = /^(-?\d+\.\d+),(-?\d+\.\d+),(\d+),([a-z_]+)$/.exec(view);
+  if (!match) return DEFAULT_ZONE;
+  const [lat, lng, zoom] = match.slice(1, 4).map(Number);
+  const query = QUERIES.find(({ value }) => value === match[4]);
+  if (!query || Math.abs(lat) > 85 || Math.abs(lng) > 180 || zoom > MAX_ZOOM) return DEFAULT_ZONE;
+  return { center: [lat, lng], zoom, query };
+};
+
+/* La falta de conexión (0) y la sesión vencida (401) se explican solas; `failure` es para lo demás. */
+const messageFor = (error, failure) => ([0, 401].includes(error.status) ? error.message : failure);
+
+const plural = (count, one, many) => (count === 1 ? one : count + ' ' + many);
+const placesLabel = (count) => plural(count, '1 lugar', 'lugares');
+
+/* Que paso con cada punto pedido, en una frase por resultado. */
+const resultText = (count) => [
+  !count.CREATED ? 'No se creó ningún lugar.'
+    : (count.CREATED === 1 ? 'Se creó ' : 'Se crearon ') + placesLabel(count.CREATED) + '.',
+  count.EXISTING &&
+    plural(count.EXISTING, '1 ya estaba', 'ya estaban') + ' en el catálogo.',
+  count.INCOMPLETE && (count.INCOMPLETE === 1
+    ? 'A 1 punto le faltan datos: completalo en el formulario.'
+    : 'A ' + count.INCOMPLETE + ' puntos les faltan datos: completalos en el formulario.'),
+  count.MISSING && plural(count.MISSING, '1 punto ya no está', 'puntos ya no están') +
+    ' entre los cargados: actualizá la zona.',
+  count.FAILED && (count.FAILED === 1
+    ? '1 no se pudo crear y sigue elegido: probá de nuevo.'
+    : count.FAILED + ' no se pudieron crear y siguen elegidos: probá de nuevo.')
+].filter(Boolean).join(' ');
+
 createApp({
   setup() {
     const queries = QUERIES;
-    const selected = ref(QUERIES[0]);
+    const zone = zoneFromUrl();
+    const selected = ref(zone.query);
     const pois = ref([]);
     const search = ref('');
     const error = ref('');
@@ -66,19 +114,46 @@ createApp({
     const loaded = ref(false);
     /* ISO-8601 de la ultima carga de esta zona y este tipo, o null si nunca se cargo. */
     const fetchedAt = ref(null);
-    /* El punto elegido en el mapa o en la lista: abre la vista previa sobre el mapa en vez de
-       navegar. null = no hay panel abierto. */
-    const selectedPoi = ref(null);
+    /* La clave del punto elegido en el mapa o en la lista: abre la vista previa sobre el mapa en
+       vez de navegar. Es la clave y no el objeto para que una relectura de la zona no lo cierre. */
+    const selectedKey = ref(null);
+    /* En celular se ve la lista o el mapa. */
+    const tab = ref('list');
+    /* Claves marcadas para crear juntas. */
+    const chosen = ref([]);
+    const selectionNote = ref('');
+    const creating = ref(false);
+    /* { complete, text } de la ultima creacion de varios. */
+    const createResult = ref(null);
+    /* { from, text }: from es 'list' o la clave del punto cuya vista previa lo pidio. */
+    const createError = ref(null);
+    /* Puntos que el servidor no pudo crear porque les falta algo: van por el form. */
+    const incomplete = reactive(new Set());
+    /* Lo creado mientras una lectura estaba en camino: su respuesta todavia no lo sabe. */
+    const createdIds = new Map();
+    const announcement = ref('');
+    const list = ref(null);
+    const preview = ref(null);
+    const previewTitle = ref(null);
+    const createButton = ref(null);
+    const resultNote = ref(null);
     /* Reloj propio: el "hace X" tiene que envejecer aunque nadie toque la pagina. */
     const now = ref(Date.now());
     let map = null;
-    let markers = [];
+    let layer = null;
     let pending = 0;
     let controller = null;
 
     /* Bordes del area visible como numeros (no el objeto de Leaflet): Vue no envuelve en proxy
        un objeto ajeno y la comparacion queda aritmetica. */
     const area = ref(null);
+    /* "lat,lng,zoom,tipo" de lo que se esta mirando. */
+    const view = ref('');
+    const refreshView = () => {
+      const { lat, lng } = map.getCenter();
+      view.value = [lat.toFixed(6), lng.toFixed(6), map.getZoom(), selected.value.value].join(',');
+      history.replaceState(history.state, '', '?view=' + view.value);
+    };
     const refreshArea = () => {
       const bounds = map.getBounds();
       /* Antes de que Tailwind mida el mapa, el contenedor mide 0 y getBounds() devuelve
@@ -93,13 +168,10 @@ createApp({
         north: bounds.getNorth(),
         east: bounds.getEast()
       };
+      if (!degenerate) refreshView();
       /* Refleja el zoom en el DOM: sirve para ver el estado y para que el E2E espere el
          cambio sin dormir (mismo criterio que data-category en los markers de /explore). */
       map.getContainer().dataset.zoom = map.getZoom();
-      /* Cuenta los movimientos cerrados (inercia incluida): el E2E espera este numero para
-         panear dos veces seguidas sin pisar la animacion anterior. */
-      map.getContainer().dataset.moves =
-        (Number(map.getContainer().dataset.moves) || 0) + 1;
     };
     const debounce = (fn, wait) => {
       let timer = null;
@@ -123,12 +195,12 @@ createApp({
     /* "N de M" cuando el filtro recorta; el total solo cuando no hay filtro activo. Una lectura es
        tan corta que no reemplaza el conteo: solo la ingesta (30 s) se anuncia. */
     const statusText = computed(() => {
-      if (refreshing.value) return 'Consultando OpenStreetMap: puede tardar hasta 30 s...';
+      if (refreshing.value) return STATUS_REFRESHING;
       if (!loaded.value) return loading.value ? 'Leyendo los puntos guardados...' : '';
       if (note.value) return note.value;
       return filtered.value.length < pois.value.length
-        ? filtered.value.length + ' de ' + pois.value.length + ' punto(s)'
-        : pois.value.length + ' punto(s) encontrados';
+        ? filtered.value.length + ' de ' + plural(pois.value.length, '1 punto', 'puntos')
+        : plural(pois.value.length, '1 punto encontrado', 'puntos encontrados');
     });
 
     /* Antigüedad legible de lo que hay en el mapa. Se calcula, no se guarda: el texto cambia
@@ -141,7 +213,7 @@ createApp({
       if (minutes < 60) return 'hace ' + minutes + ' min';
       const hours = Math.round(minutes / 60);
       if (hours < 24) return 'hace ' + hours + ' h';
-      return 'hace ' + Math.round(hours / 24) + ' día(s)';
+      return 'hace ' + plural(Math.round(hours / 24), '1 día', 'días');
     });
 
     /* Zona que nunca se cargo: hay que decirlo, porque "no hay puntos" y "no los pediste
@@ -161,6 +233,13 @@ createApp({
     const keyOf = (poi) => poi.externalId ||
       poi.name + '@' + poi.latitude + ',' + poi.longitude;
 
+    const selectedPoi = computed(() => selectedKey.value === null ? null
+      : filtered.value.find((poi) => keyOf(poi) === selectedKey.value) || null);
+
+    /* Lo que el servidor no puede crear solo: se termina en el form. */
+    const needsForm = (poi) => !poi.externalId || incomplete.has(keyOf(poi));
+    const canCreate = (poi) => !poi.savedPlaceId && !needsForm(poi);
+
     /* El alta espera los mismos params que arma el marker. encodeURIComponent en cada valor:
        los nombres de OSM traen acentos, comas y parentesis. */
     const formUrl = (poi) => {
@@ -178,30 +257,187 @@ createApp({
         param('openingHours', poi.openingHours) +
         param('phone', poi.phone) +
         param('website', poi.website) +
-        param('externalId', poi.externalId);
+        param('externalId', poi.externalId) +
+        param('importView', view.value);
+    };
+    const savedUrl = (poi) => '/admin/places/' + poi.savedPlaceId + '/edit?importView=' +
+      encodeURIComponent(view.value);
+
+    const isPhone = () => matchMedia('(max-width: 767.98px)').matches;
+
+    /* Vaciarlo antes hace que un texto igual al anterior se vuelva a anunciar. */
+    const announce = async (text) => {
+      announcement.value = '';
+      await nextTick();
+      announcement.value = text;
     };
 
-    /* El punto elegido, ya sea desde el mapa o desde la lista: las dos vias abren el panel. */
-    const selectPoi = (poi) => {
-      selectedPoi.value = poi;
+    /* El movimiento que hace esta pagina para mostrar el elegido no es ir a otra zona: no relee.
+       Vale hasta que el admin mueve el mapa. */
+    let ownMove = false;
+    let zoneMoved = true;
+
+    const openPreview = async (poi, fromList) => {
+      if (createError.value?.from !== 'list') createError.value = null;
+      selectedKey.value = keyOf(poi);
+      tab.value = 'map';
+      await nextTick();
+      if (!preview.value) return;
+      const before = ownMove;
+      ownMove = true;
+      if (!revealBeside(map, poi, preview.value, fromList)) ownMove = before;
+      previewTitle.value.focus({ preventScroll: true });
+    };
+    /* Desde la lista el mapa se centra en el punto; desde el mapa solo se corre si el panel lo
+       tapa. */
+    const selectPoi = (poi) => openPreview(poi, true);
+    const selectMarker = (poi) => openPreview(poi, false);
+
+    /* El foco vuelve a la fila del punto; en celular, a la pestaña que lleva a esa lista. */
+    const closePreview = async () => {
+      const index = filtered.value.indexOf(selectedPoi.value);
+      selectedKey.value = null;
+      await nextTick();
+      const target = isPhone()
+        ? document.getElementById('tab-list')
+        : list.value.children[index]?.querySelector('a');
+      target?.focus();
     };
 
-    const closePreview = () => {
-      selectedPoi.value = null;
-    };
-
-    /* Los markers del mapa (color por categoria, popup y click) viven en lib/map-picker.js. */
-    const drawMarkers = () => {
-      markers = drawPoiMarkers(map, markers, filtered.value, selectPoi);
-    };
-
-    /* Los markers se redibujan solos cuando cambia la lista filtrada. */
-    watch(filtered, drawMarkers);
+    /* Los puntos, los grupos y el aro del elegido viven en lib/map-picker.js. */
+    watch([filtered, selectedPoi], () => layer.draw(filtered.value, selectedPoi.value));
 
     /* Si el elegido dejo de estar en la lista (filtro, carga nueva, cambio de tipo) el panel se
        cierra: no puede quedar mostrando un punto que ya no esta. */
-    watch(filtered, () => {
-      if (selectedPoi.value && !filtered.value.includes(selectedPoi.value)) closePreview();
+    watch(selectedPoi, (poi) => {
+      if (poi || selectedKey.value === null) return;
+      if (preview.value?.contains(document.activeElement)) map.getContainer().focus();
+      selectedKey.value = null;
+    });
+
+    const selectable = computed(() => filtered.value.filter(canCreate));
+    const allChosen = computed(() => selectable.value.length > 0 &&
+      selectable.value.every((poi) => chosen.value.includes(keyOf(poi))));
+    const someChosen = computed(() =>
+      selectable.value.some((poi) => chosen.value.includes(keyOf(poi))));
+    /* Elegidos que el filtro no deja ver: tambien se crean, asi que se dice. */
+    const hiddenChosen = computed(() =>
+      chosen.value.length -
+        selectable.value.filter((poi) => chosen.value.includes(keyOf(poi))).length);
+
+    const clearNotes = () => {
+      selectionNote.value = '';
+      createResult.value = null;
+      createError.value = null;
+    };
+
+    const toggleAll = () => {
+      clearNotes();
+      const keys = selectable.value.map(keyOf);
+      chosen.value = allChosen.value
+        ? chosen.value.filter((key) => !keys.includes(key))
+        : [...new Set([...chosen.value, ...keys])];
+    };
+
+    /* La seleccion sobrevive a mover el mapa mientras el punto siga en la lista. Lo que se fue sale
+       de la seleccion y se avisa: nadie crea lugares que ya no ve. */
+    const keepChosen = () => {
+      const listed = new Map(pois.value.map((poi) => [keyOf(poi), poi]));
+      const gone = chosen.value.filter((key) => !listed.has(key)).length;
+      chosen.value = chosen.value.filter((key) => listed.has(key) && canCreate(listed.get(key)));
+      if (!gone) return;
+      selectionNote.value = gone === 1
+        ? '1 punto elegido ya no está en la lista y salió de la selección.'
+        : gone + ' puntos elegidos ya no están en la lista y salieron de la selección.';
+      /* En celular ya lo dice el aviso del mapa. */
+      if (!isPhone()) announce(selectionNote.value);
+    };
+
+    /* Crea y pasa lo que contesto el servidor a la lista, sin releer la zona. Devuelve los
+       resultados, o null si el pedido fallo. */
+    const createPlaces = async (keys, from, failure) => {
+      creating.value = true;
+      clearNotes();
+      try {
+        const response = await apiFetch(ENDPOINT_CREATE, {
+          method: 'POST',
+          body: new URLSearchParams(keys.map((key) => ['key', key]))
+        });
+        const { results } = await response.json();
+        const placeOf = new Map(results.map((result) => [result.key, result]));
+        results.forEach(({ key, outcome, placeId }) => {
+          if (placeId) createdIds.set(key, placeId);
+          if (outcome === 'INCOMPLETE') incomplete.add(key);
+        });
+        pois.value.forEach((poi) => {
+          const placeId = placeOf.get(keyOf(poi))?.placeId;
+          if (placeId) poi.savedPlaceId = placeId;
+        });
+        /* Queda elegido solo lo que vale la pena reintentar. */
+        chosen.value = chosen.value.filter((key) =>
+          !placeOf.has(key) || placeOf.get(key).outcome === 'FAILED');
+        return results;
+      } catch (createFailure) {
+        console.error(createFailure);
+        /* El 400 de este pedido ya viene escrito para el admin. */
+        const { status, message } = createFailure;
+        createError.value = { from, text: status === 400 ? message : messageFor(createFailure, failure) };
+        return null;
+      } finally {
+        creating.value = false;
+      }
+    };
+
+    const createOne = async (poi) => {
+      if (creating.value) return;
+      const key = keyOf(poi);
+      const results = await createPlaces([key], key, ERROR_CREATE_ONE);
+      const outcome = results?.[0].outcome;
+      if (outcome === 'MISSING' || outcome === 'FAILED') {
+        createError.value = {
+          from: key,
+          text: outcome === 'MISSING' ? ERROR_MISSING : ERROR_CREATE_ONE
+        };
+      }
+      if (outcome === 'CREATED') announce('Se creó el lugar ' + poi.name + '.');
+      await nextTick();
+      if (selectedKey.value === key) {
+        /* El boton que se apreto ya no esta, o se deshabilito mientras tanto: el foco sigue en lo
+           que hay para hacer ahora. */
+        preview.value?.querySelector('#poi-saved-link, #poi-create, #poi-edit')?.focus();
+      } else if (createError.value) {
+        /* La vista previa que mostraria el error ya se cerro. */
+        createError.value.from = 'list';
+      }
+    };
+
+    const createChosen = async () => {
+      if (creating.value) return;
+      const results = await createPlaces([...chosen.value], 'list', ERROR_CREATE_MANY);
+      if (results) {
+        const count = { CREATED: 0, EXISTING: 0, INCOMPLETE: 0, MISSING: 0, FAILED: 0 };
+        results.forEach(({ outcome }) => {
+          count[outcome] += 1;
+        });
+        createResult.value = {
+          complete: count.CREATED + count.EXISTING === results.length,
+          text: resultText(count)
+        };
+      }
+      await nextTick();
+      (results ? resultNote : createButton).value?.focus();
+    };
+
+    /* En celular la lista queda en la otra pestaña: por que el mapa esta vacio se dice encima. */
+    const mapStatus = computed(() => {
+      if (refreshing.value) return STATUS_REFRESHING;
+      if (area.value && !canLoad.value) return 'Esta zona está fuera de CABA.';
+      if (error.value) return error.value;
+      if (neverLoaded.value) return 'Esta zona todavía no se cargó: hacelo desde Lista.';
+      if (selectionNote.value) return selectionNote.value;
+      return loaded.value && !loading.value && !pois.value.length
+        ? 'No hay puntos de este tipo en la zona visible.'
+        : '';
     });
 
     /* Un solo camino para los dos endpoints: cambia la URL y el texto del error, no el contrato
@@ -222,6 +458,7 @@ createApp({
       loading.value = true;
       refreshing.value = isRefresh;
       error.value = '';
+      createdIds.clear();
       try {
         const response = await apiFetch(
           endpoint + '?' + query.key + '=' + encodeURIComponent(query.value) +
@@ -231,7 +468,9 @@ createApp({
         );
         const data = await response.json();
         if (current !== pending) return;
-        pois.value = data.pois || [];
+        pois.value = (data.pois || []).map((poi) =>
+          ({ ...poi, savedPlaceId: poi.savedPlaceId || createdIds.get(keyOf(poi)) || null }));
+        keepChosen();
         fetchedAt.value = data.fetchedAt || null;
         note.value = isRefresh && data.refreshed === false
           ? 'Esta zona se actualizó hace instantes: se usaron los puntos guardados.'
@@ -241,7 +480,7 @@ createApp({
         if (current !== pending || loadError.name === 'AbortError') return;
         console.error(loadError);
         note.value = '';
-        error.value = loadError.status === 401 ? loadError.message : failure;
+        error.value = messageFor(loadError, failure);
       } finally {
         if (current === pending) {
           loading.value = false;
@@ -253,24 +492,48 @@ createApp({
     /* Lo guardado de la zona visible: al entrar y en cada movimiento del mapa. */
     const readStored = () => requestPois(ENDPOINT_STORED, ERROR_STORED);
     /* El boton: Overpass + diff, y devuelve la misma lista ya actualizada. */
-    const refreshZone = () => requestPois(ENDPOINT_REFRESH, ERROR_REFRESH);
+    const refreshZone = () => {
+      refreshArea();
+      requestPois(ENDPOINT_REFRESH, ERROR_REFRESH);
+    };
 
     /* Mover el mapa ya no consulta Overpass: relee la base para la zona nueva. */
-    const onMapMoved = debounce(() => {
+    const settleMove = debounce(() => {
       refreshArea();
+      /* Cuenta los movimientos cerrados (inercia incluida): el E2E espera este numero para
+         panear dos veces seguidas sin pisar la animacion anterior. */
+      const { dataset } = map.getContainer();
+      dataset.moves = (Number(dataset.moves) || 0) + 1;
+      if (!zoneMoved) return;
+      zoneMoved = false;
       readStored();
     }, 120);
+    const onMapMoved = () => {
+      if (!ownMove) zoneMoved = true;
+      settleMove();
+    };
+    const onUserMove = () => {
+      ownMove = false;
+    };
 
     /* Cambiar de tipo es otra lista: se relee (de la base) y el filtro viejo deja de tener
        sentido sobre puntos que ya no estan. */
     watch(selected, () => {
       search.value = '';
+      refreshView();
       readStored();
     });
 
     onMounted(() => {
-      map = createMap('map', { center: [-34.6037, -58.3816], zoom: 13 });
+      map = createMap('map', zone);
+      layer = createPoiLayer(map, selectMarker);
+      map.on('dragstart zoomstart keydown', onUserMove);
       map.on('moveend zoomend', onMapMoved);
+      /* Un mapa mas grande muestra mas zona, aunque el ultimo movimiento haya sido propio. */
+      map.on('resize', () => {
+        onUserMove();
+        onMapMoved();
+      });
       /* Mismo camino que un movimiento: si el mapa todavia mide 0 no hay area y no se pide
          nada; el invalidateSize de arriba dispara el moveend que sí la tiene. */
       onMapMoved();
@@ -298,9 +561,36 @@ createApp({
       keyOf,
       refreshZone,
       formUrl,
+      savedUrl,
       selectedPoi,
       selectPoi,
       closePreview,
+      tab,
+      mapStatus,
+      announcement,
+      maxPlaces,
+      placesLabel,
+      chosen,
+      selectable,
+      allChosen,
+      someChosen,
+      hiddenChosen,
+      selectionNote,
+      clearNotes,
+      toggleAll,
+      canCreate,
+      needsForm,
+      creating,
+      createOne,
+      createChosen,
+      createResult,
+      createError,
+      list,
+      preview,
+      previewTitle,
+      createButton,
+      resultNote,
+      readableHours,
       orDash,
       coordinatesOf,
       categoryColor,

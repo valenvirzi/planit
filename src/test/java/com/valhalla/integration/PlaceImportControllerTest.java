@@ -45,6 +45,7 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -329,6 +330,96 @@ public class PlaceImportControllerTest {
     assertThat(stored.getFirst().getStatus(), is(PoiStatus.ACTIVE));
   }
 
+  // --- I-44 ---
+
+  /** Los datos salen de la fila guardada: lo demas que mande el pedido no se lee. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldCreateThePlaceFromTheStoredPointAndFlagIt() throws Exception {
+    mapPoiRepository.saveAll(List.of(storedPoi("way", 1L, "amenity", "restaurant")));
+
+    JsonNode results = resultsOf(
+      createPlaces("osm:way/1").param("name", "Otro nombre").param("latitude", "0")
+    );
+
+    assertThat(results.size(), is(1));
+    assertThat(results.get(0).path("key").asText(), is("osm:way/1"));
+    assertThat(results.get(0).path("outcome").asText(), is("CREATED"));
+    Place created = placeRepository.findByExternalId("osm:way/1").orElseThrow();
+    assertThat(results.get(0).path("placeId").asText(), is(created.getId().toString()));
+    assertThat(created.getName(), is(FIXTURE_POI.name()));
+    assertThat(created.getCategory(), is(PlaceCategory.RESTAURANT));
+    assertThat(created.getAddress(), is(FIXTURE_POI.address()));
+    assertThat(created.getLatitude(), is(FIXTURE_POI.latitude()));
+    assertThat(created.getLongitude(), is(FIXTURE_POI.longitude()));
+    assertThat(created.getOpeningHours(), is(FIXTURE_POI.openingHours()));
+
+    List<PoiView> pois = poisFrom(
+      get("/admin/places/import/pois?amenity=restaurant" + VISIBLE_PARAMS)
+    );
+    assertThat(savedPlaceIdOf(pois, "osm:way/1"), is(created.getId()));
+    verifyNoInteractions(this.overpassClient);
+  }
+
+  // --- I-45 ---
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldAnswerForEachChosenPointAndCreateOnlyTheNewOnes() throws Exception {
+    Place edited = new Place();
+    edited.setName("Editado a mano");
+    edited.setCategory(PlaceCategory.BAR);
+    edited.setExternalId("osm:way/1");
+    placeRepository.save(edited);
+    MapPoi kiosk = storedPoiWithoutOsmId();
+    mapPoiRepository.saveAll(
+      List.of(
+        storedPoi("way", 1L, "amenity", "restaurant"),
+        storedPoi("node", 2L, "amenity", "restaurant"),
+        kiosk
+      )
+    );
+    long before = placeRepository.count();
+
+    JsonNode results = resultsOf(
+      createPlaces("osm:way/1", "osm:node/2", "osm:node/2", kiosk.getSourceKey(), "osm:node/404")
+    );
+
+    assertThat(
+      results.findValuesAsText("key"),
+      is(List.of("osm:way/1", "osm:node/2", kiosk.getSourceKey(), "osm:node/404"))
+    );
+    assertThat(
+      results.findValuesAsText("outcome"),
+      is(List.of("EXISTING", "CREATED", "INCOMPLETE", "MISSING"))
+    );
+    assertThat(placeRepository.count(), is(before + 1));
+    assertThat(
+      "lo que el admin edito no se pisa",
+      placeRepository.findByExternalId("osm:way/1").orElseThrow().getName(),
+      is("Editado a mano")
+    );
+  }
+
+  // --- I-46 ---
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldRejectARequestWithoutPointsOrWithTooMany() throws Exception {
+    long before = placeRepository.count();
+
+    assertThat(rejectionOf(createPlaces()), is("Elegí al menos un punto."));
+    String[] tooMany = IntStream
+      .rangeClosed(1, 301)
+      .mapToObj(id -> "osm:node/" + id)
+      .toArray(String[]::new);
+    assertThat(rejectionOf(createPlaces(tooMany)), is("Podés crear hasta 300 lugares por vez."));
+
+    assertThat(placeRepository.count(), is(before));
+    this.mockMvc.perform(get("/admin/places/import"))
+      .andExpect(model().attribute("maxPlaces", 300));
+  }
+
   // --- I-17 ---
 
   @Test
@@ -529,6 +620,31 @@ public class PlaceImportControllerTest {
     verifyNoInteractions(this.overpassClient);
   }
 
+  // --- S-05 ---
+
+  @Test
+  @WithMockUser(username = USER_EMAIL, roles = { "USER" })
+  public void shouldNotLetACommonUserCreatePlaces() throws Exception {
+    mapPoiRepository.saveAll(List.of(storedPoi("way", 1L, "amenity", "restaurant")));
+
+    this.mockMvc.perform(createPlaces("osm:way/1"))
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
+
+    assertThat(placeRepository.findByExternalId("osm:way/1").isPresent(), is(false));
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldNotCreatePlacesWithoutTheCsrfToken() throws Exception {
+    mapPoiRepository.saveAll(List.of(storedPoi("way", 1L, "amenity", "restaurant")));
+
+    this.mockMvc.perform(post("/admin/places/import/places").param("key", "osm:way/1"))
+      .andExpect(status().isForbidden());
+
+    assertThat(placeRepository.findByExternalId("osm:way/1").isPresent(), is(false));
+  }
+
   // --- S-04 (leftover): el proxy nuevo tampoco esta al alcance de un USER ---
 
   @Test
@@ -565,6 +681,25 @@ public class PlaceImportControllerTest {
     return Arrays.asList(
       new ObjectMapper().readValue(envelopeFrom(request).path("pois").toString(), PoiView[].class)
     );
+  }
+
+  private static MockHttpServletRequestBuilder createPlaces(String... keys) {
+    MockHttpServletRequestBuilder request = post("/admin/places/import/places").with(csrf());
+    return keys.length == 0 ? request : request.param("key", keys);
+  }
+
+  private JsonNode resultsOf(MockHttpServletRequestBuilder request) throws Exception {
+    return envelopeFrom(request).path("results");
+  }
+
+  private String rejectionOf(MockHttpServletRequestBuilder request) throws Exception {
+    String body =
+      this.mockMvc.perform(request)
+        .andExpect(status().isBadRequest())
+        .andReturn()
+        .getResponse()
+        .getContentAsString(StandardCharsets.UTF_8);
+    return jsonOf(body).path("error").asText();
   }
 
   /** El punto con esa identidad, o un fallo explicito si el sobre no lo trae. */

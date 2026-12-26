@@ -35,7 +35,7 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-05 | `POST /admin/plans/{id}` actualiza nombre, descripción, fecha, hora de inicio, modo de transporte, visibilidad y estado activo de cualquier plan, y vuelve al edit (`/admin/plans/{id}/edit`) |
 | AC-06 | `POST /admin/plans/{id}/toggle-active` alterna el campo `active` del plan y redirige al listado, con la misma búsqueda, filtros y página, y un mensaje |
 | AC-07 | `POST /admin/plans/{id}/delete` elimina el plan y sus dependencias (participantes, invitaciones, lugares) |
-| AC-08 | `GET /admin/plans/{id}` muestra el detalle completo de solo lectura: datos básicos, participantes con roles ("Dueño", "Editor", "Participante"), lugares del plan y settings. Cada parada menos la última dice cómo se llega a la siguiente ("Según el plan (A pie)" si no tiene modo propio) y en cuántos minutos, con "(estimado)" si los calculó el planificador. La edición vive en `GET /admin/plans/{id}/edit` |
+| AC-08 | `GET /admin/plans/{id}` muestra el detalle completo de solo lectura: datos básicos, participantes con roles ("Dueño", "Editor", "Participante"), lugares del plan y settings, con los rótulos de permisos del resto de la app ("Quién puede invitar por email"). Cada parada menos la última dice cómo se llega a la siguiente ("Según el plan (A pie)" si no tiene modo propio) y en cuántos minutos, con "(estimado)" si los calculó el planificador. La edición vive en `GET /admin/plans/{id}/edit` |
 | AC-09 | Desde el edit el admin puede cambiar el rol de un participante (guest ↔ editor) |
 | AC-10 | Desde el edit el admin puede eliminar un participante del plan |
 | AC-11 | Desde el edit el admin puede editar los settings del plan (handleRequests, inviteInternal, inviteByEmail, autoSchedule) |
