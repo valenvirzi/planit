@@ -6,15 +6,21 @@ import com.valhalla.infrastructure.security.CustomAuthenticationSuccessHandler;
 import com.valhalla.infrastructure.security.HomeOnAccessDeniedHandler;
 import com.valhalla.infrastructure.security.LoginOrNotFoundEntryPoint;
 import com.valhalla.infrastructure.security.ReturningLoginEntryPoint;
+import com.valhalla.infrastructure.security.StalePageHandler;
+import com.valhalla.presentation.shared.OpenSessionMark;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -29,6 +35,12 @@ public class SecurityConfig {
   private static final String USER_EMAIL_PARAM = "username";
   private static final String ADMIN_EMAIL_PARAM = "email";
 
+  /**
+   * [LOG] AC-13: una cuenta puede estar abierta en varios dispositivos. Declararlo hace falta igual:
+   * es lo que anota cada sesión en el registro, y sin eso {@code UserSessions} no podría cerrarlas.
+   */
+  private static final int UNLIMITED_SESSIONS = -1;
+
   @Autowired
   private CustomAuthenticationSuccessHandler successHandler;
 
@@ -37,6 +49,9 @@ public class SecurityConfig {
 
   @Autowired
   private LoginOrNotFoundEntryPoint loginOrNotFoundEntryPoint;
+
+  @Autowired
+  private StalePageHandler stalePageHandler;
 
   // 1. Cadena para Usuarios Comunes (/auth/**) [AUT-01]
 
@@ -75,14 +90,13 @@ public class SecurityConfig {
           .logoutUrl("/auth/logout")
           .logoutSuccessUrl("/auth/login?logout=true")
           .invalidateHttpSession(true)
-          .deleteCookies("JSESSIONID")
+          .deleteCookies("JSESSIONID", OpenSessionMark.COOKIE)
           .permitAll()
       )
       .sessionManagement(session ->
         session
-          .maximumSessions(1)
+          .maximumSessions(UNLIMITED_SESSIONS)
           .sessionRegistry(sessionRegistry)
-          .maxSessionsPreventsLogin(false)
           .expiredSessionStrategy(new ClosedSessionStrategy(USER_LOGIN))
       );
 
@@ -130,13 +144,12 @@ public class SecurityConfig {
           // session ended, instead of the user landing on a form that says nothing about it.
           .logoutSuccessUrl("/admin/login?logout=true")
           .invalidateHttpSession(true)
-          .deleteCookies("JSESSIONID")
+          .deleteCookies("JSESSIONID", OpenSessionMark.COOKIE)
       )
       .sessionManagement(session ->
         session
-          .maximumSessions(1)
+          .maximumSessions(UNLIMITED_SESSIONS)
           .sessionRegistry(sessionRegistry)
-          .maxSessionsPreventsLogin(false)
           .expiredSessionStrategy(new ClosedSessionStrategy(ADMIN_LOGIN))
       );
 
@@ -161,12 +174,15 @@ public class SecurityConfig {
           .failureHandler(new CustomAuthenticationFailureHandler(USER_LOGIN, USER_EMAIL_PARAM))
           .permitAll()
       )
-      .exceptionHandling(ex -> ex.authenticationEntryPoint(this.loginOrNotFoundEntryPoint))
+      .exceptionHandling(ex ->
+        ex
+          .authenticationEntryPoint(this.loginOrNotFoundEntryPoint)
+          .accessDeniedHandler(this.stalePageHandler)
+      )
       .sessionManagement(session ->
         session
-          .maximumSessions(1)
+          .maximumSessions(UNLIMITED_SESSIONS)
           .sessionRegistry(sessionRegistry)
-          .maxSessionsPreventsLogin(false)
           .expiredSessionStrategy(new ClosedSessionStrategy(USER_LOGIN))
       );
 
@@ -248,6 +264,22 @@ public class SecurityConfig {
   @Bean
   public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
+  }
+
+  /**
+   * [LOG] AC-05: primero la contraseña y después si la cuenta está activa, al revés que Spring: que
+   * está desactivada se le dice a quien puso la correcta.
+   */
+  @Bean
+  public AuthenticationProvider authenticationProvider(
+    UserDetailsService userDetailsService,
+    PasswordEncoder passwordEncoder
+  ) {
+    DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+    provider.setPasswordEncoder(passwordEncoder);
+    provider.setPreAuthenticationChecks(user -> {});
+    provider.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
+    return provider;
   }
 
   @Bean

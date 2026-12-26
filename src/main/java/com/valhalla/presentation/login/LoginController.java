@@ -3,10 +3,12 @@ package com.valhalla.presentation.login;
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.login.LoginService;
 import com.valhalla.presentation.shared.ClosedSession;
+import com.valhalla.presentation.shared.DeactivatedAccount;
 import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.NewUserRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.util.Map;
@@ -49,7 +51,8 @@ public class LoginController {
     @RequestParam(value = "error", required = false) String error,
     @RequestParam(value = LoginRedirects.DESTINATION_PARAM, required = false) String redirect,
     Authentication authentication,
-    HttpServletRequest request
+    HttpServletRequest request,
+    HttpServletResponse response
   ) {
     // Con sesión activa el formulario no tiene nada que ofrecer: el navbar ya oculta el link de
     // login, así que sin este redirect la página pedía iniciar sesión con una ya iniciada.
@@ -61,13 +64,17 @@ public class LoginController {
       );
     }
     Map<String, Object> model = new ModelMap();
-    if (error != null) {
+    boolean deactivated = DeactivatedAccount.take(request);
+    if (deactivated || error != null) {
       // Spring Security redirects here with ?error=true on failed login.
       // The view's Vue error alert reads ${error}.
-      model.put("error", "Correo o contraseña inválidos.");
+      model.put(
+        "error",
+        deactivated ? DeactivatedAccount.MESSAGE : "Correo o contraseña inválidos."
+      );
     }
     model.put("email", LoginEmail.take(request));
-    model.put("sessionClosed", ClosedSession.take(request));
+    model.put("sessionClosed", ClosedSession.take(request, response));
     // La página de admin que se abrió sin sesión: el form la reenvía y el login vuelve a ella.
     if (LoginRedirects.isSafeInternalPath(redirect)) {
       model.put("destination", redirect);

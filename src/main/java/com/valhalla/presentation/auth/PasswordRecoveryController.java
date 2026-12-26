@@ -3,6 +3,7 @@ package com.valhalla.presentation.auth;
 import com.valhalla.domain.user.PasswordReset;
 import com.valhalla.infrastructure.user.RecoverPasswordService;
 import com.valhalla.presentation.shared.LoginRedirects;
+import com.valhalla.presentation.shared.OpenSessionMark;
 import com.valhalla.presentation.shared.RecoverPasswordRequest;
 import com.valhalla.presentation.shared.ResetPasswordRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -136,6 +137,7 @@ public class PasswordRecoveryController {
       // de sesión cortada. Sin sesión iniciada no se toca: otra pestaña con el mismo form la
       // necesita para enterarse de que el link ya se usó.
       new SecurityContextLogoutHandler().logout(request, response, authentication);
+      OpenSessionMark.clear(request, response);
     }
     return "redirect:/auth/login?reset=true";
   }

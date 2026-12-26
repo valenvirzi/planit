@@ -17,7 +17,7 @@
       </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
-      <form id="register-form" th:action="@{/auth/register}" th:object="${registerRequest}" method="POST">
+      <form id="register-form" data-password-form data-keep-form th:action="@{/auth/register}" th:object="${registerRequest}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <!-- Crear la cuenta vuelve a la misma pagina que un login: el destino viaja en el form para
              sobrevivir tambien a un error de validacion. -->
@@ -47,17 +47,21 @@
 
         <div class="mt-4">
           <label for="password" class="field-label">Contraseña</label>
-          <input type="password" id="password" th:attr="aria-invalid=${#fields.hasErrors('password')}, aria-describedby=${#fields.hasErrors('password')} ? 'password-error'" th:field="*{password}" autocomplete="new-password" required
+          <input type="password" id="password" th:attr="aria-invalid=${#fields.hasErrors('password')}" aria-describedby="password-error password-hint" th:field="*{password}" autocomplete="new-password" required
+            data-min-length="8" data-too-short="La contraseña debe tener al menos 8 caracteres"
             class="field" />
-          <span id="password-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="mt-1 block text-sm text-red-600"></span>
-          <p class="mt-1 text-xs text-gray-600">Mínimo 8 caracteres.</p>
+          <!-- Está siempre, como el de abajo: también lo escribe js/lib/password-fields.js, antes de
+               enviar, porque al volver del servidor las contraseñas llegan vacías. -->
+          <span id="password-error" th:hidden="${!#fields.hasErrors('password')}" class="mt-1 block text-sm text-red-600"><th:block
+              th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></th:block></span>
+          <p id="password-hint" class="mt-1 text-xs text-gray-600">Mínimo 8 caracteres.</p>
         </div>
 
         <div class="mt-4">
           <label for="confirmPassword" class="field-label">Repetir contraseña</label>
-          <input type="password" id="confirmPassword" th:attr="aria-invalid=${#fields.hasErrors('confirmPassword')}, aria-describedby=${#fields.hasErrors('confirmPassword')} ? 'confirmPassword-error'" th:field="*{confirmPassword}" autocomplete="new-password" required
+          <input type="password" id="confirmPassword" th:attr="aria-invalid=${#fields.hasErrors('confirmPassword')}" aria-describedby="confirmPassword-error" th:field="*{confirmPassword}" autocomplete="new-password" required
+            data-matches="password" data-mismatch="Las contraseñas no coinciden"
             class="field" />
-          <!-- Está siempre: también lo escribe el aviso de abajo, antes de enviar. -->
           <span id="confirmPassword-error" th:hidden="${!#fields.hasErrors('confirmPassword')}" class="mt-1 block text-sm text-red-600"><th:block
               th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></th:block></span>
         </div>
@@ -75,27 +79,7 @@
       </p>
     </div>
 
-    <!-- El servidor compara igual, pero al volver las contraseñas llegan vacías: si no coinciden se
-         avisa acá, sin enviar y sin perder lo escrito. -->
-    <script type="module">
-      const form = document.getElementById('register-form');
-      const { password, confirmPassword } = form.elements;
-      const error = document.getElementById('confirmPassword-error');
-      const matches = () => password.value === confirmPassword.value;
-      const showError = (visible) => {
-        error.hidden = !visible;
-        confirmPassword.setAttribute('aria-invalid', String(visible));
-        confirmPassword.setAttribute('aria-describedby', error.id);
-      };
-      form.addEventListener('submit', (event) => {
-        if (matches()) return;
-        event.preventDefault();
-        error.textContent = 'Las contraseñas no coinciden';
-        showError(true);
-        confirmPassword.focus();
-      });
-      form.addEventListener('input', () => { if (!error.hidden && matches()) showError(false); });
-    </script>
+    <script type="module" th:src="@{/js/lib/password-fields.js}"></script>
   </main>
 
 </body>

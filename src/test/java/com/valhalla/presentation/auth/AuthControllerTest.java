@@ -84,7 +84,7 @@ public class AuthControllerTest {
   @Test
   public void shouldReturnTheLoginView() {
     assertThat(
-      controller.showLoginForm(null, null, new ExtendedModelMap(), null, httpRequest),
+      controller.showLoginForm(null, null, new ExtendedModelMap(), null, httpRequest, httpResponse),
       is(LOGIN_VIEW)
     );
   }
@@ -93,7 +93,7 @@ public class AuthControllerTest {
   public void shouldAddErrorToModelWhenLoginFails() {
     ExtendedModelMap model = new ExtendedModelMap();
 
-    controller.showLoginForm("true", null, model, null, httpRequest);
+    controller.showLoginForm("true", null, model, null, httpRequest, httpResponse);
 
     assertThat(model.get("error"), is(true));
   }
@@ -103,8 +103,8 @@ public class AuthControllerTest {
     ExtendedModelMap falseModel = new ExtendedModelMap();
     ExtendedModelMap absentModel = new ExtendedModelMap();
 
-    controller.showLoginForm("false", null, falseModel, null, httpRequest);
-    controller.showLoginForm(null, null, absentModel, null, httpRequest);
+    controller.showLoginForm("false", null, falseModel, null, httpRequest, httpResponse);
+    controller.showLoginForm(null, null, absentModel, null, httpRequest, httpResponse);
 
     assertThat(falseModel.get("error"), is(false));
     assertThat(absentModel.get("error"), is(false));
@@ -126,7 +126,8 @@ public class AuthControllerTest {
         "n/a",
         List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
       ),
-      httpRequest
+      httpRequest,
+      httpResponse
     );
 
     assertThat(view, is("redirect:/admin/home"));
@@ -143,7 +144,8 @@ public class AuthControllerTest {
         "n/a",
         List.of(new SimpleGrantedAuthority("ROLE_USER"))
       ),
-      httpRequest
+      httpRequest,
+      httpResponse
     );
 
     assertThat(view, is("redirect:" + LoginRedirects.USER_LANDING));
@@ -363,7 +365,8 @@ public class AuthControllerTest {
       SHARED_PLAN_PATH,
       new ExtendedModelMap(),
       signedInUser(),
-      httpRequest
+      httpRequest,
+      httpResponse
     );
 
     assertThat(view, is("redirect:" + SHARED_PLAN_PATH));
@@ -377,7 +380,7 @@ public class AuthControllerTest {
     when(planService.getSharedPlan(PLAN_ID, null)).thenReturn(plan);
     ExtendedModelMap model = new ExtendedModelMap();
 
-    controller.showLoginForm(null, SHARED_PLAN_PATH, model, null, httpRequest);
+    controller.showLoginForm(null, SHARED_PLAN_PATH, model, null, httpRequest, httpResponse);
 
     assertThat(model.get("planIsPrivate"), is(true));
     assertThat(model.containsAttribute("planName"), is(false));
@@ -389,7 +392,14 @@ public class AuthControllerTest {
     when(planService.getSharedPlan(PLAN_ID, null)).thenThrow(new PlanNotFoundException());
     ExtendedModelMap model = new ExtendedModelMap();
 
-    String view = controller.showLoginForm(null, SHARED_PLAN_PATH, model, null, httpRequest);
+    String view = controller.showLoginForm(
+      null,
+      SHARED_PLAN_PATH,
+      model,
+      null,
+      httpRequest,
+      httpResponse
+    );
 
     assertThat(view, is(LOGIN_VIEW));
     assertThat(model.get("destination"), is(SHARED_PLAN_PATH));
@@ -398,7 +408,7 @@ public class AuthControllerTest {
 
   private Object emailInTheLoginForm() {
     ExtendedModelMap model = new ExtendedModelMap();
-    controller.showLoginForm(null, null, model, null, httpRequest);
+    controller.showLoginForm(null, null, model, null, httpRequest, httpResponse);
     return model.get("email");
   }
 

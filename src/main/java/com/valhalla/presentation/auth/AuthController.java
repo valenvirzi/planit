@@ -7,6 +7,7 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
 import com.valhalla.presentation.shared.ClosedSession;
+import com.valhalla.presentation.shared.DeactivatedAccount;
 import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.RegisterRequest;
@@ -65,7 +66,8 @@ public class AuthController {
     @RequestParam(value = "redirect", required = false) String redirect,
     Model model,
     Authentication authentication,
-    HttpServletRequest httpRequest
+    HttpServletRequest httpRequest,
+    HttpServletResponse httpResponse
   ) {
     // Mismo corte que /admin/login: con sesión activa el formulario no ofrece nada. La regla y el
     // destino son compartidos con el handler de login exitoso, así que las dos páginas de login
@@ -75,7 +77,11 @@ public class AuthController {
     }
     model.addAttribute("error", "true".equals(error));
     model.addAttribute("email", LoginEmail.take(httpRequest));
-    model.addAttribute("sessionClosed", ClosedSession.take(httpRequest));
+    model.addAttribute("sessionClosed", ClosedSession.take(httpRequest, httpResponse));
+    model.addAttribute(
+      "accountDeactivated",
+      DeactivatedAccount.take(httpRequest) ? DeactivatedAccount.MESSAGE : null
+    );
     addDestination(model, redirect);
     return LOGIN_VIEW;
   }

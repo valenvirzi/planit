@@ -6,9 +6,13 @@ import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.infrastructure.security.ProgrammaticSignIn;
 import com.valhalla.infrastructure.security.UserSessions;
 import com.valhalla.presentation.shared.AdminList;
 import com.valhalla.presentation.shared.ListReturn;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,16 +55,19 @@ public class UserController {
   private final UserService userService;
   private final PlanService planService;
   private final UserSessions userSessions;
+  private final ProgrammaticSignIn programmaticSignIn;
 
   @Autowired
   public UserController(
     UserService userService,
     PlanService planService,
-    UserSessions userSessions
+    UserSessions userSessions,
+    ProgrammaticSignIn programmaticSignIn
   ) {
     this.userService = userService;
     this.planService = planService;
     this.userSessions = userSessions;
+    this.programmaticSignIn = programmaticSignIn;
   }
 
   /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
@@ -168,11 +175,18 @@ public class UserController {
   public ModelAndView updateUser(
     @PathVariable UUID id,
     @Valid @ModelAttribute(ATTR_USER_FORM) EditUserRequest userForm,
-    BindingResult bindingResult
+    BindingResult bindingResult,
+    Authentication authentication,
+    HttpServletRequest request,
+    HttpServletResponse response
   ) {
     if (bindingResult.hasErrors()) {
       return renderForm(userForm, id);
     }
+    User user = userService.findById(id);
+    String email = user.getEmail();
+    boolean sameAccess =
+      email.equals(userForm.getEmail()) && user.getRole().equals(userForm.getRole());
     try {
       userService.update(
         id,
@@ -184,6 +198,13 @@ public class UserController {
     } catch (UserAlreadyExists e) {
       bindingResult.rejectValue("email", "email.taken", ERROR_EMAIL_TAKEN);
       return renderForm(userForm, id);
+    }
+    if (!sameAccess) {
+      // Las sesiones abiertas llevan el correo y el rol de antes.
+      closeSessions(email, authentication, request.getSession());
+      if (email.equals(authentication.getName())) {
+        programmaticSignIn.signIn(userForm.getEmail(), request, response);
+      }
     }
     return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario actualizado.");
   }
@@ -208,9 +229,15 @@ public class UserController {
     value = "/{id}/rotate-password",
     method = { RequestMethod.POST, RequestMethod.PUT }
   )
-  public ModelAndView rotatePassword(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+  public ModelAndView rotatePassword(
+    @PathVariable UUID id,
+    RedirectAttributes redirectAttributes,
+    Authentication authentication,
+    HttpSession session
+  ) {
     User user = userService.findById(id);
     String newPassword = userService.rotatePassword(id);
+    closeSessions(user.getEmail(), authentication, session);
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD, newPassword);
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD_EMAIL, user.getEmail());
     return new ModelAndView(ListReturn.to(REDIRECT_USERS));
@@ -218,8 +245,19 @@ public class UserController {
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
   public ModelAndView deleteUser(@PathVariable UUID id) {
+    String email = userService.findById(id).getEmail();
     userService.delete(id);
+    userSessions.closeAllOf(email);
     return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario eliminado.");
+  }
+
+  /** Cierra la cuenta en todos lados. Si es la del admin que hizo el cambio, acá sigue abierta. */
+  private void closeSessions(String email, Authentication authentication, HttpSession session) {
+    if (email.equals(authentication.getName())) {
+      userSessions.closeOthersOf(email, session.getId());
+    } else {
+      userSessions.closeAllOf(email);
+    }
   }
 
   /**

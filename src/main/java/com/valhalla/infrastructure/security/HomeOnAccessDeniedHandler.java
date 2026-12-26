@@ -9,7 +9,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
 
@@ -22,17 +21,19 @@ import org.springframework.stereotype.Component;
  *
  * <p>La excepción es el filtro de CSRF: {@code CsrfFilter} corre antes que los filtros de
  * autorización, así que un POST sin token nunca pasa por {@code ExceptionTranslationFilter}: va
- * directo a este handler. Acá tiene que seguir siendo 403, o un login sin token se contestaría con un
- * 302 y el AC-06 de 08-AUT quedaría reescrito por un redirect.
+ * directo a este handler. Acá tiene que seguir siendo 403 ({@link StalePageHandler}), o un login sin
+ * token se contestaría con un 302 y el AC-06 de 08-AUT quedaría reescrito por un redirect.
  */
 @Component
 public class HomeOnAccessDeniedHandler implements AccessDeniedHandler {
 
   private static final String PUBLIC_LANDING = "/";
 
-  // El handler por defecto de Spring, que responde sendError(403) y deja que la página de error lo
-  // renderice. Se reutiliza en vez de reimplementar sendError.
-  private static final AccessDeniedHandler FORBIDDEN = new AccessDeniedHandlerImpl();
+  private final StalePageHandler stalePageHandler;
+
+  public HomeOnAccessDeniedHandler(StalePageHandler stalePageHandler) {
+    this.stalePageHandler = stalePageHandler;
+  }
 
   @Override
   public void handle(
@@ -41,7 +42,7 @@ public class HomeOnAccessDeniedHandler implements AccessDeniedHandler {
     AccessDeniedException exception
   ) throws IOException, ServletException {
     if (exception instanceof CsrfException) {
-      FORBIDDEN.handle(request, response, exception);
+      this.stalePageHandler.handle(request, response, exception);
       return;
     }
 

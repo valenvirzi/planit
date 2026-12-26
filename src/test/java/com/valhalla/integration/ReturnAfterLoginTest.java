@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.infrastructure.security.UserSessions;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.net.URI;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +68,9 @@ public class ReturnAfterLoginTest {
 
   @Autowired
   private UserRepository users;
+
+  @Autowired
+  private UserSessions userSessions;
 
   private MockMvc mvc;
 
@@ -225,7 +229,7 @@ public class ReturnAfterLoginTest {
 
   @Test
   public void aSessionClosedElsewhereExplainsItAtLoginAndKeepsThePage() throws Exception {
-    MockHttpSession closed = sessionClosedByAnotherLogin(login(USER));
+    MockHttpSession closed = closedSession(USER, login(USER));
 
     MvcResult repeated = mvc
       .perform(navigation("/plans/calendar?month=5").session(closed))
@@ -245,7 +249,7 @@ public class ReturnAfterLoginTest {
 
   @Test
   public void aClosedSessionStillOpensWhatIsPublic() throws Exception {
-    MockHttpSession closed = sessionClosedByAnotherLogin(login(USER));
+    MockHttpSession closed = closedSession(USER, login(USER));
 
     MvcResult repeated = mvc
       .perform(navigation("/for-you").session(closed))
@@ -260,16 +264,12 @@ public class ReturnAfterLoginTest {
   @Test
   public void aFormSentFromAClosedSessionGoesToItsLogin() throws Exception {
     mvc
-      .perform(
-        post("/profile/theme").with(csrf()).session(sessionClosedByAnotherLogin(login(USER)))
-      )
+      .perform(post("/profile/theme").with(csrf()).session(closedSession(USER, login(USER))))
       .andExpect(redirectedUrl(LOGIN));
 
     MvcResult admin = mvc
       .perform(
-        post("/admin/users")
-          .with(csrf())
-          .session(sessionClosedByAnotherLogin(adminLogin(ADMIN, PASSWORD)))
+        post("/admin/users").with(csrf()).session(closedSession(ADMIN, adminLogin(ADMIN, PASSWORD)))
       )
       .andExpect(redirectedUrl(ADMIN_LOGIN))
       .andReturn();
@@ -278,18 +278,51 @@ public class ReturnAfterLoginTest {
       .andExpect(content().string(containsString(SESSION_CLOSED)));
   }
 
+  /** Lo que se mandó no se repite: se vuelve a la página del form, no a la dirección del POST. */
+  @Test
+  public void aFormSentFromAClosedSessionComesBackToItsPage() throws Exception {
+    MockHttpServletRequestBuilder submit = post("/profile/change-password")
+      .with(csrf())
+      .session(closedSession(USER, login(USER)))
+      .header(ACCEPT, PAGE_ACCEPT)
+      .header(FETCH_MODE, "navigate")
+      .header("Referer", "http://localhost/profile/change-password?x=1");
+
+    assertThat(destinationOf(locationOf(submit), LOGIN), is("/profile/change-password?x=1"));
+  }
+
+  /** El pedido de un script sigue la redirección hasta el login, pero esa página no la ve nadie. */
+  @Test
+  public void aScriptDoesNotUseUpTheExplanation() throws Exception {
+    MvcResult closed = mvc
+      .perform(
+        get("/notifications?partial=true")
+          .header(FETCH_MODE, "cors")
+          .session(closedSession(USER, login(USER)))
+      )
+      .andReturn();
+    MockHttpSession guest = (MockHttpSession) closed.getRequest().getSession();
+
+    mvc
+      .perform(get(LOGIN).session(guest).header(FETCH_MODE, "cors"))
+      .andExpect(content().string(not(containsString(SESSION_CLOSED))));
+    mvc
+      .perform(navigation(LOGIN).session(guest))
+      .andExpect(content().string(containsString(SESSION_CLOSED)));
+  }
+
   // --- helpers ---
 
-  /** Dos logins seguidos de la misma cuenta: el segundo cierra la sesión del primero (AC-13). */
-  private MockHttpSession sessionClosedByAnotherLogin(MockHttpServletRequestBuilder login)
+  /** Una sesión abierta que después se cierra desde afuera, como al cambiar la contraseña. */
+  private MockHttpSession closedSession(String email, MockHttpServletRequestBuilder login)
     throws Exception {
-    MockHttpSession first = (MockHttpSession) mvc
+    MockHttpSession session = (MockHttpSession) mvc
       .perform(login)
       .andReturn()
       .getRequest()
       .getSession();
-    mvc.perform(login);
-    return first;
+    userSessions.closeAllOf(email);
+    return session;
   }
 
   private static MockHttpServletRequestBuilder navigation(String page) {

@@ -5,7 +5,8 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <main class="flex-1 flex items-center justify-center p-4">
+  <main class="flex-1 flex items-center justify-center p-4"
+    th:attr="data-form-rejected=${sessionClosed} ? 'true'">
     <div id="login-app" v-cloak class="w-full max-w-md panel p-6 sm:p-8"
       th:attr="data-error=${error},data-email=${email}">
       <form ref="form" @submit.prevent="submit" action="#" th:action="@{/admin/validate-login}" method="POST">
@@ -17,7 +18,7 @@
           Cerraste sesión.
         </p>
         <p th:if="${sessionClosed}" id="session-closed" role="status" class="mb-4 notice">
-          Tu sesión se cerró en este navegador: se abrió en otro lugar, cambió la contraseña o la cuenta se desactivó. Ingresá de nuevo.
+          Tu sesión se cerró en este navegador: cambió la contraseña o PlanIt actualizó tu cuenta. Ingresá de nuevo.
         </p>
         <div>
           <label for="email" class="field-label">Correo electrónico</label>

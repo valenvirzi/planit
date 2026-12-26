@@ -49,7 +49,7 @@ Los datos salen de los seeders (`.\scripts\gate.ps1 seed`, ver `docs/setup.md`).
 | --- | --- | --- | --- |
 | Demo | `demo@planit.demo` | `password` | Bloques 1 a 4 y 6 |
 | Admin | `test@unlam.edu.ar` | `password` | Bloque 5 |
-| Inactiva | `inactivo@planit.demo` | `password` | Solo para mostrar una cuenta desactivada |
+| Inactiva | `inactivo@planit.demo` | `password` | Solo para mostrar una cuenta desactivada: el login lo dice |
 | Fantasmas | `lucia.peralta@planit.demo`, `mateo.rios@planit.demo`, etc. | `fantasma` | Solo si alguien pregunta |
 
 ---
@@ -177,8 +177,8 @@ bloque se pasa de los 2 minutos.
   se saltea y se sigue: un bloque roto no hunde los otros cinco.
 - **El operador no habla.** Si algo sale mal, no lo explica en vivo: sigue con el beat
   siguiente y el orador cubre con contexto.
-- **Usá dos ventanas separadas** (incógnito para el demo, normal para el admin), así no se
-  cierra una sesión al entrar con la otra.
+- **Usá dos ventanas separadas** (incógnito para el demo, normal para el admin): una ventana
+  tiene una sola cuenta a la vez.
 - **Si Overpass o internet fallan**, no pasa nada: el mapa de importación lee la base, no la
   red. Solo dependen de red las tipografías y Overpass.
 

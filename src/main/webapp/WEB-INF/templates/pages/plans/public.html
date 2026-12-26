@@ -117,6 +117,26 @@
       </script>
     </div>
 
+    <!-- AC-21: la sesión de este navegador terminó y el plan se ve como invitado. Va en el flujo y no
+         flotando, así no tapa la barra de acciones del celular. Toma el foco como el aviso de arriba
+         y por lo mismo. No dice que el plan sea de quien lo abre: sin sesión no se sabe. -->
+    <div th:if="${sessionClosed}" id="session-closed" role="group" aria-labelledby="session-closed-text"
+      tabindex="-1" class="notice mb-5 outline-none!">
+      <p id="session-closed-text">
+        Tu sesión se cerró y estás viendo este plan sin tu cuenta.
+        <a th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public'})}" class="link">Iniciá sesión</a>
+      </p>
+      <script type="module">
+        const notice = document.getElementById('session-closed');
+        const focusNotice = () => {
+          if (document.activeElement !== document.body) return;
+          notice.focus({ preventScroll: true });
+          requestAnimationFrame(focusNotice);
+        };
+        focusNotice();
+      </script>
+    </div>
+
     <!-- [DIS] Primero lo que pregunta quien abre el link: qué hacemos y a qué hora. En celular va
          todo en una columna y en este orden: nombre, fecha, resumen, paradas, mapa, el resto y las
          acciones. Desde lg la misma secuencia ocupa dos columnas: el recorrido a la izquierda y a

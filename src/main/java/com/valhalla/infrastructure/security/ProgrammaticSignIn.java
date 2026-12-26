@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.security;
 
+import com.valhalla.presentation.shared.OpenSessionMark;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -77,6 +78,7 @@ public class ProgrammaticSignIn {
     // Con el form de login la registra su filtro. Sin esto, la sesión que abre el registro no
     // contaría entre las de la cuenta y no se podría cerrar con las demás (UserSessions).
     sessionRegistry.registerNewSession(session.getId(), user);
+    OpenSessionMark.leave(request, response);
     return context.getAuthentication();
   }
 }

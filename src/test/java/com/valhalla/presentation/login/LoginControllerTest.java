@@ -22,6 +22,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -110,7 +111,8 @@ public class LoginControllerTest {
       null,
       null,
       null,
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
   }
@@ -121,7 +123,8 @@ public class LoginControllerTest {
       "true",
       null,
       null,
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("pages/auth/login"));
     assertThat(
@@ -140,7 +143,8 @@ public class LoginControllerTest {
       null,
       null,
       authenticationWithRoles("ROLE_ADMIN"),
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/home"));
   }
@@ -151,7 +155,8 @@ public class LoginControllerTest {
       null,
       null,
       authenticationWithRoles("ROLE_USER"),
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(
       modelAndView.getViewName(),
@@ -166,7 +171,8 @@ public class LoginControllerTest {
       null,
       "/admin/plans",
       authenticationWithRoles("ROLE_ADMIN"),
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(modelAndView.getViewName(), equalToIgnoringCase("redirect:/admin/plans"));
   }
@@ -177,7 +183,8 @@ public class LoginControllerTest {
       null,
       "/admin/plans",
       null,
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(safe.getModel().get("destination"), is("/admin/plans"));
 
@@ -185,7 +192,8 @@ public class LoginControllerTest {
       null,
       "https://otro-sitio.com",
       null,
-      new MockHttpServletRequest()
+      new MockHttpServletRequest(),
+      new MockHttpServletResponse()
     );
     assertThat(external.getModel().containsKey("destination"), is(false));
   }

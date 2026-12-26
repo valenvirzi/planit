@@ -14,9 +14,9 @@ import org.springframework.security.core.userdetails.UserDetails;
  * email.
  *
  * <p>{@code equals}/{@code hashCode} mirror Spring's {@code User}: the {@code SessionRegistry}
- * keys sessions by principal object, so two loads of the same account must compare equal
- * (LoginControllerTest#shouldKeepOnlyTheMostRecentSessionPerUser re-loads the principal and
- * expects the registry to find the session).
+ * keys sessions by principal object, so two loads of the same account must compare equal. The
+ * password counts, so changing it leaves the open sessions under the old principal: that is why
+ * {@link UserSessions} looks accounts up by email.
  */
 public class AppUserDetails implements UserDetails {
 

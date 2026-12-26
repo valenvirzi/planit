@@ -15,7 +15,7 @@ import org.springframework.security.web.session.SessionInformationExpiredStrateg
  *
  * <p>Cuando esto corre la sesión ya no existe, así que un GET se repite tal cual y sigue el camino
  * de cualquier invitado: lo público se abre y lo protegido va al login, que vuelve a esa página. Lo
- * que no es un GET no se puede repetir y va derecho al login.
+ * que no es un GET no se repite: va al login, que vuelve a la página desde la que se mandó.
  */
 public class ClosedSessionStrategy implements SessionInformationExpiredStrategy {
 
@@ -34,9 +34,14 @@ public class ClosedSessionStrategy implements SessionInformationExpiredStrategy 
   }
 
   private String nextStop(HttpServletRequest request) {
-    String page = ReturningLoginEntryPoint.pageOf(request);
-    boolean repeatable =
-      HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod());
-    return repeatable && LoginRedirects.isSafeInternalPath(page) ? page : this.loginPage;
+    if (
+      HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod())
+    ) {
+      String page = ReturningLoginEntryPoint.pageOf(request);
+      return LoginRedirects.isSafeInternalPath(page) ? page : this.loginPage;
+    }
+    return ReturningLoginEntryPoint.navigates(request)
+      ? LoginRedirects.withDestination(this.loginPage, ReturningLoginEntryPoint.pageBefore(request))
+      : this.loginPage;
   }
 }
