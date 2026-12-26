@@ -211,11 +211,11 @@ public class Plan {
     return changeActive(true, null);
   }
 
-  private boolean changeActive(boolean active, String reason) {
-    if (getActive() == active) {
+  private boolean changeActive(boolean wanted, String reason) {
+    if (getActive() == wanted) {
       return false;
     }
-    this.active = active;
+    this.active = wanted;
     this.deactivationReason = reason;
     return true;
   }

@@ -32,7 +32,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * [PABM] AC-25 y [NOTIF] AC-25: lo que se le cuenta a cada quien cuando PlanIt desactiva un plan y
- * cuando lo devuelve. Escenarios I-20..I-28 de 25-PABM.
+ * cuando lo devuelve. Escenarios I-20..I-29 de 25-PABM.
  */
 @WebIntegrationTest
 @Transactional
@@ -233,7 +233,36 @@ public class DeactivatedPlanNoticeTest {
     }
   }
 
+  /** Si volviera tildado, corregir el error y guardar dejaría el plan activo sin decirlo. */
+  @Test
+  public void aRejectedEditKeepsTheDeactivationAndItsReason() throws Exception {
+    assertRejectedEdit("", REASON);
+    assertRejectedEdit(NAME, "x".repeat(256));
+    toggle(false, null);
+    assertRejectedEdit("", "");
+  }
+
   // --- helpers ---
+
+  private void assertRejectedEdit(String name, String reason) throws Exception {
+    String html = mvc
+      .perform(
+        post("/admin/plans/{id}", plan.getId())
+          .param("name", name)
+          .param("eventDate", "2030-01-05")
+          .param("isPublic", "true")
+          .param("deactivationReason", reason)
+          .with(csrf())
+          .with(user(ADMIN).roles("ADMIN"))
+      )
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+    String box = html.substring(html.indexOf("<input id=\"active\""));
+    assertThat(box.substring(0, box.indexOf('>')), not(containsString("checked")));
+    assertThat(html, containsString(reason));
+  }
 
   private void toggle(boolean active, String reason) throws Exception {
     mvc

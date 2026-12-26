@@ -188,11 +188,11 @@
                 <option value="true">Público</option>
               </select>
             </div>
-            <!-- Sin th:field: el formobj sin el campo tiene que renderizar tildado por defecto. -->
+            <!-- Destildado no viaja: si los datos vuelven con un error, sin valor es destildado. -->
             <div class="group mt-4">
               <div class="flex items-center gap-3">
                 <input id="active" name="active" type="checkbox" value="true"
-                  th:checked="${planForm.active != false}" class="checkbox" />
+                  th:checked="${planForm.active == true}" class="checkbox" />
                 <label for="active" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">
                   Activo (visible en los listados públicos)
                 </label>

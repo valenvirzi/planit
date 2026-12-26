@@ -82,8 +82,8 @@ entrega al servicio.
 | U-C-16 | `inviteParticipantRejectedByBusinessRulesRedirectsWithTheReason` | AC-20 |
 | U-C-17 | `inviteParticipantWithTheEditorRoleGoesThroughTheService` | AC-20 |
 | U-C-18 | `updatePlanWithABlankNameRerendersTheEditWithTheStoredPlan` | AC-05, AC-17 |
-| U-C-19 | `toggleActiveRejectsAReasonThatDoesNotFit` | AC-06 |
-| U-C-20 | `updatePlanSendsTheReasonAndRejectsOneThatDoesNotFit` | AC-06 |
+| U-C-30 | `toggleActiveRejectsAReasonThatDoesNotFit` | AC-06 |
+| U-C-31 | `updatePlanSendsTheReasonAndRejectsOneThatDoesNotFit` | AC-06 |
 | U-C-19 | `createPlanWithAGlobalErrorFallsBackToTheGenericMessage` | AC-17 |
 | U-C-20 | `changeParticipantRoleGoesThroughTheServiceAndRedirectsToTheEdit` | AC-09 |
 | U-C-21 | `removeParticipantGoesThroughTheServiceAndRedirectsToTheEdit` | AC-10 |
@@ -178,6 +178,7 @@ Lo que se le cuenta a cada quien, `integration/DeactivatedPlanNoticeTest.java`:
 | I-26 | `aReasonThatDoesNotFitChangesNothing` | AC-06 |
 | I-27 | `theAdminPagesAskForTheReasonAndShowIt` | AC-06 |
 | I-28 | `nobodyElseIsCalledToAPlanThatWouldNotOpen`: ni con una invitación ni al publicarlo | AC-25 |
+| I-29 | `aRejectedEditKeepsTheDeactivationAndItsReason`: con el nombre vacío o el motivo muy largo, vuelve destildado y con el motivo escrito | AC-06 |
 
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 

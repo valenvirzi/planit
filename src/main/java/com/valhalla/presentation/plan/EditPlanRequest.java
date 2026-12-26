@@ -9,7 +9,7 @@ package com.valhalla.presentation.plan;
 public class EditPlanRequest extends PlanRequest {
 
   // Sin default a proposito: en un POST el checkbox sin tildar no manda el param y el null
-  // significa "apagado" (el controller lo normaliza); el tildado del form nuevo lo pone la vista.
+  // significa "apagado", tambien para la vista cuando los datos vuelven con un error.
   private Boolean active;
 
   private String deactivationReason;
