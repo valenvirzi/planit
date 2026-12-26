@@ -55,25 +55,6 @@
         background: color-mix(in srgb, var(--dark-danger) 16%, var(--dark-card));
       }
 
-      /* El mismo diálogo del detalle del plan, más angosto: acá solo hay una pregunta. */
-      .plan-modal {
-        inset: 0;
-        margin: auto;
-        width: min(28rem, 92vw);
-        max-height: 86dvh;
-        overflow-y: auto;
-        padding: 24px;
-        border: 0;
-        border-radius: 16px;
-        background: var(--white);
-        color: inherit;
-        box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
-      }
-
-      .plan-modal::backdrop { background: rgb(0 0 0 / 0.45); }
-      html[data-theme="dark"] .plan-modal { border: 1px solid var(--dark-border-strong); background: var(--dark-card); }
-      html[data-theme="dark"] .plan-modal::backdrop { background: rgb(0 0 0 / 0.65); }
-
       /* [DIS] Avance del wizard: el texto "Paso N de 3" ya lo dice, las barras lo muestran. */
       .plan-step-bar {
         flex: 1;
@@ -120,7 +101,7 @@
       html[data-theme="dark"] .explore-tab { color: var(--dark-text-soft); }
       html[data-theme="dark"] input:checked + .explore-tab {
         background: rgb(96 165 250 / 0.18);
-        color: #93c5fd;
+        color: var(--dark-info-text);
       }
 
       /* En celular la barra de pestañas mide 3rem: subimos los controles inferiores del mapa
@@ -782,7 +763,7 @@
 
       <!-- Cerrar el wizard con algo cargado pregunta antes. El foco arranca en la salida que no
            pierde nada, y Escape hace lo mismo que ella (nativo del <dialog>). -->
-      <dialog ref="discardDialog" id="discard-draft-dialog" class="plan-modal" role="alertdialog"
+      <dialog ref="discardDialog" id="discard-draft-dialog" class="plan-modal plan-modal--narrow" role="alertdialog"
         aria-labelledby="discard-draft-title" aria-describedby="discard-draft-summary">
         <h2 id="discard-draft-title" class="text-lg font-semibold">¿Descartar este plan?</h2>
         <p id="discard-draft-summary" class="mt-2 text-gray-700">{{ discardSummary }}</p>
@@ -793,7 +774,7 @@
       </dialog>
 
       <!-- El mismo lugar puede ir dos veces (salir y volver), pero nunca por un toque de más. -->
-      <dialog ref="repeatDialog" id="repeat-place-dialog" class="plan-modal" role="alertdialog"
+      <dialog ref="repeatDialog" id="repeat-place-dialog" class="plan-modal plan-modal--narrow" role="alertdialog"
         aria-labelledby="repeat-place-title" aria-describedby="repeat-place-summary">
         <h2 id="repeat-place-title" class="text-lg font-semibold">¿Agregar este lugar otra vez?</h2>
         <p id="repeat-place-summary" class="mt-2 break-words text-gray-700"><template v-if="repeatPlace">{{ repeatPlace.name }} ya está en {{ stopsLabel(repeatPlace) }}. Si lo agregás de nuevo, va a ser también la parada {{ draftPlaces.length + 1 }}.</template></p>
