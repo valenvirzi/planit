@@ -39,11 +39,13 @@ public class UsersPage extends WebPage {
       .click();
   }
 
+  /** Desactivar cierra sus sesiones: pide confirmacion y sigue al aceptarla. */
   public void clickDeactivateOnRow(String email) {
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
       .locator("button:has-text('Desactivar')")
       .click();
+    this.acceptConfirmation();
   }
 
   /** La baja pide confirmacion: borra recien al aceptarla. */
