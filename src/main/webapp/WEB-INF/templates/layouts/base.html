@@ -203,61 +203,88 @@
 
     /* [CAL] Calificaciones (16-CAL.md): estilos de los fragments de components/rating.html,
        aca para que cualquier pagina que use el indicador o el widget no los repita.
-       Indicador: la capa amarilla se clipa con overflow hidden y width = promedio/5,
+       Indicador: la capa llena se clipa con overflow hidden y width = promedio/5,
        asi 4.5 cubre el 90% de la fila, sin JS ni glifos de media estrella.
+       La vacia es solo contorno y la llena es solida: se distinguen por la forma y no solo por el
+       color. El trazo es el mismo en las dos, asi una capa tapa justo a la otra.
        Estrella SVG: se mide en em para seguir la font-size del contenedor
-       (text-2xl en la vista del plan, text-base en las cards). */
-    /* nowrap aca tambien, no solo en la capa amarilla: las dos capas tienen que medir lo
+       (text-2xl en la vista del plan, text-base en las cards). Los colores son tokens de
+       brand.css. */
+    .star-glyph {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      vertical-align: -0.125em;
+      fill: var(--star-fill, none);
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+
+    /* nowrap aca tambien, no solo en la capa llena: las dos capas tienen que medir lo
        mismo. Sin el, en una columna angosta los 5 svg inline-block de base se parten en dos
-       lineas, la base queda mas alta y la capa amarilla (absoluta, con nowrap) se desalinea
+       lineas, la base queda mas alta y la capa llena (absoluta, con nowrap) se desalinea
        respecto del promedio que deberia clipear (sidebar de /explore antes de [59]). */
     .rating-stars-base {
-      color: #d1d5db;
+      color: var(--star-empty);
       white-space: nowrap;
     }
 
     .rating-stars-fill {
       position: absolute;
       inset: 0;
-      color: #f59e0b;
       overflow: hidden;
       white-space: nowrap;
-    }
-
-    .star-glyph {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      vertical-align: -0.125em;
     }
 
     /* [CAL] Widget de voto (components/rating :: widget). Los radios van escondidos y el DOM
        en orden 1..5: :has(~ ...) alcanza a las estrellas anteriores a la elegida o a la que
        esta bajo el mouse, asi hover y checked rellenan hasta esa estrella incluida. El hover
-       avisa la interactividad (AC-09). La capa amarilla del promedio se esconde con el hover y
+       avisa la interactividad (AC-09). La capa del promedio se esconde con el hover y
        con una estrella elegida, para que se vean las de los radios. */
     .rating-star {
-      color: #d1d5db;
-      transition:
-        color 0.15s ease,
-        opacity 0.15s ease;
+      color: var(--star-empty);
+      transition: color 0.15s ease;
     }
 
-    .rating-star-option:has(input:checked) .rating-star,
-    .rating-star-option:has(~ .rating-star-option input:checked) .rating-star {
-      color: #f59e0b;
+    .rating-stars-fill,
+    .rating-star-single,
+    .rating-star-option:has(:checked) .rating-star,
+    .rating-star-option:has(~ .rating-star-option :checked) .rating-star {
+      color: var(--star);
+      --star-fill: currentColor;
     }
 
-    .rating-star-option:hover .rating-star,
-    .rating-star-option:has(~ .rating-star-option:hover) .rating-star {
-      color: #f59e0b;
-      opacity: 0.7;
+    /* .rating-widget adelante: el hover tambien se ve sobre las estrellas ya elegidas. */
+    .rating-widget .rating-star-option:hover .rating-star,
+    .rating-widget .rating-star-option:has(~ .rating-star-option:hover) .rating-star {
+      color: var(--star-hover);
+      --star-fill: currentColor;
     }
 
-    .rating-star-option:focus-within .rating-star {
-      outline: 2px solid #f59e0b;
+    /* De abajo hacia arriba: los contornos de los radios, la capa del promedio y el foco. */
+    .rating-widget-stars {
+      isolation: isolate;
+    }
+
+    .rating-widget-stars .rating-stars-fill {
+      z-index: 1;
+    }
+
+    /* El foco esta en el radio escondido: la estrella dibuja por el el anillo global de brand.css. */
+    .rating-star-option {
+      position: relative;
+    }
+
+    .rating-star-option:has(input:focus-visible)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      outline: 2px solid var(--secondary);
       outline-offset: 2px;
       border-radius: 9999px;
+      pointer-events: none;
     }
 
     .rating-widget:hover .rating-stars-fill,
@@ -267,12 +294,8 @@
 
     /* La variante anonima del widget es el link al login: el hover de la fila completa
        avisa que las estrellas se pueden clikear, igual que el hover de los radios. */
-    .rating-widget-anon {
-      transition: opacity 0.15s ease;
-    }
-
-    .rating-widget-anon:hover {
-      opacity: 0.7;
+    .rating-widget-anon:hover :is(.rating-stars-base, .rating-stars-fill) {
+      color: var(--star-hover);
     }
   </style>
 

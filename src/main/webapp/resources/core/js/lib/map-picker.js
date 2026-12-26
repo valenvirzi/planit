@@ -156,8 +156,8 @@ const poiMarker = (poi, onSelect, options) => {
     .on('click', () => onSelect(poi));
 };
 
-/* El aro del elegido: azul sobre un borde blanco, para que se lea sobre cualquier parte del mapa.
-   Los azulejos son claros también con el tema oscuro. */
+/* El aro del elegido: azul sobre un borde blanco, para que se lea sobre cualquier parte del mapa,
+   también con el tema oscuro. */
 const ringOf = (poi) =>
   [{ weight: 9, className: 'poi-ring-edge' }, { weight: 4, className: 'poi-ring' }].map((style) =>
     L.circleMarker(latLngOf(poi), {

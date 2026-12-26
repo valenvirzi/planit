@@ -29,17 +29,23 @@
      3.8:1 sobre blanco y 3.4:1 sobre gray-100: cumple el 3:1 de WCAG 1.4.11. */
   --field-border: #7c848c;
 
-  /* Una entrada por categoría. */
+  /* Calificaciones: la estrella llena, la que tiene el mouse encima y el contorno de la vacía.
+     Las tres pasan 3:1 sobre blanco y sobre gray-100 (WCAG 1.4.11); en oscuro cambian de valor. */
+  --star: #cb6e06;
+  --star-hover: #a35200;
+  --star-empty: var(--field-border);
+
+  /* Una entrada por categoría. El ícono blanco del pin mide al menos 3:1 sobre todas. */
   --category-restaurant: #e74c3c;
   --category-bar: #9b59b6;
-  --category-cafe: #e67e22;
+  --category-cafe: #d96d0c;
   --category-museum: #3498db;
-  --category-park: #2ecc71;
-  --category-shopping: #f39c12;
-  --category-nightlife: #1abc9c;
+  --category-park: #1f8c50;
+  --category-shopping: #9f7700;
+  --category-nightlife: #0fa294;
   --category-culture: #34495e;
   --category-sport: #e91e63;
-  --category-other: #95a5a6;
+  --category-other: #6f8588;
 
   /* Tipografía. Los nombres de Google Fonts van primero y la pila del sistema queda
      como respaldo: si fonts.googleapis.com no responde, la página se ve igual. */
@@ -133,6 +139,11 @@ html[data-theme="dark"] {
      "1px solid var(--bs-border-color)". Sin un valor en oscuro la declaración entera era
      inválida y las tarjetas quedaban sin borde: solo el detalle lo tenía, por Bootstrap. */
   --bs-border-color: var(--dark-border);
+
+  /* Calificaciones: la vacía queda más apagada que la llena. */
+  --star: #f59e0b;
+  --star-hover: #fcd34d;
+  --star-empty: #9ca3af;
 
   /* Texto: de principal a decorativo */
   --dark-text: #f9fafb;
@@ -373,8 +384,8 @@ html[data-theme="dark"] .place-card .bg-gray-100 {
 
 /* --- Etiqueta de categoria: el template pasa el token de la categoria por
  * --category-color. Los tokens son colores de pin, no de texto: sobre blanco ocho de los diez
- * quedan debajo de 4.5:1 (Parque, 2.10:1). Mezclados al 55% con --black el peor mide 5.23:1
- * sobre blanco y 4.75:1 sobre gray-100, y cada uno conserva su tono. En oscuro se mezclan con
+ * quedan debajo de 4.5:1 (Museo, 3.15:1). Mezclados al 55% con --black el peor mide 6.87:1
+ * sobre blanco y 6.24:1 sobre gray-100, y cada uno conserva su tono. En oscuro se mezclan con
  * el texto principal por el mismo motivo (CULTURE quedaba en 1.58:1). --- */
 .place-category-label {
   color: color-mix(in srgb, var(--category-color) 55%, var(--black));
@@ -1493,8 +1504,8 @@ html[data-theme="dark"] .step-bar { background: var(--dark-control); }
 html[data-theme="dark"] .step-bar[data-filled] { background: var(--secondary); }
 
 /* --- Filtro de categoría (picker de lugares del ABM). El color entra por --category-color, como
- * en .place-category-label. Va en el punto y no de fondo pleno: texto blanco sobre Parque o
- * Compras no pasa de 2.2:1. Elegido = tinte del color, aro y texto del mismo tono. --- */
+ * en .place-category-label. Va en el punto y no de fondo pleno: texto blanco sobre
+ * Museo o Noche no pasa de 3.2:1. Elegido = tinte del color, aro y texto del mismo tono. --- */
 .category-chip {
   display: inline-flex;
   align-items: center;
@@ -1585,9 +1596,26 @@ html[data-theme="dark"] .leaflet-popup-tip {
 
 html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
 
+/* --- Mapa en oscuro -----------------------------------------------------------
+ * Los azulejos de OpenStreetMap son claros: invertidos y con el tono devuelto a su lugar, el agua
+ * sigue azul y los parques verdes. El filtro va solo en la capa de azulejos: pines, recorrido,
+ * popups y el crédito quedan como están. El fondo del contenedor es lo que se ve mientras los
+ * azulejos bajan. El recorrido (la única línea punteada) trae --primary desde el JS, que sobre el
+ * mapa oscuro no se ve; la regla le gana al atributo y responde al cambio de tema sin redibujar.
+ * Solo en pantalla: en papel el mapa sale claro. --- */
+@media screen {
+  html[data-theme="dark"] .leaflet-tile-pane {
+    filter: invert(0.9) hue-rotate(180deg) saturate(0.6);
+  }
+
+  html[data-theme="dark"] .leaflet-container { background: var(--dark-card); }
+  html[data-theme="dark"] .leaflet-overlay-pane path[stroke-dasharray] { stroke: var(--dark-link); }
+}
+
 /* --- Puntos del importador ---------------------------------------------------
- * El azulejo es claro en los dos temas: acá no hay variante oscura. El punto lleva el color de su
- * categoría; el grupo, la cantidad en blanco sobre tinta; el elegido, un aro azul con borde blanco. */
+ * Sin variante oscura: todos llevan un borde blanco, que los despega del mapa claro y del oscuro.
+ * El punto lleva el color de su categoría; el grupo, la cantidad en blanco sobre tinta; el
+ * elegido, un aro azul. */
 .poi-dot { stroke: var(--white); }
 .poi-ring { stroke: var(--primary); }
 .poi-ring-edge { stroke: var(--white); }
@@ -1611,8 +1639,8 @@ html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
  * El color entra por --category-color, que pone el JS con categoryColor(): son los mismos
  * tokens que /explore, no una segunda paleta. El lugar suelto lleva su ícono blanco sobre el
  * color. La parada del recorrido invierte el pin (aro del color, centro blanco, número en
- * --black): blanco sobre los colores claros (Parque, Compras, Otros) no pasa de 2.2:1, y un
- * número hay que poder leerlo. Además separa de un vistazo el recorrido del catálogo. --- */
+ * --black): el blanco sobre la categoría llega a 3:1, que alcanza para un ícono pero no para un
+ * número. Además separa de un vistazo el recorrido del catálogo. --- */
 .custom-div-icon {
   border: 0;
   background: transparent;

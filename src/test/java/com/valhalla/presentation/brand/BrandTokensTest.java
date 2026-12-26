@@ -2,6 +2,7 @@ package com.valhalla.presentation.brand;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
@@ -76,6 +77,8 @@ public class BrandTokensTest {
     "lib",
     "category-colors.js"
   );
+
+  private static final String WHITE = "#ffffff";
 
   private static final List<String> CATEGORY_TOKENS = List.of(
     "--category-restaurant",
@@ -488,25 +491,41 @@ public class BrandTokensTest {
     assertThat(base, containsString("<style type=\"text/tailwindcss\">"));
   }
 
-  // El token de cada categoria tiene que resolver al hex que el E2E asserta. Si esto cambia,
-  // el valor del color pasa a ser un trabajo aparte con su propio E2E.
+  // El ícono blanco del pin es lo que dice qué hay en cada punto del mapa: 3:1 (WCAG 1.4.11)
+  // sobre todas las categorías, no solo sobre las oscuras.
   @Test
-  void categoryTokensKeepTheHexTheE2EAsserts() throws IOException {
-    String tokens = read(TOKENS);
+  void theWhitePinIconReadsOnEveryCategory() {
+    Set<String> hexes = categoryHexes();
 
-    for (String[] pair : new String[][] {
-      { "--category-restaurant", "#e74c3c" },
-      { "--category-bar", "#9b59b6" },
-      { "--category-cafe", "#e67e22" },
-      { "--category-museum", "#3498db" },
-      { "--category-park", "#2ecc71" },
-      { "--category-shopping", "#f39c12" },
-      { "--category-nightlife", "#1abc9c" },
-      { "--category-culture", "#34495e" },
-      { "--category-sport", "#e91e63" },
-      { "--category-other", "#95a5a6" },
-    }) {
-      assertThat(tokens, containsString(pair[0] + ": " + pair[1] + ";"));
+    assertThat("diez colores distintos", hexes.size(), is(CATEGORY_TOKENS.size()));
+    for (String hex : hexes) {
+      assertThat("ícono blanco sobre " + hex, contrast(WHITE, hex), greaterThanOrEqualTo(3.0));
+    }
+  }
+
+  // Las estrellas se votan: vacías, llenas y con el mouse encima se distinguen del fondo sobre
+  // las superficies de cada tema (blanco y gray-100; tarjeta y página).
+  @Test
+  void theStarsReadOnTheSurfacesOfBothThemes() throws IOException {
+    String[] themes = read(TOKENS).split("html\\[data-theme=\"dark\"\\] \\{", 2);
+    String light = themes[0];
+    String dark = themes[1];
+
+    for (String token : List.of("--star", "--star-hover", "--star-empty")) {
+      for (String surface : List.of(WHITE, "#f3f4f6")) {
+        assertThat(
+          token + " sobre " + surface,
+          contrast(hexOf(light, token), surface),
+          greaterThanOrEqualTo(3.0)
+        );
+      }
+      for (String surface : List.of("--dark-card", "--dark-page")) {
+        assertThat(
+          token + " en oscuro sobre " + surface,
+          contrast(hexOf(dark, token), hexOf(dark, surface)),
+          greaterThanOrEqualTo(3.0)
+        );
+      }
     }
   }
 
@@ -661,6 +680,34 @@ public class BrandTokensTest {
       tokens,
       containsString("por defecto de Tailwind")
     );
+  }
+
+  /** El hex de un token, siguiendo los que apuntan a otro del mismo bloque. */
+  private static String hexOf(String block, String token) {
+    Matcher value = Pattern
+      .compile("\\n  " + token + ": (?:(#[0-9a-f]{6})|var\\((--[a-z-]+)\\));")
+      .matcher(block);
+    assertThat("el tema declara " + token, value.find(), is(true));
+    return value.group(1) != null ? value.group(1) : hexOf(block, value.group(2));
+  }
+
+  /** Contraste de WCAG 2 entre dos colores #rrggbb. */
+  private static double contrast(String one, String other) {
+    double a = luminance(one);
+    double b = luminance(other);
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+
+  private static double luminance(String hex) {
+    double[] weights = { 0.2126, 0.7152, 0.0722 };
+    double total = 0;
+    for (int i = 0; i < weights.length; i++) {
+      double channel = Integer.parseInt(hex.substring(1 + 2 * i, 3 + 2 * i), 16) / 255.0;
+      total +=
+      weights[i] *
+      (channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4));
+    }
+    return total;
   }
 
   private static Set<String> categoryHexes() {

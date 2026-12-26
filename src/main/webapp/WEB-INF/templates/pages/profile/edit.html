@@ -211,9 +211,8 @@
                 <span th:if="${rating.badge != null}" th:text="${rating.badge}" data-my-rating-badge
                   class="badge-app badge-app--warn shrink-0"></span>
               </div>
-              <!-- [CAL] El puntaje propio es estatico: base gris + capa amarilla clipada al
+              <!-- [CAL] El puntaje propio es estatico: contornos + capa llena clipada al
                    score/5, la misma tecnica del indicador, sin widget interactivo. -->
-              <!-- [DIS] Rotulada: al lado va el promedio del plan, con las mismas estrellas. -->
               <span class="mr-1 text-xs text-gray-600" aria-hidden="true">Tu calificación</span>
               <span class="relative mt-1 inline-block select-none text-base leading-none" role="img"
                 th:attr="aria-label='Tu calificación: ' + ${rating.score} + ' de 5'">
@@ -227,9 +226,10 @@
               </span>
             </div>
 
-            <!-- AC-05: promedio y cantidad globales del plan, el mismo indicador del feed. -->
+            <!-- AC-05: promedio y cantidad globales del plan, con rotulo y una sola estrella: las
+                 cinco son del puntaje propio. -->
             <th:block
-              th:replace="~{components/rating :: indicator(${rating.ratingAverage}, ${rating.ratingCount}, 'text-base', 'text-xs', true)}"></th:block>
+              th:replace="~{components/rating :: average(${rating.ratingAverage}, ${rating.ratingCount})}"></th:block>
           </li>
         </ul>
       </section>

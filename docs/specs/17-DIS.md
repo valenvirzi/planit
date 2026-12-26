@@ -61,7 +61,7 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 | AC-16 | El modal "Ver más" del detalle del plan es una ficha con jerarquía: título + chip de categoría arriba, y un bloque por dato (dirección, cómo llegar, descripción del lugar, nota, fecha/hora y posición) con icono en el `dt` y su valor en el `dd` |
 | AC-17 | El editor de la parada (24-SCH AC-29) se muestra a quien puede editar el plan (administrador o editor), antes que los bloques de datos, y no aparece para el resto |
 | AC-18 | El diálogo del detalle declara `aria-labelledby` apuntando a su título, recibe el foco al abrirse y se cierra con Escape |
-| AC-19 | En modo oscuro los textos que se pintan con color propio conservan contraste AA (≥ 4.5:1): el popup nativo de los `<select>` no sale blanco con texto claro y las etiquetas de categoría de `/explore` se aclaran lo justo para leerse sin perder la identidad de la categoría. *Agregado 2026-11-11 desde un bug reportado en la revisión visual* |
+| AC-19 | En modo oscuro los textos que se pintan con color propio conservan contraste AA (≥ 4.5:1): el popup nativo de los `<select>` no sale blanco con texto claro y las etiquetas de categoría de `/explore` se aclaran lo justo para leerse sin perder la identidad de la categoría. *Agregado 2026-11-11 desde un bug reportado en la revisión visual*. El ícono blanco de los pines mide al menos 3:1 sobre las diez categorías en los dos temas, y en oscuro el mapa se oscurece con un filtro que alcanza solo a los azulejos: pines, recorrido, popups y crédito no cambian, y al imprimir no se aplica. *Agregado 2026-12-26 (#60)* |
 
 > **Actualización 2026-10-28 — 25-STD:** AC-09 y V-09 quedan **supersedidos**, y con ellos la
 > decisión de "Notas / decisiones de diseño" que decía *"Los tiles del resumen no se tocan
@@ -134,7 +134,9 @@ real con un canvas de 1×1 (normaliza `oklch`, `color(srgb)`, `rgba`, etc. a pí
   select se pinte oscuro;
 - exige ≥ 4.5:1 para cada `.place-category-label` sobre el fondo opaco de su card;
 - exige ≥ 4.5:1 para cada `<option>` de la página contra su propio fondo, y que ese fondo sea
-  opaco (antes era `transparent` y el navegador lo pintaba blanco).
+  opaco (antes era `transparent` y el navegador lo pintaba blanco);
+- exige ≥ 3:1 para el ícono de cada pin sobre su categoría, y que el filtro del mapa esté en la
+  capa de azulejos y en ninguna otra.
 
 Se corre con `pwsh -File scripts/gate.ps1 e2e=ExploreDarkContrastE2E`; en la puerta completa
 entra con el resto de `e2e/`.
