@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+  <!-- [AUT] AC-24: el envío anterior no se guardó, así que lo que cuida js/lib/kept-form.js tiene que
+       esperar. No es un módulo: corre antes de que aparezca el link que lleva de vuelta, y quien lo
+       toque enseguida no pierde nada. La clave es la de ese módulo. -->
+  <body>
+    <script th:fragment="mark">
+      try {
+        const kept = JSON.parse(sessionStorage.getItem('planit-kept-form'));
+        if (kept) sessionStorage.setItem('planit-kept-form', JSON.stringify({ ...kept, rejected: true }));
+      } catch { /* sin storage */ }
+    </script>
+  </body>
+</html>

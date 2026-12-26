@@ -6,9 +6,9 @@
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <!-- [AUT] AC-06: lo que ve quien mandó un form desde una página vieja o con la sesión ya cerrada
-       (StalePageHandler). data-form-rejected le avisa a js/lib/kept-form.js que lo escrito no se
-       guardó, así lo repone cuando la persona vuelve al form. -->
-  <main class="flex flex-1 items-center justify-center p-4" data-form-rejected>
+       (StalePageHandler). Lo escrito vuelve cuando la persona vuelve al form (js/lib/kept-form.js). -->
+  <main class="flex flex-1 items-center justify-center p-4">
+    <th:block th:replace="~{components/form-rejected :: mark}"></th:block>
     <div class="w-full max-w-md panel p-6 sm:p-8">
       <h1 class="text-2xl font-semibold text-gray-900" th:text="${stale.title}">La página quedó vieja</h1>
       <p class="mt-3 text-gray-600" th:text="${stale.message}">Volvé a abrirla y probá de nuevo.</p>
