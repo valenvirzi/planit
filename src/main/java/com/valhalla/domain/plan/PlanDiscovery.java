@@ -2,13 +2,13 @@ package com.valhalla.domain.plan;
 
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.rating.RatingSummary;
+import com.valhalla.domain.user.UserSearchText;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -91,7 +91,7 @@ public final class PlanDiscovery {
         Comparator.comparingLong((Plan plan) -> -participants(plan, participantCounts))
       )
       .thenComparing(Plan::getEventDate, Comparator.nullsLast(Comparator.naturalOrder()))
-      .thenComparing(plan -> normalize(plan.getName()))
+      .thenComparing(plan -> UserSearchText.normalize(plan.getName()))
       .thenComparing(Plan::getId);
   }
 
@@ -145,13 +145,13 @@ public final class PlanDiscovery {
         (Plan plan) -> plan.getEventDate(),
         Comparator.nullsLast(Comparator.naturalOrder())
       )
-      .thenComparing(plan -> normalize(plan.getName()))
+      .thenComparing(plan -> UserSearchText.normalize(plan.getName()))
       .thenComparing(Plan::getId);
   }
 
   private static Comparator<Plan> nameOrder() {
     return Comparator
-      .comparing((Plan plan) -> normalize(plan.getName()))
+      .comparing((Plan plan) -> UserSearchText.normalize(plan.getName()))
       .thenComparing(
         (Plan plan) -> plan.getEventDate(),
         Comparator.nullsLast(Comparator.naturalOrder())
@@ -159,14 +159,13 @@ public final class PlanDiscovery {
       .thenComparing(Plan::getId);
   }
 
+  /** Con la misma normalizacion que la busqueda de personas: "sabado" encuentra "Sábado". */
   private static boolean matchesText(Plan plan, String text) {
-    if (text.isEmpty()) {
-      return true;
-    }
-    String needle = text.toLowerCase(Locale.ROOT);
+    String needle = UserSearchText.normalize(text);
     return (
-      normalize(plan.getName()).contains(needle) ||
-      normalize(plan.getDescription()).contains(needle)
+      needle.isEmpty() ||
+      UserSearchText.normalize(plan.getName()).contains(needle) ||
+      UserSearchText.normalize(plan.getDescription()).contains(needle)
     );
   }
 
@@ -206,9 +205,5 @@ public final class PlanDiscovery {
 
   private static long participants(Plan plan, Map<UUID, Long> participantCounts) {
     return participantCounts.getOrDefault(plan.getId(), 0L);
-  }
-
-  private static String normalize(String value) {
-    return value == null ? "" : value.toLowerCase(Locale.ROOT);
   }
 }

@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.valhalla.e2e.views.WebPage;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -75,6 +76,32 @@ public class PublicPlansSearchE2E extends E2eBase {
     assertThat(cardNames(), contains(SECOND_PLAN, OTHER_PLAN, FIRST_PLAN));
     assertThat(page.locator("input[name='q']").inputValue(), is(""));
     assertThat(page.locator("select[name='sort']").inputValue(), is("popular"));
+  }
+
+  /**
+   * E-03: escrito sin acentos, con otra mayuscula o con espacios de mas encuentra lo mismo, en el
+   * feed y en el buscador de planes de /explore; el campo conserva lo que se escribio.
+   */
+  @Test
+  void T_SEARCH_002_buscarSinAcentosEncuentraLoMismoEnElFeedYEnExplore() {
+    String accented = "Sábado de café E2E";
+    arrange().signInAsAdmin();
+    arrange().createPlan(PlanDraft.named(accented).on(isoDateIn(5)).published());
+    arrange().createPlan(PlanDraft.named(OTHER_PLAN).on(isoDateIn(6)).published());
+    newContext();
+
+    open("/for-you");
+    page.fill("input[name='q']", "SABADO  de cafe");
+    submitFilters("q=SABADO");
+    assertThat(cardNames(), contains(accented));
+    assertThat(page.locator("input[name='q']").inputValue(), is("SABADO  de cafe"));
+
+    open("/explore");
+    Locator plans = page.locator("#plans-aside li h4");
+    PlaywrightAssertions.assertThat(plans).hasCount(2);
+    page.fill("#plans-aside input[type='search']", "cafe  é2e");
+    PlaywrightAssertions.assertThat(plans).hasCount(1);
+    PlaywrightAssertions.assertThat(plans).containsText(accented);
   }
 
   /** Creates the three public plans with the admin session. */

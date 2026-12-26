@@ -49,6 +49,7 @@ sin dependencias de red en ningun test.
 | AC-18 | "Crear lugar" crea el lugar sin salir del mapa: el punto queda "Guardado", con link al lugar. La lista permite elegir varios puntos, o todos los que deja el filtro, y crearlos juntos ("Crear 12 lugares"), hasta 300 por vez; el resultado dice cuántos se crearon, cuántos ya estaban, a cuáles les faltan datos y cuáles fallaron, que siguen elegidos. El servidor crea desde sus puntos guardados: del navegador sólo recibe las claves. Un punto que ya es un lugar no se toca, y dos pedidos iguales a la vez crean uno solo |
 | AC-19 | Con el mapa alejado, los puntos que caen juntos se dibujan como un grupo con su cantidad; al activarlo el mapa se acerca. Elegir una fila lleva el mapa hasta el punto y lo marca con un aro que la vista previa no tapa, sin releer la zona |
 | AC-20 | Al mover el mapa, los puntos elegidos que siguen en la lista siguen elegidos; de los que ya no están se avisa cuántos salieron de la selección |
+| AC-21 | El pin de cada lugar sembrado cae en la direccion que muestra: hasta 100 m, o 300 m en un parque o un estadio. Una base sembrada antes queda igual al arrancar, sin tocar los lugares editados, y el arranque siguiente no escribe nada |
 
 ## Escenarios de Test
 
@@ -70,6 +71,12 @@ sin dependencias de red en ningun test.
 | U-07 | Cada categoria de `PlaceCategory` tiene al menos un lugar sembrado | AC-07 |
 | U-08 | Los 10 lugares originales siguen presentes con su nombre y categoria | AC-07 |
 | U-09 | Ningun lugar del seeder setea `imageUrl` (todos `null`: el placeholder es el default) | AC-02 |
+| U-45 | Cada lugar sembrado tiene la direccion esperada y su pin cae en el punto de OpenStreetMap de esa direccion | AC-21 |
+| U-46 | La Viruta y Don Julio coinciden con el recorte de Palermo del repo | AC-21 |
+| U-47 | Un catalogo sembrado antes queda igual que uno nuevo y conserva el resto de sus datos | AC-21 |
+| U-48 | La segunda corrida no escribe nada | AC-21 |
+| U-49 | Un lugar con el nombre, la direccion o el punto editados queda como esta | AC-21 |
+| U-50 | `DemoShowcaseSeederTest`: "Finde en Palermo" recorre el catalogo real en orden, con sus horarios, y El Sanjuanino cae el dia 2 | AC-21 |
 
 ### Tests Unitarios (`infrastructure/place/HttpOverpassClientTest.java`)
 
@@ -292,6 +299,11 @@ dominio / fila sembrada), nunca dentro de la lógica de la vista.
   llega a la base de E2E. Van `DELETE FROM places` + `ALTER SEQUENCE places_id_seq RESTART
   WITH 1` **antes** de `DELETE FROM plans` (el orden de FK importa: `plan_places` se borra
   aun antes, ya lo hace).
+- **Una base ya sembrada se corrige al arrancar (AC-21).** `PlaceDataSeeder` guarda la ubicacion que
+  dejaba el catalogo anterior y solo toca una fila si nombre, direccion y punto siguen iguales a
+  esa: si alguien edito uno de los tres, manda lo que escribio. No borra ni vuelve a sembrar nada.
+  Los horarios ya guardados de los planes no se recalculan, igual que al editar un lugar en el ABM;
+  se rehacen la proxima vez que cambie el itinerario.
 - **Baja de places y la FK `plan_places.place_id`.** `PlanPlace.place` es `@ManyToOne` sin
   cascade: un `DELETE` de un lugar referenciado por planes revienta contra la FK. El ABM lo
   previene chequeando `existsByPlaceId` antes de borrar y mostrando el motivo (AC-11). No se
@@ -736,8 +748,11 @@ categorias hoy vacias), total 12:
 
 | Nombre | Categoria | Direccion | Lat | Lng |
 |--------|-----------|-----------|-----|-----|
-| Obelisco de Buenos Aires | OTHER | Av. 9 de Julio y Corrientes | -34.6054 | -58.3815 |
+| Obelisco de Buenos Aires | OTHER | Av. 9 de Julio y Corrientes | -34.60371 | -58.38163 |
 | Estadio Monumental | SPORT | Av. Figueroa Alcorta 7597 | -34.5453 | -58.4497 |
+
+Los puntos y las direcciones de los 12, y los de los dos bares de `DemoInteractionSeeder`, salen de
+OpenStreetMap (AC-21).
 
 `savePlace` gana el seteo de la imagen opcional:
 

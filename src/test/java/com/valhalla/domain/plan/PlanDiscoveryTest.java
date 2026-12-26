@@ -3,6 +3,7 @@ package com.valhalla.domain.plan;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -21,6 +22,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Unit tests of {@link PlanDiscovery}: the score formula and the whole ordering chain. Pure Java, no
@@ -335,6 +339,45 @@ public class PlanDiscoveryTest {
     assertThat(found, hasSize(2));
   }
 
+  /** Los pares van en los dos sentidos: el acento puede estar en lo escrito o en el plan. */
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "sabado, Sábado de museos",
+      "SÁBADO, Un sabado en el rio",
+      "'  cafe   libros ', 'Café  libros y charla'",
+      "año, Fin de ano en el rio",
+      "ano, Fin de año en el rio",
+    }
+  )
+  public void searchIgnoresAccentsCaseAndRepeatedSpaces(String typed, String text) {
+    Plan byName = plan(301, text, TODAY);
+    Plan byDescription = plan(302, "Salida", text, TODAY);
+    Plan other = plan(303, "Bar Central", "Cerveza y picada", TODAY);
+
+    List<Plan> found = discover(
+      List.of(byName, byDescription, other),
+      PlanDiscoveryQuery.parse(typed, null, null, "name")
+    );
+
+    assertThat(
+      found.stream().map(Plan::getId).toList(),
+      containsInAnyOrder(byName.getId(), byDescription.getId())
+    );
+  }
+
+  /** Una marca de acento sola no es texto: vale lo mismo que el campo vacío. */
+  @ParameterizedTest
+  @ValueSource(strings = { "\u0301", " \u0301 \u0301 " })
+  public void searchWithOnlyAccentMarksDoesNotFilter(String typed) {
+    List<Plan> found = discover(
+      List.of(plan(304, "Unapalabra", TODAY), plan(305, "Dos palabras", TODAY)),
+      PlanDiscoveryQuery.parse(typed, null, null, null)
+    );
+
+    assertThat(found, hasSize(2));
+  }
+
   @Test
   public void searchWithNullDescriptionDoesNotBreak() {
     Plan withoutDescription = plan(108, "Museo", TODAY);
@@ -501,6 +544,24 @@ public class PlanDiscoveryTest {
     assertThat(found.get(0).getId(), is(equalTo(alfa.getId())));
     assertThat(found.get(1).getId(), is(equalTo(beta.getId())));
     assertThat(found.get(2).getId(), is(equalTo(gama.getId())));
+  }
+
+  @Test
+  public void searchSortByNamePutsAccentedNamesInTheirPlace() {
+    Plan zoo = plan(306, "Zoológico", TODAY);
+    Plan arboles = plan(307, "Árboles del Rosedal", TODAY);
+    Plan nandu = plan(308, "Ñandú y asado", TODAY);
+    Plan bar = plan(309, "Bar Central", TODAY);
+
+    List<Plan> found = discover(
+      List.of(zoo, arboles, nandu, bar),
+      PlanDiscoveryQuery.parse(null, null, null, "name")
+    );
+
+    assertThat(
+      found.stream().map(Plan::getName).toList(),
+      contains("Árboles del Rosedal", "Bar Central", "Ñandú y asado", "Zoológico")
+    );
   }
 
   @Test

@@ -110,8 +110,8 @@ public class PlanItShowcaseSeederTest {
       plan.getPlanPlaces().stream().map(PlanPlace::getPlace).map(Place::getName).toList(),
       contains(
         "Cafe Tortoni",
-        "El Ateneo Grand Splendid",
         "Obelisco de Buenos Aires",
+        "El Ateneo Grand Splendid",
         "Parrilla Don Julio"
       )
     );

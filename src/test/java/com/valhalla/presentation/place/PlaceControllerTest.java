@@ -82,6 +82,47 @@ public class PlaceControllerTest {
     assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
   }
 
+  /** U-12: con sesion, pedir la creacion sirve la misma pagina; el formulario lo abre el JS. */
+  @Test
+  public void shouldServeTheExploreViewWhenASignedInUserAsksToCreateAPlan() {
+    Principal user = new UsernamePasswordAuthenticationToken(
+      "someone@unlam.edu.ar",
+      "secret",
+      AuthorityUtils.NO_AUTHORITIES
+    );
+
+    ModelAndView result = controller.createPlan(null, user);
+
+    assertThat(result.getViewName(), is(equalTo("pages/places/list")));
+    assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
+  }
+
+  /** U-13: sin sesion pasa por el login, que conserva a donde volver. */
+  @Test
+  public void shouldSendAnonymousVisitorsToLoginAndBackToTheCreation() {
+    ModelAndView result = controller.createPlan(null, null);
+
+    assertThat(
+      result.getViewName(),
+      is(equalTo("redirect:/auth/login?redirect=%2Fexplore%3Fcreate"))
+    );
+  }
+
+  /** U-14: el lugar elegido viaja en la vuelta solo si es un id. */
+  @Test
+  public void shouldKeepOnlyAWellFormedPlaceInTheWayBack() {
+    String id = "3f2b8c1e-0d4a-4c6b-9a57-1c2d3e4f5a6b";
+
+    assertThat(
+      controller.createPlan(id, null).getViewName(),
+      is(equalTo("redirect:/auth/login?redirect=%2Fexplore%3Fcreate%26place%3D" + id))
+    );
+    assertThat(
+      controller.createPlan("no-es-un-id&x=1", null).getViewName(),
+      is(equalTo("redirect:/auth/login?redirect=%2Fexplore%3Fcreate"))
+    );
+  }
+
   /** [APL/T9] El token anonimo de Spring Security tambien cuenta como sin sesion. */
   @Test
   public void shouldTreatTheAnonymousTokenAsLoggedOut() {

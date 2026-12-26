@@ -24,6 +24,7 @@ public class UserSearchTextTest {
   void shouldTreatNullAndBlankAsAnEmptyQuery() {
     assertThat(UserSearchText.normalize(null), equalTo(""));
     assertThat(UserSearchText.normalize("   "), equalTo(""));
+    assertThat(UserSearchText.normalize(" \u0301 \u0301 "), equalTo(""));
   }
 
   @Test

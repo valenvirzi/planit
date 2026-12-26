@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -136,6 +137,23 @@ public class ForYouPaginationIntegrationTest {
     assertThat(html, containsString(THIRD));
     assertThat(html, containsString("data-feed-page"));
     assertThat(html, not(containsString("<html")));
+  }
+
+  /** [SEARCH] I-10: lo escrito vuelve igual al campo y a "Cargar más", aunque se busque sin acentos. */
+  @Test
+  public void laBusquedaSinAcentosConservaLoEscritoEnElCampoYEnLasPaginas() throws Exception {
+    givenThreePlans();
+    String typed = "PAGINACIÓN  alfa";
+
+    this.mockMvc.perform(get("/for-you").param("q", typed))
+      .andExpect(status().isOk())
+      .andExpect(model().attribute("total", 1))
+      .andExpect(model().attribute("q", typed))
+      .andExpect(content().string(containsString("value=\"PAGINACIÓN  alfa\"")));
+
+    this.mockMvc.perform(get("/for-you").param("q", "Páginación").param("size", "2"))
+      .andExpect(model().attribute("total", 3))
+      .andExpect(model().attribute("nextPageUrl", containsString("q=P%C3%A1ginaci%C3%B3n")));
   }
 
   private UUID givenUser() {

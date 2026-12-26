@@ -69,9 +69,9 @@ public class DemoShowcaseSeeder implements ApplicationListener<ContextRefreshedE
 
   private static final List<String> WEEKEND_STOPS = List.of(
     "MALBA",
-    "Plaza Serrano",
-    "Parque Tres de Febrero",
     "Planetario Galileo Galilei",
+    "Parque Tres de Febrero",
+    "Plaza Serrano",
     "La Viruta",
     // Cierra la noche: sin ella el itinerario termina antes de las 23:00 y no cruza de dia.
     "El Sanjuanino"

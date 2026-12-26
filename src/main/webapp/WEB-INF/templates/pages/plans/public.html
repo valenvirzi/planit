@@ -172,8 +172,8 @@
                       <span th:if="${!#strings.isEmpty(stop.address)}" th:text="${stop.address}">Dirección</span>
                     </p>
                     <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCIÓN del lugar (la
-                         misma que se muestra en la ficha), no la coordenada: el dataset las trae
-                         desfasadas. El nombre delante desambigua direcciones vagas. Sin dirección va a la
+                         misma que se muestra en la ficha), no la coordenada: así Google Maps abre
+                         la ficha del lugar y no un punto suelto. El nombre delante desambigua direcciones vagas. Sin dirección va a la
                          coordenada, y sin ninguna de las dos no hay link (Directions). -->
                     <a class="link link--alone mt-1 inline-block py-1 text-sm font-medium"
                       th:if="${directionsUrl != null}" th:href="${directionsUrl}"

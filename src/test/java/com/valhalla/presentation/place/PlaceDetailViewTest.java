@@ -41,9 +41,9 @@ public class PlaceDetailViewTest {
     // [T10] Con el wizard abierto el mismo bloque agrega al plan en proceso.
     assertThat(html, containsString("v-if=\"showCreatePlan\""));
     assertThat(html, containsString("@click=\"addToDraft(selectedPlace)\""));
-    // [T12] Sin sesión el "+" del panel de planes manda al login, no al wizard.
+    // [T12] Sin sesión el "+" del panel de planes manda al login, que vuelve con la creación abierta.
     assertThat(html, containsString("th:if=\"${!isLogged}\""));
-    assertThat(html, containsString("@{/auth/login?redirect=/explore}"));
+    assertThat(html, containsString("@{/auth/login(redirect='/explore?create')}"));
     assertThat(html, not(containsString("role=\"dialog\"")));
 
     // Queda el boton de las tarjetas que agrega al borrador mientras el wizard esta abierto.

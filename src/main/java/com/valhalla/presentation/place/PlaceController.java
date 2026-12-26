@@ -4,11 +4,13 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.presentation.shared.LoginRedirects;
 import java.security.Principal;
 import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
@@ -30,6 +33,11 @@ public class PlaceController {
 
   private static final String VIEW_LIST = "pages/places/list";
   private static final String VIEW_DETAIL = "pages/places/detail";
+  private static final String LOGIN_PATH = "/auth/login";
+  private static final String CREATE_PLAN_PATH = "/explore?create";
+  private static final Pattern UUID_FORMAT = Pattern.compile(
+    "\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}"
+  );
   private static final String VIEW_ERROR = "pages/error";
   private static final String NOT_FOUND_TITLE = "No encontramos este lugar";
   private static final String NOT_FOUND = "El lugar ya no existe o el link está incompleto.";
@@ -60,6 +68,26 @@ public class PlaceController {
     // si debe ocultar el bloque o ofrecer crear un primer plan.
     model.put(ATTR_IS_LOGGED, isLogged(principal));
     return new ModelAndView(VIEW_LIST, model);
+  }
+
+  /**
+   * "Crear plan" desde cualquier pagina: /explore con la creacion ya abierta (la abre
+   * places-list.js). Crear pide sesion, asi que sin ella pasa antes por el login, que vuelve aca.
+   *
+   * @param place el lugar que la URL trae elegido; uno que no es un id se descarta
+   */
+  @GetMapping(value = "/explore", params = "create")
+  public ModelAndView createPlan(
+    @RequestParam(required = false) String place,
+    Principal principal
+  ) {
+    if (isLogged(principal)) {
+      return listPlaces(principal);
+    }
+    String destination = CREATE_PLAN_PATH + (isUuid(place) ? "&place=" + place : "");
+    return new ModelAndView(
+      LoginRedirects.viewOf(LoginRedirects.withDestination(LOGIN_PATH, destination))
+    );
   }
 
   /**
@@ -113,6 +141,10 @@ public class PlaceController {
       .map(String::trim)
       .filter(image -> !image.isEmpty())
       .orElse(null);
+  }
+
+  private static boolean isUuid(String value) {
+    return value != null && UUID_FORMAT.matcher(value).matches();
   }
 
   /** Defensivo como el CurrentUserControllerAdvice: el token anónimo cuenta como sin sesión. */

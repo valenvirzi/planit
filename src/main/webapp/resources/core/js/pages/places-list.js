@@ -230,10 +230,28 @@ createApp({
        elegido acá. Al cerrarlo el foco va a su pin, que está a la vista en todos los anchos. */
     const linkedPlaceId = () => new URLSearchParams(window.location.search).get('place');
 
+    const removeFromUrl = (name) => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(name);
+      window.history.replaceState(window.history.state, '', url);
+    };
+
     const openLinkedPlace = () => {
       const id = linkedPlaceId();
       if (!id || rejectedDraft || placesStatus.value !== 'ready') return;
       const place = places.value.find(candidate => candidate.id === id);
+      // Con la creación abierta manda el formulario: el lugar se muestra solo si entra al lado, y
+      // sin quitarle el foco a quien ya está escribiendo.
+      if (showCreatePlan.value) {
+        if (place && window.innerWidth >= 1280) {
+          detailTrigger = markersByPlaceId.get(place.id)?.getElement();
+          selectedPlace.value = place;
+          focusPlace(place);
+        } else {
+          removeFromUrl('place');
+        }
+        return;
+      }
       if (!place) {
         setError('No encontramos ese lugar. Puede que ya no esté en PlanIt.');
         return;
@@ -244,15 +262,14 @@ createApp({
 
     // Con otro lugar a la vista, o ninguno, la URL deja de nombrarlo: recargar muestra lo mismo.
     watch(selectedPlace, (place) => {
-      if (!linkedPlaceId() || place?.id === linkedPlaceId()) return;
-      const url = new URL(window.location.href);
-      url.searchParams.delete('place');
-      window.history.replaceState(window.history.state, '', url);
+      if (linkedPlaceId() && place?.id !== linkedPlaceId()) removeFromUrl('place');
     });
 
     const filteredPlans = computed(() => {
-      const query = plansQuery.value.trim().toLowerCase();
-      return publicPlans.value.filter(plan => !query || plan.name.toLowerCase().includes(query));
+      // La misma regla que la búsqueda del feed: sin acentos, mayúsculas ni espacios repetidos.
+      const fold = (text) => normalizeName(text).trim().replace(/\s+/g, ' ');
+      const query = fold(plansQuery.value);
+      return publicPlans.value.filter(plan => fold(plan.name).includes(query));
     });
 
     const planData = () =>
@@ -277,6 +294,27 @@ createApp({
       await showWizard();
       if (planNameInput.value) planNameInput.value.focus();
     };
+
+    /* La URL puede pedir la creación (?create, la arman los "Crear plan" de las otras páginas).
+       Mientras esté abierta la URL la sigue nombrando, así recargar vuelve al formulario. */
+    const createRequested = () => new URLSearchParams(window.location.search).has('create');
+
+    const openRequestedCreatePlan = async () => {
+      document.getElementById('tab-plans').checked = true;
+      await showWizard();
+      // Lo que no se ve no toma el foco: espera a que el layout base muestre la página.
+      while (document.documentElement.classList.contains('awaiting-styles')) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      if (document.activeElement !== document.body) return;
+      // Como en el resto de las páginas, al cargar no se abre el teclado de una pantalla táctil.
+      if (window.matchMedia('(pointer: coarse)').matches) focusPlanStep();
+      else planNameInput.value?.focus({ preventScroll: true });
+    };
+
+    watch(showCreatePlan, (open) => {
+      if (!open && createRequested()) removeFromUrl('create');
+    });
 
     /* Un alta rechazada vuelve con todo lo que se había cargado: los datos apenas abre la página
        y las paradas cuando llega el catálogo, de donde salen su nombre y su horario. */
@@ -837,6 +875,8 @@ createApp({
     onMounted(async () => {
       await nextTick();
       if (rejectedDraft) await restoreDraftData();
+      // Sin await: la página sigue cargando mientras el formulario espera para tomar el foco.
+      else if (isLogged && createRequested()) openRequestedCreatePlan();
 
       // [PPV] Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
       // lista vacía con su aviso en el panel, nunca rompe el mapa.
