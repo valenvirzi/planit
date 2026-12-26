@@ -3,9 +3,11 @@ package com.valhalla.integration;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -67,6 +69,28 @@ public class PlaceControllerTest {
       .perform(get("/explore").param("search", "Don"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/places/list"));
+  }
+
+  /** I-15: "Crear plan" sin sesion llega al login con la vuelta; con sesion abre la pagina. */
+  @Test
+  public void shouldAskForASessionBeforeOpeningTheCreation() throws Exception {
+    mockMvc
+      .perform(get("/explore?create"))
+      .andExpect(status().is3xxRedirection())
+      .andExpect(redirectedUrl("/auth/login?redirect=%2Fexplore%3Fcreate"));
+    mockMvc
+      .perform(get("/explore?create&place=cualquiera").with(user("ana@example.com")))
+      .andExpect(status().isOk())
+      .andExpect(view().name("pages/places/list"));
+  }
+
+  /** I-16: el boton del panel Planes, sin sesion, vuelve con la creacion abierta. */
+  @Test
+  public void shouldLinkTheAnonymousCreateButtonToTheCreation() throws Exception {
+    mockMvc
+      .perform(get("/explore"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("redirect=/explore?create\"")));
   }
 
   @Test
