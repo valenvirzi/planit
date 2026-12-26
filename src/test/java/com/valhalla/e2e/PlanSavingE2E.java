@@ -111,6 +111,19 @@ public class PlanSavingE2E extends E2eBase {
     assertThat(field("travel-minutes")).hasValue("33");
   }
 
+  /** Sin sesión el servidor rechaza el PUT sin decir por qué: el aviso lo tiene que decir igual. */
+  @Test
+  void guardarConLaSesionVencidaDiceQueHayQueEntrarDeNuevo() {
+    openStop(0);
+    page.context().clearCookies();
+    commit(field("visit-duration"), "55");
+    awaitHeldWrite();
+    release();
+
+    assertThat(page.locator("dialog[open] [role='alert']"))
+      .hasText("Tu sesión venció. Iniciá sesión de nuevo.");
+  }
+
   /** La ficha se abre sin esperar a la red, y lo que llega después no pisa lo que se escribe. */
   @Test
   void laFichaSeAbreEnElActoYLoEscritoSobreviveALaRespuesta() {
