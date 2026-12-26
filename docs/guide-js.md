@@ -327,6 +327,7 @@ src/main/webapp/resources/core/js/
   lib/read-more.js         initReadMore(): "Ver más" solo cuando el texto se corta [shipped]
   lib/print-sheet.js       renderPrintSheet(): los días y las notas de la hoja impresa, al día con lo que se edita en el detalle [shipped]
   lib/kept-form.js         keepForm(): lo escrito vuelve al form si el envío se rechazó por una página vieja o una sesión cerrada [shipped]
+  lib/kept-drafts.js       keepDrafts(), takeDrafts(): lo mismo para lo que se guarda sin formulario, al irse a entrar de nuevo [shipped]
   lib/password-fields.js   largo y coincidencia de una contraseña nueva, avisados antes de enviar (`data-password-form`) [shipped]
   <vendored>.js            vue.global.prod.js, tailwind-browser.js, lucide.min.js, leaflet.js
 ```
@@ -369,6 +370,11 @@ stale or the session closed. `layouts/base.html` loads it everywhere, so a form 
 - Passwords, files and hidden fields are never kept, and neither is a secret in `save`. It lives in
   this tab's `sessionStorage`, one form at a time, and signing out clears it. Only native submits: a
   form sent with `apiFetch` never leaves the page, so it has nothing to recover.
+
+`lib/kept-drafts.js` covers the case that is left: an `apiFetch` page whose session ended, where signing in
+means leaving. `keepDrafts(path, owner, drafts)` when the person follows the sign-in link, and
+`takeDrafts(path, owner)` once when the page opens again. It shares the slot, and so the rules, of
+`kept-form.js`. `pages/plans-detail.js` is the only user.
 
 Vendored files follow their serving path: a script goes in `resources/core/js/` and a
 stylesheet in `resources/css/`, because `/js/*` and `/css/*` are what the templates request.

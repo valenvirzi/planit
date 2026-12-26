@@ -951,6 +951,7 @@
                     <button ref="keepConfigButton" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="keepConfigChanges">Seguir editando</button>
                 </div>
             </div>
+            <p v-if="configRecovered" class="notice mb-4" role="status">Recuperamos lo que habías escrito. Todavía no se guardó.</p>
             <section id="config-datos" role="tabpanel" aria-labelledby="tab-config-datos" v-show="activeConfigTab === 'datos'">
                 <h3 id="config-datos-heading" class="sr-only">Datos básicos</h3>
 
@@ -1147,10 +1148,10 @@
                 </div>
                 <!-- AC-06/AC-07: el texto explica que fijar corre la cadena, y el botón devuelve la parada
                      al cálculo automático. -->
-                <div class="mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                <div class="my-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                     <p id="schedule-help" class="flex-[1_1_14rem] text-gray-600">Fijar el día o la hora recalcula las paradas siguientes.</p>
                     <button v-if="selectedStop.item.timePinned" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="releaseSchedule(selectedStop.item)">Quitar horario fijo</button>
-                    <p role="status" class="basis-full empty:hidden">{{ released?.id === selectedStop.item.id && !selectedStop.item.timePinned ? released.text : '' }}</p>
+                    <p role="status" class="basis-full">{{ released?.id === selectedStop.item.id && !selectedStop.item.timePinned ? released.text : '' }}</p>
                     <save-failure class="basis-full text-red-600" text-id="schedule-error" :failure="failureOf('schedule')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -1290,6 +1291,7 @@
     <script th:inline="javascript">
       window.PLAN_DETAIL_SEED = {
         planUrl: /*[[@{/plans/{id}(id=${plan.id})}]]*/ '',
+        viewerId: /*[[${participants.?[email == #authentication.name][0].id.toString()}]]*/ '',
         nameUrl: /*[[@{/plans/{id}/name(id=${plan.id})}]]*/ '',
         itineraryUrl: /*[[@{/api/plans/{id}/places(id=${plan.id})}]]*/ '',
         catalogUrl: /*[[@{/api/places}]]*/ '',

@@ -11,6 +11,8 @@ import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
+import { keepDrafts, takeDrafts } from '../lib/kept-drafts.js';
+import { keepForm } from '../lib/kept-form.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
 import { normalizeName } from '../lib/map-picker.js';
 import {
@@ -47,6 +49,8 @@ const seed = window.PLAN_DETAIL_SEED || {};
 // Esta página: después de un formulario rechazado la barra del navegador dice otra URL.
 const planUrl = seed.planUrl || window.location.pathname;
 const nameUrl = seed.nameUrl || '';
+// La cuenta que tiene la página abierta: lo que se recupera es solo de ella.
+const viewerId = seed.viewerId || '';
 const itineraryUrl = seed.itineraryUrl || '';
 const catalogUrl = seed.catalogUrl || '';
 // [REO] Los cuatro valores del planificador (29-REO D-3): el preview del horario durante el
@@ -114,8 +118,8 @@ const parsePlace = (p) => {
 const money = (value) => Number(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 
 /* Precio visible al usuario: los lugares gratuitos dicen "Gratis" y el resto viaja con el
-   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2"; lo gratis, no. El buscador de lugares y las paradas
-   del itinerario usan la misma etiqueta. */
+   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2"; lo gratis, no. El buscador de
+   lugares y las paradas del itinerario usan la misma etiqueta. */
 const costLabel = (value) => {
     const cost = Number(value) || 0;
     if (cost === 0) return 'Gratis';
@@ -232,7 +236,10 @@ createApp({
         };
         // Al segundo Escape seguido, o al volver atrás en Android, el navegador cierra sin preguntar.
         const onConfigClosed = (event) => {
-            if (!configChanged()) return;
+            if (!configChanged()) {
+                configRecovered.value = false;
+                return;
+            }
             openConfig();
             closeConfig(event);
         };
@@ -246,6 +253,7 @@ createApp({
             }
             configForm().reset();
             configRejected = false;
+            configRecovered.value = false;
             pendingConfig.value = null;
             if (next === CLOSE_CONFIG) configDialog.value.close();
             else selectConfigTab(next);
@@ -256,6 +264,23 @@ createApp({
             if (wasClosing && lastConfigField?.form === configForm()) lastConfigField.focus();
             else focusConfigTab();
         };
+        /* Lo que se mandó a guardar con la sesión vencida vuelve a su pestaña, con la card abierta. El
+           aviso flotante queda detrás del diálogo: por eso también se dice adentro. */
+        const configRecovered = ref(false);
+        const recoverConfig = () => CONFIG_TABS.forEach((tab) => {
+            const form = document.querySelector('#config-' + tab + ' form');
+            if (!form) return;
+            form.dataset.keepOwner = viewerId;
+            keepForm(form, {
+                save: () => tab,
+                restore: () => {
+                    activeConfigTab.value = tab;
+                    configRecovered.value = true;
+                    openConfig();
+                    focusConfigTab();
+                }
+            });
+        });
         const onConfigTabKeydown = (event) => {
             const index = CONFIG_TABS.indexOf(activeConfigTab.value);
             const last = CONFIG_TABS.length - 1;
@@ -470,14 +495,72 @@ createApp({
                 .finally(() => { pendingSaves.value--; });
             return lastSave;
         };
+        let signingIn = false;
         // Salir con algo sin guardar lo perdería: el navegador pregunta antes.
         window.addEventListener('beforeunload', (event) => {
             const configLost = !configSent && configChanged();
+            const draftsKept = signingIn;
             configSent = false;
+            signingIn = false;
+            if (draftsKept) return;
             if (saving.value || configLost || planPlaces.value.some((stop) => unsavedFields(stop).length > 0)) {
                 event.preventDefault();
             }
         });
+
+        /* Con la sesión vencida, entrar de nuevo es salir de la página y volver: lo escrito en las
+           paradas espera en la pestaña, así que irse por ese link no pregunta nada. */
+        const keepForSignIn = () => {
+            signingIn = true;
+            const unsaved = planPlaces.value.flatMap((stop) => unsavedFields(stop).map((field) => ({
+                id: stop.id, name: stop.name, field, value: drafts.value[draftKey(stop, field)]
+            })));
+            if (unsaved.length > 0) {
+                keepDrafts(planUrl, viewerId, {
+                    unsaved, openId: placeDialog.value.open ? selectedStop.value?.item.id : null
+                });
+            }
+        };
+        document.addEventListener('click', (event) => {
+            const sameTab = !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+            const link = event.target.closest('a');
+            if (sameTab && link?.getAttribute('href') === signInUrl(planUrl)) keepForSignIn();
+        });
+        /** Lo que esperaba vuelve a su parada, sin guardar y con el botón para guardarlo. */
+        const recoverDrafts = async () => {
+            const kept = takeDrafts(planUrl, viewerId);
+            if (!kept) return;
+            const lostNotes = kept.unsaved.map(({ id, name, field, value }) => {
+                const stop = canReorderStops ? findPlace(id) : null;
+                if (!stop) {
+                    if (field !== 'description') return '';
+                    return lostNote(canReorderStops ? name + ' ya no está' : 'Ya no podés editar este plan', value);
+                }
+                drafts.value[draftKey(stop, field)] = value;
+                if (unsavedFields(stop).includes(field)) {
+                    failures.value[draftKey(stop, field)] = {
+                        placeId: id,
+                        what: field,
+                        text: NOT_SAVED[field] + ' Recuperamos lo que habías escrito.',
+                        retry: () => updateEntry(field, value, stop),
+                        retrying: false
+                    };
+                }
+                return '';
+            }).join('');
+            planPlaces.value.forEach(dropUnchanged);
+            const waiting = Object.values(failures.value);
+            const failure = waiting.find(({ placeId }) => placeId === kept.openId) || waiting[0];
+            if (failure) {
+                const stop = findPlace(failure.placeId);
+                if (failure.placeId === kept.openId) showPlace(stop, failure.what);
+                else focusStop(stop.entryId);
+            }
+            if (!lostNotes) return;
+            itineraryNotice.value = lostNotes.trim();
+            await nextTick();
+            if (!failure) itineraryNoticeBox.value.scrollIntoView({ block: 'center' });
+        };
 
         /** Lo que una respuesta del servidor dice de una parada, copiado sobre la que ya está. */
         const applyEntry = (item, entry) => {
@@ -525,7 +608,10 @@ createApp({
             const current = new Set(entries.map((entry) => entry.id));
             const gone = planPlaces.value.filter((stop) => !current.has(stop.entryId));
             const changed = rejected || gone.length > 0 || entries.length !== known.size;
-            const lostNotes = gone.map(lostNote).join('');
+            const lostNotes = gone
+                .filter((stop) => unsavedFields(stop).includes('description'))
+                .map((stop) => lostNote(stop.name + ' ya no está', drafts.value[draftKey(stop, 'description')]))
+                .join('');
             gone.forEach((stop) => {
                 dropDrafts(stop);
                 forgetPlace(planPlaces.value.indexOf(stop));
@@ -935,7 +1021,11 @@ createApp({
             selectedId.value = entryId;
             await nextTick();
             if (!placeDialog.value.open) placeDialog.value.showModal();
-            if (field) placeDialog.value.querySelector('[data-field="' + field + '"]')?.focus();
+            if (field) {
+                focusField(field);
+                // Con el campo al medio se ve también su aviso, que va abajo.
+                document.activeElement.scrollIntoView({ block: 'center' });
+            }
             if (!saving.value) await checkForChanges(entryId);
         };
 
@@ -1010,11 +1100,8 @@ createApp({
                 delete failures.value[draftKey(item, what)];
             });
         };
-        /** La nota sin guardar de una parada que quitó otra persona, para que se pueda copiar. */
-        const lostNote = (item) => (unsavedFields(item).includes('description')
-            ? ' ' + item.name + ' ya no está y la nota que escribiste no se guardó: «'
-                + drafts.value[draftKey(item, 'description')] + '».'
-            : '');
+        /** Una nota que ya no tiene dónde guardarse, para que se pueda copiar. */
+        const lostNote = (reason, note) => ' ' + reason + ' y la nota que escribiste no se guardó: «' + note + '».';
         // El último valor confirmado de cada campo: los intermedios que no llegaron a salir (al
         // teclear una hora hay uno por dígito) no viajan.
         const confirmed = {};
@@ -1065,7 +1152,7 @@ createApp({
         };
         /** Lo que ofrece un aviso flotante: con la sesión vencida, entrar; si no, `action`. */
         const toastAction = (error, action = null) => (error.status === 401
-            ? { label: 'Iniciar sesión', run: () => window.location.assign(signInUrl(planUrl)) }
+            ? { label: 'Iniciar sesión', run: () => { keepForSignIn(); window.location.assign(signInUrl(planUrl)); } }
             : action);
         /** Si se fue lo que tenía el foco. */
         const focusWasLost = () => [document.body, placeDialog.value].includes(document.activeElement);
@@ -1692,6 +1779,8 @@ createApp({
             // sabe cuánto mide y el diálogo perdía el foco y el salto hasta el error.
             await nextTick();
             openFromTheServer();
+            recoverConfig();
+            recoverDrafts();
             // El recorrido viene con la página: el mapa no espera al catálogo.
             initMap();
             watchItineraryEnd();
@@ -1740,7 +1829,7 @@ createApp({
             inviteOpen, addPlaceOpen, addPlaceToggle, placeQuery, placeResults, matchingPlaces, shownPlaces,
             pickerStatus, catalogError, loadCatalog, addNotice,
             configDialog, openConfig, activeConfigTab, pendingConfig, CLOSE_CONFIG, keepConfigButton,
-            onConfigInput, onConfigFocus, onConfigSubmit, closeConfig, onConfigClosed,
+            configRecovered, onConfigInput, onConfigFocus, onConfigSubmit, closeConfig, onConfigClosed,
             selectConfigTab, discardConfigChanges, keepConfigChanges, onConfigTabKeydown,
             bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
