@@ -368,6 +368,67 @@ public class PublicPlanViewE2E extends E2eBase {
     assertThat(notice.count(), is(0));
   }
 
+  /** En dos columnas las acciones van despues del texto, y acompañan recien al bajar. */
+  @Test
+  void T_PVP_030_enComputadoraLasAccionesNoTapanNada() {
+    arrange().signInAsAdmin();
+    String planPath =
+      "/plans/" +
+      arrange()
+        .createPlan(
+          PlanDraft
+            .named(PLAN_NAME)
+            .describedAs("Una descripcion larga del plan. ".repeat(12))
+            .on(planDate)
+            .published()
+            .withStops(8)
+        ) +
+      "/public";
+    for (boolean signedIn : List.of(false, true)) {
+      newContext();
+      if (signedIn) arrange().registerUser("Carla", "Perez", "carla@unlam.edu.ar");
+      for (String query : signedIn ? List.of("", "?intent=join") : List.of("")) {
+        for (int[] size : List.of(
+          new int[] { 1440, 900 },
+          new int[] { 1280, 720 },
+          new int[] { 1024, 768 }
+        )) {
+          page.setViewportSize(size[0], size[1]);
+          open(planPath + query);
+          awaitStyles();
+          awaitLayout();
+          assertThat(size[0] + "x" + size[1] + query, textBehindTheActions(), is(List.of()));
+        }
+      }
+      open(planPath);
+      page.setViewportSize(1280, 720);
+      awaitStyles();
+      page.evaluate("() => window.scrollTo(0, document.documentElement.scrollHeight)");
+      awaitLayout();
+      assertThat("a mano mientras se recorre", topOf(ACTIONS), greaterThan(0.0));
+      assertThat(bottomOf(ACTIONS), lessThanOrEqualTo(720.0));
+    }
+  }
+
+  private Object textBehindTheActions() {
+    return page.evaluate(
+      """
+      () => {
+        const actions = document.querySelector('[data-plan-actions]');
+        const bar = actions.getBoundingClientRect();
+        return [...document.querySelectorAll('main :is(h1, h2, h3, p, a, button, label)')]
+          .filter((el) => !actions.contains(el) && el.offsetParent && !el.closest('.sr-only'))
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.width > 0 && box.left < bar.right - 1 && box.right > bar.left + 1
+              && box.top < bar.bottom - 1 && box.bottom > bar.top + 1;
+          })
+          .map((el) => el.textContent.trim());
+      }
+      """
+    );
+  }
+
   private void waitForRatingInView() {
     page.waitForFunction(
       "() => { const box = document.querySelector('[data-plan-rating]').getBoundingClientRect();" +

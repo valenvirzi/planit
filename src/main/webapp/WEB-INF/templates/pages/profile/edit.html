@@ -115,7 +115,10 @@
               <p class="mt-1 text-sm text-gray-600" th:text="${bookmark.description}"></p>
 
               <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
-                <p th:if="${bookmark.eventDate != null}" th:text="${@planDates.day(bookmark.eventDate)}">Domingo 15 de noviembre</p>
+                <p th:if="${bookmark.eventDate != null or @planDates.hasPassed(bookmark.lastDay)}">
+                  <th:block th:if="${bookmark.eventDate != null}" th:text="${@planDates.day(bookmark.eventDate)}">Domingo 15 de noviembre</th:block>
+                  <span th:if="${@planDates.hasPassed(bookmark.lastDay)}" class="badge-app" data-plan-past>Ya pasó</span>
+                </p>
                 <p><span th:text="${bookmark.placeCount}">0</span> <span th:text="${bookmark.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario</p>
                 <!-- [DIS] AC-04 (23-DIS): mismo fix del feed: "Por {autor}" en una sola linea,
                      con elipsis visual y el nombre completo en el title. -->

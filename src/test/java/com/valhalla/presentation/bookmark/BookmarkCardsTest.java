@@ -64,6 +64,7 @@ public class BookmarkCardsTest {
     assertThat(card.get("name"), is(equalTo("Bariloche")));
     assertThat(card.get("description"), is(equalTo("Una escapada")));
     assertThat(card.get("eventDate"), is(equalTo("2026-12-31")));
+    assertThat(card.get("lastDay"), is(equalTo("2027-01-01")));
     assertThat(card.get("placeCount"), is(equalTo(3)));
     assertThat(card.get("administratorId"), is(equalTo(ADMIN_ID)));
     assertThat(card.get("administratorName"), is(equalTo("Ada Lovelace")));
@@ -80,6 +81,7 @@ public class BookmarkCardsTest {
         "Una escapada",
         null,
         null,
+        null,
         3,
         List.of(),
         ADMIN_ID,
@@ -90,6 +92,7 @@ public class BookmarkCardsTest {
     );
 
     assertThat(card.get("eventDate"), is(nullValue()));
+    assertThat(card.get("lastDay"), is(nullValue()));
   }
 
   private static BookmarkEntry entry(BookmarkStatus status, boolean publicPlan) {
@@ -100,6 +103,7 @@ public class BookmarkCardsTest {
       "Una escapada",
       LocalDate.of(2026, 12, 31),
       LocalTime.of(9, 0),
+      LocalDate.of(2027, 1, 1),
       3,
       List.of(PlaceCategory.BAR, PlaceCategory.BAR, PlaceCategory.PARK),
       ADMIN_ID,

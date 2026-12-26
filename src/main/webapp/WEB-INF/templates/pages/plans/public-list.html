@@ -52,8 +52,10 @@
           </a>
         </nav>
 
-        <!-- [SEARCH] Busqueda, filtro y orden del feed: un form GET a la misma ruta, sin
-             JavaScript, asi la URL resultante se comparte. El contenedor sticky mantiene los
+        <!-- [SEARCH] Busqueda, filtro y orden del feed: un form GET a la misma ruta, que funciona sin
+             JavaScript, asi la URL resultante se comparte. Con JavaScript, elegir en un select lo
+             aplica en el momento y sin recargar (pages/for-you.js): cada [data-feed-part] se cambia
+             por el suyo de la pagina nueva. El texto espera a "Buscar". El contenedor sticky mantiene los
              controles visibles mientras se recorre la grilla.
              [NAV] Desde md la barra de navegación también es sticky: con top-0 los filtros se
              pegaban DEBAJO de ella y quedaban tapados. md:top-[var(--nav-h)] los cuelga del
@@ -62,7 +64,7 @@
              "Filtros": con todos los campos, la primera tarjeta empezaba a dos tercios de la
              pantalla. El boton dice cuantos hay aplicados. Desde md no hay nada que desplegar. -->
         <div class="sticky z-10 mb-6 bg-gray-100 pb-3 pt-1 max-md:static md:top-[var(--nav-h)]">
-          <form method="get" th:action="@{/for-you}"
+          <form method="get" th:action="@{/for-you}" data-feed-filters
             class="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
             <!-- [FOLLOW] El scope no se pierde al buscar: viaja como hidden en el mismo GET. -->
             <input type="hidden" name="scope" value="following" th:if="${followingScope}" />
@@ -80,9 +82,11 @@
                 <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
               </svg>
               Filtros
-              <span th:if="${active > 0}" class="badge-app badge-app--info">
-                <span th:text="${active}">1</span>
-                <span class="sr-only" th:text="${active == 1 ? 'aplicado' : 'aplicados'}">aplicado</span>
+              <span data-feed-part="count" class="contents">
+                <span th:if="${active > 0}" class="badge-app badge-app--info">
+                  <span th:text="${active}">1</span>
+                  <span class="sr-only" th:text="${active == 1 ? 'aplicado' : 'aplicados'}">aplicado</span>
+                </span>
               </span>
             </button>
 
@@ -128,67 +132,70 @@
             <!-- [SEARCH] Salida rapida mientras hay algo aplicado: vuelve a la misma pestaña, sin
                  filtros. No aparece cuando la URL ya es la default, para no ofrecer limpiar lo que
                  no esta sucio. -->
-            <a th:if="${filtersApplied or selectedSort != 'popular'}"
-              th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
-              data-testid="clear-filters"
-              class="btn-link col-span-2 justify-self-center">
-              Limpiar
-            </a>
+            <span data-feed-part="clear" class="contents">
+              <a th:if="${filtersApplied or selectedSort != 'popular'}"
+                th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
+                data-testid="clear-filters"
+                class="btn-link col-span-2 justify-self-center">
+                Limpiar
+              </a>
+            </span>
           </form>
         </div>
 
         <!-- [PAGE] Tarjetas: el markup vive en components/feed-cards, compartido con el endpoint
              parcial. El wrapper data-feed-page lleva hasMore y las URLs de la pagina siguiente,
              que el script usa para agregar cards sin recargar. -->
-        <div id="feed-results">
+        <div id="feed-results" data-feed-part="results" th:data-feed-total="${total}"
+          class="transition-opacity aria-busy:opacity-60">
           <th:block th:replace="~{components/feed-cards :: feedPage(${publicPlans}, ${canBookmark}, ${feedCurrentUrl}, ${currentPath}, ${hasMore}, ${nextPageUrl}, ${nextPartialUrl})}"></th:block>
-        </div>
-        <p id="feed-load-more-status" role="status" class="sr-only"></p>
-        <p id="feed-load-more-error" role="alert" hidden
-          class="mt-4 text-center text-sm font-medium text-red-700"></p>
+          <!-- [FOLLOW] AC-09: estado vacio propio del scope Siguiendo, distinto del de filtros de
+               [SEARCH] y del historico de [PPV]. Sin seguidos el problema no son los filtros. -->
+          <div th:if="${followingScope and followsNobody}"
+            data-testid="following-empty" class="panel px-6 py-10 text-center">
+            <p class="mb-4 text-lg text-gray-700">Todavía no seguís a nadie.</p>
+            <p class="mb-4 text-sm text-gray-600">
+              Seguí a otros usuarios desde su perfil y sus planes públicos aparecen acá.
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <a th:href="@{/users}" class="btn-app">Explorar usuarios</a>
+              <a th:href="@{/for-you}" class="btn-link">Ver todos los planes</a>
+            </div>
+          </div>
 
-        <!-- [FOLLOW] AC-09: estado vacio propio del scope Siguiendo, distinto del de filtros de
-             [SEARCH] y del historico de [PPV]. Sin seguidos el problema no son los filtros. -->
-        <div th:if="${followingScope and followsNobody}"
-          data-testid="following-empty" class="panel px-6 py-10 text-center">
-          <p class="mb-4 text-lg text-gray-700">Todavía no seguís a nadie.</p>
-          <p class="mb-4 text-sm text-gray-600">
-            Seguí a otros usuarios desde su perfil y sus planes públicos aparecen acá.
-          </p>
-          <div class="flex flex-wrap items-center justify-center gap-3">
-            <a th:href="@{/users}" class="btn-app">Explorar usuarios</a>
-            <a th:href="@{/for-you}" class="btn-link">Ver todos los planes</a>
+          <!-- [FOLLOW] AC-09: los seguidos existen pero no publicaron nada publico todavia. -->
+          <div
+            th:if="${publicPlans.isEmpty() and followingScope and !followsNobody and !filtersApplied}"
+            data-testid="following-no-plans" class="panel px-6 py-10 text-center">
+            <p class="text-lg text-gray-700">Los usuarios que seguís no tienen planes públicos.</p>
+          </div>
+
+          <!-- Estado vacio con filtros activos (AC-09): no es lo mismo que una base sin planes
+               publicos, asi que ofrece la salida de limpiar el query string. -->
+          <div th:if="${publicPlans.isEmpty() and filtersApplied and !(followingScope and followsNobody)}"
+            class="panel px-6 py-10 text-center">
+            <p class="mb-4 text-lg text-gray-700">No encontramos planes con esos filtros.</p>
+            <a th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
+              class="btn-app">
+              Limpiar filtros
+            </a>
+          </div>
+
+          <!-- Estado vacio historico (AC-06): amigable y con salida a la creacion, ya que quien llega
+               aca tiene sesion y no necesita registrarse de nuevo. -->
+          <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
+            class="panel px-6 py-10 text-center">
+            <p class="mb-4 text-lg text-gray-700">Todavía no hay planes públicos.</p>
+            <a th:href="@{/explore?create}"
+              class="btn-app">
+              Sé el primero en crear uno
+            </a>
           </div>
         </div>
 
-        <!-- [FOLLOW] AC-09: los seguidos existen pero no publicaron nada publico todavia. -->
-        <div
-          th:if="${publicPlans.isEmpty() and followingScope and !followsNobody and !filtersApplied}"
-          data-testid="following-no-plans" class="panel px-6 py-10 text-center">
-          <p class="text-lg text-gray-700">Los usuarios que seguís no tienen planes públicos.</p>
-        </div>
-
-        <!-- Estado vacio con filtros activos (AC-09): no es lo mismo que una base sin planes
-             publicos, asi que ofrece la salida de limpiar el query string. -->
-        <div th:if="${publicPlans.isEmpty() and filtersApplied and !(followingScope and followsNobody)}"
-          class="panel px-6 py-10 text-center">
-          <p class="mb-4 text-lg text-gray-700">No encontramos planes con esos filtros.</p>
-          <a th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
-            class="btn-app">
-            Limpiar filtros
-          </a>
-        </div>
-
-        <!-- Estado vacio historico (AC-06): amigable y con salida a la creacion, ya que quien llega
-             aca tiene sesion y no necesita registrarse de nuevo. -->
-        <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
-          class="panel px-6 py-10 text-center">
-          <p class="mb-4 text-lg text-gray-700">Todavía no hay planes públicos.</p>
-          <a th:href="@{/explore?create}"
-            class="btn-app">
-            Sé el primero en crear uno
-          </a>
-        </div>
+        <p id="feed-load-more-status" role="status" class="sr-only"></p>
+        <p id="feed-load-more-error" role="alert" hidden
+          class="mt-4 text-center text-sm font-medium text-red-700"></p>
       </div>
       <script th:src="@{/js/share-plan.js}"></script>
       <script type="module" th:src="@{/js/pages/for-you.js}"></script>

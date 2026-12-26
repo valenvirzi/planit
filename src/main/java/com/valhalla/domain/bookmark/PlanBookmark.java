@@ -17,10 +17,14 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
@@ -107,6 +111,18 @@ public class PlanBookmark {
     row.setVisitTime(entry.getVisitTime());
     row.setSortOrder(order);
     return row;
+  }
+
+  /** El día en que terminaba el plan guardado, como {@link Plan#getLastDay()}. */
+  public LocalDate getLastDay() {
+    return Stream
+      .concat(
+        Stream.of(header).map(PlanBookmarkHeader::getEventDate),
+        places.stream().map(PlanBookmarkPlace::getVisitDate)
+      )
+      .filter(Objects::nonNull)
+      .max(Comparator.naturalOrder())
+      .orElse(null);
   }
 
   /** Nombre para mostrar, con el email como ultimo recurso cuando no hay nombre cargado. */

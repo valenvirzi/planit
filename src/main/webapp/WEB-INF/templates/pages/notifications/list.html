@@ -237,7 +237,8 @@
             </div>
 
             <!-- [NOTIF] AC-06/AC-18: dos acciones por fila: marcar (solo si esta pendiente) y
-                 tirar. El E2E apunta por fila con el atributo data-read de arriba y la clase
+                 tirar, que pregunta antes como en un grupo; que dice la pregunta lo pone
+                 pages/notifications.js con el texto de la fila. El E2E apunta por fila con el atributo data-read de arriba y la clase
                  .btn-mark-read, no con un id unico. -->
             <div class="flex basis-full items-center justify-between gap-1 pl-[3.25rem] sm:shrink-0 sm:basis-auto sm:self-center sm:pl-0">
               <form th:unless="${n.read}" method="post" data-in-place="read"
@@ -250,7 +251,8 @@
                 </button>
               </form>
               <form method="post" data-in-place="delete" class="ml-auto"
-                th:action="@{/notifications/{id}/delete(id=${n.id})}">
+                data-confirm-title="¿Eliminar esta notificación?" data-confirm-action="Eliminar"
+                onsubmit="return false" th:action="@{/notifications/{id}/delete(id=${n.id})}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <input type="hidden" name="page" th:value="${page}">
                 <button type="submit"
@@ -362,7 +364,8 @@
                     </div>
                     <div class="flex shrink-0 items-center gap-1 self-center">
                       <form method="post" data-in-place="delete"
-                        th:action="@{/notifications/{id}/delete(id=${n.id})}">
+                        data-confirm-title="¿Eliminar esta notificación?" data-confirm-action="Eliminar"
+                        onsubmit="return false" th:action="@{/notifications/{id}/delete(id=${n.id})}">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <input type="hidden" name="page" th:value="${page}">
                         <button type="submit" data-testid="notification-group-member-delete"

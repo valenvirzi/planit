@@ -80,6 +80,30 @@ public class ForYouPaginationE2E extends E2eBase {
     assertThat(page.locator("select[name='sort']")).hasValue("name");
   }
 
+  /** El boton llega de nuevo con cada filtro, y tiene que pedir la pagina 2 de esa lista. */
+  @Test
+  void T_PAGE_005_cargarMasSigueAndandoDespuesDeElegirUnFiltro() {
+    arrange().signInAsAdmin();
+    for (int index = 1; index <= 13; index++) {
+      arrange()
+        .createPlan(
+          PlanDraft.named("Paginacion %02d E2E".formatted(index)).on(isoDateIn(index)).published()
+        );
+    }
+    newContext();
+    open("/for-you?q=" + QUERY);
+    page.selectOption("select[name='sort']", "name");
+    assertThat(page.locator("#feed-load-more-status")).hasText("13 planes.");
+
+    page.locator("[data-load-more]").click();
+
+    Locator cards = page.locator("main article");
+    assertThat(cards).hasCount(13);
+    assertThat(cards.last()).containsText("Paginacion 13 E2E");
+    assertThat(cards.last().locator("a").first()).isFocused();
+    assertThat(page.locator("[data-load-more]")).hasCount(0);
+  }
+
   private void givenNinePublicPlans() {
     arrange().signInAsAdmin();
     for (int index = 0; index < PLAN_NAMES.size(); index++) {

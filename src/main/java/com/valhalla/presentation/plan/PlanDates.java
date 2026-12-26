@@ -47,6 +47,11 @@ public class PlanDates {
     return plan.isPast(PlanDiscovery.today(this.clock));
   }
 
+  /** Lo mismo para una tarjeta, que lleva el último día del plan como texto ISO o {@code null}. */
+  public boolean hasPassed(String lastDay) {
+    return (lastDay != null && LocalDate.parse(lastDay).isBefore(PlanDiscovery.today(this.clock)));
+  }
+
   /** Las tarjetas llevan la fecha como texto ISO: comparten el modelo con la API. */
   public String day(String isoDate) {
     return day(LocalDate.parse(isoDate));

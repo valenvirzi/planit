@@ -670,7 +670,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       plan.getName(),
       Boolean.TRUE.equals(plan.getIsPublic()),
       name,
-      inviter.getEmail(),
+      Boolean.TRUE.equals(inviter.getActive()) ? inviter.getId() : null,
       invitation.getRole(),
       plan.getEventDate(),
       plan.getEventTime()

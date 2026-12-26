@@ -37,7 +37,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | AC-04 | Solo se pueden guardar planes publicos. Un plan privado, desactivado o inexistente responde igual que un id inexistente (404) y no crea fila |
 | AC-05 | Sin sesion el control no se renderiza en ninguna superficie; un POST anonimo redirige a `/auth/login` y no modifica nada |
 | AC-06 | El usuario puede quitar un plan de sus guardados; la accion es idempotente, se hace en el momento y ofrece "Deshacer" en un aviso que se anuncia y se alcanza con el teclado. Solo se pregunta antes cuando no hay vuelta: un guardado cuyo plan ya no es publico no se puede volver a guardar |
-| AC-07 | La seccion `#bookmarks` del perfil propio lista los planes guardados, mas recientes primero, con cover, nombre, fecha, cantidad de lugares, autor y estado; tiene estado vacio propio |
+| AC-07 | La seccion `#bookmarks` del perfil propio lista los planes guardados, mas recientes primero, con cover, nombre, fecha (con "Ya pasó" si el plan ya paso, 13-PVP AC-20), cantidad de lugares, autor y estado; tiene estado vacio propio |
 | AC-08 | Cada card de Guardados ofrece Abrir (si el plan sigue accesible), Clonar plan y Quitar |
 | AC-09 | Al guardar se persiste un snapshot del plan: nombre, descripcion, fecha y hora del evento, autor y el itinerario completo (lugar, fecha/hora de visita y orden). La nota de cada parada se guarda solo si quien guarda participa del plan o lo creo (13-PVP, AC-02) |
 | AC-10 | Mientras el plan siga publico, la card y el clon usan el plan vivo, de modo que las ediciones del autor se reflejan |

@@ -19,6 +19,7 @@ import java.util.UUID;
  * @param description descripcion del plan
  * @param eventDate fecha del evento
  * @param eventTime hora de inicio
+ * @param lastDay dia en que termina, o {@code null} sin ninguna fecha
  * @param placeCount cantidad de lugares del itinerario
  * @param categories categoria de cada parada, de donde sale la portada
  * @param administratorId id del autor del plan
@@ -33,6 +34,7 @@ public record BookmarkEntry(
   String description,
   LocalDate eventDate,
   LocalTime eventTime,
+  LocalDate lastDay,
   int placeCount,
   List<PlaceCategory> categories,
   UUID administratorId,

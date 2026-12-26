@@ -87,7 +87,7 @@ Decisiones (2026-10-17, con equipo):
 | AC-18 | Invitacion con canal email: se genera `token` en la `PlanInvitation` y se envia **email real** al usuario registrado con el link de aceptacion; si no hay SMTP configurado el envio cae a un logger y la invitacion queda igualmente pendiente en la app |
 | AC-19 | `GET /plans/{id}/invitations/{token}/accept` (permitAll, el token es la credencial): sin sesion redirige a login con `redirect` de vuelta. Con la cuenta invitada dice quien invita, a que plan, cuando es y con que rol, y ofrece **Aceptar** y **Rechazar**; abrirlo no responde nada. Aceptar (POST con CSRF) cae en `/plans/{id}`; rechazar vuelve a `/plans`. Con otra cuenta o un token que no vale, 404 "Esta invitación no está disponible" sin ningun dato del plan, con links a los planes publicos y a Mis planes, y sin aceptar nada. A quien esta baneado del plan se le dice eso, sin datos |
 | AC-20 | El token es de un solo uso: aceptar o rechazar, desde el link o desde Mis Planes, invalida el link, y abrirlo de nuevo responde 404 "Esta invitación no está disponible", con sesion o sin ella, en vez de pedir login u ofrecer la confirmacion; invitar al mismo usuario dos veces genera tokens distintos |
-| AC-21 | Las invitaciones internas responden desde Mis Planes igual que hoy (accept/reject); PET no cambia su flujo, solo agrega el canal email como via de llegada |
+| AC-21 | Las invitaciones internas responden desde Mis Planes igual que hoy (accept/reject); PET no cambia su flujo, solo agrega el canal email como via de llegada. La tarjeta dice quien invita, con link a su perfil si ese perfil abre; ni ella ni el link de aceptacion muestran su correo, tampoco cuando la cuenta no tiene nombre |
 
 ## Escenarios de Test
 
@@ -147,6 +147,7 @@ Decisiones (2026-10-17, con equipo):
 | I-09 | Ni el paso 3 de `/explore` ni el detalle renderizan `shareLink` o "Compartir link"; la configuracion del detalle no expone `#plan-share-link` | AC-01, AC-16 |
 | I-10 | `GET /plans/{id}/public` de un plan publico sigue renderizando la vista publica sin landing | AC-12 |
 | I-11 | El link de invitacion con la cuenta invitada nombra a quien invita, el plan, la fecha y el rol, y ofrece aceptar y rechazar; rechazarlo invalida el link. Con otra cuenta, otro token o ya respondido no aparece ningun dato del plan; con la cuenta baneada tampoco (`PlanBanSecurityTest`) | AC-19, AC-20 |
+| I-12 | La invitacion en Mis planes nombra a quien invita con link a su perfil; con la cuenta desactivada, sin link; sin nombre, "alguien". En ningun caso, ni en el link de aceptacion, aparece su correo | AC-19, AC-21 |
 
 ### Tests de Seguridad (`integration/PlanJoinRequestSecurityTest.java`)
 

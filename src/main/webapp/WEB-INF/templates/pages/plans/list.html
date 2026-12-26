@@ -39,11 +39,15 @@
       <section th:unless="${#lists.isEmpty(pendingInvitations)}" aria-labelledby="pending-invitations-heading" class="panel mb-8 p-5">
         <h2 id="pending-invitations-heading" class="mb-3 text-lg font-semibold text-gray-900">Invitaciones pendientes</h2>
         <ul class="divide-y divide-gray-200">
-          <li th:each="invitation : ${pendingInvitations}" class="gap-6 py-4 first:pt-0 last:pb-0 sm:flex sm:items-center sm:justify-between">
+          <li th:each="invitation : ${pendingInvitations}"
+            th:with="inviterName=${#strings.isEmpty(invitation.inviterName) ? 'alguien' : invitation.inviterName}"
+            class="gap-6 py-4 first:pt-0 last:pb-0 sm:flex sm:items-center sm:justify-between">
             <div class="min-w-0">
               <h3 class="break-words font-semibold text-gray-900" th:text="${invitation.planName}">Nombre del plan</h3>
-              <p class="mt-1 break-words text-sm text-gray-600">Te invitó <span class="font-medium text-gray-900" th:text="${invitation.inviterName}">Nombre completo</span></p>
-              <p class="break-words text-sm text-gray-600" th:text="${invitation.inviterEmail}">correo@ejemplo.com</p>
+              <p class="mt-1 break-words text-sm text-gray-600">Te invitó
+                <a th:if="${invitation.inviterId != null}" th:href="@{/profile/{id}(id=${invitation.inviterId})}" class="link link--alone inline-block py-1 font-medium"
+                  th:text="${inviterName}">Nombre completo</a>
+                <span th:unless="${invitation.inviterId != null}" class="font-medium text-gray-900" th:text="${inviterName}">Nombre completo</span></p>
               <p class="mt-1 text-sm text-gray-600">Rol: <strong class="font-medium text-gray-900" th:text="${invitation.role == 'editor' ? 'Editor' : 'Participante'}">Participante</strong></p>
               <p th:unless="${invitation.isPublic}" class="mt-1 text-xs text-gray-600">Aceptá la invitación para ver el plan.</p>
             </div>
