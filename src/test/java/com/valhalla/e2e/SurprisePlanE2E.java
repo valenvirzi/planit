@@ -73,6 +73,10 @@ public class SurprisePlanE2E extends E2eBase {
     // Con presupuesto cero solo entran los lugares gratis: la segunda vez ya no queda ninguno.
     planPath = "/plans/" + arrange().createSurprisePlan("aire_libre", "0");
     openPlan();
+    // Gratis para dos sigue siendo gratis: lo dice cada parada, y el presupuesto una sola vez.
+    assertThat(page.locator("#itinerary-estimate-free")).isVisible();
+    assertThat(page.locator("#itinerary-estimate-amount")).isHidden();
+    assertThat(page.locator(".stop-tags .badge-app:text-is('Gratis')")).hasCount(titles().size());
     List<String> before = titles();
     for (int tries = 0; tries < 2 && !page.locator("#surprise-notice").isVisible(); tries++) {
       before = titles();

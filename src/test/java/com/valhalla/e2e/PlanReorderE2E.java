@@ -136,6 +136,8 @@ public class PlanReorderE2E extends E2eBase {
     );
     arrange().signInAsAdmin();
     openPlanWithThreeStops();
+    assertThat(page.getByText("Arrastrá una parada desde los seis puntos")).isVisible();
+    assertThat(page.getByText("Arrastrá cada parada")).isHidden();
     Locator titles = page.locator(".stop-title");
     String thirdTitle = titles.nth(2).innerText();
 

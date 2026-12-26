@@ -19,11 +19,11 @@
   <!-- La cuenta la hace plans-detail.js: el renglón guarda su lugar hasta tenerla. -->
   <p id="itinerary-estimate" data-needs-app="room" th:hidden="${itinerarySummary.stopCount == 0}">
     <span class="plan-budget-muted">Costo estimado: </span>
-    <strong class="tabular-nums">$<span id="itinerary-estimated-cost">0</span></strong><span class="plan-budget-muted"> por persona</span><span id="itinerary-estimate-people" class="plan-budget-muted tabular-nums" th:if="${plan.budget.people != null and plan.budget.people > 1}"> · total $<span id="itinerary-estimated-total">0</span></span>
+    <strong id="itinerary-estimate-free" hidden>Gratis</strong><span id="itinerary-estimate-amount"><strong class="tabular-nums">$<span id="itinerary-estimated-cost">0</span></strong><span class="plan-budget-muted"> por persona</span><span id="itinerary-estimate-people" class="plan-budget-muted tabular-nums" th:if="${plan.budget.people != null and plan.budget.people > 1}"> · total $<span id="itinerary-estimated-total">0</span></span></span>
     <span id="itinerary-over-budget" class="plan-budget-over tabular-nums" hidden> · te pasás por $<span id="itinerary-over-amount">0</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}"> por persona</span></span>
   </p>
 
-  <p th:if="${plan.surprise}" class="plan-budget-muted">Plan sorpresa · ajustá las paradas desde el detalle.</p>
+  <p th:if="${plan.surprise}" class="plan-budget-muted">Plan sorpresa<th:block th:if="${canEditPlan}"> · podés agregar, quitar o reordenar las paradas</th:block>.</p>
   <th:block th:if="${!#strings.isEmpty(plan.budget.notes)}">
     <div th:replace="~{components/plan-budget :: notes}"></div>
   </th:block>

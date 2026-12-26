@@ -141,8 +141,11 @@
         .plan-sheet { min-height: 0; overflow-y: auto; padding: 20px; border-radius: 16px; }
         #plan-summary { grid-area: ficha; }
         /* height 0 + min-height 100%: ocupa el alto del tablero sin estirarlo, asi un recorrido
-           largo scrollea adentro. */
-        #itinerary-panel { grid-area: recorrido; height: 0; min-height: 100%; }
+           largo scrollea adentro. El marco no scrollea: al pie va el aviso de que hay más, que toma
+           su lugar en vez de tapar una parada. */
+        .itinerary-frame { grid-area: recorrido; display: flex; flex-direction: column; height: 0; min-height: 100%; overflow: hidden; border-radius: 16px; }
+        #itinerary-panel { flex: 1; }
+        .itinerary-more { display: flex; flex: 0 0 40px; align-items: center; justify-content: center; gap: 6px; border-top: 1px solid var(--plan-line); color: var(--plan-muted); font-size: 0.875rem; }
         /* [STD-011] El mapa es la celda central del tablero: su alto lo da la grilla. */
         .plan-map { grid-area: map; display: flex; flex-direction: column; height: 0; min-height: 100%; }
         #map {
@@ -185,6 +188,7 @@
         .itinerary-panel { position: relative; }
         /* Con la red rápida el guardado termina antes de que se lea: el texto espera un momento para
            no parpadear en cada cambio. */
+        .save-status { color: var(--plan-muted); font-size: 0.875rem; }
         .saving-note { color: var(--plan-muted); font-size: 0.875rem; font-weight: 400; animation: saving-note 0s 300ms both; }
         @keyframes saving-note { from { visibility: hidden; } }
         /* [REO] D-9: el resumen en vivo comparte celda con la ayuda y la reemplaza durante el
@@ -239,6 +243,10 @@
         .stop-time { min-height: 24px; text-align: left; cursor: pointer; }
         .stop-time__text { text-decoration: underline; text-underline-offset: 3px; }
         .stop-time:hover .stop-time__text { text-decoration-thickness: 2px; }
+        /* Lo que no se guardó: en la fila es un .notice; al lado de un campo, el rojo de sus errores. */
+        .save-failure { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; overflow-wrap: anywhere; }
+        .save-failure > p { flex: 1 1 12rem; }
+        .save-failure > .btn-app { flex: 0 0 auto; }
         .schedule-conflict { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; line-height: 1.4; overflow-wrap: anywhere; }
         .schedule-conflict > span { flex: 0 0 auto; margin-top: 2px; }
         .stop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -322,15 +330,17 @@
             }
             .plan-map { height: auto; min-height: 0; }
             #map { flex: none; height: 320px; }
-            #itinerary-panel { height: auto; min-height: 0; }
+            .itinerary-frame { height: auto; min-height: 0; overflow: visible; }
+            .itinerary-more { display: none; }
             .plan-sheet { overflow: visible; }
             .plan-toolbar { grid-template-columns: minmax(0, 1fr); }
             .plan-header { grid-column: 1 / -1; }
             .plan-primary-actions { justify-content: flex-start; }
             /* [MOBILE] Sin columna no hace falta la hoja: las paradas quedan sobre la página, como
                en la vista pública, y a 320px la tarjeta gana los 42px que se llevaba el marco. */
-            .itinerary-panel { margin-top: 8px; padding: 0; border: 0; background: none; }
-            html[data-theme="dark"] .itinerary-panel { background: none; }
+            .itinerary-frame { margin-top: 8px; border: 0; background: none; }
+            html[data-theme="dark"] .itinerary-frame { background: none; }
+            .itinerary-panel { padding: 0; }
         }
         @media (max-width: 39.9375rem) {
             .plan-header { min-height: 60px; padding: 12px 16px; border-radius: 12px; }
@@ -495,10 +505,10 @@
                 <button type="button" class="link link--alone cursor-pointer" aria-controls="plan-description" aria-expanded="false" hidden>Ver m&aacute;s</button>
             </div>
             <th:block th:replace="~{components/plan-budget :: summary}"></th:block>
-            <!-- Avisos de lo que cambia el plan: quitar, reordenar, renombrar, editar una parada. Lo
-                 que pasa al agregar se dice donde se agrega, en "Tu recorrido". -->
+            <!-- Avisos del plan: cambiar el nombre o traer el horario nuevo. Lo que pasa al agregar,
+                 quitar, reordenar o editar una parada se dice ahí, en "Tu recorrido". -->
             <p v-if="requestNotice" data-needs-app="hide" ref="noticeBox" class="notice mt-3" role="alert">{{ requestNotice }}</p>
-            <p v-if="requestError" data-needs-app="hide" ref="errorBox" class="notice notice--danger mt-3" role="alert">{{ requestError }}</p>
+            <p v-if="requestError" data-needs-app="hide" ref="errorBox" class="notice notice--danger mt-3" role="alert"><error-text :text="requestError" :return-to="planUrl"></error-text></p>
             <!-- [SURPRISE] Por qué las paradas quedaron como estaban. Toma el foco al llegar (plans-detail.js). -->
             <p v-pre th:if="${canEditPlan and surpriseNotice != null}" id="surprise-notice" tabindex="-1" class="notice mt-3" th:text="${surpriseNotice}">No cambiamos nada.</p>
             <div th:if="${canEditPlan}" class="mt-4 flex flex-wrap justify-end gap-2">
@@ -521,7 +531,8 @@
             </div>
         </div>
 
-        <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel panel plan-sheet" aria-labelledby="itinerary-heading">
+        <div class="itinerary-frame panel">
+        <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel plan-sheet" aria-labelledby="itinerary-heading">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="itinerary-heading" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">Tu recorrido</h2>
                 <div class="flex items-center gap-3">
@@ -545,8 +556,8 @@
                 <label for="place-search" class="field-label">Buscar un lugar</label>
                 <input id="place-search" v-model="placeQuery" type="search" class="field" autocomplete="off"
                     placeholder="Nombre, tipo o dirección" aria-describedby="place-search-status">
-                <p v-if="addNotice && !addNotice.entryId" class="notice mt-3" :class="addNotice.kind">{{ addNotice.text }}</p>
-                <p id="place-search-status" class="mt-2 text-sm text-gray-600" role="status">{{ pickerStatus }}</p>
+                <p v-if="addNotice && !addNotice.entryId" class="notice mt-3" :class="addNotice.kind"><error-text :text="addNotice.text" :return-to="planUrl"></error-text></p>
+                <p id="place-search-status" class="mt-2 text-sm text-gray-600" role="status"><error-text :text="pickerStatus" :return-to="planUrl"></error-text></p>
                 <button v-if="catalogError" type="button" class="btn-app btn-app--sm btn-app--neutral mt-2" @click="loadCatalog">Reintentar</button>
                 <ul ref="placeResults" class="mt-2 space-y-2">
                     <li v-for="{ place, distance } in shownPlaces" :key="place.id">
@@ -573,7 +584,9 @@
                  drag es el aria-live, y al soltar confirma el resumen que recalcula el servidor. -->
             <div th:if="${canEditPlan}" v-if="planPlaces.length > 0" class="itinerary-hint mt-3"
                 th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? 'room' : 'hide'}">
-                <p :class="{ invisible: dragSummary }">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</p>
+                <!-- Con el dedo se arrastra solo desde la manija; con mouse, desde toda la fila. Donde hay
+                     pantalla táctil, aunque también haya mouse, se dice lo que sirve para los dos. -->
+                <p :class="{ invisible: dragSummary }"><span class="any-pointer-coarse:hidden">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</span><span class="hidden any-pointer-coarse:inline">Arrastr&aacute; una parada desde los seis puntos para cambiar el orden.</span></p>
                 <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
                     <span v-html="iconHtml('route', 14)"></span>
                     <span>{{ dragSummary }}</span>
@@ -653,6 +666,8 @@
                                     <span v-if="stop.dateLabel"><span v-html="iconHtml('calendar', 14)"></span>{{ stop.dateLabel }}</span>
                                 </div>
                                 <p v-if="addNotice && addNotice.entryId === stop.item.entryId" class="notice mt-2" :class="addNotice.kind">{{ addNotice.text }}</p>
+                                <save-failure v-for="failure in failuresOf(stop.item)" :key="failure.what" class="notice notice--danger mt-2"
+                                    :failure="failure" :return-to="planUrl" fixable @retry="retryFailure" @fix="showPlace(stop.item, failure.what)"></save-failure>
                                 <p v-if="stop.conflict" class="schedule-conflict notice notice--warn mt-2"><span v-html="iconHtml('triangle-alert', 14)"></span>{{ stop.conflict }}</p>
                                 <div class="stop-tags">
                                     <!-- El color de la categoría va en el ícono, mezclado para que
@@ -693,7 +708,11 @@
                  el nombre de la parada se componen en el JS; vacío no anuncia nada. -->
             <p id="reorder-live" data-needs-app="hide" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
             <p id="conflict-live" data-needs-app="hide" class="sr-only" aria-live="polite">{{ conflictAnnouncement }}</p>
+            <span ref="itineraryEnd" class="block"></span>
         </section>
+        <!-- Es para la vista: con teclado o con lector la lista ya sigue sola. -->
+        <p v-if="moreBelow" data-needs-app="hide" class="itinerary-more" aria-hidden="true"><span v-html="iconHtml('chevron-down', 16)"></span>El recorrido sigue m&aacute;s abajo</p>
+        </div>
 
         <!-- Con el dedo el mapa se mueve de a dos (map-gestures.js): uno solo desplaza la página, y
              el texto lo dice donde hay pantalla táctil. -->
@@ -746,7 +765,7 @@
                 <p th:if="${canEditPlan}">Si lo hacés público, cualquiera lo ve sin cuenta y aparece en Planes públicos.</p>
             </template>
         </div>
-        <p v-if="shareError" class="notice notice--danger mt-4" role="alert">{{ shareError }}</p>
+        <p v-if="shareError" class="notice notice--danger mt-4" role="alert"><error-text :text="shareError" :return-to="planUrl"></error-text></p>
         <div class="mt-6 flex flex-wrap justify-end gap-2">
             <button th:if="${canEditPlan}" v-if="!planIsPublic" type="button" class="btn-app btn-app--neutral" :aria-disabled="publishing" @click="publishAndShare">{{ publishing ? 'Guardando…' : 'Hacer público' }}</button>
             <button ref="shareNowButton" type="button" autofocus class="btn-app" @click="shareNow">{{ (opensShareSheet ? 'Compartir' : 'Copiar') + (planIsPublic ? ' el link' : ' igual') }}</button>
@@ -903,14 +922,14 @@
     <!-- [STD] La configuración es una card centrada (mismo chrome que la ficha del lugar):
          el "Editar" de la ficha la abre sin navegar y sin sumar scroll a la página. -->
     <dialog th:if="${canEditPlan}" id="plan-config-dialog" ref="configDialog" class="plan-modal"
-            aria-labelledby="configuracion-heading" tabindex="-1"
+            aria-labelledby="configuracion-heading" tabindex="-1" @cancel="closeConfig" @close="onConfigClosed"
             th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')},data-plan-invalid=${#fields.hasErrors('planForm.*')}">
         <div class="modal-head">
             <h2 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar la configuración"
-                    data-close-dialog @click="configDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+                    data-close-dialog @click="closeConfig"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-        <div id="configuracion">
+        <div id="configuracion" @input="onConfigInput" @focusin="onConfigFocus" @submit="onConfigSubmit">
             <div class="config-tabs" role="tablist" aria-labelledby="configuracion-heading" @keydown="onConfigTabKeydown">
                 <button id="tab-config-datos" type="button" role="tab" class="pill"
                         aria-controls="config-datos" :aria-selected="activeConfigTab === 'datos'"
@@ -925,17 +944,17 @@
                         :tabindex="activeConfigTab === 'roles' ? 0 : -1"
                         @click="selectConfigTab('roles')">Roles y permisos</button>
             </div>
-            <div v-if="pendingConfigTab" class="notice mb-4" role="alert">
-                <p class="text-sm">Tenés cambios sin guardar en esta pestaña. Si pasás a otra, se pierden.</p>
+            <div v-if="pendingConfig" class="notice mb-4" role="alert">
+                <p class="text-sm">Tenés cambios sin guardar en esta pestaña. {{ pendingConfig === CLOSE_CONFIG ? 'Si cerrás' : 'Si pasás a otra' }}, se pierden.</p>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <button type="button" class="btn-app btn-app--sm btn-app--danger" @click="discardConfigChanges">Descartar y cambiar</button>
-                    <button type="button" class="btn-app btn-app--sm btn-app--neutral" @click="keepConfigChanges">Seguir editando</button>
+                    <button type="button" class="btn-app btn-app--sm btn-app--danger" @click="discardConfigChanges">Descartar y {{ pendingConfig === CLOSE_CONFIG ? 'cerrar' : 'cambiar' }}</button>
+                    <button ref="keepConfigButton" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="keepConfigChanges">Seguir editando</button>
                 </div>
             </div>
             <section id="config-datos" role="tabpanel" aria-labelledby="tab-config-datos" v-show="activeConfigTab === 'datos'">
                 <h3 id="config-datos-heading" class="sr-only">Datos básicos</h3>
 
-                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${planForm}" method="POST" class="space-y-4" @input="markConfigDirty" @change="markConfigDirty">
+                <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${planForm}" method="POST" class="space-y-4">
                     <p th:if="${#fields.hasErrors('*')}" role="alert" class="notice notice--danger">No se guardaron los cambios. Corregí los datos marcados y volvé a guardar.</p>
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
@@ -1005,7 +1024,7 @@
             <section id="config-presupuesto" role="tabpanel" aria-labelledby="tab-config-presupuesto" v-show="activeConfigTab === 'presupuesto'">
                 <h3 id="config-presupuesto-heading" class="font-semibold">Presupuesto estimado</h3>
                 <p class="mb-3 mt-1 text-sm text-gray-600">ARS por persona, para todo el recorrido.</p>
-                <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}" class="space-y-4" @input="markConfigDirty" @change="markConfigDirty">
+                <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}" class="space-y-4">
                     <div th:if="${#fields.hasAnyErrors()}" role="alert" class="notice notice--danger">
                         Revis&aacute; los importes: complet&aacute; ambos o dej&aacute; ambos vac&iacute;os, con hasta dos decimales. El m&aacute;ximo debe ser mayor o igual al m&iacute;nimo. La aclaraci&oacute;n admite hasta 500 caracteres.
                     </div>
@@ -1034,7 +1053,7 @@
 
             <section id="config-roles" role="tabpanel" aria-labelledby="tab-config-roles" v-show="activeConfigTab === 'roles'">
                 <h3 id="config-roles-heading" class="sr-only">Roles y permisos</h3>
-                <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/settings(id=${plan.id})}" method="POST" @input="markConfigDirty" @change="markConfigDirty">
+                <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/settings(id=${plan.id})}" method="POST">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
                     <div class="mt-4 flex justify-end">
@@ -1085,12 +1104,16 @@
                     <h2 id="place-detail-title" class="text-xl font-semibold">{{ selectedStop.item.name }}</h2>
                     <!-- cat-* no pinta nada: es la marca de la categoría que lee el E2E. El color
                          entra por el token, como en la fila y en el pin. -->
-                    <span class="place-chip badge-app mt-1" :class="'cat-' + (selectedStop.item.category || 'OTHER')"><span class="place-category-label" :style="categoryStyle(selectedStop.item.category)" v-html="categoryIconHtml(selectedStop.item.category, 14)"></span>{{ getCategoryLabel(selectedStop.item.category) }}</span>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span class="place-chip badge-app" :class="'cat-' + (selectedStop.item.category || 'OTHER')"><span class="place-category-label" :style="categoryStyle(selectedStop.item.category)" v-html="categoryIconHtml(selectedStop.item.category, 14)"></span>{{ getCategoryLabel(selectedStop.item.category) }}</span>
+                        <!-- En la cabecera, que queda fija: la nota se escribe varias pantallas más abajo. -->
+                        <span th:if="${canEditPlan}" v-if="saveStatus" :key="saveStatus" class="save-status" :class="{ 'saving-note': saving }">{{ saveStatus }}</span>
+                    </div>
                 </div>
                 <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar" data-close-dialog @click="placeDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
             </div>
             <!-- El aviso de la ficha del plan queda detrás del diálogo: acá se repite. -->
-            <p v-if="requestError" class="notice notice--danger mb-4" role="alert">{{ requestError }}</p>
+            <p v-if="requestError" class="notice notice--danger mb-4" role="alert"><error-text :text="requestError" :return-to="planUrl"></error-text></p>
             <p v-if="itineraryNotice" class="notice mb-4" role="alert">{{ itineraryNotice }}</p>
             <!-- La región existe antes que el aviso: así un lector lo anuncia cuando aparece. -->
             <div role="status">
@@ -1099,39 +1122,46 @@
             <!-- [SCH] AC-15 + [DIS-B03] (MERGE): el editor está detrás de canEditPlan (owner O
                  editor), la misma condición que el resto de la edición del itinerario. Va antes que
                  los datos: en un teléfono es lo que se viene a hacer. -->
-            <div th:if="${canEditPlan}" class="visit-editor">
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="font-semibold">Editar la parada</h3>
-                    <span role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
-                </div>
+            <div th:if="${canEditPlan}" class="visit-editor" @focusout="onFieldLeft">
+                <h3 class="font-semibold">Editar la parada</h3>
+                <p class="mb-3 text-sm text-gray-600">Los cambios se guardan solos.</p>
+                <p class="sr-only" role="status">{{ saveAnnouncement }}</p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label class="field-label" :for="'visit-date-' + selectedStop.item.entryId">Día</label>
                         <input type="date" class="field" :id="'visit-date-' + selectedStop.item.entryId"
-                            :min="planDate || null"
+                            :min="planDate || null" data-field="visitDate"
+                            :aria-invalid="failureOf('visitDate')?.invalid ? 'true' : null" :aria-describedby="'schedule-help' + (failureOf('visitDate') ? ' visit-date-error' : '')"
                             :value="fieldValue('visitDate')" @input="setDraft('visitDate', $event.target.value)"
                             @change="updateEntry('visitDate', $event.target.value)">
+                        <save-failure class="mt-1 text-sm text-red-600" text-id="visit-date-error" :failure="failureOf('visitDate')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                     </div>
                     <div>
                         <label class="field-label" :for="'visit-time-' + selectedStop.item.entryId">Hora</label>
                         <input type="time" class="field" :id="'visit-time-' + selectedStop.item.entryId" data-field="visitTime"
+                            :aria-invalid="failureOf('visitTime')?.invalid ? 'true' : null" :aria-describedby="'schedule-help' + (failureOf('visitTime') ? ' visit-time-error' : '')"
                             :value="fieldValue('visitTime')" @input="setDraft('visitTime', $event.target.value)"
                             @change="updateEntry('visitTime', $event.target.value)">
+                        <save-failure class="mt-1 text-sm text-red-600" text-id="visit-time-error" :failure="failureOf('visitTime')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                     </div>
                 </div>
-                <!-- AC-06/AC-07 sin botones nuevos: el texto explica que fijar corre la cadena y
-                     que vaciar los dos campos devuelve la parada al cálculo automático. -->
-                <p class="mt-2 mb-4 text-sm text-gray-600">Fijar el día o la hora recalcula las paradas siguientes. Si vaciás los dos, el horario vuelve a calcularse solo.</p>
+                <!-- AC-06/AC-07: el texto explica que fijar corre la cadena, y el botón devuelve la parada
+                     al cálculo automático. -->
+                <div class="mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                    <p id="schedule-help" class="flex-[1_1_14rem] text-gray-600">Fijar el día o la hora recalcula las paradas siguientes.</p>
+                    <button v-if="selectedStop.item.timePinned" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="releaseSchedule(selectedStop.item)">Quitar horario fijo</button>
+                    <p role="status" class="basis-full empty:hidden">{{ released?.id === selectedStop.item.id && !selectedStop.item.timePinned ? released.text : '' }}</p>
+                    <save-failure class="basis-full text-red-600" text-id="schedule-error" :failure="failureOf('schedule')" :return-to="planUrl" @retry="retryFailure"></save-failure>
+                </div>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
                         <label class="field-label" :for="'visit-duration-' + selectedStop.item.entryId">Duración (min)</label>
                         <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedStop.item.entryId"
                             :value="fieldValue('durationMinutes')" placeholder="Según el lugar"
-                            :aria-invalid="durationRejected ? 'true' : null"
-                            :aria-describedby="durationRejected ? 'duration-error' : null"
+                            data-field="durationMinutes" :aria-invalid="failureOf('durationMinutes')?.invalid ? 'true' : null" :aria-describedby="failureOf('durationMinutes') ? 'duration-error' : null"
                             @input="setDraft('durationMinutes', $event.target.value)"
                             @change="updateDuration">
-                        <p v-if="durationRejected" id="duration-error" role="alert" class="mt-1 text-sm text-red-600">No se guardó: cargá minutos enteros, de 5 a 1440 (24 horas).</p>
+                        <save-failure class="mt-1 text-sm text-red-600" text-id="duration-error" :failure="failureOf('durationMinutes')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                     </div>
                     <!-- [SCH] El tramo a la parada siguiente, que la última no tiene. Vacío = calculado
                          por distancia y modo; el servidor aplica los minutos con piso de 1. -->
@@ -1139,6 +1169,7 @@
                         <div>
                             <label class="field-label" :for="'travel-mode-' + selectedStop.item.entryId">Cómo van a la siguiente</label>
                             <select class="field" :id="'travel-mode-' + selectedStop.item.entryId"
+                                data-field="transportModeToNext" :aria-invalid="failureOf('transportModeToNext')?.invalid ? 'true' : null" :aria-describedby="failureOf('transportModeToNext') ? 'travel-mode-error' : null"
                                 :value="fieldValue('transportModeToNext')"
                                 @change="setDraft('transportModeToNext', $event.target.value); updateEntry('transportModeToNext', $event.target.value)">
                                 <option value="">Según el plan ({{ defaultModeLabel }})</option>
@@ -1147,21 +1178,27 @@
                                 <option value="BUS">Colectivo</option>
                                 <option value="CAR">Auto</option>
                             </select>
+                            <save-failure class="mt-1 text-sm text-red-600" text-id="travel-mode-error" :failure="failureOf('transportModeToNext')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                         </div>
                         <div>
                             <label class="field-label" :for="'travel-minutes-' + selectedStop.item.entryId">Traslado a la siguiente (min)</label>
                             <input type="number" min="1" class="field" :id="'travel-minutes-' + selectedStop.item.entryId"
+                                data-field="travelMinutesToNext" :aria-invalid="failureOf('travelMinutesToNext')?.invalid ? 'true' : null" :aria-describedby="failureOf('travelMinutesToNext') ? 'travel-minutes-error' : null"
                                 :value="fieldValue('travelMinutesToNext')" placeholder="Según el cálculo"
                                 @input="setDraft('travelMinutesToNext', $event.target.value)"
                                 @change="updateEntry('travelMinutesToNext', $event.target.value)">
+                            <save-failure class="mt-1 text-sm text-red-600" text-id="travel-minutes-error" :failure="failureOf('travelMinutesToNext')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                         </div>
                     </template>
                     <div class="sm:col-span-2">
                         <label class="field-label" :for="'visit-note-' + selectedStop.item.entryId">Nota</label>
                         <textarea class="field" rows="2" maxlength="255" :id="'visit-note-' + selectedStop.item.entryId"
+                            data-field="description" :aria-invalid="failureOf('description')?.invalid ? 'true' : null" :aria-describedby="'visit-note-help' + (failureOf('description') ? ' visit-note-error' : '')"
                             :value="fieldValue('description')" placeholder="Ej.: reservar mesa, llevar abrigo"
                             @input="setDraft('description', $event.target.value)"
                             @change="updateEntry('description', $event.target.value)"></textarea>
+                        <p id="visit-note-help" class="mt-1 text-sm text-gray-600">Solo la leen quienes participan del plan.</p>
+                        <save-failure class="mt-1 text-sm text-red-600" text-id="visit-note-error" :failure="failureOf('description')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                     </div>
                 </div>
             </div>
@@ -1239,7 +1276,8 @@
           return;
         }
         const closer = event.target.closest('[data-close-dialog]');
-        if (closer) {
+        // preventDefault: el módulo preguntó antes de cerrar.
+        if (closer && !event.defaultPrevented) {
           const openDialog = closer.closest('dialog');
           if (openDialog && openDialog.open) openDialog.close();
         }
@@ -1251,6 +1289,7 @@
          object graphs, not strings a data-* attribute could carry. -->
     <script th:inline="javascript">
       window.PLAN_DETAIL_SEED = {
+        planUrl: /*[[@{/plans/{id}(id=${plan.id})}]]*/ '',
         nameUrl: /*[[@{/plans/{id}/name(id=${plan.id})}]]*/ '',
         itineraryUrl: /*[[@{/api/plans/{id}/places(id=${plan.id})}]]*/ '',
         catalogUrl: /*[[@{/api/places}]]*/ '',

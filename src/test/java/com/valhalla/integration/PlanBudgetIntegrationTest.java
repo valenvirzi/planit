@@ -131,7 +131,7 @@ public class PlanBudgetIntegrationTest {
     // La indicacion para ajustarlo queda en el detalle, que es donde se puede.
     mvc
       .perform(get("/plans/{id}", id).with(user("owner@budget.test")))
-      .andExpect(content().string(containsString("Plan sorpresa · ajustá las paradas")));
+      .andExpect(content().string(containsString("reordenar las paradas")));
   }
 
   private String publicViewWith(PlanBudget budget) throws Exception {

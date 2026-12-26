@@ -170,6 +170,9 @@ public class PlanStopsE2E extends E2eBase {
     openStop(0);
     Locator note = page.locator("textarea[id^='visit-note']");
     assertThat(note).hasAttribute("maxlength", "255");
+    assertThat(note).hasAttribute("aria-describedby", "visit-note-help");
+    assertThat(page.locator("#visit-note-help"))
+      .hasText("Solo la leen quienes participan del plan.");
     saving(() -> {
       note.fill("Llevar abrigo");
       note.press("Tab");
@@ -188,7 +191,10 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".stop-description")).hasCount(0);
   }
 
-  /** [SCH] AC-06: vaciar la hora y el día, en cualquier orden, vuelve al horario calculado. */
+  /**
+   * [SCH] AC-06: vaciar la hora y el día, en cualquier orden, vuelve al horario calculado. Con uno
+   * solo vacío el campo pasa a decir lo mismo que la fila.
+   */
   @Test
   void vaciarElDiaYLaHoraVuelveAlHorarioCalculado() {
     String derived = page.locator(".stop-schedule").nth(1).innerText();
@@ -200,13 +206,46 @@ public class PlanStopsE2E extends E2eBase {
       saving(() -> commit("visit-time", "17:00"));
       assertThat(page.locator(".stop-pinned")).hasCount(1);
       saving(() -> commit(order.get(0), ""));
-      assertThat(field(order.get(0))).hasValue("");
+      assertThat(field(order.get(0))).not().hasValue("");
+      assertThat(page.locator(".stop-time").nth(1))
+        .containsText(field("visit-time").inputValue() + " – ");
       saving(() -> commit(order.get(1), ""));
       assertThat(page.locator(".stop-pinned")).hasCount(0);
       assertThat(field("visit-date")).hasValue(this.planDate);
       page.keyboard().press("Escape");
       assertEquals(derived, page.locator(".stop-schedule").nth(1).innerText());
     }
+  }
+
+  /** [SCH] AC-06: el horario fijo se quita de una vez, y la ficha dice cómo quedó la parada. */
+  @Test
+  void quitarElHorarioFijoVuelveAlHorarioCalculado() {
+    String derived = page.locator(".stop-schedule").nth(1).innerText();
+    Locator release = dialog().locator("button:has-text('Quitar horario fijo')");
+    openStop(1);
+    assertThat(release).hasCount(0);
+    saving(() -> commit("visit-date", isoDateIn(32)));
+    saving(() -> commit("visit-time", "17:00"));
+    page.route("**/places/*", Route::abort);
+    release.click();
+    assertThat(dialog().locator("[role='alert']"))
+      .hasText("No se quitó el horario fijo. Sin conexión. Probá de nuevo.");
+    assertThat(field("visit-time")).hasValue("17:00");
+    page.unrouteAll();
+
+    saving(() -> dialog().locator("button:has-text('Reintentar')").press("Enter"));
+    assertThat(dialog().locator("[role='alert']")).hasCount(0);
+    assertThat(release).hasCount(0);
+    assertThat(page.locator(".stop-pinned")).hasCount(0);
+    assertThat(field("visit-date")).hasValue(this.planDate);
+    assertThat(field("visit-date")).isFocused();
+    String range = page.locator(".stop-time").nth(1).innerText().trim();
+    assertThat(dialog().locator(".visit-editor"))
+      .containsText(
+        "Quitaste el horario fijo. Ahora va el " + dateLabel(this.planDate) + ", " + range + "."
+      );
+    page.keyboard().press("Escape");
+    assertEquals(derived, page.locator(".stop-schedule").nth(1).innerText());
   }
 
   /** [SCH] AC-30: deshacer devuelve la parada entera a su lugar, también con el teclado. */
@@ -257,9 +296,9 @@ public class PlanStopsE2E extends E2eBase {
 
     page.route("**/places/restore", Route::abort);
     undo.first().click();
-    assertThat(page.locator("#plan-summary [role='alert']"))
-      .hasText("Sin conexión. Probá de nuevo.");
-    assertThat(undo).hasCount(2);
+    assertThat(page.locator(".planit-toast").last())
+      .containsText("No se pudo volver a poner " + before.get(0) + ". Sin conexión.");
+    assertThat(undo).hasText(new String[] { "Deshacer", "Reintentar" });
     assertThat(page.locator(".place-item")).hasCount(1);
     page.unrouteAll();
 
@@ -277,6 +316,35 @@ public class PlanStopsE2E extends E2eBase {
     assertEquals(before, page.locator(".stop-title").allInnerTexts());
     page.reload();
     assertThat(page.locator(".stop-title")).hasText(before.toArray(String[]::new));
+  }
+
+  /** [STD] AC-24: con el scroll propio de la columna, un pie dice que hay más, y no tapa nada. */
+  @Test
+  void elRecorridoDiceQueSigueMasAbajo() {
+    Locator more = page.locator(".itinerary-more");
+    Locator panel = page.locator("#itinerary-panel");
+    page.setViewportSize(1440, 760);
+    assertThat(more).isVisible();
+    assertEquals(
+      panel.boundingBox().y + panel.boundingBox().height,
+      more.boundingBox().y,
+      1.0,
+      "el pie va debajo de la lista, no encima"
+    );
+    panel.evaluate("panel => { panel.scrollTop = panel.scrollHeight; }");
+    assertThat(more).hasCount(0);
+    panel.evaluate("panel => { panel.scrollTop = 0; }");
+    assertThat(more).isVisible();
+
+    page.setViewportSize(390, 844);
+    assertThat(more).isHidden();
+    page.setViewportSize(1440, 760);
+    for (int left = 2; left > 0; left--) {
+      page.locator(".stop-remove").first().click();
+      assertThat(page.locator(".place-item")).hasCount(left);
+      awaitIdle();
+    }
+    assertThat(more).hasCount(0);
   }
 
   /** La ficha y la fila entran a 320px sin scroll horizontal y con la hora al alcance del dedo. */
