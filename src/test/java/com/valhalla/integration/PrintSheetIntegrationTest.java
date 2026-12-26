@@ -2,6 +2,8 @@ package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -13,13 +15,17 @@ import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
@@ -126,6 +133,87 @@ public class PrintSheetIntegrationTest {
 
     assertThat(sheet, containsString(PLAN_NAME));
     assertThat(sheet, containsString("Este plan todavía no tiene lugares."));
+  }
+
+  /** I-PRINT-05: la nota de cada visita sale en la hoja del detalle, escapada, y solo donde la hay. */
+  @Test
+  public void theDetailSheetPrintsTheVisitNotes() throws Exception {
+    UUID planId = givenPlanWithThreeStops(true);
+    givenNote(planId, 0, "Reservado a nombre de Ada & Grace <3");
+    givenNote(planId, 1, "   ");
+
+    String sheet = printSheet(html("/plans/" + planId));
+
+    assertThat(sheet, containsString("Reservado a nombre de Ada &amp; Grace &lt;3"));
+    assertThat(StringUtils.countOccurrencesOf(sheet, "print-stop-note"), is(1));
+  }
+
+  /** I-PRINT-06: la hoja de la vista publica no lleva las notas, ni escondidas en el HTML. */
+  @Test
+  public void thePublicSheetHasNoVisitNotes() throws Exception {
+    UUID planId = givenPlanWithThreeStops(true);
+    givenNote(planId, 0, "Tocar timbre en el 2B");
+
+    String sheet = printSheet(html("/plans/" + planId + "/public"));
+
+    assertThat(sheet, containsString("Museo de impresion"));
+    assertThat(sheet, not(containsString("Tocar timbre")));
+    assertThat(sheet, not(containsString("print-stop-note")));
+  }
+
+  /** I-PRINT-07: un solo renglon de presupuesto, el mismo en las dos vistas. */
+  @Test
+  public void bothSheetsPrintOneBudgetLine() throws Exception {
+    UUID planId = givenPlanWithThreeStops(true);
+
+    givenBudget(planId, new PlanBudget(new BigDecimal("10000"), new BigDecimal("25000"), "", 4));
+    assertThat(
+      budgetLines(planId),
+      everyItem(is("$10.000 a $25.000 por persona · para 4 personas: $40.000 a $100.000"))
+    );
+
+    givenBudget(planId, new PlanBudget(new BigDecimal("10000"), new BigDecimal("10000"), "", 1));
+    assertThat(budgetLines(planId), everyItem(is("$10.000 por persona")));
+
+    givenBudget(planId, new PlanBudget(BigDecimal.ZERO, BigDecimal.ZERO, "", 3));
+    assertThat(budgetLines(planId), everyItem(is("$0 por persona · para 3 personas: $0")));
+  }
+
+  @Test
+  public void withoutAnEstimateThereIsNoBudgetLine() throws Exception {
+    UUID planId = givenPlanWithThreeStops(true);
+    assertThat(printSheet(html("/plans/" + planId)), not(containsString("Presupuesto")));
+
+    givenBudget(planId, new PlanBudget(null, null, "Llevar efectivo", 4));
+    assertThat(printSheet(html("/plans/" + planId)), not(containsString("Presupuesto")));
+    assertThat(
+      printSheet(html("/plans/" + planId + "/public")),
+      not(containsString("Presupuesto"))
+    );
+  }
+
+  private void givenNote(UUID planId, int stop, String note) {
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.getPlanPlaces().get(stop).setDescription(note);
+    this.planRepository.save(plan);
+  }
+
+  private void givenBudget(UUID planId, PlanBudget budget) {
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    plan.setBudget(budget);
+    this.planRepository.save(plan);
+  }
+
+  /** El presupuesto impreso en el detalle y en la vista publica, tal como se lee. */
+  private List<String> budgetLines(UUID planId) throws Exception {
+    List<String> lines = new ArrayList<>();
+    for (String url : List.of("/plans/" + planId, "/plans/" + planId + "/public")) {
+      String[] parts = printSheet(html(url)).split("Presupuesto estimado", -1);
+      assertThat(url, parts.length, is(2));
+      String line = parts[1].substring(0, parts[1].indexOf("</li>"));
+      lines.add(line.replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").trim());
+    }
+    return lines;
   }
 
   private String html(String url) throws Exception {

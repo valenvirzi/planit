@@ -20,9 +20,16 @@ const legNode = (stop, next, defaultMode) => {
   return leg && el('p', { class: 'print-stop-leg', text: '→ ' + leg.label });
 };
 
+/** La nota que muestra la fila del recorrido: la de un plan sorpresa viejo no la escribió nadie. */
+const noteText = (stop) => {
+  const note = (stop.description || '').trim();
+  return note.startsWith('Costo estimado') ? '' : note;
+};
+
 const stopNode = (stop, number, next, defaultMode) => {
   const minutes = effectiveMinutes(stop);
   const { name, category, address } = stop.place;
+  const note = noteText(stop);
   return el('li', { class: 'print-stop' }, [
     el('span', { class: 'print-stop-number', text: number }),
     el('div', { class: 'print-stop-body' }, [
@@ -36,7 +43,8 @@ const stopNode = (stop, number, next, defaultMode) => {
         ' ',
         el('span', { text: ' · ' + formatDuration(minutes) })
       ]),
-      address ? el('p', { class: 'print-stop-address', text: address }) : null
+      address ? el('p', { class: 'print-stop-address', text: address }) : null,
+      note ? el('p', { class: 'print-stop-note', text: note }) : null
     ]),
     legNode(stop, next, defaultMode)
   ]);
@@ -52,8 +60,8 @@ const dayNode = (number, date, stops) =>
   ]);
 
 /**
- * Reescribe los días de la hoja. Las paradas llegan en el orden del itinerario y con la forma que
- * usa `plan-schedule.js`: el lugar en `place` y el horario arriba.
+ * Reescribe los días de la hoja del detalle. Las paradas llegan en el orden del itinerario y con la
+ * forma que usa `plan-schedule.js`: el lugar en `place`, y el horario y la nota (`description`) arriba.
  */
 export function renderPrintSheet(stops, defaultMode) {
   const sheet = document.querySelector('[data-print-sheet]');

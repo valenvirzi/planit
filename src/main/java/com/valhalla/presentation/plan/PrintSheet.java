@@ -25,11 +25,14 @@ import java.util.Objects;
  * (fechas consecutivas iguales forman un grupo; una fecha que reaparece arranca un dia nuevo) y el
  * numero de parada es global, el mismo de los marcadores del mapa.
  *
- * <p>La vista publica tambien dibuja el recorrido en pantalla con estos dias y tramos.
+ * <p>La vista publica tambien dibuja el recorrido en pantalla con estos dias y tramos. Su hoja va
+ * sin las notas de las visitas; la del detalle, que abre quien participa del plan, las lleva.
  */
 public record PrintSheet(List<Day> days) {
   /** Horario sin hora de inicio: la parada todavia no tiene lugar en el reloj. */
   public static final String NO_SCHEDULE = "Horario por definir";
+
+  private static final String OLD_SURPRISE_NOTE = "Costo estimado";
 
   private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
   private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd/MM");
@@ -69,6 +72,7 @@ public record PrintSheet(List<Day> days) {
    * @param schedule rango horario ({@code 09:00 – 10:30}) o {@link #NO_SCHEDULE}
    * @param duration duracion de la visita ({@code 45m}, {@code 1h 30m})
    * @param address direccion del lugar, vacia si no tiene
+   * @param note nota de la visita, vacia si no tiene o si la hoja va sin notas
    * @param leg tramo hacia la parada siguiente del mismo dia, o {@code null} si es la ultima
    */
   public record Stop(
@@ -78,11 +82,21 @@ public record PrintSheet(List<Day> days) {
     String schedule,
     String duration,
     String address,
+    String note,
     String leg
   ) {}
 
-  /** Arma la hoja de un plan; un plan nulo o sin paradas devuelve una hoja sin dias. */
+  /** La hoja de un plan, sin notas; un plan nulo o sin paradas devuelve una hoja sin dias. */
   public static PrintSheet of(Plan plan) {
+    return of(plan, false);
+  }
+
+  /** La misma hoja con la nota de cada visita, para quien ya las lee en el detalle. */
+  public static PrintSheet withNotes(Plan plan) {
+    return of(plan, true);
+  }
+
+  private static PrintSheet of(Plan plan, boolean withNotes) {
     if (plan == null || plan.getPlanPlaces() == null || plan.getPlanPlaces().isEmpty()) {
       return new PrintSheet(List.of());
     }
@@ -99,14 +113,14 @@ public record PrintSheet(List<Day> days) {
         currentDate = date;
       }
       PlanPlace next = index + 1 < places.size() ? places.get(index + 1) : null;
-      currentStops.add(stop(plan, entry, index + 1, next, date));
+      currentStops.add(stop(plan, entry, index + 1, next, withNotes ? note(entry) : ""));
     }
     return new PrintSheet(
       days.stream().map(day -> new Day(day.number(), day.date(), List.copyOf(day.stops()))).toList()
     );
   }
 
-  private static Stop stop(Plan plan, PlanPlace entry, int number, PlanPlace next, LocalDate date) {
+  private static Stop stop(Plan plan, PlanPlace entry, int number, PlanPlace next, String note) {
     Place place = entry.getPlace();
     int duration = PlanScheduleCalculator.effectiveDuration(
       entry.getDurationMinutes(),
@@ -120,8 +134,15 @@ public record PrintSheet(List<Day> days) {
       schedule(entry.getVisitTime(), duration),
       PlanItinerarySummary.durationLabel(duration),
       place == null ? "" : blankToEmpty(place.getAddress()),
-      leg(plan, entry, next, date)
+      note,
+      leg(plan, entry, next)
     );
+  }
+
+  /** La nota que muestra la fila del recorrido: la de un plan sorpresa viejo no la escribio nadie. */
+  private static String note(PlanPlace entry) {
+    String note = blankToEmpty(entry.getDescription());
+    return note.startsWith(OLD_SURPRISE_NOTE) ? "" : note;
   }
 
   private static String schedule(LocalTime start, int duration) {
@@ -136,8 +157,8 @@ public record PrintSheet(List<Day> days) {
    * nueva, no un viaje. Los minutos fijados a mano mandan; sin ellos se usa la estimacion del
    * planificador con el modo del tramo o el del plan.
    */
-  private static String leg(Plan plan, PlanPlace entry, PlanPlace next, LocalDate date) {
-    if (next == null || !Objects.equals(date, next.getVisitDate())) {
+  private static String leg(Plan plan, PlanPlace entry, PlanPlace next) {
+    if (next == null || !Objects.equals(entry.getVisitDate(), next.getVisitDate())) {
       return null;
     }
     // `PlanSchedule#getTransportMode` ya normaliza el nulo a WALK, asi que el modo nunca llega

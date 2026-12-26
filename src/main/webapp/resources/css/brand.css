@@ -761,6 +761,7 @@ html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--w
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 12pt;
     line-height: 1.4;
+    overflow-wrap: anywhere;
   }
   .print-sheet * { color: #000 !important; background: transparent !important; }
 
@@ -772,8 +773,10 @@ html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--w
   .print-sheet-empty { margin: 2rem 0; font-size: 12pt; }
 
   /* Control de cortes: la parada no se parte, el encabezado de dia no queda
-     huerfano y una jornada que entra en una pagina no se reparte entre dos. */
+     huerfano y una jornada que entra en una pagina no se reparte entre dos. La primera si:
+     viene pegada a la cabecera, y pasarla entera dejaria una hoja casi en blanco. */
   .print-day { break-inside: avoid-page; margin-top: 1.25rem; }
+  .print-day:first-of-type { break-inside: auto; }
   .print-day-heading { break-after: avoid; page-break-after: avoid; margin: 0 0 .5rem; padding-bottom: .25rem; border-bottom: 1px solid #000; font-size: 14pt; font-weight: 700; }
   .print-stops { margin: 0; padding: 0; list-style: none; }
   .print-stop { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: .5rem; padding: .4rem 0; border-top: 1px solid #ddd; break-inside: avoid; page-break-inside: avoid; }
@@ -785,11 +788,12 @@ html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--w
   .print-stop-category { font-size: 9pt; letter-spacing: .05em; text-transform: uppercase; }
   .print-stop-category::before { content: " · "; }
   .print-stop-schedule, .print-stop-address { margin: .1rem 0 0; font-size: 10pt; }
+  .print-stop-note { margin: .25rem 0 0; font-size: 10pt; white-space: pre-line; }
   .print-stop-leg { grid-column: 2; margin: .15rem 0 0; font-size: 9pt; font-style: italic; }
 
   .print-sheet-footer { margin-top: 1.5rem; padding-top: .5rem; border-top: 1px solid #000; font-size: 9pt; }
   .print-sheet-footer p { margin: .1rem 0; }
-  .print-sheet-url { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .print-sheet-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 }
 
 /* Budget: visual emphasis without adding rows or increasing spacing.

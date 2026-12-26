@@ -172,7 +172,7 @@ public class PlanController {
     // [PRINT] La hoja impresa se arma en Java y sirve a las dos vistas: el detalle la imprime sin
     // depender de que Vue haya montado, y la vista publica reusa el mismo fragmento.
     try {
-      model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
+      model.put(ATTR_PRINT_DAYS, PrintSheet.withNotes(plan).days());
     } catch (Exception ignored) {
       model.put(ATTR_PRINT_DAYS, java.util.Collections.emptyList());
     }
@@ -307,7 +307,8 @@ public class PlanController {
       plan.getPlanPlaces().stream().map(PlanController::placeView).toList()
     );
     // [PRINT] Misma hoja que el detalle. La vista publica dibuja con estos mismos dias, horarios y
-    // tramos el recorrido en pantalla: lo que se lee y lo que se imprime no pueden diferir.
+    // tramos el recorrido en pantalla: lo que se lee y lo que se imprime no pueden diferir. Va sin
+    // las notas de las visitas, que se imprimen solo desde el detalle.
     model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
     // [SCH] Mismo resumen que el detalle: el plan se lee con sus numeros en las dos vistas.
     model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
