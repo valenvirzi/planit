@@ -301,7 +301,7 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   por rol — `/auth/logout` está cerrado para `ADMIN` (cadena 1), así que el logout de un admin
   apunta a `/admin/logout` aunque los links de al lado sean los del usuario.
 - **Registro (AC-01/02/03)**: solo email + password, con un DTO propio,
-  `presentation/shared/RegisterRequest` (`@NotBlank` + `@Email` en email, un mínimo de 6 en
+  `presentation/shared/RegisterRequest` (`@NotBlank` + `@Email` en email, un mínimo de 8 en
   password). **No** se reusa `NewUserRequest`: ese pide `firstName`/`lastName` y su `@NotBlank`
   está ejercitado por un test del flujo admin, así que reutilizarlo cambiaría el contrato de la
   vista admin. El service es `LoginService.register(email, password)`, que crea rol `USER` activo.
@@ -388,7 +388,7 @@ public class SecurityConfig {
 - Las dos reciben `?redirect=` y dejan en el model `destination` y, si es un plan compartido,
   `planIsPrivate`, `planName` y `planIntent` para `components/plan-notice.html` (AC-15, AC-16).
 - `POST /auth/register` — valida `RegisterRequest` (`@NotBlank` + `@Email` en email,
-  un mínimo de 6 en password) → `LoginService.register(email, password)` (crea rol `USER`
+  un mínimo de 8 en password) → `LoginService.register(email, password)` (crea rol `USER`
   activo) → `ProgrammaticSignIn.signIn(...)` y redirige al landing que fija `LoginRedirects`
   (`/explore` para `USER`). El registro entra con la sesión abierta, no manda al login. Email
   duplicado / fallo → vuelve a `register` con error; el correo repetido queda para el login (AC-03).
