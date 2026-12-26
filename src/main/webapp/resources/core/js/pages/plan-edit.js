@@ -31,8 +31,14 @@ const fieldsOf = (form) =>
 
 const isRejected = (form) => form.dataset.unsaved !== undefined;
 
+/* El motivo solo viaja con el plan destildado: con "Activo" puesto el servidor lo ignora. Lo escrito
+   sigue en el campo, por si se vuelve a destildar. */
+const isIgnored = (control) =>
+  control.name === 'deactivationReason' && control.form.elements.active.checked;
+
 const changedFieldsOf = (form) =>
-  fieldsOf(form).filter((control) => isRejected(form) || valueOf(control) !== savedValueOf(control));
+  fieldsOf(form).filter((control) => !isIgnored(control) &&
+    (isRejected(form) || valueOf(control) !== savedValueOf(control)));
 
 const isDirty = (form) => changedFieldsOf(form).length > 0;
 
@@ -77,6 +83,8 @@ const restoreDrafts = () => {
         const value = drafts[form.id][control.name];
         if (control.type === 'checkbox') control.checked = value;
         else control.value = value;
+        /* El traslado de la última parada no se muestra, salvo que quede algo sin guardar en él. */
+        control.closest('[hidden]')?.removeAttribute('hidden');
       });
   });
   return restored.length > 0;
@@ -114,9 +122,14 @@ if (page) {
     page.addEventListener(type, () => showUnsaved(restored)));
 
   let saving = false;
+  const leaveFrom = (sent) => {
+    saving = keepDrafts(forms.filter((form) => form !== sent && isDirty(form)));
+  };
+  /* Lo que pregunta antes (lib/confirm-dialog.js) sale recién cuando llega como `confirmed`. */
   page.addEventListener('submit', (event) => {
-    saving = keepDrafts(forms.filter((form) => form !== event.target && isDirty(form)));
+    if (!event.target.dataset.confirmTitle) leaveFrom(event.target);
   });
+  page.addEventListener('confirmed', (event) => leaveFrom(event.target));
 
   window.addEventListener('beforeunload', (event) => {
     if (!saving && forms.some(isDirty)) event.preventDefault();

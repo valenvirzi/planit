@@ -278,7 +278,10 @@
                           Guardar rol
                         </button>
                       </form>
-                      <form th:action="@{/admin/plans/{id}/participants/remove(id=${plan.id})}" method="POST">
+                      <form th:action="@{/admin/plans/{id}/participants/remove(id=${plan.id})}" method="POST"
+                        th:data-confirm-title="|¿Quitar a ${fullName == '' ? participant.email : fullName} del plan?|"
+                        th:data-confirm-message="|${participant.email} sale del plan y pierde su rol. Puede volver a unirse.|"
+                        data-confirm-action="Quitar del plan" onsubmit="return false">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
@@ -383,7 +386,9 @@
                     </button>
                   </form>
                   <form th:action="@{/admin/plans/{id}/places/{placeId}/delete(id=${plan.id}, placeId=${entry.id})}"
-                    method="POST">
+                    method="POST" th:data-confirm-title="|¿Quitar ${entry.place.name} del plan?|"
+                    th:data-confirm-message="|Se borra la parada ${stat.count}, con su fecha, su hora${#strings.isEmpty(entry.description) ? ' y su duración' : ', su duración y su nota'}. No se puede deshacer.|"
+                    data-confirm-action="Quitar del plan" onsubmit="return false">
                     <input type="hidden" name="_method" value="DELETE" />
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
@@ -421,7 +426,11 @@
                     th:attr="aria-invalid=${entry.id == rejectedStop ? 'true' : null},aria-describedby=${entry.id == rejectedStop ? 'stop-error' : null}"
                     class="field field--sm" />
                 </div>
-                <div>
+                <!-- La última no tiene siguiente. Los dos campos viajan igual, con lo guardado: vuelve a
+                     valer si la parada sube o se agrega otra. Van sin min: escondidos, un valor que no
+                     lo cumple frenaría el envío sin decir por qué. pages/plan-edit.js muestra el que
+                     tenga algo sin guardar. -->
+                <div th:hidden="${stat.last}">
                   <label th:for="${'mode-' + stat.index}" class="field-label">Traslado a la siguiente</label>
                   <select th:id="${'mode-' + stat.index}" name="transportModeToNext"
                     class="field field--sm">
@@ -430,9 +439,9 @@
                       th:selected="${mode.key == entry.transportModeToNext}">A pie</option>
                   </select>
                 </div>
-                <div>
+                <div th:hidden="${stat.last}">
                   <label th:for="${'travel-' + stat.index}" class="field-label">Minutos de traslado</label>
-                  <input th:id="${'travel-' + stat.index}" name="travelMinutesToNext" type="number" min="0"
+                  <input th:id="${'travel-' + stat.index}" name="travelMinutesToNext" type="number" th:min="${stat.last ? null : 0}"
                     th:value="${entry.travelMinutesToNext}"
                     class="field field--sm" />
                 </div>
@@ -480,6 +489,8 @@
         </section>
       </div>
     </div>
+
+    <th:block th:if="${isEdit}"><div th:replace="~{components/confirm-dialog :: dialog}"></div></th:block>
 
     <!-- Leaflet vendorizado (1.9.4) para el picker de lugares, igual que el importador y el form
          de lugares. Va dentro de <main>: layouts/base solo incluye ese elemento, y un script fuera

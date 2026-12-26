@@ -14,5 +14,8 @@ public interface MapPoiRepository {
   /** Los guardados con esas claves, tambien sin mirar el estado; una desconocida no aparece. */
   List<MapPoi> findBySourceKeys(Collection<String> sourceKeys);
 
+  /** Donde hay puntos activos dentro de esa caja: un area por tag, y ninguna si no hay puntos. */
+  List<LoadedArea> findLoadedAreas(BoundingBox within);
+
   void saveAll(List<MapPoi> pois);
 }

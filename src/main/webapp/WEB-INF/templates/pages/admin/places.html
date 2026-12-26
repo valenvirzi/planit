@@ -70,7 +70,7 @@
         <!-- [SEC] v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
              VueServerTextTest). -->
         <tbody v-pre>
-          <tr th:each="p : ${list.items()}">
+          <tr th:each="p : ${list.items()}" th:with="plans=${planCounts[p.id]}">
             <td class="table-app-primary font-medium text-gray-900 lg:min-w-44" th:text="${p.name}">name</td>
             <td data-label="Categoría">
               <span class="place-category-label whitespace-nowrap font-medium" th:style="${@categoryLabels.colorStyle(p.category)}"
@@ -91,7 +91,14 @@
                   class="btn-app btn-app--neutral btn-app--sm">
                   Editar
                 </a>
-                <form th:action="@{/admin/places/{id}/delete(id=${p.id})}" method="POST"
+                <!-- [DATA] AC-11: un lugar en uso no se puede borrar, y se dice antes de preguntar. El
+                     motivo va escrito: un title no se ve con el dedo ni lo lee un botón deshabilitado. -->
+                <button th:if="${plans != null}" type="button" disabled
+                  th:attr="aria-label=|Eliminar ${p.name}|,aria-describedby=|in-use-${p.id}|"
+                  class="btn-app btn-app--danger btn-app--sm">
+                  Eliminar
+                </button>
+                <form th:if="${plans == null}" th:action="@{/admin/places/{id}/delete(id=${p.id})}" method="POST"
                   th:data-confirm-title="|¿Eliminar ${p.name}?|"
                   data-confirm-message="El lugar sale del catálogo. No se puede deshacer."
                   data-confirm-action="Eliminar" onsubmit="return false">
@@ -104,6 +111,8 @@
                   </button>
                 </form>
               </div>
+              <p th:if="${plans != null}" th:id="|in-use-${p.id}|" class="mt-2 text-sm text-gray-600 sm:text-right"
+                th:text="|Está en ${plans == 1 ? '1 plan' : plans + ' planes'}: no se puede eliminar.|">Está en un plan</p>
             </td>
           </tr>
         </tbody>

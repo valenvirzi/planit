@@ -49,5 +49,9 @@ public interface PlaceService {
 
   Place update(UUID id, EditPlaceRequest request);
 
+  /** En cuántos planes está cada lugar, en una sola consulta; el que no está en ninguno no aparece. */
+  Map<UUID, Long> planCounts(Collection<Place> places);
+
+  /** @throws com.valhalla.domain.exception.PlaceInUseException si el lugar está en algún plan */
   void delete(UUID id);
 }

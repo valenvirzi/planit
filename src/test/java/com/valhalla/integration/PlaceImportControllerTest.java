@@ -2,6 +2,7 @@ package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.hasProperty;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.LoadedArea;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
 import com.valhalla.domain.place.OsmPoi;
@@ -134,6 +136,42 @@ public class PlaceImportControllerTest {
     assertThat(module, containsString("/admin/places/import/pois"));
 
     verifyNoInteractions(this.overpassClient);
+  }
+
+  // --- I-49 ---
+
+  /** El celular abre encuadrado en lo cargado: cuenta lo que el importador puede mostrar. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldTellTheViewWhereEachTagHasStoredPoints() throws Exception {
+    this.mockMvc.perform(get("/admin/places/import"))
+      .andExpect(model().attribute("loadedAreas", hasSize(0)));
+
+    MapPoi removed = storedPoiAt(4L, "bar", -34.60, -58.40);
+    removed.setStatus(PoiStatus.REMOVED);
+    mapPoiRepository.saveAll(
+      List.of(
+        storedPoiAt(1L, "restaurant", -34.59, -58.43),
+        storedPoiAt(2L, "restaurant", -34.58, -58.44),
+        storedPoiAt(3L, "cafe", -34.61, -58.41),
+        removed,
+        // Rosario: el importador no sale de CABA.
+        storedPoiAt(5L, "restaurant", -32.95, -60.65)
+      )
+    );
+
+    this.mockMvc.perform(get("/admin/places/import"))
+      .andExpect(
+        model()
+          .attribute(
+            "loadedAreas",
+            containsInAnyOrder(
+              new LoadedArea("amenity", "restaurant", -34.59, -58.44, -34.58, -58.43),
+              new LoadedArea("amenity", "cafe", -34.61, -58.41, -34.61, -58.41)
+            )
+          )
+      )
+      .andExpect(content().string(containsString("\"north\":-34.58")));
   }
 
   // --- I-16 ---
@@ -747,6 +785,23 @@ public class PlaceImportControllerTest {
       id
     );
     return MapPoi.from(poi, PlaceCategory.fromOsm(tagKey, tagValue), tagKey, tagValue);
+  }
+
+  private static MapPoi storedPoiAt(Long id, String amenity, double latitude, double longitude) {
+    OsmPoi poi = new OsmPoi(
+      "Punto " + id,
+      null,
+      latitude,
+      longitude,
+      null,
+      null,
+      null,
+      "amenity",
+      amenity,
+      "node",
+      id
+    );
+    return MapPoi.from(poi, PlaceCategory.fromOsm("amenity", amenity), "amenity", amenity);
   }
 
   /** Fila sin id de OSM: su clave cae al fallback, asi que no tiene identidad que ofrecer. */

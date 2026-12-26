@@ -2,9 +2,13 @@ package com.valhalla.infrastructure.planplace;
 
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceRepository;
+import com.valhalla.infrastructure.planplace.JpaPlanPlaceRepository.PlaceUsage;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -39,6 +43,14 @@ public class PlanPlaceRepositoryImpl implements PlanPlaceRepository {
   @Override
   public boolean existsByPlaceId(UUID placeId) {
     return jpa.existsByPlaceId(placeId);
+  }
+
+  @Override
+  public Map<UUID, Long> countPlansByPlaceId(Collection<UUID> placeIds) {
+    return jpa
+      .countPlansByPlaceId(placeIds)
+      .stream()
+      .collect(Collectors.toMap(PlaceUsage::getPlaceId, PlaceUsage::getPlans));
   }
 
   @Override

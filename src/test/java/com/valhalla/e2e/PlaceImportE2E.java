@@ -35,6 +35,7 @@ public class PlaceImportE2E extends E2eBase {
   private static final String PARRILLA = "Parrilla del Puerto";
 
   private static final int PHONE_WIDTH = 390;
+  private static final int SMALL_PHONE_WIDTH = 320;
   private static final int PHONE_HEIGHT = 844;
 
   /** Id con el que el backend marca que un POI ya es una fila de places. */
@@ -587,6 +588,38 @@ public class PlaceImportE2E extends E2eBase {
     view.openTab("list");
     assertThat(view.isListVisible(), is(true));
     assertThat("la lista sigue como estaba", view.poiCount(), is(3));
+  }
+
+  /**
+   * En un celular la zona de siempre puede no tener nada a la vista: sin una zona pedida, se abre el
+   * mapa donde hay puntos guardados, con su tipo elegido. En escritorio la vista no cambia.
+   */
+  @Test
+  void shouldOpenOnTheStoredPoisOnAPhone() {
+    arrange().signInAsAdmin();
+    ResetDatabase.seedPoi("Café de Liniers", -34.6425, -58.5195, "amenity", "cafe");
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForLoadButton();
+    assertThat("en escritorio, la zona de siempre", page.url(), containsString(",13,restaurant"));
+
+    for (int width : new int[] { PHONE_WIDTH, SMALL_PHONE_WIDTH }) {
+      page.setViewportSize(width, PHONE_HEIGHT);
+      view.navigateToImport();
+      view.waitForPois(1);
+      assertThat("se ve el mapa", view.isMapVisible(), is(true));
+      assertThat(view.isListVisible(), is(false));
+      assertThat(view.markerCount(), is(1));
+      assertThat("con el tipo que hay", page.url(), containsString(",cafe"));
+      view.clickFirstMarker();
+      view.waitForPreview();
+      assertThat(view.previewName(), is("Café de Liniers"));
+    }
+
+    page.navigate(view.baseUrl() + "/admin/places/import?view=-34.6037,-58.3816,13,restaurant");
+    view.waitForPois(0);
+    assertThat("una zona pedida se respeta", page.url(), containsString("-34.6037,-58.3816,13"));
+    assertThat("sin puntos, la lista dice cómo cargarlos", view.isListVisible(), is(true));
   }
 
   /** Lo que se entiende se traduce; una sola parte rara deja el texto original entero. */
