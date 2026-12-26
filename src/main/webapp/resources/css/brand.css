@@ -29,7 +29,13 @@
      3.8:1 sobre blanco y 3.4:1 sobre gray-100: cumple el 3:1 de WCAG 1.4.11. */
   --field-border: #7c848c;
 
-  /* Una entrada por categoría. */
+  /* Calificaciones: la estrella llena, la que tiene el mouse encima y el contorno de la vacía.
+     Las tres pasan 3:1 sobre blanco y sobre gray-100 (WCAG 1.4.11); en oscuro cambian de valor. */
+  --star: #cb6e06;
+  --star-hover: #a35200;
+  --star-empty: var(--field-border);
+
+  /* Una entrada por categoría. El ícono blanco del pin mide al menos 3:1 sobre todas. */
   --category-restaurant: #e74c3c;
   --category-bar: #9b59b6;
   --category-cafe: #e67e22;
@@ -133,6 +139,11 @@ html[data-theme="dark"] {
      "1px solid var(--bs-border-color)". Sin un valor en oscuro la declaración entera era
      inválida y las tarjetas quedaban sin borde: solo el detalle lo tenía, por Bootstrap. */
   --bs-border-color: var(--dark-border);
+
+  /* Calificaciones: la vacía queda más apagada que la llena. */
+  --star: #f59e0b;
+  --star-hover: #fcd34d;
+  --star-empty: #9ca3af;
 
   /* Texto: de principal a decorativo */
   --dark-text: #f9fafb;

@@ -2,7 +2,6 @@ package com.valhalla.e2e;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
 import java.util.regex.Pattern;
@@ -48,10 +47,10 @@ public class MyRatingsE2E extends E2eBase {
 
     // Las estrellas propias son las que dio, y el agregado global es el de la unica calificacion.
     assertEquals("Tu calificación: 4 de 5", ownStarsLabel(row));
-    String global = row.locator("[role='img']").nth(1).getAttribute("aria-label");
-    assertTrue(global.startsWith("Puntuación 4"), global);
-    assertTrue(global.contains("con 1 calificación"), global);
-    assertThat(row).containsText("1 calificación");
+    // El promedio va rotulado y con una sola estrella: las cinco son las del puntaje propio.
+    assertThat(row.locator("[role='img']")).hasCount(1);
+    assertThat(row.getByText("Promedio del plan")).isVisible();
+    assertThat(row).containsText("4,0 · 1 calificación");
 
     // Con historial, el estado vacio no se renderiza.
     assertThat(page.locator("#my-ratings [data-my-ratings-empty]")).hasCount(0);
@@ -68,6 +67,6 @@ public class MyRatingsE2E extends E2eBase {
 
   /** El aria-label del indicador estatico de las estrellas propias dentro de la fila. */
   private String ownStarsLabel(Locator row) {
-    return row.locator("[role='img']").nth(0).getAttribute("aria-label");
+    return row.locator("[role='img']").getAttribute("aria-label");
   }
 }

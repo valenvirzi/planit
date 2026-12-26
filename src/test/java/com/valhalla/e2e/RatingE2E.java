@@ -3,6 +3,7 @@ package com.valhalla.e2e;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
  *
  * <ol>
  *   <li>Un plan publico calificado muestra el agregado a un anonimo: una sola fila con la capa
- *       amarilla del promedio, y su widget de voto nunca existe (AC-05): el CTA es el link al
+ *       llena del promedio, y su widget de voto nunca existe (AC-05): el CTA es el link al
  *       login con la vuelta a la vista.
  *   <li>Tras loguearse, el visitante vota 5 estrellas con un solo click (auto-submit): el radio
  *       queda preseleccionado y rellena la fila hasta su puntaje (AC-03), el agregado se
@@ -47,7 +48,8 @@ public class RatingE2E extends E2eBase {
     open(publicPath);
     assertThat(page.locator("body").innerText(), containsString("1 calificación"));
     assertThat(page.locator("button:has-text('Calificar')").count(), is(0));
-    // el indicador del anonimo pinta el promedio en proporcion: 4/5 = 80% de la capa amarilla (AC-08)
+    assertThat(page.locator(".rating-row strong").innerText(), is("4,0"));
+    // el indicador del anonimo pinta el promedio en proporcion: 4/5 = 80% de la capa llena (AC-08)
     assertThat(fillPercent(), is(80.0));
 
     // el soft gate del anonimo: la misma fila envuelta en el link al login, conservando la vuelta
@@ -70,6 +72,13 @@ public class RatingE2E extends E2eBase {
     rateFromThisPage(4);
     assertThat(checkedScore(), is("4"));
     assertThat(page.locator("body").innerText(), containsString("2 calificaciones"));
+
+    // El mouse sobre la segunda no borra el voto: siguen llenas las cuatro, y las dos primeras cambian.
+    awaitStyles();
+    page.locator(".rating-star-option").nth(1).hover();
+    assertThat(filledStars(), is(4));
+    assertThat(starColor(0), is(starColor(1)));
+    assertThat(starColor(1), is(not(starColor(3))));
   }
 
   /**
@@ -90,6 +99,8 @@ public class RatingE2E extends E2eBase {
     page.keyboard().press("ArrowRight");
     assertThat("flecha derecha suma una estrella", checkedScore(), is("3"));
     assertThat("se rellenan las elegidas", filledStars(), is(3));
+    assertThat("el foco es el anillo del sitio", focusRing(2), is("solid rgb(102, 129, 252)"));
+    assertThat("solo en la enfocada", focusRing(1), is(not("solid rgb(102, 129, 252)")));
     assertThat(confirm().isVisible(), is(true));
 
     // La recarga es la prueba de que nada quedo guardado, y de paso de que nada salio en vuelo.
@@ -102,7 +113,7 @@ public class RatingE2E extends E2eBase {
     page.keyboard().press("Space");
     page.keyboard().press("ArrowRight");
     page.keyboard().press("Tab");
-    page.waitForNavigation(() -> page.keyboard().press("Enter"));
+    awaitReload(() -> page.keyboard().press("Enter"));
     awaitStyles();
     assertThat("un solo voto, el confirmado", votes, is(List.of("2")));
     assertThat(checkedScore(), is("2"));
@@ -112,7 +123,7 @@ public class RatingE2E extends E2eBase {
     page.locator("input[name='score']:checked").focus();
     page.keyboard().press("Enter");
     page.keyboard().press("ArrowRight");
-    page.waitForNavigation(() -> page.keyboard().press("Enter"));
+    awaitReload(() -> page.keyboard().press("Enter"));
     assertThat(votes, is(List.of("2", "3")));
     assertThat(checkedScore(), is("3"));
     assertThat(page.locator("body").innerText(), containsString("1 calificación"));
@@ -125,7 +136,7 @@ public class RatingE2E extends E2eBase {
     List<String> votes = recordVotes();
     awaitStyles();
 
-    page.waitForNavigation(() -> page.locator(".rating-star-option").nth(3).dblclick());
+    awaitReload(() -> page.locator(".rating-star-option").nth(3).dblclick());
     awaitStyles();
     assertThat("el doble click es un voto", votes, is(List.of("4")));
     page.locator(".rating-star-option").nth(3).click();
@@ -139,7 +150,7 @@ public class RatingE2E extends E2eBase {
     open(publicPath);
     awaitStyles();
     List<String> touchVotes = recordVotes();
-    page.waitForNavigation(() -> page.locator(".rating-star-option").nth(1).tap());
+    awaitReload(() -> page.locator(".rating-star-option").nth(1).tap());
     assertThat(touchVotes, is(List.of("2")));
     assertThat(checkedScore(), is("2"));
   }
@@ -159,17 +170,44 @@ public class RatingE2E extends E2eBase {
     return page.locator("[data-rating-submit]");
   }
 
-  /** Cuantas estrellas se ven amarillas, sin contar las que todavia estan cambiando de color. */
+  /**
+   * Hace la accion que envia el voto y espera la pagina siguiente. La URL es la misma antes y
+   * despues, asi que lo que se espera es que ya no este la marca que se deja en la actual.
+   */
+  private void awaitReload(Runnable vote) {
+    page.evaluate("() => { window.beforeVote = true; }");
+    vote.run();
+    page.waitForFunction("() => !window.beforeVote && document.readyState === 'complete'");
+  }
+
+  /** Cuantas estrellas se ven solidas; las vacias son solo contorno. */
   private int filledStars() {
+    Object filled = page
+      .locator(".rating-star svg")
+      .evaluateAll("stars => stars.filter(s => getComputedStyle(s).fill !== 'none').length");
+    return ((Number) filled).intValue();
+  }
+
+  /** El color de una estrella, una vez que termino de cambiar. */
+  private String starColor(int index) {
     page.waitForFunction(
       "() => document.getAnimations().every(animation => animation.playState !== 'running')"
     );
-    Object filled = page
+    return (String) page
       .locator(".rating-star")
-      .evaluateAll(
-        "stars => stars.filter(s => getComputedStyle(s).color === 'rgb(245, 158, 11)').length"
+      .nth(index)
+      .evaluate("star => getComputedStyle(star).color");
+  }
+
+  /** El contorno que dibuja el foco sobre una estrella. */
+  private String focusRing(int index) {
+    return (String) page
+      .locator(".rating-star-option")
+      .nth(index)
+      .evaluate(
+        "star => { const ring = getComputedStyle(star, '::after');" +
+        " return ring.outlineStyle + ' ' + ring.outlineColor; }"
       );
-    return ((Number) filled).intValue();
   }
 
   /**
@@ -186,7 +224,7 @@ public class RatingE2E extends E2eBase {
     return page.locator("input[name='score']:checked").getAttribute("value");
   }
 
-  /** El porcentaje de la capa amarilla parseado del inline style (AC-08). */
+  /** El porcentaje de la capa llena parseado del inline style (AC-08). */
   private double fillPercent() {
     String style = page.locator("span.rating-stars-fill").getAttribute("style");
     int at = style.indexOf("width:");

@@ -85,6 +85,7 @@ public class ProfileRatingsIntegrationTest {
     throws Exception {
     UUID planId = givenPublicPlan(PLAN_NAME);
     this.planRatingService.rate(planId, SELF_EMAIL, 4);
+    this.planRatingService.rate(planId, OTHER_EMAIL, 5);
 
     this.mockMvc.perform(get("/profile/" + this.selfId))
       .andExpect(status().isOk())
@@ -94,6 +95,11 @@ public class ProfileRatingsIntegrationTest {
       .andExpect(content().string(containsString(PLAN_NAME)))
       .andExpect(content().string(containsString("data-my-ratings-count>1<")))
       .andExpect(content().string(containsString("data-my-rating-row")))
+      // El puntaje propio lleva las cinco estrellas; el promedio, su rotulo, una sola y la coma.
+      .andExpect(content().string(containsString("aria-label=\"Tu calificación: 4 de 5\"")))
+      .andExpect(content().string(containsString("Promedio del plan")))
+      .andExpect(content().string(containsString(">4,5</strong>")))
+      .andExpect(content().string(not(containsString("aria-label=\"Puntuación"))))
       .andExpect(content().string(containsString("href=\"/plans/" + planId + "/public\"")))
       .andExpect(content().string(not(containsString(EMPTY_STATE))));
 

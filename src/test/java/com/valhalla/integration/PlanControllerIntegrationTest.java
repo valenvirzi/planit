@@ -978,7 +978,9 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
 
     // then (AC-10/AC-11): el agregado sale en la tarjeta del plan calificado; el feed no ordena
-    assertThat(html, containsString("4.5"));
+    // El promedio se escribe con coma, tambien para el lector de pantalla.
+    assertThat(html, containsString(">4,5</strong>"));
+    assertThat(html, containsString("aria-label=\"Puntuación 4,5 de 5, con 2 calificaciones"));
     assertThat(html, containsString(".rating-stars-fill {")); // la regla CSS vive en base.html, una sola fuente
     assertThat(occurrences(html, "class=\"rating-stars-fill"), is(1)); // el span del plan calificado
   }
@@ -2584,7 +2586,9 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
 
     // AC-07: el agregado publico sale al HTML; AC-02: la autoria nunca (ni emails de votantes)
-    assertThat(html, containsString("4.5"));
+    // El promedio se escribe con coma, tambien para el lector de pantalla.
+    assertThat(html, containsString(">4,5</strong>"));
+    assertThat(html, containsString("aria-label=\"Puntuación 4,5 de 5, con 2 calificaciones"));
     assertThat(html, not(containsString(OTHER_EMAIL)));
     assertThat(html, not(containsString("votante2@test.com")));
   }
@@ -2670,7 +2674,7 @@ public class PlanControllerIntegrationTest {
   public void T_CAL_017_widget_elRellenoAmarilloReflejaElPromedioEnProporcion() throws Exception {
     UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
     givenUser("votante@test.com");
-    // 4 + 5 = promedio 4.5 → la capa amarilla cubre el 90% de la fila (AC-08)
+    // 4 + 5 = promedio 4.5 → la capa llena cubre el 90% de la fila (AC-08)
     this.mockMvc.perform(
         post("/plans/" + planId + "/ratings")
           .with(user(OTHER_EMAIL))
@@ -2692,7 +2696,8 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
 
     assertThat(html, containsString("width:90.00%"));
-    assertThat(html, containsString("4.5"));
+    // El promedio se escribe con coma, tambien para el lector de pantalla.
+    assertThat(html, containsString(">4,5</strong>"));
   }
 
   @Test

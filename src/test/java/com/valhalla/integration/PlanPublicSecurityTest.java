@@ -323,7 +323,7 @@ public class PlanPublicSecurityTest {
     assertThat(html, not(containsString("Votante Oculto")));
     assertThat(feed, not(containsString(raterEmail)));
     // en cambio, el agregado publico si sale
-    assertThat(html, containsString("5.0"));
+    assertThat(html, containsString(">5,0</strong>"));
   }
 
   // --- fixtures [PVP] ---

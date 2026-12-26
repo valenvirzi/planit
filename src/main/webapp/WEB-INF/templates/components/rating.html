@@ -3,16 +3,22 @@
      en el bloque de Tailwind de layouts/base.html: este archivo solo trae markup.
 
      :: indicator(average, count, starSize, textSize, showText)
-     Indicador de solo lectura del promedio: dos capas superpuestas de estrellas (la gris de
-     base y la amarilla clipada al ancho promedio/5 con overflow hidden), sin JS ni glifo de
-     media estrella. El promedio llega ya redondeado a 1 decimal (PlanFeedCards.roundOneDecimal).
+     Indicador de solo lectura del promedio: dos capas superpuestas de estrellas (los contornos de
+     base y las llenas, clipadas al ancho promedio/5 con overflow hidden), sin JS ni glifo de
+     media estrella. El promedio llega ya redondeado a 1 decimal (PlanFeedCards.roundOneDecimal) y
+     se escribe con coma, como el resto de los decimales; el ancho en CSS lleva punto.
      Si average es null no renderiza nada: el caller decide si muestra su propio fallback
      ("Todavía sin calificaciones"). showText agrega al lado el texto "avg · N calificaciones".
+
+     :: average(average, count)
+     El promedio con su rotulo "Promedio del plan", el numero y una sola estrella: el de "Mis
+     calificaciones", donde al lado va el puntaje propio y dos filas de cinco estrellas se
+     confundian.
 
      :: widget(planId, myRating, average, count, isLogged, currentPath)
      Fila unica de estrellas que es indicador y control de voto a la vez (una sola fila, nunca
      indicador + widget separados). Con sesion es un form de radios: mientras el usuario no
-     califico, la capa amarilla pinta el promedio; ya calificado, el radio propio preseleccionado
+     califico, la capa llena pinta el promedio; ya calificado, el radio propio preseleccionado
      rellena las estrellas hasta su puntaje (AC-03). Tocar una estrella vota en un paso (AC-01).
      Con el teclado, elegir y votar son dos pasos (AC-14): las flechas mueven la seleccion sin
      enviar nada y el boton Calificar la confirma. Sin JS ese boton esta siempre.
@@ -27,10 +33,11 @@
      fragment no aplica: existe una copia del mismo markup como template de Vue, espejo de
      :: indicator con los mismos estilos de base.html. Si cambia aca, cambia alla. -->
 <span class="inline-flex items-center gap-2" th:if="${average != null}"
+  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
   th:fragment="indicator(average, count, starSize, textSize, showText)">
 
   <span class="relative inline-block select-none leading-none" role="img"
-    th:attr="aria-label='Puntuación ' + ${average} + ' de 5, con ' + ${count} + (${count == 1} ? ' calificación' : ' calificaciones')">
+    th:attr="aria-label='Puntuación ' + ${averageText} + ' de 5, con ' + ${count} + (${count == 1} ? ' calificación' : ' calificaciones')">
     <span class="rating-stars-base" th:classappend="${starSize}" aria-hidden="true"><th:block
       th:each="s : ${#numbers.sequence(1, 5)}"
       th:insert="~{components/stars :: star}"></th:block></span>
@@ -42,7 +49,7 @@
 
   <th:block th:if="${showText}">
     <span class="whitespace-nowrap" th:classappend="${textSize}">
-      <strong class="text-gray-700" th:text="${average}">4.5</strong>
+      <strong class="text-gray-700" th:text="${averageText}">4,5</strong>
       <span aria-hidden="true">·</span>
       <span th:text="${count}">12</span>
       <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>
@@ -50,7 +57,23 @@
   </th:block>
 </span>
 
+<!-- Promedio rotulado, para cuando al lado esta el puntaje propio con sus cinco estrellas. -->
+<p class="flex flex-wrap items-center gap-x-1.5 text-xs" th:if="${average != null}"
+  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
+  th:fragment="average(average, count)">
+  <span class="text-gray-600">Promedio del plan</span>
+  <span class="whitespace-nowrap text-gray-700">
+    <span class="rating-star-single mr-0.5 text-base leading-none" aria-hidden="true"
+      th:insert="~{components/stars :: star}"></span>
+    <strong th:text="${averageText}">4,5</strong>
+    <span aria-hidden="true">·</span>
+    <span th:text="${count}">12</span>
+    <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>
+  </span>
+</p>
+
 <div class="rating-row flex flex-wrap items-center gap-3"
+  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
   th:fragment="widget(planId, myRating, average, count, isLogged, currentPath)">
 
   <!-- Con sesion: form de radios. autocomplete="off": al recargar mandan las estrellas que
@@ -93,7 +116,7 @@
   <a th:unless="${isLogged}" class="rating-widget-anon cursor-pointer"
     th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}">
     <span class="relative inline-block select-none text-2xl leading-none" role="img"
-      th:attr="aria-label=${average != null} ? 'Puntuación ' + ${average} + ' de 5, con ' + ${count} + (${count == 1} ? ' calificación' : ' calificaciones') + '. Iniciá sesión para calificar' : 'Todavía sin calificaciones. Iniciá sesión para calificar'">
+      th:attr="aria-label=${average != null} ? 'Puntuación ' + ${averageText} + ' de 5, con ' + ${count} + (${count == 1} ? ' calificación' : ' calificaciones') + '. Iniciá sesión para calificar' : 'Todavía sin calificaciones. Iniciá sesión para calificar'">
       <span class="rating-stars-base" aria-hidden="true"><th:block
         th:each="s : ${#numbers.sequence(1, 5)}"
         th:insert="~{components/stars :: star}"></th:block></span>
@@ -133,7 +156,7 @@
 
   <th:block th:switch="${average == null}">
     <span class="text-sm text-gray-700 whitespace-nowrap" th:case="false">
-      <strong th:text="${average}">4.5</strong>
+      <strong th:text="${averageText}">4,5</strong>
       <span aria-hidden="true">·</span>
       <span th:text="${count}">12</span>
       <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>

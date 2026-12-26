@@ -34,7 +34,7 @@ interna de cada calificacion pero solo publica el agregado.
 | AC-02 | `PlanRatingService.getRatingsByUser(String email)` devuelve, por cada calificacion, el plan y el puntaje del usuario. Un email nulo o vacio devuelve lista vacia sin consultar la base |
 | AC-03 | El read model `RatedPlanView` lleva plan, puntaje propio y si el plan sigue siendo accesible para el usuario: dueno o participante entran siempre; el resto solo a un plan publico, activo y sin ban |
 | AC-04 | El perfil PROPIO renderiza la seccion "Mis calificaciones" (`#my-ratings`) entre Guardados (`#bookmarks`) y Seguidores (`#follow`) |
-| AC-05 | Cada fila muestra el nombre del plan, las estrellas del puntaje propio, el promedio y la cantidad globales, y un link al detalle `/plans/{id}` si el usuario es dueno o participante, o a la vista publica `/plans/{id}/public` si no |
+| AC-05 | Cada fila muestra el nombre del plan, las cinco estrellas del puntaje propio con el rotulo "Tu calificación", el promedio y la cantidad globales con el rotulo "Promedio del plan" y una sola estrella, y un link al detalle `/plans/{id}` si el usuario es dueno o participante, o a la vista publica `/plans/{id}/public` si no |
 | AC-06 | Un plan que dejo de ser accesible conserva su nombre persistido, suma el badge `No disponible` y no lleva link |
 | AC-07 | Sin calificaciones la seccion muestra el texto exacto `Todavía no calificaste ningún plan` con link a `/for-you` |
 | AC-08 | El encabezado de la seccion muestra el contador de calificaciones, y la entrada "Mis calificaciones" del modal del navbar linkea a `/profile#my-ratings` |
@@ -55,7 +55,7 @@ interna de cada calificacion pero solo publica el agregado.
   `BookmarkCards`.
 - **El promedio y la cantidad se resuelven en presentacion.** El controlador pide
   `getSummariesByPlanId()` una sola vez y cada fila toma su `RatingSummary`; sin fila en el mapa usa
-  `new RatingSummary(planId, null, 0L)`, que el componente `:: indicator` no renderiza.
+  `new RatingSummary(planId, null, 0L)`, que el componente `:: average` no renderiza.
 - **El link depende de la membresia, no solo del acceso.** Un plan publico que el usuario no
   administra ni participa se abre por la vista publica; el detalle es para dueno y participantes.
 - **La fila no lleva cover.** Guardados muestra cover porque la card se usa para clonar; aca la fila
