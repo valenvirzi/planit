@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -50,6 +51,18 @@ public class PlanDatesTest {
 
     assertThat(lastSecond.day("2026-12-31"), is(equalTo("Jueves 31 de diciembre")));
     assertThat(firstSecond.day("2027-01-04"), is(equalTo("Lunes 4 de enero")));
+  }
+
+  /** Una tarjeta pasa cuando termina su último día acá, no en UTC, donde ya es el siguiente. */
+  @Test
+  public void aCardHasPassedOnceItsLastDayIsOverHere() {
+    Instant lateNight = LocalDate.of(2026, 12, 25).atTime(23, 30).atZone(BUENOS_AIRES).toInstant();
+    PlanDates dates = new PlanDates(Clock.fixed(lateNight, ZoneOffset.UTC));
+
+    assertThat(dates.hasPassed("2026-12-24"), is(true));
+    assertThat(dates.hasPassed("2026-12-25"), is(false));
+    assertThat(dates.hasPassed("2026-12-26"), is(false));
+    assertThat("sin fecha", dates.hasPassed(null), is(false));
   }
 
   private static PlanDates datesOn(LocalDate today) {

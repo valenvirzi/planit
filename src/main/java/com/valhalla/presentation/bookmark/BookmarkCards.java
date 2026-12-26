@@ -28,6 +28,7 @@ public final class BookmarkCards {
     model.put("name", bookmark.name());
     model.put("description", bookmark.description());
     model.put("eventDate", bookmark.eventDate() == null ? null : bookmark.eventDate().toString());
+    model.put("lastDay", bookmark.lastDay() == null ? null : bookmark.lastDay().toString());
     model.put("placeCount", bookmark.placeCount());
     model.put("administratorId", bookmark.administratorId());
     model.put("administratorName", bookmark.administratorName());

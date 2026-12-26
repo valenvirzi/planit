@@ -272,7 +272,8 @@ public class ForYouControllerTest {
             "ratingCount",
             "bookmarked",
             "bookmarkCount",
-            "byPlanIt"
+            "byPlanIt",
+            "lastDay"
           )
         )
       )

@@ -147,6 +147,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       plan.getDescription(),
       plan.getEventDate(),
       plan.getEventTime(),
+      plan.getLastDay(),
       plan.getPlanPlaces().size(),
       plan
         .getPlanPlaces()
@@ -170,6 +171,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       header.getDescription(),
       header.getEventDate(),
       header.getEventTime(),
+      bookmark.getLastDay(),
       header.getPlaceCount(),
       bookmark.getPlaces().stream().map(PlanBookmarkPlace::getPlaceCategory).toList(),
       activeAuthorId(header),

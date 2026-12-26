@@ -237,6 +237,55 @@ public class PlanControllerIntegrationTest {
     }
   }
 
+  /** La tarjeta de Mis planes, el link y las notificaciones dicen quién invita sin dar su correo. */
+  @Test
+  public void anInvitationNamesTheInviterAndNeverShowsTheirEmail() throws Exception {
+    UUID id = givenPlanFor(ownerId, PLAN_NAME);
+    Plan plan = planRepository.findById(id).orElseThrow();
+    User inviter = plan.getAdministrator();
+    User recipient = userRepository.findByEmail(OTHER_EMAIL).orElseThrow();
+    plan.getInvitations().add(new PlanInvitation(plan, recipient, inviter, "guest"));
+    planRepository.save(plan);
+    entityManager.flush();
+    String link =
+      "/plans/" +
+      id +
+      "/invitations/" +
+      planRepository.findById(id).orElseThrow().getInvitations().getFirst().getToken() +
+      "/accept";
+    String profile = "href=\"/profile/" + inviter.getId() + "\"";
+
+    String card = invitationHtml("/plans");
+    assertThat(card, containsString(profile));
+    assertThat(card, containsString(">Test User</a>"));
+
+    // Sin perfil al que ir, el nombre queda como texto.
+    inviter.setActive(false);
+    userRepository.save(inviter);
+    card = invitationHtml("/plans");
+    assertThat(card, not(containsString(profile)));
+    assertThat(card, containsString(">Test User</span>"));
+
+    // Una cuenta vieja sin nombre tampoco se presenta con el correo.
+    inviter.setActive(true);
+    inviter.setFirstName("");
+    inviter.setLastName(null);
+    userRepository.save(inviter);
+    assertThat(invitationHtml("/plans"), containsString(">alguien</a>"));
+    assertThat(invitationHtml(link), containsString("Alguien te invita a “" + PLAN_NAME + "”"));
+  }
+
+  private String invitationHtml(String url) throws Exception {
+    String html = mockMvc
+      .perform(get(url).with(user(OTHER_EMAIL)))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+    assertThat(html, not(containsString(OWNER_EMAIL)));
+    return html;
+  }
+
   @ParameterizedTest
   @CsvSource({ "editor, Editor", "guest, Participante" })
   public void invitationLinkSaysWhatItIsAboutAndCanBeRejected(String role, String roleName)
@@ -2621,7 +2670,8 @@ public class PlanControllerIntegrationTest {
 
     for (String page : List.of("/for-you", "/profile/" + this.ownerId)) {
       this.mockMvc.perform(get(page).with(user(OTHER_EMAIL)))
-        .andExpect(content().string(containsString(">" + label + "<")));
+        .andExpect(content().string(containsString(label)))
+        .andExpect(content().string(containsString(">Ya pasó</span>")));
     }
     this.mockMvc.perform(get("/plans").with(user(OWNER_EMAIL)))
       .andExpect(content().string(containsString(">" + label + "<")));
@@ -3002,7 +3052,7 @@ public class PlanControllerIntegrationTest {
       .andExpect(
         org.springframework.test.web.servlet.result.MockMvcResultMatchers
           .content()
-          .string(containsString(OWNER_EMAIL))
+          .string(not(containsString(OWNER_EMAIL)))
       )
       .andExpect(
         org.springframework.test.web.servlet.result.MockMvcResultMatchers

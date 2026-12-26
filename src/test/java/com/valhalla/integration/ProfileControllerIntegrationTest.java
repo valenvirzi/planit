@@ -24,6 +24,8 @@ import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import com.valhalla.domain.user.UserService;
 import jakarta.servlet.Filter;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -340,6 +342,38 @@ public class ProfileControllerIntegrationTest {
             )
           )
       );
+  }
+
+  /** 13-PVP AC-20: la tarjeta dice que ya pasó, con el plan vivo o con lo que se guardó de él. */
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void aPastPlanSaysSoOnTheBookmarkAndOnTheAuthorsProfile() throws Exception {
+    Plan plan = new Plan();
+    plan.setName("Plan pasado de Grace");
+    plan.setEventDate(LocalDate.now().minusDays(3));
+    plan.setIsPublic(true);
+    plan.setAdministrator(userRepository.findById(otherId).orElseThrow());
+    UUID id = planService.createPlan(plan, OTHER_EMAIL).getId();
+    planBookmarkService.save(id, SELF_EMAIL);
+    // Otro sin pasar, para que la marca no sea de todas.
+    bookmarkedPublicPlanOfGrace();
+
+    for (UUID profile : List.of(selfId, otherId)) {
+      assertThat(pastBadges(profile), is(1));
+    }
+
+    planService.deleteOwnedPlan(id, OTHER_EMAIL);
+    assertThat(pastBadges(selfId), is(1));
+  }
+
+  private int pastBadges(UUID profileId) throws Exception {
+    String html =
+      this.mockMvc.perform(get("/profile/" + profileId))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+    return html.split(">Ya pasó</span>", -1).length - 1;
   }
 
   /** Plan publico de Grace (el otro usuario) guardado por Ada: card AVAILABLE en Guardados. */

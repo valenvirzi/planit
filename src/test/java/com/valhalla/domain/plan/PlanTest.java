@@ -421,6 +421,28 @@ public class PlanTest {
     assertThat(multiDayRunning.isPast(today), is(false));
   }
 
+  @Test
+  public void elUltimoDiaEsElMasTardioEntreElDelPlanYElDeSusParadas() {
+    LocalDate day = LocalDate.of(2026, 12, 25);
+
+    Plan plan = new Plan();
+    assertThat(plan.getLastDay(), is(nullValue()));
+
+    plan.addPlanPlace(new PlanPlace());
+    assertThat("una parada sin fecha no cuenta", plan.getLastDay(), is(nullValue()));
+
+    plan.setEventDate(day);
+    assertThat(plan.getLastDay(), is(day));
+
+    PlanPlace nextDay = new PlanPlace();
+    nextDay.setVisitDate(day.plusDays(1));
+    plan.addPlanPlace(nextDay);
+    PlanPlace sameDay = new PlanPlace();
+    sameDay.setVisitDate(day);
+    plan.addPlanPlace(sameDay);
+    assertThat(plan.getLastDay(), is(day.plusDays(1)));
+  }
+
   // --- [PABM] AC-06 / AC-25: desactivar con motivo ---
 
   @Test

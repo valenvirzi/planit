@@ -81,6 +81,8 @@ public final class PlanFeedCards {
    * estado del visitante. Cero significa que nadie lo guardo y la vista no pinta la cifra.
    *
    * <p>[PABM] {@code byPlanIt} marca los planes de la propia app, para que la tarjeta lo diga.
+   *
+   * <p>{@code lastDay} es el día en que termina, en ISO o {@code null}: la tarjeta dice si ya pasó.
    */
   public static Map<String, Object> planCard(
     Plan plan,
@@ -95,12 +97,14 @@ public final class PlanFeedCards {
     Map<String, Object> model = modelOf(card(plan, summary, bookmarked));
     model.put("bookmarkCount", bookmarkCount);
     model.put("byPlanIt", PlanDiscovery.isPlanIt(plan));
+    model.put("lastDay", plan.getLastDay() == null ? null : plan.getLastDay().toString());
     return model;
   }
 
   /**
    * Modelo Thymeleaf plano de una Card ya armada: las claves base del feed. Los tests de [PPV]
-   * fijan la lista exacta; {@link #planCard} agrega {@code bookmarkCount} y {@code byPlanIt}.
+   * fijan la lista exacta; {@link #planCard} agrega {@code bookmarkCount}, {@code byPlanIt} y
+   * {@code lastDay}.
    */
   static Map<String, Object> modelOf(Card card) {
     Map<String, Object> model = new LinkedHashMap<>();

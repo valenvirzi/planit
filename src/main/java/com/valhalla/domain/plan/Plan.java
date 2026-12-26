@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -258,14 +259,20 @@ public class Plan {
    * recorrido lleva varios. Sin ninguna fecha no pasó.
    */
   public boolean isPast(LocalDate today) {
-    List<LocalDate> days = Stream
+    LocalDate lastDay = getLastDay();
+    return lastDay != null && lastDay.isBefore(today);
+  }
+
+  /** El día en que termina, o {@code null} si no tiene ninguna fecha. */
+  public LocalDate getLastDay() {
+    return Stream
       .concat(
         Stream.of(this).map(Plan::getEventDate),
         planPlaces.stream().map(PlanPlace::getVisitDate)
       )
       .filter(Objects::nonNull)
-      .toList();
-    return !days.isEmpty() && days.stream().allMatch(day -> day.isBefore(today));
+      .max(Comparator.naturalOrder())
+      .orElse(null);
   }
 
   @OneToMany(

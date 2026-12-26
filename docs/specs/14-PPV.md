@@ -34,7 +34,7 @@ link exacto.
 |---|----------|
 | AC-01 | `GET /for-you` sin sesion responde 200 con el listado completo de planes `isPublic = true`, salvo los desactivados y los de una cuenta desactivada (25-PABM, AC-12) |
 | AC-02 | Ningun plan privado aparece en el listado: ni nombre, ni datos, ni cantidad |
-| AC-03 | Cada tarjeta muestra nombre, descripcion, fecha del evento, cantidad de lugares del itinerario y nombre del administrador |
+| AC-03 | Cada tarjeta muestra nombre, descripcion, fecha del evento (con "Ya pasó" si el plan ya paso, 13-PVP AC-20), cantidad de lugares del itinerario y nombre del administrador |
 | AC-04 | Cada tarjeta linkea a la vista publica del plan (`/plans/{id}/public`) |
 | AC-05 | El listado se ordena por popularidad segun [TOP] (`17-TOP.md`) y los planes propios del logueado quedan fuera; "Cargar más" suma la pagina siguiente sin recargar, lleva el foco a la primera tarjeta nueva y anuncia cuantos planes se sumaron |
 | AC-06 | Sin planes publicos, la pagina muestra un estado vacio amigable con link al registro (`/auth/register`) |
@@ -104,6 +104,7 @@ link exacto.
 |---|------|-------|-------------|
 | E-01 | `PublicPlansListE2E` (T-PPV-005) | Sin sesion: el navbar ofrece "Planes públicos" y la ruta rinde el feed con CTA de la card como link al login; con sesion de otro usuario: tarjeta con cover que carga y "Clonar Plan" clona; el plan propio del logueado no aparece | AC-01, AC-03, AC-04, AC-05, AC-07, AC-09 |
 | E-02 | `ForYouPaginationE2E` (T-PAGE-004) | "Cargar más" agrega las tarjetas sin perder los filtros, enfoca la primera nueva y anuncia "3 planes más." | AC-05 |
+| E-03 | `ForYouPaginationE2E` (T-PAGE-005) | Despues de elegir un filtro, "Cargar más" sigue con la lista filtrada | AC-05, 18-SEARCH AC-15 |
 
 ## Notas / decisiones de diseño
 
