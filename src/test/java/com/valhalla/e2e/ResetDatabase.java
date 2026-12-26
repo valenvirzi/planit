@@ -158,6 +158,24 @@ public class ResetDatabase {
     }
   }
 
+  /** Desactiva una cuenta como lo haría un admin. */
+  public static void deactivate(String email) {
+    requireE2eDatabase();
+    try (
+      Connection connection = openConnection();
+      PreparedStatement statement = connection.prepareStatement(
+        "UPDATE users SET active = false WHERE email = ?"
+      )
+    ) {
+      statement.setString(1, email);
+      if (statement.executeUpdate() != 1) {
+        throw new IllegalStateException("No account to deactivate: " + email);
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Could not deactivate: " + e.getMessage(), e);
+    }
+  }
+
   /** El link de la invitación pendiente de una cuenta: el de verdad solo sale por correo. */
   public static String invitationLinkOf(String email) {
     requireE2eDatabase();

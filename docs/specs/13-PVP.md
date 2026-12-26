@@ -19,7 +19,7 @@ sesion a `/auth/login`.
 ## Pre-requisitos
 
 - [PLN] completed (`Plan` con `isPublic`, `shortCode`, `administrator`, `participants`, `planPlaces`)
-- [AUT] completed (cadena default de `SecurityConfig`, sesiones con `maximumSessions(1)`)
+- [AUT] completed (cadena default de `SecurityConfig`, sesiones registradas)
 - El mapa de itinerario de `pages/plans/detail.html` es la referencia visual, pero esta vista es
   **read-only**: no hereda sus formularios de edicion.
 - [CLO] es quien implementa el endpoint `POST /plans/{id}/clone` al que apunta el CTA "Clonar";
@@ -49,6 +49,7 @@ sesion a `/auth/login`.
 | AC-18 | Sin sesion, antes de las acciones, un bloque corto dice que es PlanIt, que leer el plan no pide cuenta y que unirse, clonar o armar uno propio si, con el link "Crear cuenta gratis" que vuelve a este plan. Los CTAs de unirse y clonar lo referencian (`aria-describedby`). Con sesion no se muestra |
 | AC-19 | El presupuesto se muestra solo si tiene importes o una aclaracion, como "Presupuesto estimado: $10.000 a $25.000 por persona", sin centavos; si el plan dice para cuantas personas es, tambien el total. No habla de "tu" presupuesto ni muestra la indicacion para ajustar un plan sorpresa, que es del detalle |
 | AC-20 | Un plan que ya paso lo dice ("Ya pasó", debajo de la fecha) y no ofrece unirse: "Clonar plan" queda como unica accion. Paso cuando termino su ultimo dia, el del plan o el de su ultima parada, segun la hora de Buenos Aires. `POST /plans/join` tampoco suma a nadie: vuelve a Mis planes y explica por que. Quien ya es parte no pierde nada |
+| AC-21 | Si la sesion de este navegador termino (se cerro desde afuera o vencio), un aviso arriba del titulo dice "Tu sesión se cerró y estás viendo este plan sin tu cuenta", con el link para iniciar sesion y volver aca. Aparece una sola vez, toma el foco para que se anuncie y no tapa la barra de acciones. No aparece a quien nunca inicio sesion en ese navegador, a quien salio con "Cerrar sesión" ni si el login ya lo explico |
 
 ## Escenarios de Test
 
@@ -106,6 +107,8 @@ sesion a `/auth/login`.
 | I-18 | El feed, el perfil, Mis planes y la solicitud escriben la fecha como la vista publica | AC-01 |
 | I-19 | Sin importes ni aclaracion no hay presupuesto; con cualquiera de los dos, si, con el total del grupo y sin datos del plan sorpresa (`PlanBudgetIntegrationTest`) | AC-19 |
 | I-20 | El HTML entero, con el JSON del mapa y la hoja impresa, no contiene la nota de ninguna parada (`PrintSheetIntegrationTest`) | AC-02 |
+| I-21 | La sesion cerrada desde afuera o vencida, tambien la que abrio el registro, se avisa una vez con el login que vuelve al plan (`ClosedSessionNoticeTest`) | AC-21 |
+| I-22 | Sin aviso para el invitado al que se le vencio la suya, despues de "Cerrar sesión" y si el login ya lo explico (`ClosedSessionNoticeTest`) | AC-21 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -137,6 +140,7 @@ sesion a `/auth/login`.
 | E-06 | `PublicPlanViewE2E` | Un dedo sobre el mapa desplaza la pagina; dos dedos mueven el mapa | AC-16 |
 | E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues dice "Ya participás" y ofrece "Abrir el plan" | AC-06, AC-08 |
 | E-15 | `PublicPlanViewE2E` | En 320px, el globo de cada parada entra en el mapa sin quedar debajo de los botones de zoom | AC-16 |
+| E-16 | `PublicPlanViewE2E` | En celular y con la sesion cerrada desde otro dispositivo: el aviso con el foco, sin tapar las acciones; el login vuelve al plan, ya sin aviso | AC-21 |
 | E-08 | `PublicPlanViewE2E` | En celular, votar vuelve a la calificacion | AC-17 |
 | E-09 | `PublicPlanViewE2E` | Con teclado, elegir estrellas sin confirmar y volver al plan lo abre arriba; al confirmar se vuelve a la calificacion | AC-17 |
 | E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
@@ -162,6 +166,9 @@ sesion a `/auth/login`.
   anonimo no ve un texto propio ("Inicia sesion para unirte o clonar") sino los mismos botones
   que el logueado; sin sesion cada uno es un link a `/auth/login?redirect=` con la vuelta a esta
   vista. Asi el CTA que el usuario aprende a usar en la vista publica es el mismo siempre.
+- **Como se sabe que habia una sesion (AC-21).** A los invitados tambien se les vence la suya y el
+  navegador no guarda nada que las distinga. Iniciar sesion deja una cookie (`OpenSessionMark`) que no
+  dice de quien era ni permite entrar; se borra al cerrar sesion y cuando el aviso ya se mostro.
 - **La accion pendiente se confirma, no se ejecuta (AC-14).** `intent` llega en la URL y cualquiera
   puede armarla: por eso solo decide que boton se ofrece, y unirse o clonar sigue siendo un POST
   con CSRF. El foco arranca en el aviso (no en el boton) para que un lector de pantalla lo anuncie

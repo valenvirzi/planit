@@ -368,6 +368,41 @@ public class ProfileViewE2E extends E2eBase {
     assertEquals(1, asked.size());
   }
 
+  // --- E-02 (AC-07, AC-08, AC-09): cambiar la contraseña cierra los demas dispositivos y no este ---
+
+  @Test
+  void changingThePasswordClosesTheOtherDevicesAndKeepsThisOne() {
+    Page otherDevice = page;
+    newContext();
+    arrange().signInAsAdmin();
+    otherDevice.navigate(WebPage.serverUrl() + "/plans");
+    assertTrue(otherDevice.url().endsWith("/plans"), "entrar en otro dispositivo no lo cerro");
+
+    open("/profile/change-password");
+    awaitStyles();
+    Locator chosen = page.locator("#newPassword");
+    Locator repeated = page.locator("#confirmPassword");
+    page.fill("#currentPassword", "password");
+    chosen.fill("corta");
+    repeated.fill("otra-distinta");
+    page.keyboard().press("Enter");
+    assertThat(page.locator("#newPassword-error")).hasText(Pattern.compile("al menos 8"));
+    assertThat(page.locator("#confirmPassword-error"))
+      .hasText("La contraseña nueva y su confirmación no coinciden");
+    assertThat(chosen).isFocused();
+    assertThat(page.locator("#currentPassword")).hasValue("password");
+
+    chosen.fill("la-nueva-clave");
+    repeated.fill("la-nueva-clave");
+    page.keyboard().press("Enter");
+    page.waitForURL(Pattern.compile(".*/profile/[0-9a-f-]{36}.*"));
+    open("/plans");
+    assertTrue(page.url().endsWith("/plans"), "el dispositivo que la cambio sigue adentro");
+
+    otherDevice.navigate(WebPage.serverUrl() + "/plans");
+    assertThat(otherDevice.locator("#session-closed")).containsText("Tu sesión se cerró");
+  }
+
   private void openOwnProfile() {
     open("/profile");
     awaitStyles();

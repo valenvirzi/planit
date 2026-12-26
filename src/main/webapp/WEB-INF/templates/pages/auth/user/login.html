@@ -6,12 +6,15 @@
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
+    <th:block th:if="${sessionClosed}"><th:block th:replace="~{components/form-rejected :: mark}"></th:block></th:block>
     <div class="w-full max-w-md panel p-6 sm:p-8">
       <h1 class="mb-6 text-2xl font-semibold text-gray-900">Iniciar sesión</h1>
 
       <p th:if="${error}" id="login-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">
         Correo o contraseña inválidos.
       </p>
+      <p th:if="${accountDeactivated}" th:text="${accountDeactivated}" id="login-error" role="alert"
+        class="alert alert-danger mb-4 notice notice--danger"></p>
       <p th:if="${param.logout}" role="status" class="notice notice--ok">
         Cerraste sesión.
       </p>
@@ -19,7 +22,7 @@
         Cambiaste tu contraseña. Ingresá con la nueva.
       </p>
       <p th:if="${sessionClosed and param.reset == null}" id="session-closed" role="status" class="notice">
-        Tu sesión se cerró en este navegador: se abrió en otro lugar, cambió la contraseña o la cuenta se desactivó. Ingresá de nuevo.
+        Tu sesión se cerró en este navegador: cambió la contraseña o PlanIt actualizó tu cuenta. Ingresá de nuevo.
       </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
@@ -44,7 +47,7 @@
           <label for="password" class="field-label">Contraseña</label>
           <input type="password" id="password" name="password" autocomplete="current-password" required
             th:autofocus="${email != null}"
-            th:attr="aria-describedby=${error} ? 'login-error' : (${email != null and planIsPrivate != null} ? 'plan-notice')"
+            th:attr="aria-describedby=${error or accountDeactivated != null} ? 'login-error' : (${email != null and planIsPrivate != null} ? 'plan-notice')"
             class="field" />
         </div>
 

@@ -2,7 +2,7 @@ package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -300,39 +300,23 @@ public class LoginControllerTest {
   }
 
   @Test
-  public void shouldKeepOnlyTheMostRecentSessionPerUser() throws Exception {
-    UserDetails principal = userDetailsService.loadUserByUsername(ADMIN_EMAIL);
-
+  public void shouldTrackEverySessionOfAUser() throws Exception {
     MockHttpSession firstSession = new MockHttpSession();
     performSuccessfulLogin(firstSession);
-    assertThat(
-      "a single login yields one active session",
-      sessionRegistry.getAllSessions(principal, false),
-      hasSize(1)
-    );
-
     MockHttpSession secondSession = new MockHttpSession();
     performSuccessfulLogin(secondSession);
 
-    List<SessionInformation> activeSessions = sessionRegistry.getAllSessions(principal, false);
-    assertThat(
-      "only one session stays active after a second login (AC-13)",
-      activeSessions,
-      hasSize(1)
-    );
-    assertThat(
-      "the most recent session prevails",
-      activeSessions.get(0).getSessionId(),
-      is(secondSession.getId())
-    );
-
-    SessionInformation firstSessionInfo = sessionRegistry
-      .getAllSessions(principal, true)
+    UserDetails principal = userDetailsService.loadUserByUsername(ADMIN_EMAIL);
+    List<String> activeSessions = sessionRegistry
+      .getAllSessions(principal, false)
       .stream()
-      .filter(s -> s.getSessionId().equals(firstSession.getId()))
-      .findFirst()
-      .orElseThrow();
-    assertThat("the displaced session must be expired", firstSessionInfo.isExpired(), is(true));
+      .map(SessionInformation::getSessionId)
+      .toList();
+    assertThat(
+      "a second login leaves the first one open, and both can be closed (AC-13)",
+      activeSessions,
+      hasItems(firstSession.getId(), secondSession.getId())
+    );
   }
 
   private void performSuccessfulLogin(MockHttpSession session) throws Exception {

@@ -8,15 +8,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.ApplicationContext;
 import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
@@ -24,17 +19,11 @@ import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.DispatcherServlet;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.HandlerMapping;
-import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.NoHandlerFoundException;
-import org.springframework.web.servlet.View;
-import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
 import org.springframework.web.util.ServletRequestPathUtils;
 
@@ -69,21 +58,18 @@ public class LoginOrNotFoundEntryPoint implements AuthenticationEntryPoint {
   // Se piden recién con el primer pedido: la cadena de seguridad se arma antes que Spring MVC.
   private final ObjectProvider<HandlerMapping> handlerMappings;
   private final ObjectProvider<HandlerExceptionResolver> exceptionResolver;
-  private final ObjectProvider<ViewResolver> viewResolver;
-  private final ApplicationContext applicationContext;
+  private final SecurityPages pages;
 
   public LoginOrNotFoundEntryPoint(
-    ApplicationContext applicationContext,
     ObjectProvider<HandlerMapping> handlerMappings,
     @Qualifier("handlerExceptionResolver") ObjectProvider<
       HandlerExceptionResolver
     > exceptionResolver,
-    @Qualifier("viewResolver") ObjectProvider<ViewResolver> viewResolver
+    SecurityPages pages
   ) {
-    this.applicationContext = applicationContext;
     this.handlerMappings = handlerMappings;
     this.exceptionResolver = exceptionResolver;
-    this.viewResolver = viewResolver;
+    this.pages = pages;
   }
 
   @Override
@@ -93,7 +79,9 @@ public class LoginOrNotFoundEntryPoint implements AuthenticationEntryPoint {
     AuthenticationException exception
   ) throws IOException, ServletException {
     // El cliente de la API reconoce la sesión vencida por el redirect: ese contrato no cambia.
-    Route route = pathOf(request).startsWith(API_PATH) ? Route.REFUSES : routeFor(request);
+    Route route = ReturningLoginEntryPoint.pathOf(request).startsWith(API_PATH)
+      ? Route.REFUSES
+      : routeFor(request);
     if (route == Route.SERVES) {
       this.loginAndReturn.commence(request, response, exception);
       return;
@@ -162,52 +150,24 @@ public class LoginOrNotFoundEntryPoint implements AuthenticationEntryPoint {
     }
   }
 
-  /**
-   * El texto y el status los decide GlobalExceptionHandler, como en cualquier otro 404. Acá todavía
-   * no corrió el DispatcherServlet, así que hay que darle a la vista lo que él y el filtro de
-   * sesión anónima le habrían dado.
-   */
+  /** El texto y el status los decide GlobalExceptionHandler, como en cualquier otro 404. */
   private void renderNotFound(HttpServletRequest request, HttpServletResponse response)
     throws ServletException {
-    SecurityContext previousContext = SecurityContextHolder.getContext();
-    SecurityContext guest = SecurityContextHolder.createEmptyContext();
-    guest.setAuthentication(
-      new AnonymousAuthenticationToken(
-        "notFound",
-        "anonymousUser",
-        AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")
-      )
-    );
-    ServletRequestAttributes attributes = new ServletRequestAttributes(request, response);
-    request.setAttribute(
-      DispatcherServlet.WEB_APPLICATION_CONTEXT_ATTRIBUTE,
-      this.applicationContext
-    );
-    SecurityContextHolder.setContext(guest);
-    RequestContextHolder.setRequestAttributes(attributes);
-    try {
-      ModelAndView page =
-        this.exceptionResolver.getObject()
-          .resolveException(
-            request,
-            response,
-            null,
-            new NoHandlerFoundException(request.getMethod(), pathOf(request), new HttpHeaders())
-          );
-      View view =
-        this.viewResolver.getObject().resolveViewName(page.getViewName(), request.getLocale());
-      response.setStatus(page.getStatus().value());
-      view.render(page.getModel(), request, response);
-    } catch (Exception ex) {
-      throw new ServletException("No se pudo mostrar la página de error", ex);
-    } finally {
-      attributes.requestCompleted();
-      RequestContextHolder.resetRequestAttributes();
-      SecurityContextHolder.setContext(previousContext);
-    }
-  }
-
-  private static String pathOf(HttpServletRequest request) {
-    return request.getRequestURI().substring(request.getContextPath().length());
+    this.pages.render(
+        request,
+        response,
+        () ->
+          this.exceptionResolver.getObject()
+            .resolveException(
+              request,
+              response,
+              null,
+              new NoHandlerFoundException(
+                request.getMethod(),
+                ReturningLoginEntryPoint.pathOf(request),
+                new HttpHeaders()
+              )
+            )
+      );
   }
 }

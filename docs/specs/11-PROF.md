@@ -58,7 +58,7 @@ futuro.
 
 ## Pre-requisitos
 
-- [AUT] completed (`/auth/**` público, sesión con `maximumSessions(1)`, `BCryptPasswordEncoder`)
+- [AUT] completed (`/auth/**` público, sesiones registradas, `BCryptPasswordEncoder`)
 - [BRD] completado (esta spec agrega link/entradas al `navbar.html`)
 - `UserController` es hoy 100% `/admin/users/**`. `/profile` es un mapeo **nuevo** en un
   `@Controller` separado, no una extensión del admin: su superficie de authorization es distinta.
@@ -89,8 +89,8 @@ futuro.
 | AC-05 | `GET /profile` sin sesión redirige a `/auth/login` (atajo "mi perfil"). `GET /profile/{id}` de otro usuario es accesible **sin sesión**: muestra la vista pública |
 | AC-06 | `GET /profile/change-password` muestra el form: actual, nueva, confirmación |
 | AC-07 | `POST /profile/change-password` exige que la contraseña actual sea correcta. Una incorrecta vuelve al form con error y no cambia nada |
-| AC-08 | `POST /profile/change-password` valida la nueva contra el `BCryptPasswordEncoder` existente (`@Size(min = 8)` y confirmación coincidente) |
-| AC-09 | Después del cambio, la contraseña anterior deja de servir y la nueva sí: logout + login con la nueva |
+| AC-08 | `POST /profile/change-password` valida la nueva contra el `BCryptPasswordEncoder` existente (`@Size(min = 8)` y confirmación coincidente). El largo y la coincidencia se avisan antes de enviar, en el campo, con el foco en el primero por corregir y sin vaciar nada; el servidor los revisa igual |
+| AC-09 | Después del cambio, la contraseña anterior deja de servir y la nueva sí: logout + login con la nueva. La sesión que hizo el cambio sigue abierta y las de los demás dispositivos se cierran (01-LOG, AC-19); la página lo dice antes de guardar |
 | AC-10 | El navbar, con sesión `USER`, tiene acceso al perfil vía el modal del avatar |
 | AC-11 | `plans/detail.html` deja de renderizar `firstName`/`lastName` en null para un usuario que completó su perfil |
 | AC-12 | `GET /profile` con sesión redirige (302) a `/profile/{id}` del usuario de la sesión — la URL canónica siempre lleva el id |
@@ -206,7 +206,7 @@ infra de upload).
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `ProfileViewE2E` | Login → modal del navbar → "Ver perfil" → completar nombre → guardar → el nombre aparece en `/plans/{id}` | AC-01, AC-02, AC-10, AC-11 |
-| E-02 | `ProfileViewE2E` | Login → cambiar contraseña con la actual incorrecta → error; con la correcta → logout → login con la nueva | AC-07, AC-08, AC-09 |
+| E-02 | `ProfileViewE2E#changingThePasswordClosesTheOtherDevicesAndKeepsThisOne` | Login en dos dispositivos → cambiar contraseña: una corta y una que no coincide se avisan sin enviar; con la correcta, acá sigue adentro y el otro dispositivo pide entrar de nuevo | AC-07, AC-08, AC-09 |
 | E-03 | `ProfileViewE2E` | Login (USER) → click avatar → modal con sus entradas e iconos; "Guardados"/"Siguiendo" disabled y NO navegan; "Ver perfil" lleva a `/profile/{id}`; Log Out (rojo) cierra sesión | AC-17, AC-18 |
 | E-04 | `ProfileViewE2E` | Login → completar avatar URL → el avatar se renderiza; dejarlo vacío → vuelve el avatar de iniciales | AC-16 |
 | E-05 | `ThemeModeE2E` | Login → click el toggle del navbar → la página repinta → reload lo conserva → contexto nuevo + login devuelve el modo desde el meta del servidor (`themePreference`). Anónimo: sin control de tema, sin persistencia propia; cubierto por `ThemeModeE2E` | AC-21 |
@@ -244,10 +244,9 @@ infra de upload).
   dispositivo compartido cambian la cuenta con la sesión abierta. La comparación va contra el
   `BCryptPasswordEncoder` existente, que es lo que hace `LoginService.validateLogin`. Se reusa, no
   se reimplementa el encoder.
-- **`maximumSessions(1)` interactúa con el cambio de contraseña.** Cambiar la propia password no
-  invalida la sesión actual: si lo hiciera, el `POST` devolvería 302 a `/auth/login` y el usuario
-  perdería lo que estaba escribiendo. E-02 verifica el flujo completo (cambio → logout → login con
-  la nueva) justamente para que el cambio de contraseña sea observable desde el navegador.
+- **El cambio de contraseña y las sesiones.** Cambiar la propia password cierra las sesiones de los
+  demás dispositivos y no la actual: si lo hiciera, el `POST` devolvería 302 a `/auth/login` y el
+  usuario perdería lo que estaba escribiendo. E-02 lo recorre con dos dispositivos.
 - **Avatar = URL incluida o propia, con picker.** No hay `MultipartFile` en el proyecto: las
   imágenes hoy son strings (`Place.imageUrl`, covers `/images/plans/cover-N.svg`). El avatar sigue
   el mismo patrón: `avatarUrl` nullable en `User`, con la diferencia de que aquí viene de un

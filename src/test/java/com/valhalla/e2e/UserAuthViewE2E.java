@@ -8,7 +8,10 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Dialog;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Route;
 import com.valhalla.e2e.views.ForgotPasswordPage;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.RegisterPage;
@@ -23,7 +26,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the public auth flow. Scenario ids E-01..E-11 of docs/specs/08-AUT.md.
+ * Browser coverage of the public auth flow. Scenario ids E-01..E-16 of docs/specs/08-AUT.md.
  *
  * <p>E2eBase wipes the database before each test, so the single admin seed is all that exists
  * beforehand and a fixed email per test cannot collide with a previous run.
@@ -36,12 +39,15 @@ public class UserAuthViewE2E extends E2eBase {
   private static final String LAST_NAME = "Perez";
   private static final String WRONG_PASSWORD = "no-es-la-clave";
   private static final String SHORT_PASSWORD = "1234567";
+  private static final String TOO_SHORT = "al menos 8 caracteres";
   private static final String UNKNOWN_EMAIL = "nadie@unlam.edu.ar";
   private static final String NEW_PASSWORD = "la-nueva-clave";
   private static final String PROTECTED_PAGE = "/plans/calendar";
   private static final String RESET_PATH = "/auth/reset-password";
   private static final String TOKEN = "token-conocido-solo-por-el-e2e";
   private static final String EXPIRED_LINK = "Este link venció o ya se usó";
+  private static final String OTHER_EMAIL = "aut.otra@unlam.edu.ar";
+  private static final String BACK_LINK = "#stale-page-next";
   private static final String SENT_MESSAGE =
     "Si hay una cuenta con ese correo, te mandamos un link";
 
@@ -110,8 +116,12 @@ public class UserAuthViewE2E extends E2eBase {
     ResetPasswordPage resetPage = new ResetPasswordPage(page, TOKEN);
     assertThat("the address no longer carries the token", page.url(), endsWith(RESET_PATH));
     assertThat(resetPage.getDescription(), containsString(EMAIL));
+    resetPage.choosePassword(SHORT_PASSWORD, SHORT_PASSWORD);
+    assertThat(page.locator("#newPassword-error").innerText(), containsString(TOO_SHORT));
+    thenTheFocusIsOn("newPassword");
     resetPage.choosePassword(NEW_PASSWORD, "otra-distinta");
     assertThat(resetPage.getFieldError(), is("Las contraseñas no coinciden"));
+    assertThat("lo escrito sigue ahí", page.inputValue("#newPassword"), is(NEW_PASSWORD));
     resetPage.choosePassword(NEW_PASSWORD, NEW_PASSWORD);
 
     thenShouldBeOnPath("/auth/login");
@@ -199,10 +209,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldWarnAboutPasswordsThatDoNotMatchBeforeSending() throws MalformedURLException {
-    AtomicInteger sent = new AtomicInteger();
-    page.onRequest(request -> {
-      if ("POST".equals(request.method())) sent.incrementAndGet();
-    });
+    AtomicInteger sent = countSubmits();
     RegisterPage registerPage = new RegisterPage(page);
     registerPage.typeFirstName(FIRST_NAME);
     registerPage.typeLastName(LAST_NAME);
@@ -225,6 +232,7 @@ public class UserAuthViewE2E extends E2eBase {
 
   @Test
   void shouldRejectAPasswordShorterThanEightCharacters() throws MalformedURLException {
+    AtomicInteger sent = countSubmits();
     RegisterPage registerPage = new RegisterPage(page);
     registerPage.typeFirstName(FIRST_NAME);
     registerPage.typeLastName(LAST_NAME);
@@ -234,10 +242,12 @@ public class UserAuthViewE2E extends E2eBase {
     registerPage.clickRegister();
 
     assertThat(
-      "the DTO owns the minimum length, not a minlength attribute",
+      "the page explains it in the field, instead of the browser's minlength bubble",
       registerPage.getFieldError(),
-      containsString("al menos 8 caracteres")
+      containsString(TOO_SHORT)
     );
+    assertThat("no salió ningún envío", sent.get(), is(0));
+    assertThat("lo escrito sigue ahí", page.inputValue("#password"), is(SHORT_PASSWORD));
     thenShouldBeOnPath("/auth/register");
     thenTheFocusIsOn("password");
   }
@@ -313,7 +323,105 @@ public class UserAuthViewE2E extends E2eBase {
     thenShouldBeOnPath(PROTECTED_PAGE);
   }
 
+  @Test
+  void shouldRecoverWhatWasTypedWhenThePageWentStale() throws MalformedURLException {
+    RegisterPage registerPage = new RegisterPage(page, "/auth/register?redirect=" + PROTECTED_PAGE);
+    registerPage.typeFirstName(FIRST_NAME);
+    registerPage.typeLastName("Pérez \"Ñandú\"");
+    registerPage.typeEmail(EMAIL);
+    registerPage.typePassword(PASSWORD);
+    registerPage.typeConfirmPassword(PASSWORD);
+    context.clearCookies();
+    // Con la conexión lenta se puede volver antes de que carguen los módulos de la página.
+    page.route("**/js/lib/kept-form.js*", Route::abort);
+    registerPage.clickRegister();
+
+    thenTheHeadingIs("La página quedó vieja");
+    page.unroute("**/js/lib/kept-form.js*");
+    page.click(BACK_LINK);
+    thenWhatWasTypedIsBack();
+    assertThat(page.inputValue("#firstName"), is(FIRST_NAME));
+    assertThat(page.inputValue("#lastName"), is("Pérez \"Ñandú\""));
+    assertThat(page.inputValue("#email"), is(EMAIL));
+    assertThat("las contraseñas no se guardan", page.inputValue("#password"), is(""));
+
+    page.fill("#password", PASSWORD);
+    page.fill("#confirmPassword", PASSWORD);
+    page.click("#btn-register");
+    thenShouldBeOnPath(PROTECTED_PAGE);
+  }
+
+  @Test
+  void shouldKeepTheProfileChangesWhenTheSessionEnds() throws MalformedURLException {
+    arrange().registerUser("Otra", "Cuenta", OTHER_EMAIL);
+    newContext();
+    arrange().registerUser(FIRST_NAME, LAST_NAME, EMAIL);
+    whenTheSessionEndsWhileEditingTheProfile("Ana María");
+    page.click(BACK_LINK);
+    page.waitForSelector("#btn-login");
+    whenSigningInOnTheOpenPage(EMAIL, PASSWORD);
+    thenWhatWasTypedIsBack();
+    assertThat(page.inputValue("#firstName"), is("Ana María"));
+
+    // Lo mismo, pero en esta pestaña entra otra cuenta: lo de Ana no es suyo.
+    page.onDialog(Dialog::accept);
+    whenTheSessionEndsWhileEditingTheProfile("Ana Lucía");
+    page.click(BACK_LINK);
+    page.waitForSelector("#btn-login");
+    whenSigningInOnTheOpenPage(OTHER_EMAIL, PASSWORD);
+    // Vuelve al perfil de Ana, que para esta cuenta es la vista pública.
+    page.waitForSelector("main h1:has-text('Ana Perez')");
+    open("/profile");
+    assertThat(page.inputValue("#firstName"), is("Otra"));
+  }
+
+  @Test
+  void shouldTellADeactivatedAccountOnlyWithItsPassword() throws MalformedURLException {
+    givenASignedOutUser();
+    ResetDatabase.deactivate(EMAIL);
+
+    LoginPage loginPage = givenUserSignsInWith(EMAIL, WRONG_PASSWORD);
+    assertThat(loginPage.getErrorMessage(), containsString("Correo o contraseña inválidos."));
+    whenSigningInOnTheOpenPage(EMAIL, PASSWORD);
+    page.waitForSelector("#login-error:has-text('Tu cuenta está desactivada')");
+    thenShouldBeOnPath("/auth/login");
+
+    page.reload();
+    assertThat("se dice una vez", page.locator("#login-error").count(), is(0));
+  }
+
   // --- steps ---
+
+  private AtomicInteger countSubmits() {
+    AtomicInteger sent = new AtomicInteger();
+    page.onRequest(request -> {
+      if ("POST".equals(request.method())) sent.incrementAndGet();
+    });
+    return sent;
+  }
+
+  private void whenTheSessionEndsWhileEditingTheProfile(String firstName) {
+    open("/profile");
+    awaitStyles();
+    page.fill("#firstName", firstName);
+    context.clearCookies(new BrowserContext.ClearCookiesOptions().setName("JSESSIONID"));
+    page.click("#profile-form button[type='submit']");
+    thenTheHeadingIs("Tu sesión se cerró");
+  }
+
+  private void whenSigningInOnTheOpenPage(String email, String password) {
+    page.fill("#email", email);
+    page.fill("#password", password);
+    page.click("#btn-login");
+  }
+
+  private void thenWhatWasTypedIsBack() {
+    page.waitForSelector(".planit-toast:has-text('Recuperamos lo que habías escrito')");
+  }
+
+  private void thenTheHeadingIs(String heading) {
+    page.waitForSelector("main h1:has-text('" + heading + "')");
+  }
 
   private void givenUserRegisters(String email, String password) throws MalformedURLException {
     RegisterPage registerPage = new RegisterPage(page);

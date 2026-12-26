@@ -49,6 +49,7 @@ public class AuthControllerTest {
   private static final String PASSWORD = "secret123";
   private static final String FIRST_NAME = "Ana";
   private static final String LAST_NAME = "Perez";
+  private static final String ACCOUNT_DEACTIVATED = "Tu cuenta está desactivada";
   private static final String VALIDATE_LOGIN = "/auth/validate-login";
 
   @Autowired
@@ -252,17 +253,59 @@ public class AuthControllerTest {
   // --- I-06 ---
 
   @Test
-  public void shouldRedirectToLoginWithErrorForADeactivatedUser() throws Exception {
-    String email = uniqueEmail();
-    userService.create(email, PASSWORD, "USER", "Deactivated", "AUT");
-    User user = userRepository.findByEmail(email).orElseThrow();
-    userService.deactivate(user.getId());
+  public void shouldTellADeactivatedAccountWhyItCannotSignIn() throws Exception {
+    String email = deactivatedAccount();
+    MockHttpSession session = new MockHttpSession();
 
     this.mockMvc.perform(
-        post(VALIDATE_LOGIN).with(csrf()).param("username", email).param("password", PASSWORD)
+        post(VALIDATE_LOGIN)
+          .session(session)
+          .with(csrf())
+          .param("username", email)
+          .param("password", PASSWORD)
+          .param("redirect", "/plans/calendar")
       )
-      .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/auth/login?error=true"));
+      .andExpect(redirectedUrl("/auth/login?redirect=%2Fplans%2Fcalendar"));
+
+    String page = pageAt("/auth/login", session);
+    assertThat(page, containsString(ACCOUNT_DEACTIVATED));
+    assertThat(page, containsString("value=\"" + email + "\""));
+    assertThat(
+      "se dice una sola vez",
+      pageAt("/auth/login", session),
+      not(containsString(ACCOUNT_DEACTIVATED))
+    );
+    this.mockMvc.perform(get("/plans").session(session)).andExpect(status().is3xxRedirection());
+  }
+
+  @Test
+  public void shouldTellADeactivatedAccountAtTheAdminLoginToo() throws Exception {
+    String email = deactivatedAccount();
+    MockHttpSession session = new MockHttpSession();
+
+    this.mockMvc.perform(
+        post("/admin/validate-login")
+          .session(session)
+          .with(csrf())
+          .param("email", email)
+          .param("password", PASSWORD)
+      )
+      .andExpect(redirectedUrl("/admin/login"));
+
+    assertThat(pageAt("/admin/login", session), containsString(ACCOUNT_DEACTIVATED));
+  }
+
+  /** Sin la contraseña correcta, la respuesta es la misma que para un correo sin cuenta (AC-05). */
+  @Test
+  public void shouldNotTellThatAnAccountIsDeactivatedWithoutItsPassword() throws Exception {
+    String email = deactivatedAccount();
+    MockHttpSession session = new MockHttpSession();
+
+    assertThat(failLogin(session, email), is(failLogin(new MockHttpSession(), uniqueEmail())));
+
+    String page = loginPage(session);
+    assertThat(page, containsString("Correo o contraseña inválidos."));
+    assertThat(page, not(containsString(ACCOUNT_DEACTIVATED)));
   }
 
   // --- I-07 ---
@@ -438,6 +481,21 @@ public class AuthControllerTest {
 
   private static String withoutCsrf(String html) {
     return html.replaceAll("(name=\"_csrf\" (?:content|value)=\")[^\"]*", "$1");
+  }
+
+  private String deactivatedAccount() {
+    String email = uniqueEmail();
+    userService.create(email, PASSWORD, "USER", "Deactivated", "AUT");
+    userService.deactivate(userRepository.findByEmail(email).orElseThrow().getId());
+    return email;
+  }
+
+  private String pageAt(String path, MockHttpSession session) throws Exception {
+    return this.mockMvc.perform(get(path).session(session))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
   }
 
   private static String uniqueEmail() {

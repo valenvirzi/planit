@@ -21,6 +21,7 @@ import com.valhalla.domain.rating.RatedPlanView;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.infrastructure.security.UserSessions;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -75,7 +76,8 @@ public class ProfileControllerTest {
         this.planServiceMock,
         this.planBookmarkServiceMock,
         this.followServiceMock,
-        this.planRatingServiceMock
+        this.planRatingServiceMock,
+        mock(UserSessions.class)
       );
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of());
     this.viewer = authenticated(VIEWER_EMAIL);

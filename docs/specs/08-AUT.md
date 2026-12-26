@@ -23,11 +23,11 @@ sin sesión redirigen a `/auth/login`.
 | # | Criterio |
 |---|----------|
 | AC-01 | Un visitante puede crear cuenta desde `/auth/register` con email + password. Queda activa inmediatamente con rol `USER`, y el registro deja la sesión abierta (cae en `/explore`, sin pasar por `/auth/login`) |
-| AC-02 | El email debe ser válido y la password mínimo 8 caracteres. Errores visibles en el form, uno solo por campo y siempre el mismo. Si las dos contraseñas no coinciden se avisa antes de enviar, sin perder lo escrito; el servidor lo comprueba igual. El foco va al primer campo por corregir |
+| AC-02 | El email debe ser válido y la password mínimo 8 caracteres. Errores visibles en el form, uno solo por campo y siempre el mismo. Si la contraseña es corta o las dos no coinciden se avisa antes de enviar, en el campo y sin perder lo escrito; el servidor lo comprueba igual. El foco va al primer campo por corregir |
 | AC-03 | Un email ya registrado no puede volver a registrarse (error en `/auth/register`). El aviso ofrece "Iniciá sesión con ese correo": lleva al login con el correo escrito y el mismo destino, sin poner el correo en la dirección |
 | AC-04 | Login en `/auth/login` con email + password correctos de una cuenta activa → inicia sesión y redirige a `/` (usuario `USER`). Un `ADMIN` va a `/admin/home` |
-| AC-05 | Login con credenciales inválidas o cuenta desactivada → mensaje de error en `/auth/login`, igual en `/admin/login`. El correo escrito vuelve al form, exista o no la cuenta, y el foco va a la contraseña. El correo no viaja en la dirección y se muestra una sola vez; la contraseña no vuelve nunca |
-| AC-06 | POST `/auth/validate-login` sin token CSRF → 403 Forbidden |
+| AC-05 | Login con credenciales inválidas → "Correo o contraseña inválidos." en `/auth/login`, igual en `/admin/login`. Con la contraseña correcta de una cuenta desactivada, el mismo form dice que la cuenta lo está (01-LOG, AC-05). El correo escrito vuelve al form, exista o no la cuenta, y el foco va a la contraseña. El correo no viaja en la dirección y se muestra una sola vez; la contraseña no vuelve nunca |
+| AC-06 | Un `POST` sin un token CSRF vigente → 403, y no se repite solo después de entrar. Si lo mandó una página, el 403 es una página de PlanIt que dice qué pasó y lleva de vuelta: la sesión se cerró → iniciar sesión (en `/admin/**`, por el login de admin) y volver a la página donde se estaba, nunca a la dirección del `POST`; la sesión sigue pero la página quedó vieja → volver a abrirla; login, registro o recuperación → el form otra vez, con su destino; login o registro con la sesión ya iniciada → continuar; contraseña nueva → abrir de nuevo el link del correo; cerrar sesión → el botón para cerrarla, o que ya estaba cerrada. Funciona sin JavaScript. A un script le llega el 403 sin cuerpo |
 | AC-07 | Recuperación de contraseña: en `/auth/login`, "¿Olvidaste tu contraseña?" lleva a `/auth/forgot-password`. Se escribe el correo y, si es de una cuenta activa, le llega un link para elegir una contraseña nueva. El link dura 30 minutos y sirve una sola vez; el correo y las pantallas lo dicen. Las cuentas `ADMIN` recuperan por el mismo camino |
 | AC-08 | Con un correo bien escrito la respuesta es siempre la misma pantalla: "Si hay una cuenta con ese correo, te mandamos un link…", el correo que se escribió y qué hacer si no llega. No cambia si no hay cuenta, si está desactivada, si ya se mandó otro hace menos de un minuto o si el correo no pudo salir. Uno mal escrito vuelve al form con el error en el campo |
 | AC-09 | `/auth/logout` invalida la sesión y redirige a `/auth/login` |
@@ -39,12 +39,13 @@ sin sesión redirigen a `/auth/login`.
 | AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación, uno con el email duplicado y la ida y vuelta por la recuperación de contraseña (el link que llega por correo no lo lleva). Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing. Las páginas de login y registro no son un destino |
 | AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error. Un plan desactivado cuenta como inexistente (25-PABM, AC-14) |
 | AC-17 | Abrir el link no lo gasta ni inicia sesión: muestra de qué cuenta es y pide la contraseña nueva dos veces. El token sale de la dirección apenas se abre |
-| AC-18 | La contraseña nueva tiene mínimo 8 caracteres, como en el registro y el perfil, y las dos tienen que coincidir. Los errores se ven en el campo y el link sigue sirviendo |
+| AC-18 | La contraseña nueva tiene mínimo 8 caracteres, como en el registro y el perfil, y las dos tienen que coincidir. Los errores se ven en el campo, antes de enviar y sin perder lo escrito, y el link sigue sirviendo |
 | AC-19 | Guardar la contraseña nueva reemplaza la anterior, gasta el link, cierra **todas** las sesiones de la cuenta, avisa por correo que la contraseña cambió y termina en `/auth/login` con "Cambiaste tu contraseña. Ingresá con la nueva." |
 | AC-20 | Un link vencido, usado, reemplazado por otro más nuevo o mal copiado muestra "Este link venció o ya se usó" con un botón para pedir otro (HTTP 410). Lo mismo si después de pedirlo la cuenta se desactivó, cambió de correo o cambió de contraseña por otro camino |
 | AC-21 | Sale como mucho un correo por minuto para cada cuenta. El último link que salió es el único que vale |
 | AC-22 | Sin SMTP, el link queda en el log solo en desarrollo; en cualquier otro despliegue el log avisa que falta configurar el correo, sin el link |
 | AC-23 | Login, registro y recuperación abren con el foco en su campo principal. No se le saca a quien ya lo movió, y en una pantalla táctil solo se pone en un campo por corregir. Vale para toda página que use `autofocus` (`layouts/base.html`) |
+| AC-24 | Lo que se había escrito en el registro, en la recuperación o en el perfil vuelve al form cuando se lo abre después de un envío rechazado por AC-06 o por una sesión cerrada, y un aviso lo dice. Vive solo en esa pestaña. Nunca incluye contraseñas ni campos ocultos, se borra al guardar bien y al cerrar sesión, y no se le muestra a otra cuenta |
 
 ## Escenarios de Test
 
@@ -81,6 +82,19 @@ el log) y `domain/user/PasswordResetTest.java`.
 | U-19 | Alcanza con configurar `SMTP_HOST` para que los correos salgan | AC-22 |
 | U-20 | Un link vence media hora después de pedirlo | AC-07 |
 
+### Página vieja o sesión cerrada (`integration/StalePageTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-36 | Un form protegido sin sesión → "Tu sesión se cerró" con el login que corresponde y la vuelta a la página del form, con query string y acentos | AC-06 |
+| I-37 | Una página de otro sitio, o que no se puede abrir → el login sin destino | AC-06 |
+| I-38 | Con sesión → "La página quedó vieja" y el link a esa página; en el login, "Ya iniciaste sesión" y el destino | AC-06 |
+| I-39 | Login (los dos), registro y recuperación → el form otra vez con su destino; el login trae el correo y nunca la contraseña | AC-06, AC-15 |
+| I-40 | Contraseña nueva → abrir de nuevo el link del correo, sin repetir lo escrito en la página | AC-06 |
+| I-41 | Cerrar sesión sin sesión → "Tu sesión ya estaba cerrada"; con sesión → el botón que sí la cierra | AC-06 |
+| I-42 | El envío rechazado no guarda nada | AC-06 |
+| I-43 | La API y los pedidos de un script siguen recibiendo el 403 sin cuerpo | AC-06 |
+
 ### Tests de Integracion (`integration/AuthControllerTest.java`)
 
 | # | Test | AC que cubre |
@@ -90,7 +104,7 @@ el log) y `domain/user/PasswordResetTest.java`.
 | I-03 | `POST /auth/register` email duplicado → 200, vista registro con error | AC-03 |
 | I-04 | `POST /auth/validate-login` credenciales válidas → redirige a landing de usuario | AC-04 |
 | I-05 | `POST /auth/validate-login` credenciales inválidas → redirige a `/auth/login?error=true` | AC-05 |
-| I-06 | `POST /auth/validate-login` usuario desactivado → redirige a `/auth/login?error=true` | AC-05 |
+| I-06 | `POST /auth/validate-login` de una cuenta desactivada con su contraseña → el login, sin `error=true`, dice que está desactivada, una sola vez; en `/admin/login` también. Con otra contraseña, la misma respuesta que un correo sin cuenta | AC-05 |
 | I-07 | `POST /auth/validate-login` sin CSRF → 403 | AC-06 |
 | I-34 | Login fallido y volver al form → el correo está escrito, el destino sigue y la página es la misma con una cuenta que no existe; al abrirla otra vez ya no está. En `/admin/login` también (`LoginControllerTest`) | AC-05, AC-15 |
 | I-10 | `POST /auth/logout` → redirige a `/auth/login`, sesión invalidada | AC-09 |
@@ -177,10 +191,10 @@ sobre el email mal formado).
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `shouldRegisterAndLandSignedInOnTheExplorePage` | `/auth/register` → crear cuenta → `/explore` con la sesión ya abierta (navbar de usuario completo) | AC-01, AC-04 |
-| E-02 | `shouldChooseANewPasswordFromTheMailedLink` | pedir el link → abrirlo → un error de confirmación → guardar → la sesión del otro dispositivo se cierra → login con la nueva → `/explore` | AC-07, AC-17, AC-18, AC-19 |
+| E-02 | `shouldChooseANewPasswordFromTheMailedLink` | pedir el link → abrirlo → una corta y una que no coincide, avisadas sin enviar → guardar → la sesión del otro dispositivo se cierra → login con la nueva → `/explore` | AC-07, AC-17, AC-18, AC-19 |
 | E-03 | `shouldSignOutAndReturnToLogin` | registro (sesión abierta) → navbar "Logout" → `/auth/login` con el aviso de sesión cerrada | AC-09 |
 | E-04 | `shouldTellTheUserTheEmailIsAlreadyRegistered` | registrar un email que ya existe → alerta en el form → "Iniciá sesión con ese correo" → login con el correo escrito → el destino | AC-03, AC-15 |
-| E-05 | `shouldRejectAPasswordShorterThanEightCharacters` | password de 7 chars → error de campo, sin `minlength` que lo frene; el foco queda en la contraseña | AC-02 |
+| E-05 | `shouldRejectAPasswordShorterThanEightCharacters` | password de 7 chars → error de campo sin enviar nada ni perder lo escrito; el foco queda en la contraseña | AC-02 |
 | E-06 | `shouldNotSendAMalformedEmailToTheServer` | email mal formado → el navegador lo rechaza, el request no sale | AC-02 |
 | E-07 | `shouldTellTheUserTheCredentialsAreWrong` | registro → logout → login con password incorrecta → alerta en `/auth/login?error=true`; el correo sigue escrito y el foco en la contraseña | AC-05 |
 | E-08 | `shouldAnswerTheSameWhenTheEmailHasNoAccount` | recuperación con un correo sin cuenta → "Si hay una cuenta con ese correo…" | AC-08 |
@@ -189,6 +203,9 @@ sobre el email mal formado).
 | E-11 | `shouldReturnToTheProtectedPageAfterSigningUpAndAfterSigningIn` | `/plans/calendar` sin sesión → login → "Registrate acá" → cuenta creada → `/plans/calendar`; en otro navegador, `/plans/calendar` → login → `/plans/calendar` | AC-11, AC-15 |
 | E-12 | `shouldWarnAboutPasswordsThatDoNotMatchBeforeSending` | contraseñas distintas → aviso en el campo sin enviar nada → corregirla → cuenta creada | AC-02 |
 | E-13 | `FirstLoadE2E` | con los estilos retenidos, el foco llega al mostrarse la página; no se le saca a quien ya lo movió; en pantalla táctil solo va al campo por corregir | AC-23 |
+| E-14 | `shouldRecoverWhatWasTypedWhenThePageWentStale` | registro con la página vieja → "La página quedó vieja" → volver al form sin esperar a que termine de cargar → todo escrito menos las contraseñas → cuenta creada | AC-06, AC-24 |
+| E-15 | `shouldKeepTheProfileChangesWhenTheSessionEnds` | perfil a medio editar con la sesión terminada → "Tu sesión se cerró" → login → el perfil con los cambios sin guardar; otra cuenta en la misma pestaña no los ve | AC-06, AC-24 |
+| E-16 | `shouldTellADeactivatedAccountOnlyWithItsPassword` | cuenta desactivada: con otra contraseña, el error de siempre; con la suya, que está desactivada, y al recargar no se repite | AC-05 |
 
 E-02 y E-10 no leen el correo: `ResetDatabase.seedPasswordReset` guarda por JDBC un link de token
 conocido, así que la app no tiene ninguna puerta para los tests.
@@ -220,13 +237,20 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   regla que ya define dónde aterriza una sesión recién iniciada. Un 403 con la página de error
   genérica le decía "no tenés permiso" sin decirle por dónde seguir, y en el caso inverso le
   mostraba el mismo error por haber tipeado mal una URL. Solo se instala en las cadenas 1 y 2: la
-  cadena 3 (`/`, `/places`, `/plans`, `/api/**`) conserva su 403.
+  cadena 3 (`/`, `/places`, `/plans`, `/api/**`) contesta 403.
 - **El handler tiene que respetar CSRF**: `CsrfFilter` corre antes que los filtros de
   autorización, así que un POST sin token va directo al `AccessDeniedHandler` sin pasar por
   `ExceptionTranslationFilter` (el orden de los filtros lo decide `CsrfFilter`, no el orden del
   DSL). Si el handler redirigiera ahí, un login sin token contestaría 302 y el AC-06 mudaría de
-  signo sin que nadie lo decidiera; por eso las excepciones `CsrfException` se delegan al
-  `AccessDeniedHandlerImpl` de Spring. Lo fijan `S-05` y `S-09`.
+  signo sin que nadie lo decidiera; por eso las excepciones `CsrfException` se delegan a
+  `StalePageHandler`, que contesta siempre 403. Lo fijan `S-05` y `S-09`.
+- **La página del 403 la dibuja el handler (AC-06)**: el pedido se corta en un filtro, antes de que
+  llegue a Spring MVC, y sin eso la página la ponía Jetty, en inglés. `SecurityPages` le da a la
+  vista lo que el DispatcherServlet le habría dado; lo comparte con el 404 sin sesión. La página a la
+  que se vuelve sale del `Referer`, solo si es de este sitio, interna y se puede abrir. La salida es
+  un link al form y no el form ya abierto: así la dirección, el token y el foco son los de siempre.
+- **Lo escrito lo guarda el navegador (AC-24)**: `js/lib/kept-form.js`, con el contrato en
+  `docs/guide-js.md`. El servidor no conserva nada de un envío rechazado.
 - **El POST de login de `/auth` no filtra por rol**: un `ADMIN` que llegue a
   `POST /auth/validate-login` sigue autenticando y aterriza en `/admin/home` con sus permisos
   intactos, aunque la página `/auth/login` ya no le sea alcanzable. Es lo que sobrevive del AC-14
@@ -336,7 +360,7 @@ ordenadas (todo en `config/SecurityConfig.java`):
 | 3 (default) | resto | `/auth/login` / `/auth/validate-login` | `/auth/logout` → `/auth/login?logout=true` | según rol |
 
 - Las 3 comparten el mismo `UserDetailsService`, `PasswordEncoder` y `SessionRegistry`
-  (max 1 sesión por usuario se mantiene).
+  (sin límite de sesiones por cuenta; todas registradas, 01-LOG AC-13).
 - Chain 3: `/` y `/share/**` permitAll (no cambia), `/places/**`, `/plans/**`, resto
   `authenticated()`.
 - Un `AuthenticationSuccessHandler` común: si `authorities` incluye `ROLE_ADMIN` →
@@ -372,7 +396,7 @@ public class SecurityConfig {
             .logoutSuccessUrl("/auth/login?logout=true")
             .invalidateHttpSession(true)
             .deleteCookies("JSESSIONID"))
-        .sessionManagement(s -> s.maximumSessions(1).sessionRegistry(registry).maxSessionsPreventsLogin(false));
+        .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(registry));
     return http.build();
   }
 
