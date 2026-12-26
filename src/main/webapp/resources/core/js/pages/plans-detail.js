@@ -1332,17 +1332,18 @@ createApp({
             }, 'No se pudo reordenar.');
         };
 
-        /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si alguna
-           tiene algo cargado a mano. La duración siempre viene escrita; es de la persona cuando no
-           es la que le toca al lugar. Espeja PlanPlace.hasEdits(). */
-        const stopsHaveEdits = computed(() => planPlaces.value.some((item) => Boolean(
+        /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
+           algo que cargó una persona. Una sugerencia trae hasta tres paradas: si hay más, alguna se
+           agregó. La duración siempre viene escrita; es de la persona cuando no es la que le toca
+           al lugar. Espeja SurprisePlanServiceImpl.losesWork(). */
+        const suggestionLosesWork = computed(() => planPlaces.value.length > 3 || planPlaces.value.some((item) => Boolean(
             item.description || item.timePinned || item.transportModeToNext || item.travelMinutesToNext
             || (item.durationMinutes
                 && item.durationMinutes !== effectiveMinutes({ place: scheduleStopOf(item).place }))
         )));
         // Se pide una sola vez: hasta que llega la página nueva el botón queda deshabilitado.
         const suggesting = ref(false);
-        const onSuggest = () => { suggesting.value = !stopsHaveEdits.value; };
+        const onSuggest = () => { suggesting.value = !suggestionLosesWork.value; };
         const onSuggestConfirmed = (event) => {
             event.target.elements.discardEdits.value = 'true';
             suggesting.value = true;
@@ -1436,7 +1437,7 @@ createApp({
             dragSummary,
             dragAnnouncement, conflictAnnouncement, canReorderStops, planDate, defaultModeLabel, LEG_ICONS,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
-            noticeBox, errorBox, categoryStyle, stopsHaveEdits, suggesting, onSuggest,
+            noticeBox, errorBox, categoryStyle, suggestionLosesWork, suggesting, onSuggest,
             onSuggestConfirmed,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
             formatDate, onPlaceClosed, setDraft, fieldValue, durationRejected, updateDuration, addPlace,

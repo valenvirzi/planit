@@ -11,7 +11,7 @@ public interface SurprisePlanService {
     /** Quedaron menos paradas que antes: sin repetir lugares no entraban mas. */
     CHANGED_WITH_FEWER_STOPS,
     NO_OTHER_PLACES,
-    /** Hay notas, horarios o duraciones cargadas a mano y quien lo pidio no lo sabia. */
+    /** Hay paradas agregadas, notas u horarios de una persona y quien lo pidio no lo sabia. */
     WOULD_LOSE_EDITS,
   }
 

@@ -175,7 +175,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | AC-25 | Mis planes lleva a Mi calendario y a Sorprendeme desde el encabezado, también a 320px de ancho. La tarjeta de un plan ajeno nombra a quien lo organiza, nunca con su correo |
 | AC-26 | Un plan armado con Sorprendeme sigue siendo un plan sorpresa aunque se cambien sus notas, sus importes o sus paradas: quien lo edita conserva el lápiz del nombre, "Otra sugerencia" y la cantidad de personas. Escribir una nota no convierte un plan común en sorpresa |
 | AC-27 | "Otra sugerencia" cambia las paradas del mismo plan por otras de su estilo que entren en el presupuesto de ahora, sin repetir ninguna de las que estaban y hasta tres. Todo lo demás queda igual: nombre, fecha, traslado, presupuesto, visibilidad y participantes. Si hay menos lugares distintos quedan menos paradas; si no hay ninguno, no cambia nada. La página dice qué pasó y el foco queda en el recorrido o, si no cambió, en el aviso junto al botón |
-| AC-28 | "Otra sugerencia" pregunta antes solo si alguna parada tiene una nota, un horario fijado, una duración o un traslado cargado a mano. Si se cargó después de abrir la página, el servidor no cambia nada y lo avisa. Pedirla varias veces a la vez no mezcla paradas |
+| AC-28 | "Otra sugerencia" pregunta antes solo si hay más de tres paradas (alguna se agregó) o si alguna tiene una nota, un horario fijado, una duración o un traslado cargado a mano. Si se cargó después de abrir la página, el servidor no cambia nada y lo avisa. Pedirla varias veces a la vez no mezcla paradas |
 | AC-29 | "Otra sugerencia" es solo de quien puede editar el plan, y solo de un plan sorpresa; para el resto responde como si el plan no existiera, y a quien fue baneado, como el resto del plan |
 | AC-30 | Sorprendeme no acepta una fecha anterior a hoy, y "hoy" es el de Buenos Aires |
 
@@ -264,7 +264,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 |---|------|-------------|
 | I-24 | Un plan con el formato viejo sigue siendo sorpresa y ese texto no sale en el detalle, la vista pública, Mis planes ni la API; editar notas e importes no le saca nada; una nota parecida no convierte un plan común | AC-26 |
 | I-25 | "Otra sugerencia" cambia las paradas sin crear otro plan ni tocar el resto; con un solo lugar distinto, con ninguno, con presupuesto cero, sin presupuesto, sin paradas y con fecha pasada | AC-27 |
-| I-26 | Con una nota cargada no cambia nada hasta que se acepta perderla | AC-28 |
+| I-26 | Con una nota cargada, o con paradas agregadas, no cambia nada hasta que se acepta perderlas | AC-28 |
 | I-27 | Participante, persona baneada, tercero, sin sesión, sin CSRF y plan común quedan afuera; el editor puede | AC-29 |
 | I-28 | La copia de un plan sorpresa, viejo o nuevo, también lo es | AC-26 |
 

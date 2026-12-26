@@ -261,15 +261,24 @@ class SurprisePlanIntegrationTest {
       .andExpect(flash().attribute("surpriseNotice", containsString("notas, horarios")));
     assertThat(stopsOf(reload(id)), contains("MALBA"));
 
-    mvc
-      .perform(
-        post("/plans/{id}/surprise", id)
-          .with(user(OWNER))
-          .with(csrf())
-          .param("discardEdits", "true")
-      )
-      .andExpect(redirectedUrl("/plans/" + id + "#itinerary-heading"));
+    suggestDiscardingEdits(id);
     assertThat(stopsOf(reload(id)), contains("Teatro Colón"));
+  }
+
+  @Test
+  void lasParadasAgregadasNoSePierdenSinAviso() throws Exception {
+    Place moderno = savePlace("Museo Moderno", PlaceCategory.MUSEUM);
+    Place bar = savePlace("Bar Sur", PlaceCategory.BAR);
+    UUID id = saveSurprisePlan(malba, colon, moderno, bar);
+    savePlace("Centro Cultural Recoleta", PlaceCategory.CULTURE);
+
+    suggest(id, OWNER)
+      .andExpect(redirectedUrl("/plans/" + id))
+      .andExpect(flash().attribute("surpriseNotice", containsString("paradas agregadas")));
+    assertThat(stopsOf(reload(id)), hasSize(4));
+
+    suggestDiscardingEdits(id);
+    assertThat(stopsOf(reload(id)), contains("Centro Cultural Recoleta"));
   }
 
   @Test
@@ -373,6 +382,17 @@ class SurprisePlanIntegrationTest {
     assertThat(detail, containsString("Otra sugerencia"));
     assertThat(detail, containsString("Editar el nombre del plan"));
     assertThat(detail, containsString("Plan sorpresa · ajustá las paradas"));
+  }
+
+  private void suggestDiscardingEdits(UUID id) throws Exception {
+    mvc
+      .perform(
+        post("/plans/{id}/surprise", id)
+          .with(user(OWNER))
+          .with(csrf())
+          .param("discardEdits", "true")
+      )
+      .andExpect(redirectedUrl("/plans/" + id + "#itinerary-heading"));
   }
 
   private void saveBudget(UUID id, String minimum, String maximum, String notes) throws Exception {

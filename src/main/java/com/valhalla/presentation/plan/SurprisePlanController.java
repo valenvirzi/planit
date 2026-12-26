@@ -119,7 +119,7 @@ public class SurprisePlanController {
       case WOULD_LOSE_EDITS -> {
         redirectAttributes.addFlashAttribute(
           NOTICE_ATTR,
-          "No cambiamos nada: las paradas tienen notas, horarios o duraciones que se perderían. " +
+          "No cambiamos nada: hay paradas agregadas, notas, horarios o duraciones que se perderían. " +
           "Si igual querés otras, volvé a tocar “Otra sugerencia”."
         );
         yield new ModelAndView(detail);

@@ -50,7 +50,7 @@ public class SurprisePlanServiceImpl implements SurprisePlanService {
     if (others.isEmpty()) {
       return Suggestion.NO_OTHER_PLACES;
     }
-    if (!discardEdits && stops.stream().anyMatch(PlanPlace::hasEdits)) {
+    if (!discardEdits && losesWork(stops)) {
       return Suggestion.WOULD_LOSE_EDITS;
     }
     boolean fewer = others.size() < Math.min(stops.size(), SurpriseStops.MAX_STOPS);
@@ -66,6 +66,11 @@ public class SurprisePlanServiceImpl implements SurprisePlanService {
     plan.setSurpriseStyle(plan.getSurpriseStyle());
     planRepository.save(plan);
     return fewer ? Suggestion.CHANGED_WITH_FEWER_STOPS : Suggestion.CHANGED;
+  }
+
+  /** Una sugerencia nunca trae mas de tres paradas: si hay mas, alguna la agrego una persona. */
+  private static boolean losesWork(List<PlanPlace> stops) {
+    return (stops.size() > SurpriseStops.MAX_STOPS || stops.stream().anyMatch(PlanPlace::hasEdits));
   }
 
   private List<Place> pickOthers(Plan plan) {

@@ -488,11 +488,11 @@
             <!-- [SURPRISE] Por qué las paradas quedaron como estaban. Toma el foco al llegar (plans-detail.js). -->
             <p v-pre th:if="${canEditPlan and surpriseNotice != null}" id="surprise-notice" tabindex="-1" class="notice mt-3" th:text="${surpriseNotice}">No cambiamos nada.</p>
             <div th:if="${canEditPlan}" class="mt-4 flex flex-wrap justify-end gap-2">
-                <!-- [SURPRISE] Otras paradas para este mismo plan. Pregunta antes solo si las de ahora
-                     tienen algo cargado a mano; al aceptar, discardEdits se lo dice al servidor. -->
+                <!-- [SURPRISE] Otras paradas para este mismo plan. Pregunta antes solo si con las
+                     de ahora se va algo que cargó una persona; al aceptar, discardEdits se lo dice al servidor. -->
                 <form th:if="${plan.surprise}" method="post" th:action="@{/plans/{id}/surprise(id=${plan.id})}"
-                    :data-confirm-title="stopsHaveEdits ? '¿Cambiar las paradas?' : null"
-                    data-confirm-message="Se pierden las notas, los horarios y las duraciones que se cargaron en las paradas de ahora."
+                    :data-confirm-title="suggestionLosesWork ? '¿Cambiar las paradas?' : null"
+                    data-confirm-message="Se reemplazan todas las paradas de ahora, también las que se agregaron, y se pierden sus notas, horarios y duraciones."
                     data-confirm-action="Cambiar las paradas" @submit="onSuggest" @confirmed="onSuggestConfirmed">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <input type="hidden" name="discardEdits" value="false">
