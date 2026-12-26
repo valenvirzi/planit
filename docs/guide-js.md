@@ -325,6 +325,8 @@ src/main/webapp/resources/core/js/
   lib/private-share.js     usePrivateShare(): el diálogo que pregunta antes de compartir un plan privado [shipped]
   lib/read-more.js         initReadMore(): "Ver más" solo cuando el texto se corta [shipped]
   lib/print-sheet.js       renderPrintSheet(): los días y las notas de la hoja impresa, al día con lo que se edita en el detalle [shipped]
+  lib/kept-form.js         keepForm(): lo escrito vuelve al form si el envío se rechazó por una página vieja o una sesión cerrada [shipped]
+  lib/password-fields.js   largo y coincidencia de una contraseña nueva, avisados antes de enviar (`data-password-form`) [shipped]
   <vendored>.js            vue.global.prod.js, tailwind-browser.js, lucide.min.js, leaflet.js
 ```
 
@@ -350,6 +352,22 @@ which returns a marker that is **not** added to a map -- callers chain
 appends an `Element` passed as `divIcon({ html })`, which is why no view hands Leaflet HTML
 any more. The two icon tables that used to live in `plans-detail.js` and `places-list.js`
 are the one table here.
+
+`lib/kept-form.js` keeps what someone typed when the server refuses a form because the page went
+stale or the session closed. `layouts/base.html` loads it everywhere, so a form only opts in:
+
+- `<form data-keep-form>` keeps its named, visible fields on submit and puts them back, once, when the
+  form with the same `action` opens after the refusal. Each field gets `input` and `change`, and a
+  toast says it. Any other page that follows the submit means it was processed, and forgets it.
+- A form of a signed-in person **must** carry `data-keep-owner` with the account id
+  (`th:data-keep-owner="${owner.id}"`): with another account in the same tab nothing is shown.
+- State outside a visible field (a hidden value, a list Vue owns) goes through the function, called
+  after the page's own listeners are ready, instead of `data-keep-form`:
+  `keepForm(form, { save: () => value, restore: (value) => {} })`. `value` has to survive JSON.
+  `pages/profile-edit.js` is the example.
+- Passwords, files and hidden fields are never kept, and neither is a secret in `save`. It lives in
+  this tab's `sessionStorage`, one form at a time, and signing out clears it. Only native submits: a
+  form sent with `apiFetch` never leaves the page, so it has nothing to recover.
 
 Vendored files follow their serving path: a script goes in `resources/core/js/` and a
 stylesheet in `resources/css/`, because `/js/*` and `/css/*` are what the templates request.

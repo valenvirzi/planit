@@ -1,11 +1,13 @@
 package com.valhalla.infrastructure.security;
 
+import com.valhalla.presentation.shared.DeactivatedAccount;
 import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 
@@ -18,11 +20,12 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
  * ese destino estático se llevaría el parámetro. Cada página de login tiene el suyo.
  *
  * <p>El correo escrito vuelve al form ({@link LoginEmail}), exista o no la cuenta: la respuesta es la
- * misma en los dos casos.
+ * misma en los dos casos. Solo quien puso la contraseña correcta de una cuenta desactivada se entera
+ * de que lo está ({@link DeactivatedAccount}).
  */
 public class CustomAuthenticationFailureHandler implements AuthenticationFailureHandler {
 
-  private final String errorUrl;
+  private final String loginPage;
   private final String emailParameter;
 
   /**
@@ -30,7 +33,7 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
    * @param emailParameter el parámetro del form que trae el correo
    */
   public CustomAuthenticationFailureHandler(String loginPage, String emailParameter) {
-    this.errorUrl = loginPage + "?error=true";
+    this.loginPage = loginPage;
     this.emailParameter = emailParameter;
   }
 
@@ -41,8 +44,12 @@ public class CustomAuthenticationFailureHandler implements AuthenticationFailure
     AuthenticationException exception
   ) throws IOException, ServletException {
     LoginEmail.remember(request, request.getParameter(this.emailParameter));
+    boolean deactivated = exception instanceof DisabledException;
+    if (deactivated) {
+      DeactivatedAccount.remember(request);
+    }
     String target = LoginRedirects.withDestination(
-      this.errorUrl,
+      deactivated ? this.loginPage : this.loginPage + "?error=true",
       request.getParameter(LoginRedirects.DESTINATION_PARAM)
     );
     response.sendRedirect(request.getContextPath() + target);

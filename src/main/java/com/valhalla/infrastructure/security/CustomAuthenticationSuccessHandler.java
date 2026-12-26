@@ -1,6 +1,7 @@
 package com.valhalla.infrastructure.security;
 
 import com.valhalla.presentation.shared.LoginRedirects;
+import com.valhalla.presentation.shared.OpenSessionMark;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,6 +20,7 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
     Authentication authentication
   ) throws IOException, ServletException {
     request.getSession().setAttribute("loginTime", System.currentTimeMillis());
+    OpenSessionMark.leave(request, response);
 
     // Si el login vino de una pagina concreta (el plan publico, /explore, una ruta protegida que se
     // abrio sin sesion), se vuelve a esa ruta. Sin el parametro, o con redirect=/ (lo que arma el

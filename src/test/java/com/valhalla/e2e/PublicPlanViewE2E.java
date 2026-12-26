@@ -9,10 +9,12 @@ import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -27,6 +29,7 @@ public class PublicPlanViewE2E extends E2eBase {
   private static final String PLAN_NAME = "Viaje publico E2E";
   private static final String PLAN_DESCRIPTION = "Un plan para compartir por link";
 
+  private static final String ADMIN_PASSWORD = "password";
   private static final int PHONE_HEIGHT = 844;
   private static final String ACTIONS = "[data-plan-actions]";
 
@@ -330,6 +333,39 @@ public class PublicPlanViewE2E extends E2eBase {
     page.keyboard().press("Enter");
     page.waitForSelector("input[name='score'][value='2'][checked]");
     waitForRatingInView();
+  }
+
+  /** La sesion que se cerro desde otro dispositivo no deja a nadie mirando el plan sin saberlo. */
+  @Test
+  void T_PVP_029_elPlanAvisaUnaVezQueLaSesionSeCerro() {
+    String planPath = givenAPublicPlan();
+    newPhone(390, PHONE_HEIGHT);
+    arrange().signInAsAdmin();
+    Page phone = page;
+    newContext();
+    arrange().signInAsAdmin();
+    open("/profile/change-password");
+    for (String field : List.of("#currentPassword", "#newPassword", "#confirmPassword")) {
+      page.fill(field, ADMIN_PASSWORD);
+    }
+    page.click("main form button[type='submit']");
+    page.waitForURL(Pattern.compile(".*/profile/[0-9a-f-]{36}.*"));
+
+    page = phone;
+    open(planPath);
+    awaitStyles();
+    Locator notice = page.locator("#session-closed");
+    page.waitForFunction("() => document.activeElement?.id === 'session-closed'");
+    assertThat(notice.innerText(), containsString("Tu sesión se cerró"));
+    assertThat(bottomOf("#session-closed"), lessThanOrEqualTo(topOf(ACTIONS)));
+
+    notice.locator("a").click();
+    page.waitForSelector("#btn-login");
+    page.fill("#email", "test@unlam.edu.ar");
+    page.fill("#password", ADMIN_PASSWORD);
+    page.click("#btn-login");
+    page.waitForURL("**" + planPath);
+    assertThat(notice.count(), is(0));
   }
 
   private void waitForRatingInView() {

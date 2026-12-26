@@ -9,10 +9,12 @@ import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.infrastructure.security.UserSessions;
 import com.valhalla.presentation.bookmark.BookmarkCards;
 import com.valhalla.presentation.plan.PlanFeedCards;
 import com.valhalla.presentation.shared.AvatarUrlPolicy;
 import com.valhalla.presentation.shared.LoginRedirects;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,6 +62,7 @@ public class ProfileController {
   private final PlanBookmarkService planBookmarkService;
   private final FollowService followService;
   private final PlanRatingService planRatingService;
+  private final UserSessions userSessions;
 
   @Autowired
   public ProfileController(
@@ -67,13 +70,15 @@ public class ProfileController {
     PlanService planService,
     PlanBookmarkService planBookmarkService,
     FollowService followService,
-    PlanRatingService planRatingService
+    PlanRatingService planRatingService,
+    UserSessions userSessions
   ) {
     this.userService = userService;
     this.planService = planService;
     this.planBookmarkService = planBookmarkService;
     this.followService = followService;
     this.planRatingService = planRatingService;
+    this.userSessions = userSessions;
   }
 
   /**
@@ -196,14 +201,15 @@ public class ProfileController {
   /**
    * [PROF] Exige la contrasena actual correcta (AC-07): un mismatch llega como
    * {@code rejectValue("currentPassword")} y re-rende el form sin cambiar nada; el exito
-   * redirige con el aviso. {@code maximumSessions(1)} intacto: cambiar la propia contrasena NO
-   * invalida la sesion actual, el flujo observable lo prueba E-02.
+   * redirige con el aviso. Cierra las sesiones de la cuenta en los demas dispositivos y conserva la
+   * que hizo el cambio (AC-08).
    */
   @PostMapping("/change-password")
   public ModelAndView changePassword(
     @Valid @ModelAttribute("changePasswordForm") ChangePasswordForm form,
     BindingResult bindingResult,
-    Authentication authentication
+    Authentication authentication,
+    HttpSession session
   ) {
     User me = sessionUser(authentication);
     if (bindingResult.hasErrors()) {
@@ -218,6 +224,7 @@ public class ProfileController {
       bindingResult.rejectValue("currentPassword", null, "La contraseña actual no es correcta");
       return new ModelAndView(VIEW_CHANGE_PASSWORD);
     }
+    userSessions.closeOthersOf(authentication.getName(), session.getId());
     return new ModelAndView(REDIRECT_PROFILE + me.getId() + "?passwordChanged=true");
   }
 

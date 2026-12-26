@@ -6,6 +6,8 @@
  * opcion de la galeria lo vacia, y escribir en el pisa la seleccion.
  */
 
+import { keepForm } from '../lib/kept-form.js';
+
 const form = document.getElementById('profile-form');
 const avatar = document.getElementById('avatarUrl');
 const customUrl = document.getElementById('avatarUrlText');
@@ -43,4 +45,13 @@ form.addEventListener('submit', () => { saving = true; });
 window.addEventListener('beforeunload', (event) => {
   if (!saving && isDirty()) event.preventDefault();
   saving = false;
+});
+
+/* El campo oculto no se guarda solo: lo que se repone es la eleccion, y con ella la vista previa. */
+keepForm(form, {
+  save: () => avatar.value,
+  restore: (value) => {
+    customUrl.value = [...choices].some((choice) => choice.dataset.avatarValue === value) ? '' : value;
+    choose(value);
+  }
 });

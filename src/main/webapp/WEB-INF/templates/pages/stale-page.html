@@ -1,0 +1,30 @@
+<!DOCTYPE HTML>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layouts/base :: head(${stale.title + ' - PlanIt'})}"></head>
+
+<body th:replace="~{layouts/base :: layout(~{::main})}">
+
+  <!-- [AUT] AC-06: lo que ve quien mandó un form desde una página vieja o con la sesión ya cerrada
+       (StalePageHandler). data-form-rejected le avisa a js/lib/kept-form.js que lo escrito no se
+       guardó, así lo repone cuando la persona vuelve al form. -->
+  <main class="flex flex-1 items-center justify-center p-4" data-form-rejected>
+    <div class="w-full max-w-md panel p-6 sm:p-8">
+      <h1 class="text-2xl font-semibold text-gray-900" th:text="${stale.title}">La página quedó vieja</h1>
+      <p class="mt-3 text-gray-600" th:text="${stale.message}">Volvé a abrirla y probá de nuevo.</p>
+      <p th:if="${stale.backToForm}" class="mt-3 text-gray-600" data-kept-form-note hidden>
+        Cuando vuelvas vas a encontrar lo que habías escrito, salvo las contraseñas.
+      </p>
+
+      <form th:if="${stale.signOut}" id="sign-out-again" th:action="@{${stale.link}}" method="POST">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit" class="btn-app mt-6 w-full" th:text="${stale.linkText}">Cerrar sesión</button>
+      </form>
+      <a th:unless="${stale.signOut}" id="stale-page-next" th:href="@{${stale.link}}"
+        class="btn-app mt-6 w-full" th:text="${stale.linkText}">Iniciar sesión</a>
+    </div>
+  </main>
+
+</body>
+
+</html>

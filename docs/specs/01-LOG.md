@@ -21,7 +21,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-02 | El email debe ser válido y la password mínimo 8 caracteres |
 | AC-03 | Un email ya registrado no puede volver a registrarse |
 | AC-04 | Un usuario registrado puede iniciar sesión con email + password correctos |
-| AC-05 | Login con credenciales inválidas muestra error |
+| AC-05 | Login con credenciales inválidas muestra "Correo o contraseña inválidos.", igual con un correo sin cuenta. Solo quien pone la contraseña correcta de una cuenta desactivada lee "Tu cuenta está desactivada: mientras siga así no podés ingresar."; ese aviso se muestra una vez y no viaja en la URL |
 | AC-06 | Al hacer logout, la sesión se invalida y redirige a /admin/login |
 | AC-07 | Rutas protegidas: `/plans` redirige a `/auth/login` sin sesión; `/admin/home` y `/admin/users` siguen redirigiendo a `/admin/login`. Después de entrar se vuelve a la página que se abrió (08-AUT, AC-11 y AC-12) |
 | AC-08 | Rutas públicas (/, /admin/login, /share/**) no requieren sesión |
@@ -29,12 +29,13 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-10 | El header muestra link de login cuando no hay sesión |
 | AC-11 | POST sin token CSRF devuelve 403 Forbidden |
 | AC-12 | Endpoints /api/** no requieren CSRF |
-| AC-13 | Solo hay 1 sesión activa por usuario (la última prevalece). En el navegador que la perdió, lo público se sigue abriendo como invitado y lo protegido va al login, que explica una vez que la sesión se cerró y después vuelve a esa página. Lo mismo si se cerró por cambiar la contraseña (08-AUT, AC-19) |
+| AC-13 | Una cuenta puede tener la sesión abierta en varios dispositivos a la vez, sin límite: entrar en uno no cierra los demás. Todas quedan registradas, así se pueden cerrar desde afuera (AC-19). En el navegador que la perdió, lo público se sigue abriendo como invitado (13-PVP, AC-21) y lo protegido va al login, que explica una vez que la sesión se cerró y después vuelve a esa página, también si lo que se hizo fue enviar un form |
 | AC-14 | En `/admin/users`, rotar una contraseña y eliminar una cuenta piden confirmación: dice a quién (nombre y correo) y qué cambia, y "Cancelar" tiene el foco |
 | AC-15 | `/admin/users` busca por "nombre apellido" o correo sin distinguir acentos ni mayúsculas, filtra por rol y estado, dice cuántos hay y muestra 25 por página. Editar, activar, desactivar, rotar la contraseña y eliminar vuelven a la misma página de resultados |
 | AC-16 | Crear, editar, activar, desactivar y eliminar un usuario lo confirman con un aviso. La contraseña generada, al crear o al rotar, dice de quién es ("Contraseña nueva de {correo}") y se muestra una sola vez; nunca viaja en la URL. Un usuario que no existe vuelve al listado con "No encontramos ese usuario." |
 | AC-17 | El form de usuario marca cada campo rechazado con su motivo, pone el foco en el primero y conserva lo demás |
 | AC-18 | Desactivar una cuenta cierra en el momento sus sesiones abiertas y no la deja volver a entrar. Sus planes públicos salen de los listados (25-PABM, AC-12), pero el link los sigue mostrando, quienes participan los conservan, y sumarse o clonarlos funciona como antes; el nombre de quien los creó queda sin link a un perfil que no abre (11-PROF, AC-26). La confirmación dice las dos cosas y cuántos planes públicos tiene la cuenta, con el foco en "Cancelar", y el aviso posterior lo repite. Reactivarla los devuelve a los listados |
+| AC-19 | Cambiar la propia contraseña cierra las demás sesiones de la cuenta y deja la que se está usando (11-PROF, AC-08). Si un admin le genera una contraseña nueva a una cuenta, la elimina, o le cambia el correo o el rol, se cierran todas; editar solo el nombre no cierra ninguna. Si la cuenta es la del propio admin, sigue adentro donde hizo el cambio y se cierran las demás. Recuperar la contraseña las cierra todas (08-AUT, AC-19) |
 
 ## Escenarios de Test
 
@@ -72,10 +73,25 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | I-14 | `POST /admin/validate-login` sin CSRF → 403 Forbidden | AC-11 |
 | I-15 | `POST /admin/validate-login` con email inexistente → redirige a `/admin/login?error=true` | AC-05 |
 | I-16 | `GET /admin/login` sin sesión → 200 con link de login en la navbar | AC-10 |
-| I-17 | Login 2 veces con el mismo usuario → solo 1 sesión activa (la última prevalece, la primera queda expirada) | AC-13 |
+| I-17 | `shouldTrackEverySessionOfAUser`: login 2 veces con el mismo usuario → las dos sesiones quedan activas y registradas | AC-13 |
 | I-25 | `aSessionClosedElsewhereExplainsItAtLoginAndKeepsThePage` (`ReturnAfterLoginTest`) | AC-13 |
 | I-26 | `aClosedSessionStillOpensWhatIsPublic` (`ReturnAfterLoginTest`) | AC-13 |
 | I-27 | `aFormSentFromAClosedSessionGoesToItsLogin`: también en `/admin` (`ReturnAfterLoginTest`) | AC-13 |
+| I-33 | `aFormSentFromAClosedSessionComesBackToItsPage`: a la página del form, no a la dirección del `POST` (`ReturnAfterLoginTest`) | AC-13 |
+| I-34 | `aScriptDoesNotUseUpTheExplanation`: el pedido de un script no gasta el aviso del login (`ReturnAfterLoginTest`) | AC-13 |
+
+### Sesiones de una cuenta (`integration/AccountSessionsTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-35 | `aNewLoginLeavesTheOtherDevicesSignedIn`, `theAdminLoginAllowsSeveralDevicesToo` | AC-13 |
+| I-36 | `changingYourPasswordClosesTheOtherDevicesOnly`, `aRejectedChangeClosesNothing` | AC-19 |
+| I-37 | `theDeviceThatChangedItCanBeClosedLater`: un cambio posterior desde otro dispositivo también cierra la que hizo el primero | AC-13, AC-19 |
+| I-38 | `theSessionOpenedBySigningUpIsClosedLikeAnyOther` | AC-13, AC-19 |
+| I-39 | `aPasswordSetByAnAdminClosesEveryDevice`, `aDeletedAccountIsClosedEverywhere` | AC-19 |
+| I-40 | `aNewEmailOrRoleClosesEveryDevice`, `editingOnlyTheNameClosesNothing` | AC-19 |
+| I-41 | `anAdminWhoChangesTheirOwnPasswordStaysSignedIn`, `anAdminWhoChangesTheirOwnEmailStaysSignedInWithTheNewOne` | AC-19 |
+| I-42 | `closingAnAccountWithoutOpenSessionsJustWorks` | AC-19 |
 
 ### Listado y form de usuarios (`integration/AdminListsIntegrationTest.java`, `integration/UserControllerTest.java`)
 
@@ -139,10 +155,17 @@ Los textos según cuántos planes públicos tiene la cuenta: `presentation/user/
   `usernameParameter("email")`; la cadena de usuarios (1, `/auth/validate-login`) usa
   `usernameParameter("username")`, que es lo que el `input` de `pages/auth/user/login.html`
   declara. La UI (Vue) y los tests/E2E usan `#email`.
-- **AC-13**: requiere `HttpSessionEventPublisher` (registrado en `MyServletInitializer`) + el bean
-  `SessionRegistry` (SecurityConfig) para que `maximumSessions(1)` funcione de verdad. Qué ve la
-  sesión desplazada lo decide `ClosedSessionStrategy`; el aviso viaja por la sesión nueva
-  (`ClosedSession`), no por la URL.
+- **AC-13 (cambio de decisión)**: antes había una sola sesión por cuenta y la última cerraba la
+  anterior; entrar desde el celular sacaba a la persona de la computadora. `SecurityConfig` declara
+  `maximumSessions(-1)`: sin límite, pero declarado, porque es lo que anota cada sesión en el
+  `SessionRegistry`. El `HttpSessionEventPublisher` (registrado en `MyServletInitializer`) saca del
+  registro las que terminan. Qué ve una sesión cerrada desde afuera lo decide
+  `ClosedSessionStrategy`; el aviso viaja por la sesión nueva (`ClosedSession`), no por la URL.
+- **AC-19**: `UserSessions` busca las sesiones por correo. El principal incluye el hash de la
+  contraseña, así que después de cambiarla la sesión que quedó abierta sigue registrada con el
+  anterior; buscando por igualdad no se la encontraría.
+- **AC-05**: `SecurityConfig` hace revisar primero la contraseña y después si la cuenta está activa,
+  al revés que Spring. El aviso va por la sesión (`DeactivatedAccount`).
 - **Dos cadenas, dos superficies**: `/admin/**` es el ABM de usuarios y `/auth/**` es el
   self-service. Ambas existen y ambas llevan cobertura completa de lo que les corresponde, pero
   no los mismos escenarios: un usuario self-service no puede editar ni borrar cuentas, así que
@@ -252,8 +275,7 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID")
             )
             .sessionManagement(session -> session
-                .maximumSessions(1)
-                .maxSessionsPreventsLogin(false)
+                .maximumSessions(-1)
             );
         return http.build();
     }
