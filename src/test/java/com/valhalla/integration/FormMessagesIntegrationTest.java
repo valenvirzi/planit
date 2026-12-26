@@ -1,9 +1,11 @@
 package com.valhalla.integration;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -54,6 +56,23 @@ public class FormMessagesIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("Ingresá un número válido.")))
       .andExpect(content().string(not(containsString("Failed to convert"))));
+  }
+
+  /** Un ejemplo adentro del campo se lee como un valor ya cargado, y mandar el form falla. */
+  @Test
+  @WithMockUser(username = EMAIL)
+  public void surpriseFormStartsWithEmptyFieldsAndNoExampleValues() throws Exception {
+    String html =
+      this.mockMvc.perform(get("/plans/surprise"))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+    String form = html.split("for=\"budget\"")[1].split("</form>")[0];
+
+    assertThat(form, not(containsString("placeholder=")));
+    assertThat(form, containsString("Estimamos el costo de cada lugar según su categoría."));
+    assertThat(form, not(containsString("museo, parque")));
   }
 
   @Test
