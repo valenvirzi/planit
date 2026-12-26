@@ -30,7 +30,7 @@ public class PlanBanE2E extends E2eBase {
       plans.openRequests();
       page.locator("form[action*='/join-requests/'] button[value='accept']").click();
       guest.navigate(detailUrl);
-      assertThat(guest.locator(".plan-header h2")).containsText("Plan BAN");
+      assertThat(guest.locator(".plan-header h1")).containsText("Plan BAN");
       // El invitado no tiene el botón de baneados (vive en Participantes con th:if de edición).
       assertThat(guest.locator("[aria-controls='banned-participants']")).hasCount(0);
       // [STD-009/AC-09] "Más opciones" salió de la cabecera: ni menú, ni su trigger.
@@ -50,7 +50,7 @@ public class PlanBanE2E extends E2eBase {
       assertThat(page.locator("#participants-dialog")).isVisible();
       assertThat(ban).isFocused();
       guest.reload();
-      assertThat(guest.locator(".plan-header h2")).containsText("Plan BAN");
+      assertThat(guest.locator(".plan-header h1")).containsText("Plan BAN");
       ban.click();
       page.locator("#confirm-dialog-accept").click();
       new WebPage(page).waitForPath("/plans/" + planId);
@@ -79,7 +79,7 @@ public class PlanBanE2E extends E2eBase {
       plans.openRequests();
       page.locator("form[action*='/join-requests/'] button[value='accept']").click();
       guest.navigate(detailUrl);
-      assertThat(guest.locator(".plan-header h2")).containsText("Plan BAN");
+      assertThat(guest.locator(".plan-header h1")).containsText("Plan BAN");
       assertThat(guest.locator(".stop-details")).hasCount(1);
     }
   }

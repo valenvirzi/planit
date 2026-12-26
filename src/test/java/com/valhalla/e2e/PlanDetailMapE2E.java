@@ -16,7 +16,6 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.BoundingBox;
-import com.microsoft.playwright.options.SelectOption;
 import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
 import java.util.function.Consumer;
@@ -96,7 +95,7 @@ public class PlanDetailMapE2E extends E2eBase {
     // Los demás lugares aparecen al elegir uno para agregar, y el encuadre no se mueve.
     List<Pin> before = pins();
     togglePicker();
-    assertThat(page.locator("#map [aria-label='Lugar en Ushuaia']")).hasCount(1);
+    assertThat(page.locator("#map [title='Lugar en Ushuaia']")).hasCount(1);
     assertEquals(before, pins(), "abrir el picker no cambia el encuadre");
     togglePicker();
     assertThat(page.locator(OTHER_PINS)).hasCount(0);
@@ -120,9 +119,7 @@ public class PlanDetailMapE2E extends E2eBase {
     assertThat(page.locator(STOP_PINS)).hasCount(2);
     assertStopsFillTheMap();
 
-    togglePicker();
-    page.getByLabel("Lugar para agregar al plan").selectOption(new SelectOption().setIndex(1));
-    page.locator("#add-place-panel button").click();
+    new PlansPage(page).addFirstOfferedPlace();
     assertThat(page.locator(STOP_PINS)).hasCount(3);
     assertStopsFillTheMap();
   }

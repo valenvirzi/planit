@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.Media;
-import com.microsoft.playwright.options.SelectOption;
+import com.valhalla.e2e.views.PlansPage;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -112,12 +112,9 @@ public class PrintItineraryE2E extends E2eBase {
     saving(() -> handle.press("Enter"));
     assertSheetIsUpToDate(original);
 
-    page.locator("button[aria-controls='add-place-panel']").click();
-    Locator catalog = page.getByLabel("Lugar para agregar al plan");
-    assertThat(catalog.locator("option").nth(1)).isAttached();
-    catalog.selectOption(new SelectOption().setIndex(1));
+    Locator places = new PlansPage(page).openPlaceSearch();
     List<String> reordered = printedSheet(page);
-    saving(() -> page.locator("#add-place-panel button").first().click());
+    saving(() -> places.first().click());
     assertSheetIsUpToDate(reordered);
 
     page.locator(".stop-details").first().click();

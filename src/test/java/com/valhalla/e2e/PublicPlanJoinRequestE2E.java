@@ -41,7 +41,7 @@ public class PublicPlanJoinRequestE2E extends E2eBase {
       assertThat(page.locator("[aria-controls='join-requests-dialog']")).hasCount(0);
       visitorPage.navigate(publicUrl);
       new PlansPage(visitorPage).waitForDetailPath();
-      assertThat(visitorPage.locator(".plan-header h2")).containsText("Encuentro privado PET");
+      assertThat(visitorPage.locator(".plan-header h1")).containsText("Encuentro privado PET");
       assertThat(visitorPage.locator(".stop-details")).hasCount(1);
     }
   }

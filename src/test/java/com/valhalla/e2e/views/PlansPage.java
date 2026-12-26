@@ -134,7 +134,7 @@ public class PlansPage extends WebPage {
   }
 
   public String getDetailHeading() {
-    return this.getElementText(".plan-header h2");
+    return this.getElementText(".plan-header h1");
   }
 
   /**
@@ -153,6 +153,21 @@ public class PlansPage extends WebPage {
   public void openConfigTab(String name) {
     openPlanConfig();
     page.locator("#plan-config-dialog [role='tab']:has-text('" + name + "')").click();
+  }
+
+  /** Los lugares que ofrece "Agregar lugar al plan", con el panel abierto. */
+  public Locator openPlaceSearch() {
+    if (!page.locator("#add-place-panel").isVisible()) {
+      page.locator("button[aria-controls='add-place-panel']").click();
+    }
+    Locator results = page.locator("#add-place-panel .place-result");
+    results.first().waitFor();
+    return results;
+  }
+
+  /** Agrega el primer lugar que ofrece el buscador del recorrido. */
+  public void addFirstOfferedPlace() {
+    openPlaceSearch().first().click();
   }
 
   /**

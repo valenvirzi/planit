@@ -92,7 +92,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
       save.click();
       assertThat(name).isFocused();
       assertThat(config).isVisible();
-      assertThat(page.locator(".plan-header h2")).containsText("Plan con nombre");
+      assertThat(page.locator(".plan-header h1")).containsText("Plan con nombre");
     }
 
     // Y si llega igual al servidor, el diálogo se reabre con el aviso y todo lo que se cambió.
@@ -103,14 +103,14 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(name).isFocused();
     assertThat(description).hasValue("Una descripción larga de reescribir");
     assertThat(config.locator("#transportMode")).hasValue("BIKE");
-    assertThat(page.locator(".plan-header h2")).containsText("Plan con nombre");
+    assertThat(page.locator(".plan-header h1")).containsText("Plan con nombre");
 
     name.fill("Plan renombrado");
     save.click();
     plans.waitForDetailPath();
     assertThat(page).hasURL(detailUrl);
     assertThat(config).isHidden();
-    assertThat(page.locator(".plan-header h2")).containsText("Plan renombrado");
+    assertThat(page.locator(".plan-header h1")).containsText("Plan renombrado");
     assertThat(page.locator("#plan-description")).hasText("Una descripción larga de reescribir");
   }
 
@@ -165,7 +165,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     String detailUrl = page.url();
 
     assertThat(page.locator("#plan-app")).isVisible();
-    assertThat(page.locator(".plan-header h2")).containsText("Plan configurable");
+    assertThat(page.locator(".plan-header h1")).containsText("Plan configurable");
 
     // [STD] AC-04: invitar vive plegado dentro de la card centrada de Participantes; se abre esa
     // card y después el accordion (con un modal abierto el resto del documento queda inerte).
@@ -203,7 +203,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     plans.waitForDetailPath();
 
     assertThat(page).hasURL(detailUrl);
-    assertThat(page.locator(".plan-header h2")).containsText("Plan configurable ajustado");
+    assertThat(page.locator(".plan-header h1")).containsText("Plan configurable ajustado");
     assertThat(page.locator("#plan-description"))
       .containsText("Configuración actualizada desde el detalle");
 
