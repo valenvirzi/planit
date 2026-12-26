@@ -325,7 +325,7 @@ Día 2 · dom 25/10
 | E-02 | `PlanWizardE2E` (E01 a E03) | Crear sin hora de inicio y llegar al detalle con las paradas; hora inválida marcada en su paso; borrar la hora con paradas ya cargadas | AC-14, AC-24 |
 | E-03 | `PlanDetailMapE2E.elResumenDelDetalleDiceLoMismoQueLaVistaCompartida` | Fijar un traslado, arrastrar una parada y soltarla: el resumen del detalle es el de la vista compartida en cada paso | AC-25 |
 | E-04 | `PlanPlaceDetailE2E.anImpossibleVisitDurationIsExplainedAndNotSaved` | Cargar -20, 3000, 4 y 1441: el campo explica el límite, conserva lo escrito y nada viaja al servidor; 47 se guarda | AC-05 |
-| E-05 | `PlanSavingE2E` (ficha y nombre) | Con las respuestas retenidas: editar dos campos seguidos, que falle el primero, abrir y reabrir la ficha, dos "Ver más" seguidos, una consulta que llega tarde o falla, una nota rechazada y cambiar el nombre; todo lo confirmado queda guardado y nunca hay dos escrituras a la vez | AC-26 |
+| E-05 | `PlanSavingE2E` (ficha y nombre) | Con las respuestas retenidas: editar dos campos seguidos, que falle el primero, abrir y reabrir la ficha, dos "Ver más" seguidos, una consulta que llega tarde o falla, una nota rechazada, guardar con la sesión vencida y cambiar el nombre; todo lo confirmado queda guardado y nunca hay dos escrituras a la vez | AC-26 |
 | E-06 | `PlanStopsE2E` | Tramos iguales a los de la hoja impresa y costo con el modo del plan; hora y día que rompen el orden; nota y modo del tramo; vaciar día y hora en los dos órdenes; deshacer una y varias bajas, con teclado y con una falla; 320px | AC-06, AC-27 a AC-30 |
 
 ## Plan de entrega

@@ -58,7 +58,10 @@ export async function apiFetch(url, { method = 'GET', body, headers = {}, signal
   // is HTML. Keying off the content type also catches a deployment that rewrites the
   // redirect away and leaves the page as a plain 200.
   const contentType = response.headers.get('content-type') || '';
-  if (response.redirected || contentType.includes('text/html')) {
+  // A PUT or a DELETE never gets that far: its CSRF token went away with the session, and the
+  // refusal is a 403 with no body. The API itself never answers one like that.
+  const staleToken = response.status === 403 && !contentType;
+  if (response.redirected || contentType.includes('text/html') || staleToken) {
     throw new ApiError('Tu sesión venció. Iniciá sesión de nuevo.', 401);
   }
 

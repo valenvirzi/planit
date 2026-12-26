@@ -166,7 +166,8 @@ throws `ApiError` in three cases:
 
 - the response is a redirect or carries `text/html` -- an expired session answers `/api/*`
   with the login page and **status 200**, which is what used to reach the user as a parse
-  error;
+  error. A `PUT` or a `DELETE` gets a 403 with no body instead, because its CSRF token went
+  away with the session: same error, same sentence;
 - `!response.ok`, with the API's `message` when the body has one, or the status otherwise;
 - there was no response at all: `status` is 0 and the message is "Sin conexión. Probá de nuevo.",
   ready to be shown. The browser's own `TypeError` travels as `cause`.
