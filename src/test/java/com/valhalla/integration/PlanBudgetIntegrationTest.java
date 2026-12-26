@@ -119,7 +119,7 @@ public class PlanBudgetIntegrationTest {
       new PlanBudget(
         new BigDecimal("10000.00"),
         new BigDecimal("25000.00"),
-        "Sorprendeme: estilo mixto",
+        "Sorprendeme: estilo mixto, presupuesto $25000 por persona",
         4
       )
     );

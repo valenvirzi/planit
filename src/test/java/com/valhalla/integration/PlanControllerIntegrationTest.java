@@ -336,6 +336,8 @@ public class PlanControllerIntegrationTest {
     assertThat(ownerHtml, containsString("id=\"config-roles\""));
     assertThat(ownerHtml, not(containsString("id=\"plan-share-link\"")));
     assertThat(ownerHtml, not(containsString("Compartir link")));
+    // Compartir necesita JavaScript: hasta que arranca no se muestra.
+    assertThat(ownerHtml, containsString("data-share-plan data-needs-app=\"room\""));
     assertThat(
       ownerHtml,
       not(containsString("Datos, solicitudes, roles y baneos en un solo lugar"))

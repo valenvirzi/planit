@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,14 +27,18 @@ import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.PlanInvitation;
 import com.valhalla.domain.plan.PlanParticipantCount;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.plan.SurpriseStyle;
+import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -1312,6 +1317,43 @@ public class PlanServiceImplTest {
     assertThat(copy.getPlanPlaces().get(1).getPlace(), is(sameInstance(museum)));
     assertThat(copy.getPlanPlaces().get(1).getSortOrder(), is(2));
     assertThat(source.getPlanPlaces().size(), is(2));
+  }
+
+  @Test
+  public void clonePlan_conservaComoEstabaArmadoElRecorrido() {
+    User cloner = owner(CLONER_ID, OTHER_EMAIL);
+    Plan source = publicPlan();
+    source.setTransportMode(TransportMode.BUS);
+    source.setDayEndTime(LocalTime.of(20, 0));
+    source.setSurpriseStyle(SurpriseStyle.CULTURA);
+    source.setBudget(new PlanBudget(BigDecimal.ONE, BigDecimal.TEN, "Traer abrigo", 4));
+    PlanPlace pinned = itineraryEntry(new Place(), null, 1);
+    pinned.setTimePinned(true);
+    pinned.setDurationMinutes(35);
+    pinned.setTransportModeToNext(TransportMode.CAR);
+    pinned.setTravelMinutesToNext(12);
+    source.addPlanPlace(pinned);
+    source.addPlanPlace(itineraryEntry(new Place(), null, 2));
+    when(this.userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(cloner));
+    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(source));
+    givenSaveEchoes();
+
+    Plan copy = this.planService.clonePlan(PLAN_ID, OTHER_EMAIL);
+
+    assertThat(copy.getTransportMode(), is(TransportMode.BUS));
+    assertThat(copy.getDayEndTime(), is(LocalTime.of(20, 0)));
+    assertThat(copy.getSurpriseStyle(), is(SurpriseStyle.CULTURA));
+    assertThat(copy.getBudget().getPeople(), is(4));
+    PlanPlace first = copy.getPlanPlaces().get(0);
+    assertThat(first.isTimePinned(), is(true));
+    assertThat(first.getVisitDate(), is(LocalDate.of(2026, 12, 1)));
+    assertThat(first.getVisitTime(), is(LocalTime.of(9, 30)));
+    assertThat(first.getDurationMinutes(), is(35));
+    assertThat(first.getTransportModeToNext(), is(TransportMode.CAR));
+    assertThat(first.getTravelMinutesToNext(), is(12));
+    PlanPlace second = copy.getPlanPlaces().get(1);
+    assertThat(second.isTimePinned(), is(false));
+    assertThat(second.getDurationMinutes(), is(nullValue()));
   }
 
   @Test

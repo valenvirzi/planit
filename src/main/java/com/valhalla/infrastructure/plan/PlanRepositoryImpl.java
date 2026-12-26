@@ -49,6 +49,11 @@ public class PlanRepositoryImpl implements PlanRepository {
   }
 
   @Override
+  public void lockById(UUID id) {
+    jpaPlanRepository.findForUpdate(id);
+  }
+
+  @Override
   public List<Plan> findByAdministratorId(UUID administratorId) {
     return jpaPlanRepository.findByAdministratorId(administratorId);
   }

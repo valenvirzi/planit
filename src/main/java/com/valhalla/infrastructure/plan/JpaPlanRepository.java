@@ -3,6 +3,7 @@ package com.valhalla.infrastructure.plan;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanParticipantCount;
 import com.valhalla.infrastructure.paging.Folded;
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -10,6 +11,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -46,6 +48,10 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
     "select distinct plan from Plan plan join plan.planManager.bannedUsers bannedUser where bannedUser.email = :email"
   )
   List<Plan> findByBannedUsersEmail(@Param("email") String email);
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select plan from Plan plan where plan.id = :id")
+  Optional<Plan> findForUpdate(@Param("id") UUID id);
 
   Optional<Plan> findByShortCode(String shortCode);
   boolean existsByShortCode(String shortCode);
