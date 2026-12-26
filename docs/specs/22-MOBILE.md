@@ -36,8 +36,9 @@ escritorio.
   ocupa un ancho razonable (≥60 px medidos), las acciones tienen su propia fila y el itinerario
   no se corta.
 - **AC-05:** en mobile los paneles del explorador se despliegan como **pestañas** desde la
-  barra inferior (Places ≤60 vh, Plans ≤35 vh; el formulario de creación, 70 vh con
-  `overflow-y-auto`), con **cruz de cierre**; el detalle de un lugar aparece como **card
+  barra inferior (Places ≤60 vh, Plans ≤35 vh; el formulario de creación, lo que necesita su paso hasta
+  82 dvh, siempre con una franja de mapa), con **cruz de cierre**; a 390×844 el primer paso se ve
+  entero, y donde no entra una flecha avisa que sigue; el detalle de un lugar aparece como **card
   superpuesta centrada** (márgenes a los costados, esquinas redondeadas, scroll interno),
   no edge-to-edge.
 - **AC-06:** el target de la hamburguesa cumple **≥44×44 px** (umbrales Apple/Google de touch). Con
@@ -45,7 +46,8 @@ escritorio.
   acá", "¿Olvidaste tu contraseña?", "Cómo llegar"), el zoom de los mapas y los botones de una
   portada. Con mouse no cambian.
 - **AC-07:** los filtros viven dentro del panel de la pestaña Places (≤60 vh, scrolleable) y el
-  mapa conserva siempre su franja visible detrás; sin tab activo, el mapa queda limpio.
+  mapa conserva siempre su franja visible detrás; sin tab activo, el mapa queda limpio, salvo el
+  aviso de que está cargando, falló o no hay lugares que coincidan (05-APL-FE, AC-20).
 - **AC-08:** **cero JS nuevo**: se reutiliza `data-menu-toggle`; las ediciones mínimas a JS
   existente se limitan a guards defensivos (ver "Notas / decisiones de diseño").
 - **AC-09:** el menú del navbar nunca es más alto que la pantalla debajo de la barra: cuando sus
@@ -96,6 +98,10 @@ al medir boxes.
   registro, "Cómo llegar", el zoom del mapa y compartir de una portada miden ≥44 px sin sumar
   scroll horizontal; en desktop conservan su tamaño (AC-06).
 
+- **T-MOB-013 — el primer paso de "Crear plan":** a 390×844 se ven todos los campos; a 320×640
+  "Siguiente" queda a la vista y la flecha avisa que hay más hasta llegar al final (AC-05,
+  `PlanWizardE2E` E20).
+
 ## Notas / decisiones de diseño
 
 - **Barra anónima angosta.** Debajo de 384 px se achican los huecos. No hay un ancho fijo para la
@@ -138,7 +144,7 @@ al medir boxes.
   título caía a ~90 px y `overflow-wrap: anywhere` partía el título letra por letra **sin**
   desborde (por eso un `fitsOnPhone` clásico no lo detectaba).
 - **`#plans-aside` ×3 variantes → bottom-sheet.** El panel `absolute inset-y-0 w-80` tapaba el
-  mapa entero en mobile; ahora tiene variantes de altura (35 vh sheets, 70 vh con scroll para
+  mapa entero en mobile; ahora tiene variantes de altura (35 vh sheets, hasta 82 dvh con scroll para
   el formulario de creación de planes).
 - **Guard del `map.panBy`** (edición mínima de JS, AC-08): solo se ejecuta en `innerWidth >=
   768`, porque en mobile la geometría del mapa apilado no admite el pan que evita el solape
@@ -177,7 +183,7 @@ filtros/lugares y los tres `#plans-aside` declaran sus variantes `group-has-…`
 
 ### 4. Paneles del explorador (`places/list.html`)
 
-Los tres `#plans-aside` (descubrimiento 35 vh, plan activo 35 vh, creación 70 vh +
+Los tres `#plans-aside` (descubrimiento 35 vh, plan activo 35 vh, creación hasta 82 dvh +
 `overflow-y-auto`) y el panel Places (60 vh) suben/bajan con las pestañas; el detalle de lugar
 es la card centrada. Las cruzes de cierre miden 44 px. Guard del `map.panBy` (solo
 `innerWidth >= 768`).

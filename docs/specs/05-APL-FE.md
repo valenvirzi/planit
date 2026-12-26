@@ -21,7 +21,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 |---|----------|
 | AC-01 | El panel lateral de `/places` ofrece un picker de plan inline (select de TODOS los planes propios; los que ya contienen el lugar salen deshabilitados y marcados "(ya contiene el lugar)" + botón "Agregar al plan"), sin modal; el bloque se pinta con sesión (gate `isLogged`), y un usuario logueado sin planes ve un CTA "Crear un plan" que abre el wizard de la misma página en vez de nada; con el wizard de creación abierto el botón agrega el lugar al plan EN PROCESO (borrador, mismo destino que el "+" de las tarjetas) en lugar de ofrecer crear otro plan o listar planes guardados |
 | AC-02 | Al hacer click en un lugar de `/explore` nunca se abre un modal de "agregar a plan": el agregado desde la ficha es inline, con feedback en el mismo panel (éxito o error); un plan que ya contiene el lugar no se puede re-agregar (opción deshabilitada, guard en el cliente porque el backend no rechaza duplicados) |
-| AC-03 | Al agregar un lugar desde el detalle del plan se muestra feedback visual. En el wizard, desde cualquier paso y con el "+" de la tarjeta o la ficha del lugar: el "+" pasa a un tilde con el número de parada, el encabezado y la pestaña Planes del celular cuentan las paradas, y un lector de pantalla lo escucha aunque el panel del wizard esté oculto. El foco queda en el botón usado |
+| AC-03 | Al agregar un lugar desde el detalle del plan se muestra feedback visual. En el wizard, desde cualquier paso y con el "+" de la tarjeta o la ficha del lugar: el "+" pasa a un tilde con el número de parada, el encabezado y la pestaña Planes del celular cuentan las paradas, y un lector de pantalla lo escucha aunque el panel del wizard esté oculto. El foco queda en el botón usado. En celular, el paso de lugares tiene el botón "Agregar lugares", con paradas o sin ellas: abre la pestaña Lugares con la barra "Volver al plan (3 paradas)" siempre a la vista, para agregar varios seguidos y volver al mismo paso |
 | AC-04 | El detalle del plan (/plans/{id}) muestra el itinerario con los lugares en orden |
 | AC-05 | El itinerario agrupa las paradas por día y cada una muestra numero de orden, nombre, categoria y su horario como chip con rango `HH:mm – HH:mm`, duración y fecha (la fecha solo aparece cuando difiere del Día 1) |
 | AC-06 | Se puede editar duración, día, hora y nota de la visita desde el diálogo de la parada, y el modo y los minutos del traslado a la siguiente desde ahí o desde el paso 2; la hora de la fila abre el diálogo en ese campo; fijar el día o la hora recalcula las paradas siguientes y las marca como fijadas a mano |
@@ -32,7 +32,10 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 | AC-11 | Los forms usan CSRF token para proteger POST/PUT/DELETE |
 | AC-12 | El form de creación de plan pide fecha (Día 1), hora de inicio y modo de traslado (el fin de día es el default fijo 23:00, sin input); no pide hora por parada, el paso de lugares muestra el rango derivado de cada parada y permite fijar los minutos de traslado por tramo; la fila del tramo es una sola línea con el selector de modo y el input de minutos (sin rótulo propio ni hint), y el input muestra el default calculado como placeholder |
 | AC-13 | Mientras el wizard de `/explore` tiene paradas en el borrador, el mapa dibuja el itinerario como overlay: marcadores numerados (círculo oscuro, estilo propio) con popup de paso, nombre, llegada, permanencia y traslado, más una polyline punteada entre ellas en orden; se repinta con cada cambio del borrador y no hace fitBounds |
-| AC-14 | Cerrar el wizard no pierde lo cargado sin preguntar: con algo cargado, la X, Cancelar y Escape abren un diálogo que dice qué se pierde, con el foco en "Seguir armando" y "Descartar" al lado; sin nada cargado cierran directo. Escape dentro de un campo no cierra. Al seguir, el foco vuelve adonde estaba; al descartar, al botón que abrió el wizard. Recargar o seguir un link con algo cargado muestra el aviso del navegador. Si el servidor rechaza el plan, el wizard vuelve abierto en el paso a corregir, con el motivo, el foco en el campo y todo lo que se había cargado (datos, paradas, notas, traslados y permisos). El envío solo evita la pregunta de la salida que él mismo provoca, y mientras viaja no sale otro: "Crear plan" queda deshabilitado |
+| AC-14 | Cerrar el wizard no pierde lo cargado sin preguntar: con algo cargado, la X, Cancelar y Escape abren un diálogo que dice qué se pierde, con el foco en "Seguir armando" y "Descartar" al lado; sin nada cargado cierran directo. Escape dentro de un campo no cierra. Al seguir, el foco vuelve adonde estaba; al descartar, al botón que abrió el wizard. Si el servidor rechaza el plan, el wizard queda en el paso a corregir, con el motivo, el foco en el campo y todo lo que se había cargado (datos, paradas, notas, traslados y permisos) |
+| AC-18 | Lo cargado en el wizard espera en la pestaña, con el paso donde estaba: al recargar, al irse y volver, o al entrar de nuevo si venció la sesión, `/explore` abre el wizard con todo y dice "Recuperamos el plan que estabas armando". Es solo de la cuenta que lo escribió: sin sesión no se ve, y si entra otra cuenta se borra. También se borra al crear el plan, al descartarlo y al cerrar sesión. Un lugar que ya no está en el catálogo se saca y se avisa cuál; una fecha que ya pasó se avisa en su campo. Irse no pregunta; solo pregunta el navegador si no se pudo guardar |
+| AC-19 | "Crear plan" se manda sin salir de la página. Mientras viaja dice "Creando…" y no sale otro. Si no hay conexión o la respuesta no llega, lo dice al lado del botón, que pasa a "Probar de nuevo"; si venció la sesión, ofrece entrar y volver al wizard. Probar de nuevo no crea dos veces el mismo plan: si el primero había llegado, abre ese, y si lo cargado cambió después, avisa que el plan ya existe sin esos cambios y lo linkea. Atrás desde el plan creado no ofrece el borrador |
+| AC-20 | El mapa de `/explore` dice en celular que está cargando los lugares, que no pudo, o que ninguno coincide con los filtros. Los lugares se piden apenas abre la página, sin esperar otras respuestas |
 | AC-15 | El mismo lugar puede ir dos veces en el wizard, pero se pregunta antes: el diálogo dice en qué parada está y cuál sería la nueva, con el foco en "Dejarlo como está". Dos toques seguidos (menos de 700 ms) cuentan como uno, también sobre la confirmación recién abierta |
 | AC-16 | El wizard y la configuración del detalle usan un solo control y un solo nombre para cada dato: interruptor "Hacer público este plan" con su estado al lado, "Hora de inicio", "Nota", "Cómo van a la siguiente" y "Traslado a la siguiente (min)" |
 | AC-17 | Entre 768 y 1279 px, donde el detalle de un lugar tapa el panel Planes o el wizard, el panel tapado queda fuera del teclado (`inert`) y Escape cierra el detalle. Al cerrarlo, cambiar el ancho o abrir el wizard vuelve a responder; si al achicar la ventana el foco estaba ahí, pasa al detalle |
@@ -58,13 +61,16 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 |---|------|-------|-------------|
 | E-01 | `PlanPickerE2E` | Agregar un lugar a un plan desde el picker y verificar el itinerario | AC-04, AC-05 |
 | E-02 | `PlanPickerE2E` | Con sesión y un plan propio: el picker se pinta para un lugar que el plan ya contiene (opción deshabilitada y marcada), y para otro lugar el agregado inline funciona y la API confirma el itinerario | AC-01, AC-02 |
-| E-03 | `PlanWizardE2E` (E04 a E09) | Escape en una nota no toca nada; X, Escape y Cancelar preguntan; seguir y descartar; cierre directo sin cambios; celular con pestañas y ficha de un lugar; salir de la página | AC-14 |
+| E-03 | `PlanWizardE2E` (E04 a E09) | Escape en una nota no toca nada; X, Escape y Cancelar preguntan; seguir y descartar; cierre directo sin cambios; celular con pestañas y ficha de un lugar; irse, volver y crear sin preguntas | AC-14, AC-18 |
 | E-04 | `PlanDetailMapE2E` | En un teléfono: el mapa contiene las paradas y las paradas ocupan el mapa aunque el catálogo tenga un lugar en otra ciudad; mover el mapa se respeta hasta que cambian las paradas; dos paradas en el mismo punto, una sin ubicación y una sola parada | AC-08, AC-10 |
-| E-05 | `PlanWizardE2E` (E10 y E11) | Nombre en blanco frenado en su paso y nota con tope de 255; un rechazo del servidor devuelve el borrador entero, se corrige y el plan se crea | AC-14 |
-| E-06 | `PlanWizardE2E` (E12 y E13) | Agregar desde el paso 1 con mouse y teclado: conteo, número en el "+", anuncio y foco; quitar renumera; en un teléfono se ve sin salir de Lugares | AC-03 |
+| E-05 | `PlanWizardE2E` (E10 y E11) | Nombre en blanco frenado en su paso y nota con tope de 255; un rechazo del servidor deja el borrador entero, se corrige y el plan se crea | AC-14 |
+| E-06 | `PlanWizardE2E` (E12, E13 y E19) | Agregar desde el paso 1 con mouse y teclado: conteo, número en el "+", anuncio y foco; quitar renumera; en un teléfono se ve sin salir de Lugares, y "Agregar lugares" y "Volver al plan" van y vuelven | AC-03 |
 | E-07 | `PlanWizardE2E` (E14) | Doble toque, repetir y cancelar, repetir y confirmar, y lo mismo desde la ficha del lugar | AC-15 |
 | E-08 | `PlanWizardE2E` (E15 y E16) | A 1024 px Tab no entra en el panel tapado y Escape cierra el detalle; cambios de ancho; abrir el wizard desde el detalle | AC-17 |
-| E-09 | `PlanWizardE2E` (E18 y E19) | Un envío que no sale de la página deja el borrador protegido; un doble envío manda uno solo | AC-14 |
+| E-09 | `PlanWizardE2E` (E18) | Mientras se crea no se cierra, no se agrega y no sale otro envío | AC-19 |
+| E-10 | `PlanDraftKeptE2E` | El borrador vuelve entero al recargar, al irse y volver, y al entrar de nuevo con la sesión vencida; no lo ve nadie sin sesión ni otra cuenta; descartar y cerrar sesión lo borran; dos pestañas, un lugar que ya no está, una fecha pasada, el link de un lugar y sin dónde guardarlo | AC-18 |
+| E-11 | `PlanDraftKeptE2E` | Sin conexión se avisa al lado del botón y se prueba de nuevo; una respuesta perdida no duplica el plan, y si algo cambió después se avisa | AC-19 |
+| E-12 | `PlanWizardE2E` (E21) | En un teléfono el mapa avisa que carga, que falló y que nada coincide; el pedido de lugares sale primero | AC-20 |
 
 ## Notas / decisiones de diseño
 
@@ -117,14 +123,17 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 - **El form "Editar plan" expone el modo del plan**: además de fecha y hora de inicio tiene
   `transportMode`, uno de los campos que usa el planificador para derivar el horario. El cierre
   de la ventana (`dayEndTime`) es el default fijo 23:00 y ya no tiene input.
-- **El borrador vive en la página, no en `sessionStorage`** (AC-14): cerrar pregunta y no guarda
-  una copia que después habría que ofrecer, vencer o limpiar. "Algo cargado" se decide comparando
-  el formulario con el que se abrió, más las paradas. El diálogo es un `<dialog>` nativo como los
-  del detalle del plan; para salir de la página se usa `beforeunload`, porque ahí el navegador no
-  deja mostrar uno propio.
-- **Un alta rechazada vuelve por el redirect** (AC-14): `POST /plans` manda lo recibido como flash a
-  `/explore`, la página lo entrega en `window.PLAN_DRAFT_SEED` y el wizard se rearma con eso. No hay
-  una segunda vista de alta que mantener.
+- **El borrador vive en `sessionStorage`** (AC-18, `js/lib/plan-draft.js`): es de la pestaña, así
+  que dos pestañas arman dos planes, y lleva el id de la cuenta (`data-account-id`). Se guarda con
+  cada cambio. "Algo cargado" se decide comparando el formulario con el que se abrió, más las
+  paradas. Cerrar el wizard es descartarlo, y por eso pregunta (AC-14) con un `<dialog>` nativo como
+  los del detalle del plan. `beforeunload` queda solo para cuando no se pudo guardar.
+- **El wizard crea con `POST /api/plans`** (AC-19). Un rechazo es una respuesta 200 con el campo y el
+  motivo, porque `apiFetch` solo lleva el mensaje de un error. El primer envío genera un `draftId`,
+  que se guarda con el borrador y se repite al reintentar: el servidor guarda uno por persona y, si
+  ya lo tiene, devuelve ese plan. Por eso la respuesta perdida no necesita que nadie revise Mis
+  planes. `POST /plans` sigue para un formulario sin JavaScript: rechazado, vuelve a `/explore` con lo
+  recibido en `window.PLAN_DRAFT_SEED`.
 - **El overlay del borrador vive solo en `/explore`** (AC-13): `places-list.js` dibuja
   marcadores numerados (círculo oscuro vía CSS propio en el style block, badge sin
   `data-category`) y una polyline punteada con las mismas opciones que la del detalle del plan

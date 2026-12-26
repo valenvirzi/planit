@@ -11,6 +11,7 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import { normalizeName } from '../lib/map-picker.js';
 import { readableHours } from '../lib/opening-hours.js';
+import { forgetPlanDraft, loadPlanDraft, newDraftId, savePlanDraft } from '../lib/plan-draft.js';
 import {
   effectiveMinutes,
   formatClock,
@@ -26,6 +27,7 @@ import {
   directionsLink,
   directionsUrl
 } from '../lib/places-map.js';
+import { ErrorText } from '../lib/save-failure.js';
 
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
@@ -37,6 +39,19 @@ const NO_SCHEDULE = 'Horario por definir';
 /** Dos toques seguidos sobre el mismo lugar son uno solo. */
 const DOUBLE_TAP_MS = 700;
 
+/** Lo que espera la respuesta de "Crear plan". Con el envío identificado, probar otra vez es seguro. */
+const CREATE_TIMEOUT_MS = 30000;
+
+/** Lo que puede quedar debajo del borde sin que valga la pena avisar. */
+const MORE_BELOW_PX = 8;
+
+/** Adonde se vuelve después de entrar de nuevo: el wizard, con el borrador guardado. */
+const CREATE_PATH = '/explore?create';
+
+/** Lo que el wizard usa de un lugar. Se guarda con el borrador: así se ve antes que el catálogo. */
+const draftPlace = ({ id, name, category, latitude, longitude, defaultDurationMinutes }) =>
+  ({ id, name, category, latitude, longitude, defaultDurationMinutes });
+
 /** Entre md y xl el detalle de un lugar se abre encima del panel Planes (pages/places/list.html). */
 const DETAIL_COVERS_PLANS = window.matchMedia('(min-width: 768px) and (max-width: 1279.98px)');
 
@@ -45,12 +60,14 @@ const routeColor = () =>
   getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
 
 createApp({
+  components: { ErrorText },
   setup() {
     // [APL] Sesión server-side vía data-* (guide-js R3): /api/plans devuelve [] igual para
     // anónimo y para un usuario sin planes, así que el gate del picker no puede salir del
     // fetch. Sin el atributo (render fuera del controller) se asume anónimo.
-    const isLogged =
-      document.getElementById('explore-app')?.dataset.isLogged === 'true';
+    const { isLogged: loggedFlag, accountId = '', today = '' } =
+      document.getElementById('explore-app')?.dataset ?? {};
+    const isLogged = loggedFlag === 'true';
     const places = ref([]);
     const selectedPlace = ref(null);
     const detailTitle = ref(null);
@@ -63,6 +80,7 @@ createApp({
     const showCreatePlan = ref(false);
     const planNameInput = ref(null);
     const planPanel = ref(null);
+    const placesTitle = ref(null);
     const planForm = ref(null);
     const planSteps = ref(null);
     const createPlanButton = ref(null);
@@ -71,10 +89,17 @@ createApp({
     const discardSummary = ref('');
     let openedFromDetail = false;
     let initialPlanData = '';
-    let submittingPlan = false;
-    /* El alta ya salió: hasta que llega la página nueva no se manda otra (guide-js R9). */
+    /* El alta ya salió: hasta saber cómo terminó no se manda otra ni se toca lo cargado. */
     const creatingPlan = ref(false);
-    window.addEventListener('pageshow', () => { creatingPlan.value = false; });
+    const createFailure = ref(null);
+    /* El primer envío que pudo haber llegado: `{ id, sent }`. Los que siguen repiten su id, y si el
+       plan ya se había creado el servidor devuelve ese en vez de hacer otro igual. */
+    let attempt = null;
+    let planCreated = false;
+    /* Lo cargado está guardado en la pestaña: irse no lo pierde. */
+    let draftKept = true;
+    /* Lo que hay para contar de un borrador recuperado. */
+    const draftNotes = ref([]);
     // El alta que rechazó el servidor: qué se mandó y qué hay que corregir.
     const rejectedDraft = window.PLAN_DRAFT_SEED;
     const draftError = ref('');
@@ -129,6 +154,15 @@ createApp({
         );
         return words.every(word => haystack.includes(word));
       });
+    });
+
+    /* Lo que el mapa no puede mostrar solo. En celular es lo único a la vista: la lista, que dice lo
+       mismo, está en su pestaña. */
+    const mapNotice = computed(() => {
+      if (placesStatus.value === 'loading') return 'Cargando lugares…';
+      if (placesStatus.value === 'failed') return 'No se pudieron cargar los lugares. Recargá la página.';
+      if (!places.value.length) return 'Todavía no hay lugares en el catálogo.';
+      return filteredPlaces.value.length ? '' : 'Ningún lugar coincide con los filtros.';
     });
 
     /* Un icono de Lucide listo para v-html. La librería dibuja con stroke="currentColor", así
@@ -242,7 +276,7 @@ createApp({
       const place = places.value.find(candidate => candidate.id === id);
       // Con la creación abierta manda el formulario: el lugar se muestra solo si entra al lado, y
       // sin quitarle el foco a quien ya está escribiendo.
-      if (showCreatePlan.value) {
+      if (showCreatePlan.value && !coveredByLinkedPlace()) {
         if (place && window.innerWidth >= 1280) {
           detailTrigger = markersByPlaceId.get(place.id)?.getElement();
           selectedPlace.value = place;
@@ -272,22 +306,35 @@ createApp({
       return publicPlans.value.filter(plan => fold(plan.name).includes(query));
     });
 
-    const planData = () =>
-      JSON.stringify(
-        [...new FormData(planForm.value)].filter(([name]) => !name.startsWith('places['))
-      );
+    /* Los campos del formulario, sin el token (es de la sesión) ni las paradas (van aparte). */
+    const planEntries = () =>
+      [...new FormData(planForm.value)]
+        .filter(([name]) => name !== '_csrf' && !name.startsWith('places['));
+
+    const planData = () => JSON.stringify(planEntries());
 
     const showWizard = async () => {
       showCreatePlan.value = true;
       await nextTick();
       initialPlanData = planData();
+      new ResizeObserver(checkMoreBelow).observe(planSteps.value);
     };
+
+    /* Si al paso a la vista le queda algo debajo del borde. */
+    const moreBelow = ref(false);
+    const checkMoreBelow = () => {
+      const step = planSteps.value?.children[planStep.value - 1];
+      moreBelow.value = Boolean(step) &&
+        step.scrollHeight - step.clientHeight - step.scrollTop > MORE_BELOW_PX;
+    };
+
+    const showTab = (id) => { document.getElementById(id).checked = true; };
 
     const openCreatePlan = async (event) => {
       openedFromDetail = event.currentTarget === createFromDetailButton.value;
       if (openedFromDetail) {
         // En celular el formulario vive en la pestaña Planes.
-        document.getElementById('tab-plans').checked = true;
+        showTab('tab-plans');
         // El detalle y el formulario recién entran juntos desde xl: antes, uno tapa al otro.
         if (window.innerWidth < 1280) await closeDetails();
       }
@@ -299,30 +346,38 @@ createApp({
        Mientras esté abierta la URL la sigue nombrando, así recargar vuelve al formulario. */
     const createRequested = () => new URLSearchParams(window.location.search).has('create');
 
-    const openRequestedCreatePlan = async () => {
-      document.getElementById('tab-plans').checked = true;
-      await showWizard();
-      // Lo que no se ve no toma el foco: espera a que el layout base muestre la página.
+    /* Lo que no se ve no toma el foco ni se anuncia: espera a que el layout base muestre la página. */
+    const pageShown = async () => {
       while (document.documentElement.classList.contains('awaiting-styles')) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
+    };
+
+    /* Al cargar, el foco va al wizard sin sacárselo a quien ya está usando la página. */
+    const focusWizardOnLoad = async () => {
+      await pageShown();
       if (document.activeElement !== document.body) return;
       // Como en el resto de las páginas, al cargar no se abre el teclado de una pantalla táctil.
-      if (window.matchMedia('(pointer: coarse)').matches) focusPlanStep();
+      if (planStep.value > 1 || window.matchMedia('(pointer: coarse)').matches) focusPlanStep();
       else planNameInput.value?.focus({ preventScroll: true });
+    };
+
+    const openRequestedCreatePlan = async () => {
+      showTab('tab-plans');
+      await showWizard();
+      focusWizardOnLoad();
     };
 
     watch(showCreatePlan, (open) => {
       if (!open && createRequested()) removeFromUrl('create');
     });
 
-    /* Un alta rechazada vuelve con todo lo que se había cargado: los datos apenas abre la página
-       y las paradas cuando llega el catálogo, de donde salen su nombre y su horario. */
-    const restoreDraftData = async () => {
-      draftError.value = rejectedDraft.message;
-      document.getElementById('tab-plans').checked = true;
+    /* Abre el wizard con lo que ya se había cargado. Las paradas traen su lugar, así que no esperan
+       al catálogo: cuando llega, refreshDraftStops las pone al día. */
+    const openDraft = async ({ fields, stops, step }) => {
+      showTab('tab-plans');
       await showWizard();
-      const { eventDate, eventTime, transportMode, ...others } = rejectedDraft.fields;
+      const { eventDate, eventTime, transportMode, ...others } = fields;
       planDate.value = eventDate || '';
       planStartTime.value = eventTime || '';
       planTransportMode.value = transportMode || 'WALK';
@@ -332,30 +387,91 @@ createApp({
         if (field.type === 'checkbox') field.checked = true;
         else field.value = value;
       });
+      draftPlaces.value = stops.map(stop => ({ key: nextDraftKey++, ...stop }));
+      planStep.value = step;
+      await nextTick();
     };
 
-    const restoreDraftStops = async () => {
-      const { fields, field } = rejectedDraft;
-      for (let index = 0; fields['places[' + index + '].placeId']; index++) {
-        const sent = (name) => fields['places[' + index + '].' + name] || '';
-        const id = sent('placeId');
-        draftPlaces.value.push({
-          key: nextDraftKey++,
-          place: places.value.find(place => place.id === id) || { id, name: 'Lugar' },
-          description: sent('description'),
-          transportModeToNext: sent('transportModeToNext'),
-          travelMinutesToNext: sent('travelMinutesToNext')
-        });
-      }
-      await nextTick();
-      const input = planForm.value.elements[field];
+    /* Lleva al campo que rechazó el servidor, en el paso donde esté. */
+    const showInvalidField = async (name) => {
+      const input = planForm.value.elements[name];
       const step = [...planSteps.value.children].findIndex(group => group.contains(input));
       planStep.value = Math.max(step, 0) + 1;
       // Un campo rechazado dentro de "Permisos avanzados" no puede quedar escondido.
       const collapsed = input?.closest('details');
       if (collapsed) collapsed.open = true;
       await nextTick();
-      input?.focus({ preventScroll: true });
+      if (input) input.focus({ preventScroll: true });
+      else focusPlanStep();
+    };
+
+    /* El alta que se mandó como formulario y volvió rechazada (PlanController.rejectedDraft). */
+    const reopenRejectedDraft = async () => {
+      const { fields, field, message } = rejectedDraft;
+      const stops = [];
+      for (let index = 0; fields['places[' + index + '].placeId']; index++) {
+        const sent = (name) => fields['places[' + index + '].' + name] || '';
+        stops.push({
+          place: { id: sent('placeId'), name: 'Lugar' },
+          description: sent('description'),
+          transportModeToNext: sent('transportModeToNext'),
+          travelMinutesToNext: sent('travelMinutesToNext')
+        });
+      }
+      await openDraft({ fields, stops, step: 1 });
+      draftError.value = message;
+      await showInvalidField(field);
+    };
+
+    const announceNotes = () => { draftStatus.value = draftNotes.value.join(' '); };
+
+    /* Quien abrió el link de un lugar vino a verlo: con un borrador recuperado, la ficha va encima. */
+    const coveredByLinkedPlace = () =>
+      draftNotes.value.length > 0 && !createRequested() && linkedPlaceId() !== null;
+
+    /* El borrador que quedó en la pestaña: se abre donde estaba, salvo que haya algo que corregir. */
+    const recoverDraft = async (kept) => {
+      const past = kept.fields.eventDate && kept.fields.eventDate < today;
+      attempt = kept.attempt;
+      await openDraft({ ...kept, step: past ? 1 : kept.step });
+      draftNotes.value = ['Recuperamos el plan que estabas armando.'];
+      if (past) draftNotes.value.push('La fecha que habías elegido ya pasó: elegí otra.');
+      pageShown().then(announceNotes);
+      if (coveredByLinkedPlace()) return;
+      if (past) pageShown().then(() => planForm.value?.elements.eventDate.focus({ preventScroll: true }));
+      else focusWizardOnLoad();
+    };
+
+    /* Los lugares del borrador, al día con el catálogo. El que ya no está se saca, y se dice. */
+    const refreshDraftStops = () => {
+      if (placesStatus.value !== 'ready' || !draftPlaces.value.length) return;
+      const catalog = new Map(places.value.map(place => [place.id, place]));
+      const gone = draftPlaces.value.filter(({ place }) => !catalog.has(place.id));
+      draftPlaces.value = draftPlaces.value
+        .filter(item => !gone.includes(item))
+        .map(item => ({ ...item, place: catalog.get(item.place.id) }));
+      if (!gone.length) return;
+      const names = [...new Set(gone.map(({ place }) => place.name))];
+      const note = 'Sacamos ' + new Intl.ListFormat('es').format(names) +
+        (names.length === 1 ? ': ya no está disponible.' : ': ya no están disponibles.');
+      if (planStep.value === 3 && !draftPlaces.value.length) planStep.value = 2;
+      draftNotes.value.push(note);
+      announceNotes();
+    };
+
+    /* Guarda lo cargado con cada cambio; sin nada cargado no queda nada para recuperar. */
+    const keepDraft = () => {
+      if (!planForm.value || planCreated) return;
+      if (!draftSummary()) {
+        forgetPlanDraft();
+        return;
+      }
+      draftKept = savePlanDraft(accountId, {
+        fields: Object.fromEntries(planEntries()),
+        stops: draftPlaces.value.map(({ key, place, ...stop }) => ({ ...stop, place: draftPlace(place) })),
+        step: planStep.value,
+        attempt
+      });
     };
 
     /* Lo que se pierde al cerrar, dicho en palabras; vacío si el borrador está como se abrió. */
@@ -375,6 +491,7 @@ createApp({
     /* La X, Cancelar y Escape pasan por acá. El <dialog> devuelve solo el foco adonde estaba
        cuando se elige seguir. */
     const requestCloseCreatePlan = async () => {
+      if (creatingPlan.value) return;
       discardSummary.value = draftSummary();
       if (!discardSummary.value) {
         closeCreatePlan();
@@ -391,6 +508,10 @@ createApp({
 
     const closeCreatePlan = async () => {
       showCreatePlan.value = false;
+      forgetPlanDraft();
+      attempt = null;
+      createFailure.value = null;
+      draftNotes.value = [];
       planStep.value = 1;
       draftPlaces.value = [];
       draftStatus.value = '';
@@ -410,6 +531,19 @@ createApp({
     const focusPlanStep = async () => {
       await nextTick();
       planSteps.value?.children[planStep.value - 1]?.focus({ preventScroll: true });
+    };
+
+    /* En celular los lugares están en la otra pestaña: se va a elegir varios seguidos y se vuelve
+       cuando la persona quiere, al paso donde estaba. */
+    const goToPlaces = async () => {
+      showTab('tab-places');
+      await nextTick();
+      placesTitle.value.focus({ preventScroll: true });
+    };
+
+    const backToPlan = () => {
+      showTab('tab-plans');
+      focusPlanStep();
     };
 
     /* [APL] Panel de detalle: agregar a plan inline, sin modal (AC-03). Los planes propios se
@@ -537,11 +671,14 @@ createApp({
       }
     });
 
-    // Recargar o seguir un link con el borrador a medias: pregunta el navegador.
+    // Irse no pierde el borrador, que espera en la pestaña: el navegador pregunta solo si no se pudo guardar.
     window.addEventListener('beforeunload', (event) => {
-      if (showCreatePlan.value && !submittingPlan && draftSummary()) event.preventDefault();
-      // El envío solo excusa la salida que él mismo provoca: si la página sigue acá, vuelve a preguntar.
-      submittingPlan = false;
+      if (showCreatePlan.value && !planCreated && !draftKept && draftSummary()) event.preventDefault();
+    });
+
+    // El navegador puede devolver esta página tal como quedó, con un plan que ya se creó o se descartó.
+    window.addEventListener('pageshow', ({ persisted }) => {
+      if (persisted && showCreatePlan.value && (planCreated || draftKept)) window.location.reload();
     });
 
     const stopsTotal = computed(() =>
@@ -581,6 +718,7 @@ createApp({
        al plan EN PROCESO. Un lugar que ya está se pregunta; el segundo toque de un doble toque no
        cuenta, ni como parada ni como pregunta. */
     const addToDraft = async (place) => {
+      if (creatingPlan.value) return;
       const at = performance.now();
       const doubled = lastTap?.id === place.id && at - lastTap.at < DOUBLE_TAP_MS;
       lastTap = { id: place.id, at };
@@ -694,6 +832,7 @@ createApp({
     /* En una pantalla baja lo que se abre queda debajo del borde: el paso se corre hasta ahí, o
        hasta el campo a corregir. Sin scrollIntoView, que también descuadra la fila de pasos. */
     const onAdvancedToggle = ({ target }) => {
+      checkMoreBelow();
       if (!target.open) return;
       const step = target.parentElement;
       const goal = target.querySelector('div:has(> select:focus)') || target;
@@ -708,24 +847,103 @@ createApp({
       if (![...fields].every(field => field.reportValidity())) return;
       if (planStep.value === 2 && draftPlaces.value.length === 0) return;
       planStep.value = Math.min(3, planStep.value + 1);
+      draftNotes.value = [];
       focusPlanStep();
     };
 
     const previousPlanStep = () => {
       planStep.value = Math.max(1, planStep.value - 1);
+      createFailure.value = null;
+      draftNotes.value = [];
       focusPlanStep();
     };
 
-    const onPlanSubmit = (event) => {
-      if (planStep.value < 3) {
-        event.preventDefault();
-        nextPlanStep();
-      } else if (draftPlaces.value.length === 0 || creatingPlan.value) {
-        event.preventDefault();
-      } else {
-        submittingPlan = true;
-        creatingPlan.value = true;
+    const openCreatedPlan = (url) => {
+      planCreated = true;
+      forgetPlanDraft();
+      // "Atrás" desde el plan vuelve a Explorar, no a un formulario vacío.
+      removeFromUrl('create');
+      window.location.assign(url);
+    };
+
+    /* Dice por qué no se creó, al lado del botón. Lo cargado sigue en el wizard. */
+    const explainFailure = (cause) => {
+      console.error(cause);
+      if (cause.status === 401) {
+        createFailure.value = {
+          text: 'No se creó el plan: tu sesión venció. Iniciá sesión de nuevo' +
+            (draftKept ? ' y seguí: lo que cargaste te espera.' : '.')
+        };
+        return;
       }
+      const why = cause.status === 0
+        ? ': no hay conexión'
+        : cause.name === 'TimeoutError' ? ': la respuesta no llega' : '';
+      createFailure.value = {
+        text: 'No pudimos crear el plan' + why + '. Lo que cargaste sigue acá.',
+        retry: true
+      };
+    };
+
+    /* El servidor contestó que hay algo para corregir: no se creó nada. */
+    const showRejection = async ({ field, message }) => {
+      draftError.value = message;
+      if (field === 'places') {
+        await loadPlaces();
+        refreshDraftStops();
+        planStep.value = 2;
+        focusPlanStep();
+        return;
+      }
+      await showInvalidField(field);
+    };
+
+    const createPlan = async () => {
+      const body = new URLSearchParams(new FormData(planForm.value));
+      body.delete('_csrf');
+      const sent = body.toString();
+      const firstTry = attempt === null;
+      attempt ??= { id: newDraftId(), sent };
+      body.set('draftId', attempt.id);
+      creatingPlan.value = true;
+      createFailure.value = null;
+      draftError.value = '';
+      draftNotes.value = [];
+      keepDraft();
+      const button = document.activeElement;
+      let answer = null;
+      try {
+        const signal = AbortSignal.timeout?.(CREATE_TIMEOUT_MS);
+        const response = await apiFetch('/api/plans', { method: 'POST', body, signal });
+        answer = await response.json();
+      } catch (cause) {
+        // Con la sesión vencida no llegó a crearse nada; sin respuesta, no se sabe.
+        if (firstTry && cause.status === 401) attempt = null;
+        explainFailure(cause);
+      }
+      if (answer?.url && (!answer.repeated || attempt.sent === sent)) {
+        openCreatedPlan(answer.url);
+        return;
+      }
+      creatingPlan.value = false;
+      if (answer?.url) {
+        createFailure.value = {
+          text: 'El plan ya se había creado en el intento anterior, sin lo que cambiaste después.',
+          url: answer.url
+        };
+      } else if (answer) {
+        if (firstTry) attempt = null;
+        await showRejection(answer);
+      }
+      keepDraft();
+      await nextTick();
+      // Mientras estuvo deshabilitado, el botón perdió el foco.
+      if (document.activeElement === document.body) button?.focus({ preventScroll: true });
+    };
+
+    const onPlanSubmit = () => {
+      if (planStep.value < 3) nextPlanStep();
+      else if (draftPlaces.value.length && !creatingPlan.value) createPlan();
     };
 
     const closeDetails = async () => {
@@ -872,14 +1090,23 @@ createApp({
       setError(event.detail.message);
     });
 
-    onMounted(async () => {
-      await nextTick();
-      if (rejectedDraft) await restoreDraftData();
-      // Sin await: la página sigue cargando mientras el formulario espera para tomar el foco.
-      else if (isLogged && createRequested()) openRequestedCreatePlan();
+    const loadPlaces = async () => {
+      try {
+        const response = await apiFetch('/api/places');
+        places.value = await response.json();
+        placesStatus.value = 'ready';
+      } catch (error) {
+        placesStatus.value = 'failed';
+        setError(failure(error, 'No se pudieron cargar los lugares. Recargá la página.'));
+      }
+      const cats = new Set(places.value.map(p => p.category));
+      categories.value = Array.from(cats).sort((a, b) =>
+        categoryLabel(a).localeCompare(categoryLabel(b), 'es'));
+    };
 
-      // [PPV] Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
-      // lista vacía con su aviso en el panel, nunca rompe el mapa.
+    // [PPV] Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
+    // lista vacía con su aviso en el panel, nunca rompe el mapa.
+    const loadPublicPlans = async () => {
       try {
         const publicResponse = await apiFetch('/api/plans/public');
         publicPlans.value = await publicResponse.json();
@@ -888,16 +1115,9 @@ createApp({
         plansStatus.value = 'failed';
         console.error('Error fetching public plans:', error);
       }
+    };
 
-      // [APL] Planes propios para el picker del panel de detalle. El gate de visibilidad
-      // es isLogged (server-side), no este fetch: sin sesión o sin planes la lista queda
-      // vacía y el panel ofrece crear el primer plan; un fallo la deja igual.
-      try {
-        await loadPlanOptions();
-      } catch (error) {
-        console.error('Error fetching plan options:', error);
-      }
-
+    const initMap = async () => {
       // The vendored Tailwind compiler runs deferred, so this can execute before any
       // stylesheet exists: L.map() inside that 1280x0 box bakes an offset center which
       // invalidateSize({ pan: false }) then preserves, leaving the opening view shifted
@@ -932,29 +1152,34 @@ createApp({
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       }).addTo(map);
 
-      // Fetch places from API
-      try {
-        const response = await apiFetch('/api/places');
-        places.value = await response.json();
-        placesStatus.value = 'ready';
-      } catch (error) {
-        placesStatus.value = 'failed';
-        setError(failure(error, 'No se pudieron cargar los lugares. Recargá la página.'));
-      }
-
-      // Extract unique categories
-      const cats = new Set(places.value.map(p => p.category));
-      categories.value = Array.from(cats).sort((a, b) =>
-        categoryLabel(a).localeCompare(categoryLabel(b), 'es'));
-
-      // Add markers
+      // Los lugares pueden haber llegado antes que el mapa.
       updateMarkers();
-      // [ITI] Dibujo inicial del overlay del borrador (vacío al arrancar: es un no-op).
       drawDraftOverlay();
-      if (rejectedDraft && showCreatePlan.value) await restoreDraftStops();
-      openLinkedPlace();
+    };
 
+    onMounted(async () => {
+      // Los tres pedidos salen juntos: ninguno necesita la respuesta de otro.
+      const placesLoaded = loadPlaces();
+      loadPublicPlans();
+      // [APL] Planes propios para el picker del panel de detalle. El gate de visibilidad
+      // es isLogged (server-side), no este fetch: sin sesión o sin planes la lista queda
+      // vacía y el panel ofrece crear el primer plan; un fallo la deja igual.
+      loadPlanOptions().catch(error => console.error('Error fetching plan options:', error));
+
+      await nextTick();
+      const kept = isLogged && !rejectedDraft ? loadPlanDraft(accountId) : null;
+      if (rejectedDraft) await reopenRejectedDraft();
+      else if (kept) await recoverDraft(kept);
+      else if (isLogged && createRequested()) openRequestedCreatePlan();
+
+      await Promise.all([placesLoaded, initMap()]);
+      refreshDraftStops();
+      openLinkedPlace();
     });
+
+    watch([draftPlaces, planStep, planDate, planStartTime, planTransportMode], keepDraft,
+      { deep: true, flush: 'post' });
+    watch([draftPlaces, planStep], checkMoreBelow, { deep: true, flush: 'post' });
 
     watch(filteredPlaces, () => {
       updateMarkers();
@@ -1002,7 +1227,17 @@ createApp({
       showCreatePlan,
       planNameInput,
       planPanel,
+      placesTitle,
       draftError,
+      draftNotes,
+      createFailure,
+      CREATE_PATH,
+      keepDraft,
+      moreBelow,
+      checkMoreBelow,
+      mapNotice,
+      goToPlaces,
+      backToPlan,
       planForm,
       creatingPlan,
       planSteps,

@@ -3,7 +3,6 @@ package com.valhalla.e2e;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 import com.microsoft.playwright.Browser;
-import com.microsoft.playwright.Dialog;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.WebPage;
@@ -34,27 +33,20 @@ public class CreatePlanLinkE2E extends E2eBase {
     assertThat(page).hasURL(baseUrl() + "/for-you");
   }
 
-  /** E-11: recargar pregunta si hay algo cargado y, sin nada, vuelve a mostrar el formulario. */
+  /** E-11: recargar vuelve a mostrar el formulario, con lo que se había cargado. */
   @Test
-  void reloadingKeepsTheFormAndAsksBeforeLosingTheDraft() {
+  void reloadingKeepsTheFormAndWhatWasTyped() {
     arrange().signInAsAdmin();
     open(CREATE);
     assertThat(name()).isFocused();
-    page.keyboard().type("Borrador");
-
-    Dialog[] asked = new Dialog[1];
-    page.onceDialog(dialog -> {
-      asked[0] = dialog;
-      dialog.dismiss();
-    });
-    page.evaluate("() => { setTimeout(() => location.reload(), 0); }");
-    page.waitForCondition(() -> asked[0] != null);
-    assertThat(name()).hasValue("Borrador");
-
-    page.onceDialog(Dialog::accept);
     page.reload();
     assertThat(name()).isFocused();
     assertThat(name()).hasValue("");
+
+    page.keyboard().type("Borrador");
+    page.reload();
+    assertThat(name()).isFocused();
+    assertThat(name()).hasValue("Borrador");
   }
 
   /** E-12: sin cuenta y desde un celular, registrarse termina en el formulario a la vista. */

@@ -6,6 +6,7 @@
  * Vive en sessionStorage, así que es de esta pestaña y se va con ella. Hay lugar para un solo form, el
  * último que se envió. Nunca guarda contraseñas, archivos ni campos ocultos: ahí viaja el token.
  */
+import { forgetPlanDraft } from './plan-draft.js';
 
 const KEY = 'planit-kept-form';
 const NEVER_KEPT = ['password', 'hidden', 'file', 'submit', 'button', 'reset', 'image'];
@@ -73,7 +74,10 @@ export function keepForm(form, { save, restore } = {}) {
 document.addEventListener('submit', (event) => {
   const form = event.target;
   if (event.defaultPrevented) return;
-  if (actionOf(form).endsWith('/logout')) forget();
+  if (actionOf(form).endsWith('/logout')) {
+    forget();
+    forgetPlanDraft();
+  }
   if (!kept.has(form)) return;
   write({
     action: actionOf(form),
