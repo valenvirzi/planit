@@ -119,11 +119,16 @@ public class UserAuthViewE2E extends E2eBase {
       page.locator("p.notice--ok").textContent(),
       containsString("Cambiaste tu contraseña")
     );
+    otherDevice.navigate(WebPage.serverUrl() + PROTECTED_PAGE);
     assertThat(
-      "the session of the other device is closed",
-      otherDevice.navigate(WebPage.serverUrl() + "/plans").text(),
-      not(containsString("/auth/logout"))
+      "the session of the other device is closed, and its login page says why",
+      otherDevice.locator("#session-closed").textContent(),
+      containsString("Tu sesión se cerró en este navegador")
     );
+    otherDevice.fill("#email", EMAIL);
+    otherDevice.fill("#password", NEW_PASSWORD);
+    otherDevice.click("#btn-login");
+    otherDevice.waitForURL("**" + PROTECTED_PAGE);
     givenUserSignsInWith(EMAIL, NEW_PASSWORD);
     thenShouldBeOnPath(LoginRedirects.USER_LANDING);
   }

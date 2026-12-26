@@ -1,5 +1,6 @@
 package com.valhalla.config;
 
+import com.valhalla.infrastructure.security.ClosedSessionStrategy;
 import com.valhalla.infrastructure.security.CustomAuthenticationFailureHandler;
 import com.valhalla.infrastructure.security.CustomAuthenticationSuccessHandler;
 import com.valhalla.infrastructure.security.HomeOnAccessDeniedHandler;
@@ -78,7 +79,11 @@ public class SecurityConfig {
           .permitAll()
       )
       .sessionManagement(session ->
-        session.maximumSessions(1).sessionRegistry(sessionRegistry).maxSessionsPreventsLogin(false)
+        session
+          .maximumSessions(1)
+          .sessionRegistry(sessionRegistry)
+          .maxSessionsPreventsLogin(false)
+          .expiredSessionStrategy(new ClosedSessionStrategy(USER_LOGIN))
       );
 
     return http.build();
@@ -128,7 +133,11 @@ public class SecurityConfig {
           .deleteCookies("JSESSIONID")
       )
       .sessionManagement(session ->
-        session.maximumSessions(1).sessionRegistry(sessionRegistry).maxSessionsPreventsLogin(false)
+        session
+          .maximumSessions(1)
+          .sessionRegistry(sessionRegistry)
+          .maxSessionsPreventsLogin(false)
+          .expiredSessionStrategy(new ClosedSessionStrategy(ADMIN_LOGIN))
       );
 
     return http.build();
@@ -154,7 +163,11 @@ public class SecurityConfig {
       )
       .exceptionHandling(ex -> ex.authenticationEntryPoint(this.loginOrNotFoundEntryPoint))
       .sessionManagement(session ->
-        session.maximumSessions(1).sessionRegistry(sessionRegistry).maxSessionsPreventsLogin(false)
+        session
+          .maximumSessions(1)
+          .sessionRegistry(sessionRegistry)
+          .maxSessionsPreventsLogin(false)
+          .expiredSessionStrategy(new ClosedSessionStrategy(USER_LOGIN))
       );
 
     return http.build();

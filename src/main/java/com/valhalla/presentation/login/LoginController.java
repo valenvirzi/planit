@@ -2,6 +2,7 @@ package com.valhalla.presentation.login;
 
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.login.LoginService;
+import com.valhalla.presentation.shared.ClosedSession;
 import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.NewUserRequest;
@@ -66,6 +67,7 @@ public class LoginController {
       model.put("error", "Correo o contraseña inválidos.");
     }
     model.put("email", LoginEmail.take(request));
+    model.put("sessionClosed", ClosedSession.take(request));
     // La página de admin que se abrió sin sesión: el form la reenvía y el login vuelve a ella.
     if (LoginRedirects.isSafeInternalPath(redirect)) {
       model.put("destination", redirect);

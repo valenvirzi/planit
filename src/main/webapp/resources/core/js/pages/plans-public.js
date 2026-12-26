@@ -11,7 +11,7 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
-import { buildMarker, directionsLink } from '../lib/places-map.js';
+import { MAP_FRAME, MAP_POPUP, buildMarker, directionsLink } from '../lib/places-map.js';
 
 const RATED_KEY = 'planit-rated-plan';
 
@@ -59,7 +59,7 @@ function renderMap() {
       el('br'),
       directionsLink(stop, { class: 'link link--alone mt-1 inline-block py-1 font-medium' })
     ]);
-    buildMarker(stop, { badge }).addTo(map).bindPopup(popup);
+    buildMarker(stop, { badge }).addTo(map).bindPopup(popup, MAP_POPUP);
     bounds.push([stop.latitude, stop.longitude]);
   });
 
@@ -80,10 +80,8 @@ function renderMap() {
     }).addTo(map);
   }
 
-  if (bounds.length === 1) {
-    map.setView(bounds[0], 14);
-  } else if (bounds.length > 1) {
-    map.fitBounds(bounds, { padding: [30, 30] });
+  if (bounds.length > 0) {
+    map.fitBounds(bounds, MAP_FRAME);
   } else {
     // Ningun lugar trae coordenadas: el mapa queda en un default y la lista de abajo
     // sigue siendo la fuente de verdad del itinerario.

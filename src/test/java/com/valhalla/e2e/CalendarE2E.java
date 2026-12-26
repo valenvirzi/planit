@@ -22,7 +22,7 @@ class CalendarE2E extends E2eBase {
     page.navigate(baseUrl() + "/plans");
     page.locator("#navbar-avatar").click();
     page.locator("#menu-calendar").click();
-    assertEquals("Mi calendario", page.title());
+    assertEquals("Mi calendario - PlanIt", page.title());
     page.navigate(baseUrl() + "/plans/calendar?month=2026-08");
     page.locator(CALENDAR + " a[href*='date=2026-08-31']").click();
     assertThat(page.locator(AGENDA + " a")).containsText(NAME);

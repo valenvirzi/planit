@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head(null)}"></head>
+<head th:replace="~{layouts/base :: head('Iniciar sesión en Administración - PlanIt')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -11,10 +11,13 @@
       <form ref="form" @submit.prevent="submit" action="#" th:action="@{/admin/validate-login}" method="POST">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <input type="hidden" name="redirect" th:value="${destination}" th:if="${destination != null}">
-        <h1 class="mb-6 text-2xl font-semibold text-gray-900">Taller Web I</h1>
+        <h1 class="mb-6 text-2xl font-semibold text-gray-900">Administración de PlanIt</h1>
         <p v-if="error" id="login-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">{{ error }}</p>
         <p v-if="logout" class="mb-4 notice notice--ok">
           Cerraste sesión.
+        </p>
+        <p th:if="${sessionClosed}" id="session-closed" role="status" class="mb-4 notice">
+          Tu sesión se cerró en este navegador: se abrió en otro lugar o cambió la contraseña. Ingresá de nuevo.
         </p>
         <div>
           <label for="email" class="field-label">Correo electrónico</label>

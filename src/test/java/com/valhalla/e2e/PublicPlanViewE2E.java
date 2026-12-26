@@ -239,6 +239,33 @@ public class PublicPlanViewE2E extends E2eBase {
     new MapTouch(page, "#plan-map").assertOneFingerScrollsThePageAndTwoMoveTheMap();
   }
 
+  /** Los botones de zoom van encima del globo: si los pisa, no se lee ni se toca. */
+  @Test
+  void T_PVP_028_enUnTelefonoElGloboDelMapaEntraAlLadoDelZoom() {
+    String planPath = givenAPublicPlan();
+    newPhone(320, 568);
+    open(planPath);
+    awaitStyles();
+
+    Locator pins = page.locator("#plan-map .custom-map-icon.in-itinerary");
+    for (int i = 0; i < pins.count(); i++) {
+      // Con el teclado: dos paradas cercanas se tapan y un toque podría abrir la otra.
+      page.locator("#plan-map .leaflet-marker-icon").nth(i).press("Enter");
+      page.waitForFunction(
+        """
+        () => {
+          const popups = document.querySelectorAll('.leaflet-popup-content-wrapper');
+          if (popups.length !== 1) return false;
+          const box = popups[0].getBoundingClientRect();
+          const map = document.querySelector('#plan-map').getBoundingClientRect();
+          const zoom = document.querySelector('.leaflet-control-zoom').getBoundingClientRect();
+          return box.left >= zoom.right && box.right <= map.right && box.top >= map.top;
+        }
+        """
+      );
+    }
+  }
+
   @Test
   void T_PVP_023_laBarraDelCelularSumaAlPlanAQuienTieneSesion() {
     String planPath = givenAPublicPlan();

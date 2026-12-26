@@ -29,7 +29,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-10 | El header muestra link de login cuando no hay sesión |
 | AC-11 | POST sin token CSRF devuelve 403 Forbidden |
 | AC-12 | Endpoints /api/** no requieren CSRF |
-| AC-13 | Solo hay 1 sesión activa por usuario (la última prevalece) |
+| AC-13 | Solo hay 1 sesión activa por usuario (la última prevalece). En el navegador que la perdió, lo público se sigue abriendo como invitado y lo protegido va al login, que explica una vez que la sesión se cerró y después vuelve a esa página. Lo mismo si se cerró por cambiar la contraseña (08-AUT, AC-19) |
 | AC-14 | En `/admin/users`, rotar una contraseña y eliminar una cuenta piden confirmación: dice a quién (nombre y correo) y qué cambia, y "Cancelar" tiene el foco |
 | AC-15 | `/admin/users` busca por "nombre apellido" o correo sin distinguir acentos ni mayúsculas, filtra por rol y estado, dice cuántos hay y muestra 25 por página. Editar, activar, desactivar, rotar la contraseña y eliminar vuelven a la misma página de resultados |
 | AC-16 | Crear, editar, activar, desactivar y eliminar un usuario lo confirman con un aviso. La contraseña generada, al crear o al rotar, dice de quién es ("Contraseña nueva de {correo}") y se muestra una sola vez; nunca viaja en la URL. Un usuario que no existe vuelve al listado con "No encontramos ese usuario." |
@@ -72,6 +72,9 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | I-15 | `POST /admin/validate-login` con email inexistente → redirige a `/admin/login?error=true` | AC-05 |
 | I-16 | `GET /admin/login` sin sesión → 200 con link de login en la navbar | AC-10 |
 | I-17 | Login 2 veces con el mismo usuario → solo 1 sesión activa (la última prevalece, la primera queda expirada) | AC-13 |
+| I-25 | `aSessionClosedElsewhereExplainsItAtLoginAndKeepsThePage` (`ReturnAfterLoginTest`) | AC-13 |
+| I-26 | `aClosedSessionStillOpensWhatIsPublic` (`ReturnAfterLoginTest`) | AC-13 |
+| I-27 | `aFormSentFromAClosedSessionGoesToItsLogin`: también en `/admin` (`ReturnAfterLoginTest`) | AC-13 |
 
 ### Listado y form de usuarios (`integration/AdminListsIntegrationTest.java`, `integration/UserControllerTest.java`)
 
@@ -124,7 +127,9 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
   `usernameParameter("username")`, que es lo que el `input` de `pages/auth/user/login.html`
   declara. La UI (Vue) y los tests/E2E usan `#email`.
 - **AC-13**: requiere `HttpSessionEventPublisher` (registrado en `MyServletInitializer`) + el bean
-  `SessionRegistry` (SecurityConfig) para que `maximumSessions(1)` funcione de verdad.
+  `SessionRegistry` (SecurityConfig) para que `maximumSessions(1)` funcione de verdad. Qué ve la
+  sesión desplazada lo decide `ClosedSessionStrategy`; el aviso viaja por la sesión nueva
+  (`ClosedSession`), no por la URL.
 - **Dos cadenas, dos superficies**: `/admin/**` es el ABM de usuarios y `/auth/**` es el
   self-service. Ambas existen y ambas llevan cobertura completa de lo que les corresponde, pero
   no los mismos escenarios: un usuario self-service no puede editar ni borrar cuentas, así que

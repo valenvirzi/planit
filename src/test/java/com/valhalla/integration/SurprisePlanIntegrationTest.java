@@ -117,7 +117,7 @@ class SurprisePlanIntegrationTest {
     assertThat(
       "el total del grupo tiene las dos puntas del rango",
       detail.replaceAll("<[^>]+>", ""),
-      containsString("3 pers. = ARS 30.000 &ndash; 45.000")
+      containsString("para 3 personas: $30.000 a $45.000")
     );
     assertThat(html("/plans/" + id + "/public", OWNER), containsString("Traer abrigo"));
     assertThat(storedNotes(id), is("Traer abrigo"));
@@ -339,7 +339,7 @@ class SurprisePlanIntegrationTest {
 
       String detail = html(copy, OUTSIDER);
       assertSurpriseOptions(detail);
-      assertThat(detail, containsString("3</span> pers."));
+      assertThat(detail, containsString("para 3 personas"));
       assertThat(detail, not(containsString("Sorprendeme:")));
     }
   }

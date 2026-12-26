@@ -820,7 +820,7 @@ File: `src/main/webapp/WEB-INF/templates/pages/plans/detail.html`
 
 ## Presupuesto estimado del plan
 
-- El detalle y la vista publica muestran un rango de gasto estimado en ARS por persona para todo el recorrido y una aclaracion opcional (hasta 500 caracteres) sobre lo que incluye. Los importes se escriben sin centavos. El detalle dice "Tu presupuesto" a quien creo el plan y "Presupuesto del plan" al resto; la vista publica sigue 13-PVP AC-19.
+- El detalle y la vista publica muestran un rango de gasto estimado en ARS por persona para todo el recorrido y una aclaracion opcional (hasta 500 caracteres) sobre lo que incluye. Los importes se escriben igual en las dos, con $ y sin centavos ("$10.000 a $25.000 por persona"). El detalle dice "Tu presupuesto" a quien creo el plan y "Presupuesto del plan" al resto; la vista publica sigue 13-PVP AC-19.
 - El formulario de presupuesto se encuentra dentro del dialogo Editar/Configuracion del plan, junto a los datos basicos. Los errores vuelven a abrir el dialogo en el presupuesto.
 - Solo owner y Editor pueden guardar o quitar la estimacion. La autorizacion se verifica en el servidor y el POST exige CSRF.
 - Los importes son opcionales en conjunto, no negativos, con hasta dos decimales y un maximo de 9.999.999.999,99; el limite superior debe ser mayor o igual al inferior.

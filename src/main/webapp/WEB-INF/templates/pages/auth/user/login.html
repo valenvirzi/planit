@@ -18,6 +18,9 @@
       <p th:if="${param.reset}" role="status" class="notice notice--ok">
         Cambiaste tu contraseña. Ingresá con la nueva.
       </p>
+      <p th:if="${sessionClosed and param.reset == null}" id="session-closed" role="status" class="notice">
+        Tu sesión se cerró en este navegador: se abrió en otro lugar o cambió la contraseña. Ingresá de nuevo.
+      </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
       <form th:action="@{/auth/validate-login}" method="POST">
