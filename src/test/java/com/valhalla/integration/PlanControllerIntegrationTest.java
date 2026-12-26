@@ -1628,8 +1628,8 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then: the clone's detail renders the same place and visit data as the original
-    assertThat(html, containsString("desayuno"));
+    // then: the clone renders the same place and visit date, without the note
+    assertThat(html, not(containsString("desayuno")));
     assertThat(html, containsString("\"id\":\"" + placeId + "\""));
     assertThat(html, containsString("\"visitDate\":\"2026-12-01\""));
   }
