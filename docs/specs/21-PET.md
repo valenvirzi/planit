@@ -59,7 +59,8 @@ Decisiones (2026-10-17, con equipo):
    de aceptacion por token. Sin SMTP configurado, el envio cae a un logger de consola
    (dev/tests).
 6. **Link y visibilidad (card #49)**: no hay selector ni boton de sharing en la app. Un plan
-   publico es abierto a cualquiera con el link; un privado siempre ofrece resumen + solicitud.
+   publico es abierto a cualquiera y aparece en Planes públicos; un privado siempre ofrece resumen +
+   solicitud.
    La URL se comparte fuera de la aplicacion y su acceso lo define la visibilidad.
 
 ## Criterios de Aceptacion
