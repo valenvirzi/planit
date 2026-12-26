@@ -227,7 +227,8 @@ createApp({
             startsPublic: seed.isPublic === true,
             publishUrl: seed.publishUrl || '',
             onPublished: () => {
-                document.querySelector('[data-plan-visibility]').textContent = 'Público';
+                // La ficha y la hoja impresa.
+                document.querySelectorAll('[data-plan-visibility]').forEach((label) => { label.textContent = 'Público'; });
                 const visibility = configDialog.value.querySelector('[name="isPublic"]');
                 visibility.defaultChecked = true;
                 visibility.checked = true;
@@ -456,7 +457,7 @@ createApp({
             try { entries = await itineraryRequest(); } catch (error) {
                 requestError.value = error.status === 401
                     ? error.message
-                    : 'Otra persona cambió el recorrido y no pudimos cargar la versión nueva. Recargá la página.';
+                    : 'El recorrido cambió mientras tanto y no pudimos cargar la versión nueva. Recargá la página.';
                 return;
             }
             await applyItinerary(entries, true);
@@ -484,7 +485,7 @@ createApp({
            un cambio que sí se guardó ya sabe a dónde devolverlo. */
         const itineraryNoticeBox = ref(null);
         const tellItineraryChanged = async (rejected) => {
-            itineraryNotice.value = 'Otra persona cambió el recorrido. Ya cargamos la versión nueva.';
+            itineraryNotice.value = 'El recorrido cambió mientras tanto. Ya cargamos la versión nueva.';
             await nextTick();
             if (placeDialog.value.open) {
                 if (selectedStop.value) return;

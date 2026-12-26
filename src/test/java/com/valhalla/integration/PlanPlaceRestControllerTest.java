@@ -331,7 +331,7 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
 
     reorder(java.util.List.of(seen.get(2), seen.get(1), seen.get(0)))
       .andExpect(status().isConflict())
-      .andExpect(jsonValue("/error", "Otra persona cambió el recorrido. Recargá la página."));
+      .andExpect(jsonValue("/error", "El recorrido cambió mientras tanto. Recargá la página."));
 
     // Lo mismo si la lista quedo corta porque alguien agrego una parada.
     reorder(java.util.List.of(seen.get(2))).andExpect(status().isConflict());

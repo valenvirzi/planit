@@ -11,8 +11,8 @@
       <a th:href="@{/plans/{id}(id=${plan.id})}" class="absolute inset-0 z-0">
         <span class="sr-only" th:text="${plan.name}">Ver plan</span>
       </a>
-      <!-- El dueno comparte tambien los privados. -->
-      <button th:if="${owned}" type="button" data-share-plan
+      <!-- El dueno comparte tambien los privados: la pagina avisa antes (js/pages/plans-list.js). -->
+      <button th:if="${owned}" type="button" data-share-plan th:data-private-plan="${plan.isPublic ? null : 'true'}"
         th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})},aria-label=|Compartir ${plan.name}|"
         title="Compartir" class="cover-action absolute! right-3 top-3 z-10">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>

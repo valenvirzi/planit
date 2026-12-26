@@ -82,6 +82,11 @@ public class PlanShareE2E extends E2eBase {
     assertThat(page.locator("#plan-config-dialog [name='isPublic']")).isChecked();
     page.keyboard().press("Escape");
 
+    assertEquals(
+      "Público",
+      page.locator("[data-print-sheet] [data-plan-visibility]").textContent().trim(),
+      "la hoja impresa"
+    );
     share().tap();
     assertThat(dialog()).isHidden();
     page.reload();
@@ -115,6 +120,32 @@ public class PlanShareE2E extends E2eBase {
     assertEquals("clipboard " + publicUrl() + " true", shared());
   }
 
+  @Test
+  void misPlanesAvisaAntesDeCompartirUnoPrivado() {
+    page.addInitScript(RECORD_SHARING.replace("SHEET", "false"));
+    arrange().createPlan(PlanDraft.named("Público en Mis planes").published());
+    planId = arrange().createPlan(PlanDraft.named("Privado en Mis planes"));
+    open("/plans");
+    Locator share = page.locator("[aria-label='Compartir Privado en Mis planes']");
+    share.press("Enter");
+    assertThat(dialog()).containsText("va a necesitar una cuenta y que le aprueben la solicitud");
+    assertThat(action("Copiar igual")).isFocused();
+    action("Cancelar").click();
+    assertThat(dialog()).isHidden();
+    assertThat(share).isFocused();
+    assertNull(shared(), "cancelar no comparte");
+
+    share.press("Enter");
+    page.keyboard().press("Enter");
+    assertThat(dialog()).isHidden();
+    assertEquals("clipboard " + publicUrl() + " true", shared());
+
+    page.evaluate("() => { window.__shared = null; }");
+    page.locator("[aria-label='Compartir Público en Mis planes']").click();
+    page.waitForFunction("() => window.__shared !== null");
+    assertThat(dialog()).isHidden();
+  }
+
   private void onAPhone() {
     newContext(new Browser.NewContextOptions().setViewportSize(390, 844).setHasTouch(true));
     arrange().signInAsAdmin();
@@ -141,7 +172,7 @@ public class PlanShareE2E extends E2eBase {
   }
 
   private Locator visibility() {
-    return page.locator("[data-plan-visibility]");
+    return page.locator("#plan-summary [data-plan-visibility]");
   }
 
   private Locator dialog() {

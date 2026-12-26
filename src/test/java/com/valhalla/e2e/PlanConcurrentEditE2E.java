@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 public class PlanConcurrentEditE2E extends E2eBase {
 
   private static final String CHANGED =
-    "Otra persona cambió el recorrido. Ya cargamos la versión nueva.";
+    "El recorrido cambió mientras tanto. Ya cargamos la versión nueva.";
   private static final Pattern ITINERARY = Pattern.compile("/api/plans/[^/]+/places");
 
   private Page other;
@@ -111,7 +111,7 @@ public class PlanConcurrentEditE2E extends E2eBase {
     page.locator(".place-item").nth(1).locator("button[aria-label^='Quitar']").click();
     assertThat(page.locator("[role='alert']:visible"))
       .hasText(
-        "Otra persona cambió el recorrido y no pudimos cargar la versión nueva. Recargá la página."
+        "El recorrido cambió mientras tanto y no pudimos cargar la versión nueva. Recargá la página."
       );
   }
 

@@ -129,7 +129,7 @@ public class PlanPlaceRestController {
   public ResponseEntity<Map<String, String>> itineraryChanged() {
     return ResponseEntity
       .status(HttpStatus.CONFLICT)
-      .body(Map.of("error", "Otra persona cambió el recorrido. Recargá la página."));
+      .body(Map.of("error", "El recorrido cambió mientras tanto. Recargá la página."));
   }
 
   /** El motivo es para quien edita: dice los límites, que el mensaje genérico no puede dar. */
