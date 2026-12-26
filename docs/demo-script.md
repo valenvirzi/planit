@@ -134,7 +134,8 @@ de que ocurra, para que el salto no quede en silencio.
 
 1. **`/admin/home`** como punto de partida.
 2. **`/admin/users`**: busca `inactivo` y muestra que `inactivo@planit.demo` está desactivado; lo
-   activa y lo desactiva de nuevo, sin salir de la búsqueda. No usa esa cuenta para nada más.
+   activa y lo desactiva de nuevo, sin salir de la búsqueda; desactivar pide confirmación y dice
+   qué pasa con sus sesiones y sus planes. No usa esa cuenta para nada más.
 3. **`/admin/places`**: el ABM de lugares. Edita uno para mostrar el formulario.
 4. **`/admin/places/import`**: el mapa de Palermo ya tiene los **751 POIs** cargados (238
    restaurantes, 178 de ropa, 164 cafés, 109 bares, 31 farmacias, 21 de noche, 10
@@ -143,7 +144,8 @@ de que ocurra, para que el salto no quede en silencio.
    OpenStreetMap, guardados en la base; el mapa los lee de ahí."* **No toques "Cargar
    puntos de esta zona" ni "Actualizar puntos de esta zona"**: consultan Overpass y
    dependen de internet.
-5. **`/admin/plans`**: desactiva un plan (por ejemplo `GHOST006`) y lo vuelve a activar.
+5. **`/admin/plans`**: desactiva un plan (por ejemplo `GHOST006`) y lo vuelve a activar. Desactivar
+   pide confirmación y ofrece escribir un motivo, que le llega al dueño del plan.
 
 **Traspaso:** *"Te paso a Mobile y cierre."*
 

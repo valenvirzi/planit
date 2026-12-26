@@ -167,6 +167,7 @@ consistent for both guests and signed-in users.
 |---------|--------|
 | No controller maps the URL | `404` "Esta página no existe" |
 | Plan that doesn't exist, or a plan link that was cut short | `404` "Este plan ya no existe o el link está incompleto" |
+| Link to a plan that an admin deactivated | `404` "Este plan no está disponible por ahora", without its name, owner or reason |
 | Form sent to a plan that is gone, or that the person can't change | `404`, the same text in both cases |
 | Used, cancelled or someone else's invitation | `404` "Esta invitación no está disponible" |
 | REST controllers | `404` with their own JSON body |

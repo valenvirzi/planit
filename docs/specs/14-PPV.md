@@ -32,7 +32,7 @@ link exacto.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | `GET /for-you` sin sesion responde 200 con el listado completo de planes `isPublic = true` |
+| AC-01 | `GET /for-you` sin sesion responde 200 con el listado completo de planes `isPublic = true`, salvo los desactivados y los de una cuenta desactivada (25-PABM, AC-12) |
 | AC-02 | Ningun plan privado aparece en el listado: ni nombre, ni datos, ni cantidad |
 | AC-03 | Cada tarjeta muestra nombre, descripcion, fecha del evento, cantidad de lugares del itinerario y nombre del administrador |
 | AC-04 | Cada tarjeta linkea a la vista publica del plan (`/plans/{id}/public`) |

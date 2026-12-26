@@ -12,6 +12,7 @@ actividad relevante sobre el:
 - **Nuevos participantes en planes propios** — "X se unió a tu plan Y".
 - **Actividad de usuarios seguidos** — "X publicó un plan nuevo Y".
 - **Acceso a planes propios** — alguien te expulsó o bloqueó tu acceso, o el dueño cambió tu rol de participante/editor.
+- **Estado de un plan** — PlanIt desactivó un plan tuyo o en el que participás, o volvió a activar uno tuyo.
 
 La navbar muestra una **campana con el contador de no-leidas** (badge). El centro lista leidas y no
 leidas, mas nuevas primero, paginado de a 10, y permite marcar una o todas como leidas.
@@ -107,6 +108,11 @@ quedan como card separada.
 - **Qué NO notifica.** Que alguien salga de un plan, levante un baneo, edite un plan público ya
   publicado o califique un plan. Dejar de seguir tampoco avisa. Las expulsiones, los baneos y los
   cambios de rol sí se notifican porque cambian el acceso o las capacidades de la persona.
+- **Lo que decide la plataforma lo firma PlanIt.** Desactivar y reactivar un plan guarda en `actor`
+  al admin que lo hizo, pero la bandeja dice "PlanIt" y no linkea a su perfil (AC-25).
+- **Los tipos nuevos y las bases que ya existen.** Hibernate escribe los tipos como un `CHECK` al
+  crear la tabla y no lo actualiza después: `JpaConfig` lo quita al arrancar, porque los tipos válidos
+  ya los define `NotificationType`.
 
 ## Criterios de Aceptacion
 
@@ -136,6 +142,7 @@ quedan como card separada.
 | AC-22 | Cada fila dice hace cuanto fue: "Recién" en el primer minuto, minutos y horas en el primer dia, despues "Ayer" y "Hace N días", y desde una semana la fecha (con el año si no es el corriente). Es un `<time datetime>` con la fecha completa en `title` |
 | AC-23 | Si marcar o borrar falla, un aviso lo dice y la fila queda como estaba; con la sesion vencida, el aviso pide iniciar sesion |
 | AC-24 | Un nombre de plan o de persona sin espacios se parte: la bandeja no se ensancha en 320px |
+| AC-25 | Desactivar un plan crea "PlanIt desactivó el plan Y" para el dueño, con "Motivo: …" si el admin escribió uno, y para cada participante, sin el motivo. Reactivarlo crea "PlanIt volvió a activar el plan Y" solo para el dueño. Las dos linkean al plan y no nombran al admin. Quien hace el cambio no se avisa a sí mismo, y si el estado no cambió no se avisa a nadie (25-PABM, AC-06) |
 
 ## Agrupación de lectura ([NGRP])
 
@@ -145,7 +152,7 @@ quedan como card separada.
 | NGRP-002 | El texto resume los actores: "Ana y 2 más" o "Ana, Luis y 3 más" |
 | NGRP-003 | Abrir un grupo marca como leídas todas sus filas y mantiene el grupo desplegado, sin recargar ni mover el foco |
 | NGRP-004 | El badge y la paginación cuentan filas, no grupos |
-| NGRP-005 | Solo se agrupan seguidores, participantes y planes de usuarios seguidos; invitaciones, solicitudes y avisos de acceso quedan individuales |
+| NGRP-005 | Solo se agrupan seguidores, participantes y planes de usuarios seguidos; invitaciones, solicitudes, avisos de acceso y de estado de un plan quedan individuales |
 | NGRP-006 | Cada fila dentro del grupo conserva su borrado individual |
 | NGRP-007 | El grupo entero se elimina con un tachito como el de las filas, cuyo nombre accesible dice cuantas notificaciones y de que grupo; antes pregunta (`components/confirm-dialog.html`) |
 
@@ -158,7 +165,8 @@ quedan como card separada.
 | U-01 | La notificacion nace no-leida, sin id ni timestamp (los pone la base) | AC-01 |
 | U-02 | La notificacion con plan congela id y nombre | AC-12 |
 | U-03 | `markAsRead` es idempotente | AC-06 |
-| U-04 | Los once tipos existen y `valueOf` round-tripa | AC-01..AC-03, AC-14..AC-16, AC-19..AC-21 |
+| U-04 | Los trece tipos existen y `valueOf` round-tripa | AC-01..AC-03, AC-14..AC-16, AC-19..AC-21, AC-25 |
+| U-16 | Solo los avisos de estado de un plan los firma PlanIt, y no se agrupan | AC-25, NGRP-005 |
 
 ### Tests Unitarios (`infrastructure/notification/NotificationServiceImplTest.java`)
 
@@ -178,6 +186,10 @@ quedan como card separada.
 | U-12 | `notifyJoinRequestResponse` aceptada guarda al solicitante con tipo `JOIN_REQUEST_ACCEPTED` | AC-16 |
 | U-13 | `notifyJoinRequestResponse` rechazada usa `JOIN_REQUEST_REJECTED` | AC-16 |
 | U-14 | `delete` tira la fila del destinatario; id ajeno o inexistente no borra nada | AC-18, AC-09 |
+| U-17 | `notifyPlanDeactivated` guarda al dueño con el motivo y a cada participante sin él | AC-25 |
+| U-18 | `notifyPlanDeactivated` no le avisa al admin que lo hizo | AC-25 |
+| U-19 | `notifyPlanDeactivated` sin dueño ni participantes no escribe nada | AC-25 |
+| U-20 | `notifyPlanReactivated` guarda solo al dueño, salvo que lo haya hecho esa persona | AC-25 |
 
 ### Tests Unitarios (`domain/notification/NotificationGroupingTest.java`)
 
@@ -261,6 +273,9 @@ quedan como card separada.
 | I-21 | `POST /api/notifications/read` y `/read-all` contestan los contadores y no tocan filas ajenas | AC-06, AC-09 |
 | I-22 | `DELETE /api/notifications` y `/read` contestan los contadores y no tocan filas ajenas | AC-18, AC-09 |
 | I-23 | La API exige sesion y CSRF | AC-08 |
+
+Los avisos de un plan desactivado, en la bandeja de cada quien: `DeactivatedPlanNoticeTest`
+(25-PABM, I-20 a I-25), AC-25.
 
 ### E2E (minimos)
 
