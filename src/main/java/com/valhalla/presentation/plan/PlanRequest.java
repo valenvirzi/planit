@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 
 public class PlanRequest {
@@ -36,6 +37,9 @@ public class PlanRequest {
   private TransportMode transportMode;
 
   private Boolean isPublic;
+
+  // [APL] El borrador del wizard: la página lo repite si reintenta un alta sin respuesta.
+  private UUID draftId;
 
   @jakarta.validation.Valid
   private com.valhalla.domain.plan.PlanSettings settings =
@@ -114,6 +118,14 @@ public class PlanRequest {
 
   public void setIsPublic(Boolean isPublic) {
     this.isPublic = isPublic;
+  }
+
+  public UUID getDraftId() {
+    return draftId;
+  }
+
+  public void setDraftId(UUID draftId) {
+    this.draftId = draftId;
   }
 
   public List<PlanPlaceRequest> getPlaces() {

@@ -30,6 +30,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -255,6 +256,12 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   public Plan createPlan(Plan plan, String ownerEmail) {
     User owner = userRepository.findByEmail(ownerEmail).orElseThrow(UserNotFoundException::new);
     return persistNewPlan(plan, owner);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Plan> getPlanFromDraft(UUID draftId, String ownerEmail) {
+    return draftId == null ? Optional.empty() : planRepository.findByDraftId(draftId, ownerEmail);
   }
 
   /**

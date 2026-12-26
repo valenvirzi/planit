@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import com.valhalla.e2e.views.PlansPage;
+import com.valhalla.e2e.views.WebPage;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -187,23 +189,22 @@ public class PlanWizardE2E extends E2eBase {
   }
 
   @Test
-  void E09_irseDeLaPaginaPreguntaSoloConAlgoCargado() {
+  void E09_irseDeLaPaginaNoPreguntaPorqueElBorradorEspera() {
     List<String> asked = new ArrayList<>();
     page.onDialog(dialog -> {
       asked.add(dialog.type());
-      dialog.dismiss();
+      dialog.accept();
     });
     loadDraft();
-    page.evaluate("() => { setTimeout(() => window.location.assign('/plans')); }");
-    page.waitForCondition(() -> !asked.isEmpty());
-    assertEquals(List.of("beforeunload"), asked);
+    page.navigate(new WebPage(page).baseUrl() + "/plans");
+    page.goBack();
+    assertThat(wizard()).containsText("Recuperamos el plan que estabas armando.");
     assertDraftIsIntact();
 
-    // Crear el plan también sale de la página, y ahí no hay nada que perder.
     plans.clickNextStep();
     plans.clickCreate();
     plans.waitForDetailPath();
-    assertEquals(1, asked.size(), "crear el plan no tiene que preguntar");
+    assertEquals(List.of(), asked);
   }
 
   @Test
@@ -442,42 +443,113 @@ public class PlanWizardE2E extends E2eBase {
   }
 
   @Test
-  void E18_siElEnvioNoSaleDeLaPaginaElBorradorSigueProtegido() {
-    List<String> asked = new ArrayList<>();
-    page.onDialog(dialog -> {
-      asked.add(dialog.type());
-      dialog.dismiss();
-    });
+  void E18_mientrasSeCreaNoSeTocaNiSeMandaOtraVez() {
     loadDraft();
     plans.clickNextStep();
-    // Una respuesta sin contenido deja al navegador en la misma página.
-    page.route("**/plans", route -> route.fulfill(new Route.FulfillOptions().setStatus(204)));
-    page.waitForResponse("**/plans", () -> plans.clickCreate());
-    assertEquals(List.of(), asked, "crear el plan no tiene que preguntar");
-    page.unroute("**/plans");
+    List<Route> sent = new ArrayList<>();
+    page.route("**/api/plans", route -> sent.add(route));
+    plans.clickCreate();
+    page.waitForCondition(() -> sent.size() == 1);
 
-    page.evaluate("() => { setTimeout(() => window.location.assign('/plans')); }");
-    page.waitForCondition(() -> !asked.isEmpty());
-    assertEquals(List.of("beforeunload"), asked);
-    assertThat(wizard().locator("li")).hasCount(2);
+    assertThat(wizard().locator("button[type='submit']")).hasText("Creando…");
+    assertThat(wizard().locator("button[type='submit']")).isDisabled();
+    assertThat(page.getByLabel("Cerrar el formulario")).isDisabled();
+    // Enter en un campo envía el formulario aunque el botón esté apagado.
+    page.evaluate("() => document.querySelector('#plan-name').form.requestSubmit()");
+    page.locator("#create-plan-title").press("Escape");
+    addButton(2).click();
+    assertThat(discardDialog()).isHidden();
+    assertThat(page.locator("#draft-count")).hasText("2 paradas");
+    assertEquals(1, sent.size());
+
+    sent.get(0).resume();
+    plans.waitForDetailPath();
+    assertThat(page.locator("li.place-item")).hasCount(2);
   }
 
   @Test
-  void E19_unDobleEnvioCreaUnSoloPlan() {
-    loadDraft();
-    plans.clickNextStep();
-    // Una respuesta sin contenido deja al navegador en la misma página, con el formulario a la vista.
-    page.route("**/plans", route -> route.fulfill(new Route.FulfillOptions().setStatus(204)));
-    page.evaluate(
-      "() => { window.stopped = [];" +
-      " addEventListener('submit', event => window.stopped.push(event.defaultPrevented)); }"
-    );
-    page.waitForResponse("**/plans", () -> plans.clickCreate());
+  void E19_enCelularSeAgreganVariosLugaresYSeVuelveAlPlan() {
+    openWizardOnPhone();
+    fillFirstStep("10:00");
+    wizard().locator("button:has-text('Siguiente')").tap();
+    Locator addPlaces = wizard().locator("button:has-text('Agregar lugares')");
+    addPlaces.tap();
+    assertThat(wizard()).isHidden();
+    assertThat(page.locator("#explore-app > aside h2")).isFocused();
+    Locator back = page.locator("button:has-text('Volver al plan')");
+    assertThat(back).hasText("Volver al plan");
 
-    assertThat(page.locator("#plans-aside button:has-text('Crear plan')")).isDisabled();
-    // Enter en un campo envía el formulario aunque el botón esté apagado.
-    page.evaluate("() => document.querySelector('#plan-name').form.requestSubmit()");
-    assertEquals(List.of(false, true), page.evaluate("() => window.stopped"));
+    addButton(0).tap();
+    addButton(1).tap();
+    addButton(5).tap();
+    assertThat(back).hasText("Volver al plan (3 paradas)");
+    assertThat(back).isInViewport();
+    assertThat(draftStatus()).containsText("es la parada 3");
+    back.tap();
+
+    assertThat(wizard()).containsText("Paso 2 de 3");
+    assertThat(wizard().locator("li")).hasCount(3);
+    assertThat(wizard().getByLabel("Lugares", new Locator.GetByLabelOptions().setExact(true)))
+      .isFocused();
+    // Con paradas cargadas el botón sigue ahí, para sumar más.
+    assertThat(addPlaces).isVisible();
+    page.setViewportSize(1280, 800);
+    assertThat(addPlaces).isHidden();
+    assertThat(back).isHidden();
+  }
+
+  @Test
+  void E20_enCelularElPrimerPasoSeVeEnteroOAvisaQueSigue() {
+    openWizardOnPhone();
+    Locator more = wizard().locator(".step-more");
+    assertThat(page.locator("#plan-transport"))
+      .isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+    assertThat(more).isHidden();
+
+    page.setViewportSize(320, 640);
+    assertThat(more).isVisible();
+    Locator next = wizard().locator("button:has-text('Siguiente')");
+    assertThat(next).isInViewport(new LocatorAssertions.IsInViewportOptions().setRatio(1));
+    page.locator("#plan-transport").focus();
+    assertThat(page.locator("#plan-transport")).isInViewport();
+    assertThat(more).isHidden();
+  }
+
+  /** Sin sesión: el mapa lo mira cualquiera, y en celular la lista que dice lo mismo está cerrada. */
+  @Test
+  void E21_enCelularElMapaDiceSiCargaSiFallaOSiNoHayNada() {
+    newContext(new Browser.NewContextOptions().setViewportSize(PHONE_W, PHONE_H).setHasTouch(true));
+    List<String> asked = new ArrayList<>();
+    page.onRequest(request -> {
+      if (request.url().contains("/api/")) asked.add(request.url().replaceAll(".*/api/", ""));
+    });
+    List<Route> waiting = new ArrayList<>();
+    page.route("**/api/places", route -> waiting.add(route));
+    open("/explore");
+    Locator notice = page.locator("#map-notice");
+    assertThat(notice).hasText("Cargando lugares…");
+    assertThat(notice).isVisible();
+    page.waitForCondition(() -> asked.size() == 3);
+    assertEquals("places", asked.get(0), "los lugares no esperan a otra respuesta");
+    openTab("tab-places");
+    assertThat(notice).isHidden();
+    openTab("tab-plans");
+    waiting.get(0).resume();
+    assertThat(notice).hasCount(0);
+
+    openTab("tab-places");
+    page.getByLabel("Buscar lugares").fill("zzz");
+    page.locator("#explore-app > aside label[title='Cerrar el panel']").first().tap();
+    assertThat(notice).hasText("Ningún lugar coincide con los filtros.");
+    assertThat(notice).isVisible();
+
+    page.unroute("**/api/places");
+    page.route("**/api/places", Route::abort);
+    page.reload();
+    page.getByLabel("Cerrar el aviso").click();
+    assertThat(notice).hasText("No se pudieron cargar los lugares. Recargá la página.");
+    page.setViewportSize(1280, 800);
+    assertThat(notice).isHidden();
   }
 
   private void openWizardOnPhone() {

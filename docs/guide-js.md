@@ -328,6 +328,7 @@ src/main/webapp/resources/core/js/
   lib/print-sheet.js       renderPrintSheet(): los días y las notas de la hoja impresa, al día con lo que se edita en el detalle [shipped]
   lib/kept-form.js         keepForm(): lo escrito vuelve al form si el envío se rechazó por una página vieja o una sesión cerrada [shipped]
   lib/kept-drafts.js       keepDrafts(), takeDrafts(): lo mismo para lo que se guarda sin formulario, al irse a entrar de nuevo [shipped]
+  lib/plan-draft.js        savePlanDraft(), loadPlanDraft(): el plan a medio armar de /explore, por pestaña y por cuenta [shipped]
   lib/password-fields.js   largo y coincidencia de una contraseña nueva, avisados antes de enviar (`data-password-form`) [shipped]
   <vendored>.js            vue.global.prod.js, tailwind-browser.js, lucide.min.js, leaflet.js
 ```
@@ -375,6 +376,10 @@ stale or the session closed. `layouts/base.html` loads it everywhere, so a form 
 means leaving. `keepDrafts(path, owner, drafts)` when the person follows the sign-in link, and
 `takeDrafts(path, owner)` once when the page opens again. It shares the slot, and so the rules, of
 `kept-form.js`. `pages/plans-detail.js` is the only user.
+
+`lib/plan-draft.js` is the third and last case: the plan wizard of `pages/places-list.js`, whose draft is
+saved on every change and survives until the plan exists, someone discards it or signs out. It has a
+slot of its own, because a reload or a visit to another page must not forget it.
 
 Vendored files follow their serving path: a script goes in `resources/core/js/` and a
 stylesheet in `resources/css/`, because `/js/*` and `/css/*` are what the templates request.

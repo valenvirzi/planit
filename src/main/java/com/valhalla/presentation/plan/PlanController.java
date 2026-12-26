@@ -70,6 +70,8 @@ public class PlanController {
   private static final String ATTR_PRINT_DAYS = "printDays";
   private static final String ATTR_ITINERARY_SUMMARY = "itinerarySummary";
 
+  static final String PLAN_CREATED = "Plan creado.";
+
   // [SCH] Defaults del planificador cuando el form no manda la ventana del dia ni el modo: los
   // mismos que asume un plan viejo sin esas columnas.
   static final LocalTime DEFAULT_DAY_END = LocalTime.of(23, 0);
@@ -541,27 +543,38 @@ public class PlanController {
       );
       return new ModelAndView(REDIRECT_EXPLORE);
     }
+    Plan created = planService.createPlan(newPlan(planForm), authentication.getName());
+    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), PLAN_CREATED);
+  }
+
+  /** El plan que pide el wizard, venga del formulario o de la página ({@link PlanRestController}). */
+  static Plan newPlan(PlanRequest planForm) {
     Plan draft = toPlan(planForm);
+    draft.setDraftId(planForm.getDraftId());
     draft.getSettings().setHandleRequests(planForm.getSettings().getHandleRequests());
     draft.getSettings().setInviteInternal(planForm.getSettings().getInviteInternal());
     draft.getSettings().setInviteByEmail(planForm.getSettings().getInviteByEmail());
-    Plan created = planService.createPlan(draft, authentication.getName());
-    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), "Plan creado.");
+    return draft;
   }
 
-  /**
-   * Lo que se mandó tal como llegó, más el primer campo por corregir y su motivo. La validación
-   * entrega los errores en cualquier orden: el primero es el que aparece antes en el formulario, y
-   * los campos que no se mandaron van al final.
-   */
+  /** Lo que se mandó tal como llegó, más el primer campo por corregir y su motivo. */
   private static Map<String, Object> rejectedDraft(
     Map<String, String> submitted,
     List<FieldError> errors
   ) {
     Map<String, String> fields = new LinkedHashMap<>(submitted);
     fields.remove("_csrf");
-    List<String> formOrder = List.copyOf(fields.keySet());
-    FieldError error = errors
+    FieldError error = firstError(submitted, errors);
+    return Map.of("fields", fields, "field", error.getField(), "message", messageOf(error));
+  }
+
+  /**
+   * La validación entrega los errores en cualquier orden: el primero es el que aparece antes en el
+   * formulario, y los campos que no se mandaron van al final.
+   */
+  static FieldError firstError(Map<String, String> submitted, List<FieldError> errors) {
+    List<String> formOrder = List.copyOf(submitted.keySet());
+    return errors
       .stream()
       .min(
         Comparator.comparingInt(candidate -> {
@@ -570,14 +583,12 @@ public class PlanController {
         })
       )
       .orElseThrow();
-    return Map.of(
-      "fields",
-      fields,
-      "field",
-      error.getField(),
-      "message",
-      error.isBindingFailure() ? "Hay un dato con un formato inválido" : error.getDefaultMessage()
-    );
+  }
+
+  static String messageOf(FieldError error) {
+    return error.isBindingFailure()
+      ? "Hay un dato con un formato inválido"
+      : error.getDefaultMessage();
   }
 
   @RequestMapping(value = "/{id}", method = { RequestMethod.POST, RequestMethod.PUT })

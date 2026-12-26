@@ -29,6 +29,6 @@
   <p class="text-sm text-gray-600"><th:block th:unless="${visibilityExplained}"><th:block th:insert="~{:: visibilityHelp}"></th:block> </th:block>Las invitaciones requieren una cuenta registrada. Solo el dueño y los editores pueden invitar con rol de editor.</p>
 </div>
 
-<th:block th:fragment="visibilityHelp">En un plan privado, el link permite ver un resumen y pedir acceso. En un plan público, el link es abierto a cualquiera.</th:block>
+<th:block th:fragment="visibilityHelp">En un plan privado, el link permite ver un resumen y pedir acceso. Un plan público lo puede ver cualquiera, sin cuenta, y aparece en Planes públicos.</th:block>
 </body>
 </html>

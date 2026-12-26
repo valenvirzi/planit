@@ -6,14 +6,19 @@ import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.PlanSettings;
+import com.valhalla.domain.user.User;
+import com.valhalla.domain.user.UserService;
 import java.security.Principal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -30,14 +35,27 @@ public class PlaceControllerTest {
     ZoneOffset.UTC
   );
 
+  private static final String EMAIL = "someone@unlam.edu.ar";
+  private static final UUID ACCOUNT_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000001");
+
   private PlaceController controller;
 
   @BeforeEach
   public void init() {
     // [PSHARE] El controller gano PlaceService y PlanService para la ficha /places/{id}; el
     // listado de /explore no los toca, asi que mocks alcanzan para esta unit test.
+    User account = new User();
+    account.setId(ACCOUNT_ID);
+    UserService userService = mock(UserService.class);
+    when(userService.getByEmail(EMAIL)).thenReturn(account);
+    when(userService.getByEmail("sin.cuenta@unlam.edu.ar")).thenThrow(new UserNotFoundException());
     controller =
-      new PlaceController(mock(PlaceService.class), mock(PlanService.class), LATE_AT_NIGHT);
+      new PlaceController(
+        mock(PlaceService.class),
+        mock(PlanService.class),
+        userService,
+        LATE_AT_NIGHT
+      );
   }
 
   @Test
@@ -72,7 +90,7 @@ public class PlaceControllerTest {
   @Test
   public void shouldMarkTheExploreViewAsLoggedForARealSession() {
     Principal user = new UsernamePasswordAuthenticationToken(
-      "someone@unlam.edu.ar",
+      EMAIL,
       "secret",
       AuthorityUtils.NO_AUTHORITIES
     );
@@ -82,11 +100,29 @@ public class PlaceControllerTest {
     assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
   }
 
+  /** [APL] El borrador que guarda la pestaña es de una cuenta: sin una a la que atarlo no hay id. */
+  @Test
+  public void shouldSayWhoseDraftThePageKeeps() {
+    assertThat(controller.listPlaces(null).getModel().get("accountId"), is(nullValue()));
+    assertThat(
+      controller.listPlaces(session(EMAIL)).getModel().get("accountId"),
+      is(equalTo(ACCOUNT_ID))
+    );
+    assertThat(
+      controller.listPlaces(session("sin.cuenta@unlam.edu.ar")).getModel().get("accountId"),
+      is(nullValue())
+    );
+  }
+
+  private static Principal session(String email) {
+    return new UsernamePasswordAuthenticationToken(email, "secret", AuthorityUtils.NO_AUTHORITIES);
+  }
+
   /** U-12: con sesion, pedir la creacion sirve la misma pagina; el formulario lo abre el JS. */
   @Test
   public void shouldServeTheExploreViewWhenASignedInUserAsksToCreateAPlan() {
     Principal user = new UsernamePasswordAuthenticationToken(
-      "someone@unlam.edu.ar",
+      EMAIL,
       "secret",
       AuthorityUtils.NO_AUTHORITIES
     );

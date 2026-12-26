@@ -35,7 +35,8 @@ public class PlanPermissionsViewTest {
 
   private static final String OWNER_EMAIL = "permisos@test.com";
   private static final String VISIBILITY_HELP =
-    "En un plan privado, el link permite ver un resumen y pedir acceso.";
+    "En un plan privado, el link permite ver un resumen y pedir acceso. " +
+    "Un plan público lo puede ver cualquiera, sin cuenta, y aparece en Planes públicos.";
 
   @Autowired
   private WebApplicationContext wac;

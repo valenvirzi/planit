@@ -160,7 +160,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | AC-08 | El usuario puede eliminar un plan desde la lista |
 | AC-09 | Al eliminar un plan se redirige a /plans |
 | AC-10 | GET /plans muestra solo los planes del usuario logueado |
-| AC-11 | POST /plans crea un plan nuevo |
+| AC-11 | `POST /plans` crea un plan nuevo desde un formulario y `POST /api/plans`, desde el creador de `/explore`: responde el link del plan o el campo a corregir con su motivo. Con un `draftId` repetido por la misma persona no crea otro: devuelve el que ya existe |
 | AC-12 | PUT /plans/{id} actualiza un plan existente. Con un dato inválido no guarda nada y devuelve el detalle con "Configuración del plan" abierta, el error en su campo y todo lo que se había cambiado |
 | AC-13 | DELETE /plans/{id} elimina un plan |
 | AC-14 | Solo el dueño cambia el rol de participantes existentes. Editores, participantes y terceros reciben la misma respuesta que un plan inexistente, y el rol no se modifica |
@@ -250,6 +250,13 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | I-17 | Una invitación rechazada deja el correo, el rol y el motivo en el formulario | AC-18 |
 | I-18 | La invitación enviada se lista por nombre; cancelarla exige CSRF y permiso, y después ya no se acepta | AC-19 |
 | I-19 | El detalle y Mis planes arman la pregunta con el nombre del plan y las personas que quedan afuera | AC-20 |
+
+### Tests de Integracion (`integration/PlanCreateFromPageTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-29 | `POST /api/plans` crea con los mismos datos que el formulario y confirma con el toast; un dato inválido, una fecha pasada o un lugar que ya no está dicen el campo y no crean nada | AC-03, AC-11, AC-21 |
+| I-30 | El mismo `draftId` devuelve el mismo plan, solo a quien lo creó; sin sesión no se crea | AC-11 |
 
 ### Tests de Integracion (`integration/MyPlansIntegrationTest.java`)
 

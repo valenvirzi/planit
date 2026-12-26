@@ -10,20 +10,30 @@ import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
+import com.valhalla.presentation.shared.SuccessRedirects;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -60,6 +70,50 @@ public class PlanRestController {
       .stream()
       .map(PlanSummary::from)
       .toList();
+  }
+
+  /**
+   * El alta que manda el wizard de /explore sin salir de la página. Un rechazo por los datos es una
+   * respuesta más, con el campo a corregir; el status queda para lo que falló de verdad.
+   *
+   * <p>Si la respuesta de un envío se pierde, la página lo repite con el mismo {@code draftId} y
+   * recibe el plan que ya se había creado. Dos envíos a la vez los separa la clave única de la tabla.
+   */
+  @PostMapping
+  public CreationAnswer createPlan(
+    @Valid @ModelAttribute PlanRequest planForm,
+    BindingResult errors,
+    @RequestParam Map<String, String> submitted,
+    Principal principal,
+    HttpServletRequest request,
+    HttpServletResponse response
+  ) {
+    if (errors.hasErrors()) {
+      FieldError error = PlanController.firstError(submitted, errors.getFieldErrors());
+      return CreationAnswer.rejected(error.getField(), PlanController.messageOf(error));
+    }
+    String email = principal.getName();
+    Optional<Plan> existing = planService.getPlanFromDraft(planForm.getDraftId(), email);
+    CreationAnswer answer;
+    try {
+      answer =
+        existing.isPresent()
+          ? CreationAnswer.at(existing.get(), true)
+          : CreationAnswer.at(
+            planService.createPlan(PlanController.newPlan(planForm), email),
+            false
+          );
+    } catch (DataIntegrityViolationException collision) {
+      answer =
+        CreationAnswer.at(
+          planService.getPlanFromDraft(planForm.getDraftId(), email).orElseThrow(() -> collision),
+          true
+        );
+    } catch (IllegalArgumentException unknownPlace) {
+      return CreationAnswer.rejected("places", "Un lugar del plan ya no está disponible");
+    }
+    SuccessRedirects.confirmedAt(answer.url(), PlanController.PLAN_CREATED, request, response);
+    return answer;
   }
 
   /**
@@ -115,6 +169,21 @@ public class PlanRestController {
     return ResponseEntity
       .status(HttpStatus.NOT_FOUND)
       .body(Map.of("error", "El plan ya no existe o no tenés permiso para cambiarlo."));
+  }
+
+  /**
+   * Cómo terminó un alta: la página del plan, o el campo a corregir y el motivo.
+   *
+   * @param repeated el plan ya existía: lo había creado un envío anterior del mismo borrador
+   */
+  public record CreationAnswer(String url, boolean repeated, String field, String message) {
+    static CreationAnswer at(Plan plan, boolean repeated) {
+      return new CreationAnswer("/plans/" + plan.getId(), repeated, null, null);
+    }
+
+    static CreationAnswer rejected(String field, String message) {
+      return new CreationAnswer(null, false, field, message);
+    }
   }
 
   /**

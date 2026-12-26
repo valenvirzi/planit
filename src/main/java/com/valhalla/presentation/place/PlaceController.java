@@ -1,9 +1,11 @@
 package com.valhalla.presentation.place;
 
+import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.user.UserService;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.security.Principal;
 import java.time.Clock;
@@ -45,12 +47,19 @@ public class PlaceController {
 
   private final PlaceService placeService;
   private final PlanService planService;
+  private final UserService userService;
   private final Clock clock;
 
   @Autowired
-  public PlaceController(PlaceService placeService, PlanService planService, Clock clock) {
+  public PlaceController(
+    PlaceService placeService,
+    PlanService planService,
+    UserService userService,
+    Clock clock
+  ) {
     this.placeService = placeService;
     this.planService = planService;
+    this.userService = userService;
     this.clock = clock;
   }
 
@@ -67,6 +76,7 @@ public class PlaceController {
     // anónimo como en un usuario sin planes, así que por el fetch solo el frontend no sabe
     // si debe ocultar el bloque o ofrecer crear un primer plan.
     model.put(ATTR_IS_LOGGED, isLogged(principal));
+    model.put("accountId", accountId(principal));
     return new ModelAndView(VIEW_LIST, model);
   }
 
@@ -150,6 +160,18 @@ public class PlaceController {
   /** Defensivo como el CurrentUserControllerAdvice: el token anónimo cuenta como sin sesión. */
   private static boolean isLogged(Principal principal) {
     return principal != null && !(principal instanceof AnonymousAuthenticationToken);
+  }
+
+  /** [APL] De quién es el borrador que guarda la pestaña; null si no hay una cuenta a la que atarlo. */
+  private UUID accountId(Principal principal) {
+    if (!isLogged(principal)) {
+      return null;
+    }
+    try {
+      return this.userService.getByEmail(principal.getName()).getId();
+    } catch (UserNotFoundException syntheticPrincipal) {
+      return null;
+    }
   }
 
   /** El 404 de la ficha: un id inexistente no es un error del servidor. */

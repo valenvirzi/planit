@@ -8,6 +8,10 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -23,6 +27,7 @@ import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.presentation.plan.PlanFeedCards.Card;
+import com.valhalla.presentation.plan.PlanRestController.CreationAnswer;
 import com.valhalla.presentation.plan.PlanRestController.PlanSummary;
 import com.valhalla.presentation.plan.PlanRestController.UpcomingPlan;
 import java.lang.reflect.RecordComponent;
@@ -34,10 +39,18 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.web.servlet.DispatcherServlet;
+import org.springframework.web.servlet.FlashMap;
+import org.springframework.web.servlet.support.SessionFlashMapManager;
 
 /**
  * Unit tests of {@link PlanRestController}. The service is mocked, so what is under test is the
@@ -82,6 +95,47 @@ public class PlanRestControllerTest {
 
     assertThat(plans, is(empty()));
     verifyNoInteractions(planServiceMock);
+  }
+
+  /** Dos envíos del mismo borrador a la vez: el que choca en la base responde el plan del otro. */
+  @Test
+  public void createPlan_siOtroEnvioDelBorradorLlegoAntesRespondeEsePlan() {
+    UUID draftId = UUID.randomUUID();
+    PlanRequest form = new PlanRequest("Viaje", null, LocalDate.of(2026, 12, 31), false);
+    form.setDraftId(draftId);
+    DataIntegrityViolationException collision = new DataIntegrityViolationException("uk");
+    when(planServiceMock.getPlanFromDraft(draftId, OWNER_EMAIL))
+      .thenReturn(Optional.empty(), Optional.of(planWithOnePlace()), Optional.empty());
+    when(planServiceMock.createPlan(any(Plan.class), eq(OWNER_EMAIL))).thenThrow(collision);
+
+    CreationAnswer answer = create(form);
+
+    assertThat(answer.url(), is("/plans/" + PLAN_ID));
+    assertThat(answer.repeated(), is(true));
+
+    // Un choque que no es del borrador sigue siendo un error.
+    when(planServiceMock.getPlanFromDraft(draftId, OWNER_EMAIL)).thenReturn(Optional.empty());
+    assertThat(
+      assertThrows(DataIntegrityViolationException.class, () -> create(form)),
+      is(sameInstance(collision))
+    );
+  }
+
+  private CreationAnswer create(PlanRequest form) {
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    request.setAttribute(DispatcherServlet.OUTPUT_FLASH_MAP_ATTRIBUTE, new FlashMap());
+    request.setAttribute(
+      DispatcherServlet.FLASH_MAP_MANAGER_ATTRIBUTE,
+      new SessionFlashMapManager()
+    );
+    return controller.createPlan(
+      form,
+      new BeanPropertyBindingResult(form, "plan"),
+      java.util.Map.of(),
+      principal(),
+      request,
+      new MockHttpServletResponse()
+    );
   }
 
   @Test
