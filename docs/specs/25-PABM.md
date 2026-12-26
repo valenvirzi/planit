@@ -53,7 +53,7 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-22 | En "Populares", `/for-you` destaca a lo sumo un plan de PlanIt (`administrator.email = app@planit.com`): el mejor ubicado de los que cumplen los filtros pasa al primer lugar y el resto conserva su puesto. Por fecha, por nombre y en el sidebar de `/explore` (`GET /api/plans/public`) no se destaca ninguno. Las tarjetas de PlanIt del feed dicen "De PlanIt". Un plan sin administrador no rompe el orden |
 | AC-23 | El edit guarda cada parte por separado (datos, rol, invitación, parada, configuración) y ningún envío de la página pierde lo que quedó sin guardar en las demás: vuelve escrito, con "Sin guardar" al lado de su botón y un aviso arriba que nombra cada parte y lleva a ella. Lo que se deshace deja de contar. Salir de la página con algo sin guardar pide confirmación, también si el servidor rechazó los datos; sin cambios no pregunta nada |
 | AC-24 | Eliminar un plan pide confirmación con su nombre; "Cancelar" tiene el foco |
-| AC-25 | Al desactivar un plan se avisa a su dueño, con el motivo si lo hay, y a quienes participan, sin el motivo (25-NOTIF, AC-25). Mientras está desactivado, "Mis planes", el detalle y la vista pública les dicen "Desactivado por PlanIt", y el dueño lee también el motivo en los dos primeros; ninguna de las tres ofrece compartirlo y el detalle tampoco invitar. El motivo sale siempre como texto. Al reactivarlo todo eso se va, el motivo se borra y se avisa al dueño |
+| AC-25 | Al desactivar un plan se avisa a su dueño, con el motivo si lo hay, y a quienes participan, sin el motivo (25-NOTIF, AC-25). Mientras está desactivado, "Mis planes", el detalle y la vista pública les dicen "Desactivado por PlanIt", y el dueño lee también el motivo en los dos primeros; ninguna de las tres ofrece compartirlo y el detalle tampoco invitar: el servidor también rechaza la invitación, y publicarlo no avisa a los seguidores. El motivo sale siempre como texto. Al reactivarlo todo eso se va, el motivo se borra y se avisa al dueño |
 
 ## Escenarios de Test
 
@@ -177,6 +177,7 @@ Lo que se le cuenta a cada quien, `integration/DeactivatedPlanNoticeTest.java`:
 | I-25 | `theReasonIsAlwaysPlainText`: con HTML, comillas, llaves de Vue, emoji y salto de línea | AC-25 |
 | I-26 | `aReasonThatDoesNotFitChangesNothing` | AC-06 |
 | I-27 | `theAdminPagesAskForTheReasonAndShowIt` | AC-06 |
+| I-28 | `nobodyElseIsCalledToAPlanThatWouldNotOpen`: ni con una invitación ni al publicarlo | AC-25 |
 
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 

@@ -571,6 +571,10 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
     validateInvitationChannel(plan, channel, role, userEmail);
     validateInvitationRole(role);
+    // [PABM] AC-25: a quien se invitara, el plan no le abriría.
+    if (!plan.getActive()) {
+      throw new IllegalArgumentException("No se envió la invitación: el plan está desactivado.");
+    }
     User participant = findInvitationRecipient(participantEmail);
     validateInvitationRecipient(plan, participant.getEmail());
     User inviter = userRepository.findByEmail(userEmail).orElseThrow(UserNotFoundException::new);
@@ -827,8 +831,8 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   private void saveAnnouncing(Plan plan, boolean wasPublic) {
     Plan saved = planRepository.save(plan);
     // [NOTIF] AC-03: publicar un plan existente es el "cambio relevante" que se notifica a los
-    // seguidores; editar un plan ya publico no genera ruido.
-    if (!wasPublic && Boolean.TRUE.equals(saved.getIsPublic())) {
+    // seguidores; editar un plan ya publico no genera ruido. Desactivado, el link no les abriría.
+    if (!wasPublic && saved.getIsPublic() && saved.getActive()) {
       notificationService.notifyNewPlan(saved.getAdministrator(), saved.getId(), saved.getName());
     }
   }

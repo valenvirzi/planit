@@ -9,9 +9,12 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.valhalla.domain.follow.FollowService;
 import com.valhalla.domain.notification.NotificationService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanRepository;
@@ -29,7 +32,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * [PABM] AC-25 y [NOTIF] AC-25: lo que se le cuenta a cada quien cuando PlanIt desactiva un plan y
- * cuando lo devuelve. Escenarios I-20..I-27 de 25-PABM.
+ * cuando lo devuelve. Escenarios I-20..I-28 de 25-PABM.
  */
 @WebIntegrationTest
 @Transactional
@@ -38,10 +41,13 @@ public class DeactivatedPlanNoticeTest {
   private static final String OWNER = "owner.aviso@test.com";
   private static final String EDITOR = "editor.aviso@test.com";
   private static final String MEMBER = "member.aviso@test.com";
+  private static final String OUTSIDER = "outsider.aviso@test.com";
   private static final String ADMIN = "admin.aviso@test.com";
   private static final String NAME = "Milonga con aviso";
   private static final String BADGE = "Desactivado por PlanIt";
   private static final String REASON = "Usa fotos que no son tuyas";
+  private static final String INVITATION_REJECTED =
+    "No se envió la invitación: el plan está desactivado.";
   private static final String SHARE = "data-share-url=\"";
 
   @Autowired
@@ -55,6 +61,9 @@ public class DeactivatedPlanNoticeTest {
 
   @Autowired
   private NotificationService notifications;
+
+  @Autowired
+  private FollowService follows;
 
   private MockMvc mvc;
   private Plan plan;
@@ -128,6 +137,40 @@ public class DeactivatedPlanNoticeTest {
     assertThat(page("/plans", OWNER), containsString(SHARE));
     assertThat(page(detail, OWNER), not(containsString(BADGE)));
     assertThat(page("/plans", OWNER), not(containsString(BADGE)));
+  }
+
+  /** Con el plan desactivado, el link de esos avisos no les abriría. */
+  @Test
+  public void nobodyElseIsCalledToAPlanThatWouldNotOpen() throws Exception {
+    User outsider = createUser(OUTSIDER, "USER");
+    follows.follow(outsider.getId(), owner.getId());
+    plan.setIsPublic(false);
+    toggle(false, null);
+
+    mvc
+      .perform(
+        post("/plans/{id}/participants/invite", plan.getId())
+          .param("participantEmail", OUTSIDER)
+          .with(csrf())
+          .with(user(OWNER).roles("USER"))
+      )
+      .andExpect(flash().attribute("invitationError", INVITATION_REJECTED));
+    mvc
+      .perform(
+        post("/api/plans/{id}/publish", plan.getId()).with(csrf()).with(user(OWNER).roles("USER"))
+      )
+      .andExpect(status().isOk());
+
+    mvc
+      .perform(
+        get("/plans/{id}", plan.getId())
+          .flashAttr("invitationError", INVITATION_REJECTED)
+          .with(user(OWNER).roles("USER"))
+      )
+      .andExpect(content().string(containsString(INVITATION_REJECTED)));
+    assertThat(stored().getIsPublic(), is(true));
+    assertThat(stored().getInvitations().isEmpty(), is(true));
+    assertThat(notifications.unreadCount(outsider.getId()), is(0L));
   }
 
   @Test

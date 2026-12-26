@@ -436,6 +436,8 @@
         <p class="font-semibold">Desactivado por PlanIt</p>
         <p th:if="${isPlanAdministrator and plan.deactivationReason != null}" class="mt-1" th:text="|Motivo: ${plan.deactivationReason}|">Motivo: usa fotos que no son tuyas</p>
         <p class="mt-1"><th:block th:text="|Por ahora no aparece en los listados y el link no abre para nadie más. ${isPlanAdministrator ? 'Vos y quienes' : 'Quienes'} participan lo siguen viendo.|">Por ahora no aparece en los listados.</th:block></p>
+        <!-- Se invitó desde una página abierta antes: el formulario con su error ya no está. -->
+        <p th:if="${invitationError}" class="mt-2 font-semibold" role="alert" th:text="${invitationError}">No podés invitar.</p>
     </div>
 
     <!-- [STD-011] Variante C (AC-10): tablero de tres columnas —ficha fija a la izquierda con la
@@ -754,7 +756,7 @@
     <!-- [STD] Participantes en card centrada: lista completa, invitar, pendientes y baneados. -->
     <dialog id="participants-dialog" ref="participantsDialog" class="plan-modal"
             aria-labelledby="participants-dialog-heading" tabindex="-1"
-            th:attr="data-invite-invalid=${invitationError != null}">
+            th:attr="data-invite-invalid=${invitationError != null and canInvite}">
         <div class="modal-head">
             <h2 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold">
                 Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
