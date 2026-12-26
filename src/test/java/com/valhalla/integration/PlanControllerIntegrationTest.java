@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -1616,7 +1617,8 @@ public class PlanControllerIntegrationTest {
     Plan copy = this.planRepository.findById(planIdOf(location)).orElseThrow();
     assertThat(copy.getPlanPlaces(), hasSize(1));
     assertThat(copy.getPlanPlaces().get(0).getPlace().getId(), is(equalTo(placeId)));
-    assertThat(copy.getPlanPlaces().get(0).getDescription(), is(equalTo("desayuno")));
+    // La nota es de quienes van al plan original: quien clona desde afuera no la recibe.
+    assertThat(copy.getPlanPlaces().get(0).getDescription(), is(nullValue()));
 
     // when
     String html =
@@ -2309,11 +2311,13 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
 
     // then: cada lugar del plan, y en el orden de su sortOrder
-    assertThat(html, containsString(catalog.get(0).getName()));
-    assertThat(html, containsString(catalog.get(1).getName()));
-    assertThat(html, containsString("Parada uno"));
-    assertThat(html, containsString("Parada dos"));
-    assertThat(html.indexOf("Parada uno") < html.indexOf("Parada dos"), is(true));
+    String list = html.substring(html.indexOf("itinerary-heading"));
+    int firstStop = list.indexOf(catalog.get(0).getName());
+    assertThat(firstStop, is(greaterThan(-1)));
+    assertThat(list.indexOf(catalog.get(1).getName()), is(greaterThan(firstStop)));
+    // La nota de cada parada es solo de quienes van.
+    assertThat(html, not(containsString("Parada uno")));
+    assertThat(html, not(containsString("Parada dos")));
   }
 
   @Test
