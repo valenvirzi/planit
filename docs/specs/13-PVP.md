@@ -30,7 +30,7 @@ sesion a `/auth/login`.
 | # | Criterio |
 |---|----------|
 | AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento. La fecha se escribe con el dia y el mes en palabras ("Lunes 4 de enero · 11:00"), y con el año solo cuando no es el corriente. Las tarjetas de plan (feed, Mis planes, Guardados, perfil y ficha de lugar) y la solicitud para sumarse a un plan privado escriben el dia igual, sin la hora |
-| AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre y categoria del lugar, descripcion de la parada y horario de visita. Con mas de un dia, o si el unico dia no es el del encabezado, cada jornada lleva su titulo ("Día 2 · viernes 1 de enero"). Entre dos paradas del mismo dia dice el traslado ("10 min en colectivo"). Dias, horarios y traslados son los de la hoja impresa ([PRINT]) |
+| AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre, categoria y direccion del lugar y horario de visita. La nota de cada parada no: es una indicacion para quienes van y la leen solo quien creo el plan y quienes participan. No esta en la pagina, ni en su HTML, ni en la hoja impresa, ni en `GET /api/plans/{id}/places`. Con mas de un dia, o si el unico dia no es el del encabezado, cada jornada lleva su titulo ("Día 2 · viernes 1 de enero"). Entre dos paradas del mismo dia dice el traslado ("10 min en colectivo"). Dias, horarios y traslados son los de la hoja impresa ([PRINT]) |
 | AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes, que lo incluye: es la misma que muestra el detalle; nunca la lista de participantes ni sus emails |
 | AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente, un link cortado o un plan desactivado (25-PABM, AC-14) responde 404 con "Este plan ya no existe o el link está incompleto" y una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
@@ -105,6 +105,7 @@ sesion a `/auth/login`.
 | I-17 | El cierre se muestra sin sesion, con el registro que vuelve al plan, y no con sesion | AC-18 |
 | I-18 | El feed, el perfil, Mis planes y la solicitud escriben la fecha como la vista publica | AC-01 |
 | I-19 | Sin importes ni aclaracion no hay presupuesto; con cualquiera de los dos, si, con el total del grupo y sin datos del plan sorpresa (`PlanBudgetIntegrationTest`) | AC-19 |
+| I-20 | El HTML entero, con el JSON del mapa y la hoja impresa, no contiene la nota de ninguna parada (`PrintSheetIntegrationTest`) | AC-02 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -123,6 +124,7 @@ sesion a `/auth/login`.
 |---|------|-------------|
 | S-07 | Link de plan inexistente, cortado o con texto de mas, sin sesion → 404 con el mensaje y la salida | AC-04 |
 | S-08 | Las rutas protegidas, de `/plans/**` y del resto, siguen redirigiendo al login sin sesion | AC-10 |
+| S-09 | `GET /api/plans/{id}/places` de un plan publico trae la nota solo a quien lo creo o participa (`PlanPlaceSecurityTest`) | AC-02 |
 
 ### E2E (minimos)
 

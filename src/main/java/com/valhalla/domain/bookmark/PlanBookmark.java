@@ -89,20 +89,20 @@ public class PlanBookmark {
     }
     int order = 1;
     for (PlanPlace entry : plan.getPlanPlaces()) {
-      bookmark.addPlace(snapshotOf(entry, order));
+      bookmark.addPlace(snapshotOf(entry, order, user));
       order++;
     }
     return bookmark;
   }
 
-  private static PlanBookmarkPlace snapshotOf(PlanPlace entry, int order) {
+  private static PlanBookmarkPlace snapshotOf(PlanPlace entry, int order, User user) {
     Place place = entry.getPlace();
     PlanBookmarkPlace row = new PlanBookmarkPlace();
     row.setPlaceId(place.getId());
     row.setPlaceName(place.getName());
     row.setPlaceCategory(place.getCategory());
     row.setPlaceAddress(place.getAddress());
-    row.setDescription(entry.getDescription());
+    row.setDescription(entry.getDescriptionFor(user.getEmail()));
     row.setVisitDate(entry.getVisitDate());
     row.setVisitTime(entry.getVisitTime());
     row.setSortOrder(order);

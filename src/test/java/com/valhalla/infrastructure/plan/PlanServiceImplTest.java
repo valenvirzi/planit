@@ -1310,13 +1310,32 @@ public class PlanServiceImplTest {
     // then: same persisted Place instances, renumbered 1..n in itinerary order
     assertThat(copy.getPlanPlaces().size(), is(2));
     assertThat(copy.getPlanPlaces().get(0).getPlace(), is(sameInstance(beach)));
-    assertThat(copy.getPlanPlaces().get(0).getDescription(), is(equalTo("desayuno")));
+    assertThat(copy.getPlanPlaces().get(0).getDescription(), is(nullValue()));
     assertThat(copy.getPlanPlaces().get(0).getVisitDate(), is(equalTo(LocalDate.of(2026, 12, 1))));
     assertThat(copy.getPlanPlaces().get(0).getVisitTime(), is(equalTo(LocalTime.of(9, 30))));
     assertThat(copy.getPlanPlaces().get(0).getSortOrder(), is(1));
     assertThat(copy.getPlanPlaces().get(1).getPlace(), is(sameInstance(museum)));
     assertThat(copy.getPlanPlaces().get(1).getSortOrder(), is(2));
     assertThat(source.getPlanPlaces().size(), is(2));
+  }
+
+  @Test
+  public void clonePlan_copiaLasNotasSoloAQuienYaLasLeia() {
+    Plan source = publicPlan();
+    source.addPlanPlace(itineraryEntry(new Place(), "tocar timbre en el 2B", 1));
+    source.getParticipants().add(owner(CLONER_ID, OTHER_EMAIL));
+    when(this.userRepositoryMock.findByEmail(anyString()))
+      .thenAnswer(call -> Optional.of(owner(CLONER_ID, call.getArgument(0))));
+    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(source));
+    givenSaveEchoes();
+
+    assertThat(noteOfTheCopyFor(source.getAdministrator().getEmail()), is("tocar timbre en el 2B"));
+    assertThat(noteOfTheCopyFor(OTHER_EMAIL), is("tocar timbre en el 2B"));
+    assertThat(noteOfTheCopyFor("de-afuera@test.com"), is(nullValue()));
+  }
+
+  private String noteOfTheCopyFor(String email) {
+    return this.planService.clonePlan(PLAN_ID, email).getPlanPlaces().get(0).getDescription();
   }
 
   @Test

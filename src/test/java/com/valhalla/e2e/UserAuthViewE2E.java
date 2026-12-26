@@ -35,7 +35,7 @@ public class UserAuthViewE2E extends E2eBase {
   private static final String FIRST_NAME = "Ana";
   private static final String LAST_NAME = "Perez";
   private static final String WRONG_PASSWORD = "no-es-la-clave";
-  private static final String SHORT_PASSWORD = "123";
+  private static final String SHORT_PASSWORD = "1234567";
   private static final String UNKNOWN_EMAIL = "nadie@unlam.edu.ar";
   private static final String NEW_PASSWORD = "la-nueva-clave";
   private static final String PROTECTED_PAGE = "/plans/calendar";
@@ -224,7 +224,7 @@ public class UserAuthViewE2E extends E2eBase {
   }
 
   @Test
-  void shouldRejectAPasswordShorterThanSixCharacters() throws MalformedURLException {
+  void shouldRejectAPasswordShorterThanEightCharacters() throws MalformedURLException {
     RegisterPage registerPage = new RegisterPage(page);
     registerPage.typeFirstName(FIRST_NAME);
     registerPage.typeLastName(LAST_NAME);
@@ -236,7 +236,7 @@ public class UserAuthViewE2E extends E2eBase {
     assertThat(
       "the DTO owns the minimum length, not a minlength attribute",
       registerPage.getFieldError(),
-      containsString("al menos 6 caracteres")
+      containsString("al menos 8 caracteres")
     );
     thenShouldBeOnPath("/auth/register");
     thenTheFocusIsOn("password");

@@ -18,7 +18,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | # | Criterio |
 |---|----------|
 | AC-01 | Un usuario nuevo puede registrarse con email + password |
-| AC-02 | El email debe ser válido y la password mínimo 6 caracteres |
+| AC-02 | El email debe ser válido y la password mínimo 8 caracteres |
 | AC-03 | Un email ya registrado no puede volver a registrarse |
 | AC-04 | Un usuario registrado puede iniciar sesión con email + password correctos |
 | AC-05 | Login con credenciales inválidas muestra error |
@@ -363,7 +363,7 @@ public class NewUserRequest {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Size(min = 8, message = "Password must be at least 8 characters")
     private String password;
 
     // Getters and setters
