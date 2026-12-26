@@ -3,6 +3,7 @@ package com.valhalla.domain.plan;
 import java.util.UUID;
 
 /** [SURPRISE] "Otra sugerencia": otras paradas para un plan sorpresa que ya existe. */
+@FunctionalInterface
 public interface SurprisePlanService {
   /** Que paso al pedir otra sugerencia. Solo las dos primeras cambian el plan. */
   enum Suggestion {
