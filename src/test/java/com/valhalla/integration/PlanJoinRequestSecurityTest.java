@@ -228,6 +228,49 @@ public class PlanJoinRequestSecurityTest {
     assertThat(plan.isParticipant(REQUESTER), is(true));
   }
 
+  /** [PET] AC-22: del plan privado, Mis planes dice lo que ya dice su link: el nombre. */
+  @Test
+  public void PET_S07_sentRequestIsListedOnlyWhilePendingAndOnlyForItsAuthor() throws Exception {
+    plan.setName("Peña <b>");
+    plan.setEventDate(java.time.LocalDate.of(2099, 1, 5));
+    myPlans(REQUESTER).andExpect(content().string(not(containsString("Solicitudes enviadas"))));
+
+    submitRequest();
+
+    String today = com.valhalla.domain.plan.PlanDiscovery
+      .today(java.time.Clock.systemUTC())
+      .toString();
+    myPlans(REQUESTER)
+      .andExpect(content().string(containsString("Solicitudes enviadas")))
+      .andExpect(content().string(containsString("Peña &lt;b&gt;</a>")))
+      .andExpect(content().string(containsString("href=\"" + landing() + "\"")))
+      .andExpect(content().string(containsString("datetime=\"" + today + "\"")))
+      .andExpect(content().string(not(containsString(plan.getShortCode()))))
+      .andExpect(content().string(not(containsString("Resumen autorizado"))))
+      .andExpect(content().string(not(containsString("5 de enero"))));
+    for (String other : java.util.List.of(OWNER, EDITOR)) {
+      myPlans(other).andExpect(content().string(not(containsString("Solicitudes enviadas"))));
+    }
+
+    mvc
+      .perform(post(response()).with(user(OWNER)).with(csrf()).param("action", "reject"))
+      .andExpect(redirectedUrl("/plans/" + plan.getId()));
+    entityManager.flush();
+    myPlans(REQUESTER).andExpect(content().string(not(containsString("Solicitudes enviadas"))));
+
+    submitRequest();
+    mvc
+      .perform(post(response()).with(user(OWNER)).with(csrf()).param("action", "accept"))
+      .andExpect(redirectedUrl("/plans/" + plan.getId()));
+    entityManager.flush();
+    myPlans(REQUESTER).andExpect(content().string(not(containsString("Solicitudes enviadas"))));
+  }
+
+  private org.springframework.test.web.servlet.ResultActions myPlans(String email)
+    throws Exception {
+    return mvc.perform(get("/plans").with(user(email))).andExpect(status().isOk());
+  }
+
   private void submitRequest() throws Exception {
     mvc
       .perform(post(requests()).with(user(REQUESTER)).with(csrf()))

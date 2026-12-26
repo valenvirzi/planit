@@ -116,7 +116,8 @@ Plan: **"Asado en casa"** (privado, dueño: demo). El operador lo abre desde **`
 2. Escribe `Camila` en el buscador del navbar, aprieta **Enter** y toca **Seguir** en su fila.
 3. Abre **Cerveza artesanal y show en vivo** (`GHOST005`) desde el feed y **toca una
    estrella** para calificarlo (un click ya vota; el botón "Calificar" aparece solo al
-   elegir con el teclado). Vuelve y lo guarda con el ícono de marcador de la card.
+   elegir con el teclado). La página confirma *"Guardamos tu calificación"* con las estrellas elegidas.
+   Vuelve y lo guarda con el ícono de marcador de la card.
 4. En el perfil muestra **Guardados** (ya están **Asado en el parque** y **Parrillada de fin
    de mes**) y **Mis calificaciones** (ya están **Sábado de museos**, 4★, y **Café, libros
    y conversación**, 5★). La calificación nueva se suma a la lista.

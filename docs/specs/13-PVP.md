@@ -45,11 +45,13 @@ sesion a `/auth/login`.
 | AC-14 | Quien eligio unirse o clonar sin sesion vuelve del login o del registro a `/plans/{id}/public?intent=join` o `?intent=clone`, y la vista le ofrece terminar: un aviso arriba del titulo ("Ya entraste. ¿Te sumás a este plan?" o "Ya entraste. ¿Querés clonar este plan?") con el boton de esa accion, que mientras tanto no se repite entre los CTAs. El GET nunca ejecuta la accion. Sin aviso para el anonimo, para quien ya participa o administra el plan y para cualquier otro valor de `intent` |
 | AC-15 | El recorrido va primero: titulo, fecha y hora, resumen, paradas, mapa, el resto (descripcion, autoria, presupuesto, calificacion, compartir/imprimir/guardar), el cierre para quien no tiene sesion (AC-18) y las acciones. En un celular de 390x844 la primera parada se ve entera sin desplazarse, sin sesion, con sesion y con el aviso de vuelta, sin importar el largo de la descripcion. El orden del HTML, el que se ve y el del Tab son el mismo en todos los anchos |
 | AC-16 | En pantalla tactil, un dedo sobre el mapa desplaza la pagina y dos dedos mueven y acercan el mapa; un texto debajo lo dice. El arrastre con mouse, los botones de zoom, el teclado y los popups no cambian |
-| AC-17 | Despues de votar, la pagina vuelve a la calificacion en lugar de quedar arriba. Elegir estrellas con el teclado sin confirmar no cuenta como votar (16-CAL AC-14) |
+| AC-17 | Despues de votar, la pagina vuelve a la calificacion, con el foco en la confirmacion (16-CAL AC-15), en lugar de quedar arriba. Elegir estrellas con el teclado sin confirmar no cuenta como votar (16-CAL AC-14) |
 | AC-18 | Sin sesion, antes de las acciones, un bloque corto dice que es PlanIt, que leer el plan no pide cuenta y que unirse, clonar o armar uno propio si, con el link "Crear cuenta gratis" que vuelve a este plan. Los CTAs de unirse y clonar lo referencian (`aria-describedby`). Con sesion no se muestra |
 | AC-19 | El presupuesto se muestra solo si tiene importes o una aclaracion, como "Presupuesto estimado: $10.000 a $25.000 por persona", sin centavos; si el plan dice para cuantas personas es, tambien el total. No habla de "tu" presupuesto ni muestra la indicacion para ajustar un plan sorpresa, que es del detalle |
 | AC-20 | Un plan que ya paso lo dice ("Ya pasó", debajo de la fecha) y no ofrece unirse: "Clonar plan" queda como unica accion. Paso cuando termino su ultimo dia, el del plan o el de su ultima parada, segun la hora de Buenos Aires. Tambien lo dicen, junto a la fecha, las tarjetas de planes del feed, "Siguiendo", Guardados y el perfil. `POST /plans/join` tampoco suma a nadie: vuelve a Mis planes y explica por que. Quien ya es parte no pierde nada |
 | AC-21 | Si la sesion de este navegador termino (se cerro desde afuera o vencio), un aviso arriba del titulo dice "Tu sesión se cerró y estás viendo este plan sin tu cuenta", con el link para iniciar sesion y volver aca. Aparece una sola vez, toma el foco para que se anuncie y no tapa la barra de acciones. No aparece a quien nunca inicio sesion en ese navegador, a quien salio con "Cerrar sesión" ni si el login ya lo explico |
+| AC-22 | Una parada que empieza antes de que termine otra lleva debajo del nombre y el horario la marca neutra "Empieza antes de que termine la parada N", para quien lo creo, quien participa y quien solo abrio el link. Es la regla con la que el detalle avisa a quien edita (24-SCH AC-28), y no una segunda; aca dice el hecho, sin pedir que se corrija. La hoja impresa la lleva igual (27-PRINT AC-14) |
+| AC-23 | Unirse confirma "Te uniste al plan." a quien se suma en ese momento, tambien con doble clic, y "Ya participás del plan." a quien ya era parte o lo administra |
 
 ## Escenarios de Test
 
@@ -82,6 +84,7 @@ sesion a `/auth/login`.
 | U-08 | `getPublicPlan(id)` con plan privado lanza `PlanNotFoundException` | AC-04 |
 | U-09 | `getPublicPlan(id)` con id inexistente lanza `PlanNotFoundException` | AC-04 |
 | U-10 | `getPublicPlan()` es `readOnly` y no llama a `save` ni toca participantes | AC-05 |
+| U-11 | `joinPlan()` distingue a quien se suma de quien ya era parte o lo administra (`PlanServiceImplTest`), y el aviso lo dice (`PlanControllerTest`) | AC-23 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -139,12 +142,13 @@ sesion a `/auth/login`.
 | E-04 | `PublicPlanViewE2E` | En celular, con titulo y descripcion largos y un plan de dos dias: la primera parada entra en la primera pantalla sin sesion, con sesion y con el aviso de vuelta | AC-06, AC-15 |
 | E-05 | `PublicPlanViewE2E` | En 320px: orden de los bloques, el Tab pasa de Imprimir a "Crear cuenta gratis" y a "Unirme al plan", la barra no tapa el final y en apaisado no se fija | AC-06, AC-15 |
 | E-06 | `PublicPlanViewE2E` | Un dedo sobre el mapa desplaza la pagina; dos dedos mueven el mapa | AC-16 |
-| E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues dice "Ya participás" y ofrece "Abrir el plan" | AC-06, AC-08 |
+| E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan con un doble toque, confirma "Te uniste al plan." y despues dice "Ya participás" y ofrece "Abrir el plan" | AC-06, AC-08, AC-23 |
 | E-15 | `PublicPlanViewE2E` | En 320px, el globo de cada parada entra en el mapa sin quedar debajo de los botones de zoom | AC-16 |
 | E-16 | `PublicPlanViewE2E` | En celular y con la sesion cerrada desde otro dispositivo: el aviso con el foco, sin tapar las acciones; el login vuelve al plan, ya sin aviso | AC-21 |
 | E-17 | `PublicPlanViewE2E` | En 1440x900, 1280x720 y 1024x768, sin sesion, con sesion y con el aviso de vuelta: las acciones no tapan ningun texto, y siguen a mano al final de un recorrido largo | AC-06 |
 | E-08 | `PublicPlanViewE2E` | En celular, votar vuelve a la calificacion | AC-17 |
 | E-09 | `PublicPlanViewE2E` | Con teclado, elegir estrellas sin confirmar y volver al plan lo abre arriba; al confirmar se vuelve a la calificacion | AC-17 |
+| E-18 | `PrintItineraryE2E` | Dos paradas superpuestas: el detalle avisa, y el link compartido, en 320px, marca solo la segunda; sin superposicion no hay marca | AC-22 |
 | E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
 
 ## Notas / decisiones de diseño

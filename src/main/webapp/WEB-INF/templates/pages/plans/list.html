@@ -25,7 +25,7 @@
         </div>
       </div>
 
-      <!-- El motivo llega como flash (código de plan que no existe), nunca desde la URL: un link
+      <!-- El motivo llega como flash (un plan que ya no está o que ya pasó), nunca desde la URL: un link
            no puede escribir en esta página. -->
       <p th:if="${error}" th:text="${error}" role="alert"
         class="mb-4 notice notice--danger">
@@ -115,13 +115,29 @@
         <p class="text-sm text-gray-600">No tenés invitaciones pendientes.</p>
       </aside>
 
+      <!-- Solo las que nadie respondió. De un plan privado se dice lo mismo que muestra su link: el
+           nombre. No hay nada para hacer acá más que esperar, así que no lleva acciones. -->
+      <section th:unless="${#lists.isEmpty(sentJoinRequests)}" id="sent-requests" aria-labelledby="sent-requests-heading" class="panel p-5">
+        <h2 id="sent-requests-heading" class="text-lg font-semibold text-gray-900">Solicitudes enviadas</h2>
+        <p class="mt-1 text-sm text-gray-600" th:text="${#lists.size(sentJoinRequests) == 1 ? 'Espera aprobación. Cuando la acepten, el plan aparece en tu lista.' : 'Esperan aprobación. Cuando acepten una, el plan aparece en tu lista.'}">Esperan aprobación.</p>
+        <ul class="mt-3 divide-y divide-gray-200">
+          <li th:each="request : ${sentJoinRequests}" class="py-3 first:pt-0 last:pb-0">
+            <a th:href="@{/plans/{id}/public(id=${request.planId})}" class="link link--alone inline-block max-w-full break-words py-1 font-medium" th:text="${request.planName}">Nombre del plan</a>
+            <p th:if="${request.sentOn != null}" class="text-sm text-gray-600">Enviada el <time th:datetime="${request.sentOn}" th:text="${#strings.unCapitalize(@planDates.day(request.sentOn))}">sábado 26 de diciembre</time></p>
+          </li>
+        </ul>
+      </section>
+
       <!-- [DIS] Unirse por codigo es un camino alternativo: vive en la columna lateral, sin
            competir con "Crear plan". -->
-      <form th:action="@{/plans/join}" method="POST" class="panel p-5">
+      <form th:action="@{/plans/join}" method="POST" class="panel p-5" data-submit-once>
+        <input type="hidden" name="typed" value="true" />
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
         <label for="shortCode" class="field-label">Código del plan</label>
         <div class="flex flex-wrap gap-2">
-          <input id="shortCode" name="shortCode" type="text" required maxlength="8" aria-describedby="join-code-help"
+          <input id="shortCode" name="shortCode" type="text" required maxlength="8" th:value="${joinCode}"
+            th:attr="aria-invalid=${joinCodeError != null ? 'true' : null},aria-describedby=${joinCodeError != null ? 'join-code-error join-code-help' : 'join-code-help'}"
+            th:autofocus="${joinCodeError != null}"
             autocomplete="off" autocapitalize="characters" spellcheck="false"
             placeholder="ABC12345" class="field w-36! flex-1" />
           <button type="submit" class="btn-app btn-app--neutral">
@@ -134,6 +150,7 @@
             Unirme al plan
           </button>
         </div>
+        <p th:if="${joinCodeError}" id="join-code-error" role="alert" class="mt-2 text-sm text-red-600" th:text="${joinCodeError}">No encontramos ningún plan con ese código.</p>
         <p id="join-code-help" class="mt-2 text-sm text-gray-600">Si el plan es privado, se enviará una solicitud y deberás esperar a que la acepten.</p>
       </form>
       <aside th:if="${bannedPlans != null and !#lists.isEmpty(bannedPlans)}" aria-labelledby="banned-plans-heading" class="panel p-5">

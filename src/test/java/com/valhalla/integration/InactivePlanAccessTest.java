@@ -232,6 +232,41 @@ public class InactivePlanAccessTest {
     assertThat(stored().hasPendingJoinRequest(OUTSIDER), is(false));
   }
 
+  /** [PET] AC-22: mientras esté desactivado, Mis planes no lo nombra; al volver, la solicitud sigue. */
+  @Test
+  public void aSentRequestIsNotListedUntilItReopens() throws Exception {
+    plan.setIsPublic(false);
+    plan.setActive(true);
+    plans.save(plan);
+    mvc
+      .perform(post("/plans/{id}/join-requests", plan.getId()).with(csrf()).with(user(OUTSIDER)))
+      .andExpect(redirectedUrl("/plans"));
+    assertSentRequestsListed(true);
+
+    plan = stored();
+    plan.setActive(false);
+    plans.save(plan);
+    assertSentRequestsListed(false);
+  }
+
+  private void assertSentRequestsListed(boolean listed) throws Exception {
+    mvc
+      .perform(get("/plans").with(user(OUTSIDER)))
+      .andExpect(status().isOk())
+      .andExpect(
+        content()
+          .string(
+            listed
+              ? containsString("Solicitudes enviadas")
+              : not(containsString("Solicitudes enviadas"))
+          )
+      )
+      .andExpect(
+        content()
+          .string(listed ? containsString(plan.getName()) : not(containsString(plan.getName())))
+      );
+  }
+
   @Test
   public void aParticipantKeepsUsingIt() throws Exception {
     mvc
@@ -244,7 +279,7 @@ public class InactivePlanAccessTest {
           .with(csrf())
           .with(user(MEMBER))
       )
-      .andExpect(redirectedUrl("/plans/" + plan.getId() + "/public"));
+      .andExpect(redirectedUrl("/plans/" + plan.getId() + "/public#rating-saved"));
     bookmarks.save(plan.getId(), MEMBER);
     assertThat(bookmarks.getBookmarks(MEMBER).get(0).status(), is(BookmarkStatus.AVAILABLE));
   }

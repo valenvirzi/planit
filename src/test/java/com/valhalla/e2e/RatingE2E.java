@@ -64,13 +64,19 @@ public class RatingE2E extends E2eBase {
     // el redirect devolvio el flujo a la vista publica del plan (mismo patron que [PVP]):
     // aca el widget son radios, no el boton de submit fijo
     page.waitForSelector(".rating-widget");
+    awaitStyles();
+    assertThat("el promedio no se lee como un voto propio", filledStars(), is(0));
+    assertThat(page.locator("[data-rating-average]").innerText(), containsString("Promedio"));
     rateFromThisPage(5);
     assertThat(checkedScore(), is("5"));
+    assertThat(saved(), is("Guardamos tu calificación: 5 estrellas."));
+    assertThat(page.locator("[data-rating-average] strong").innerText(), is("4,5"));
     assertThat(page.locator("body").innerText(), containsString("2 calificaciones"));
 
     // --- fase 4: recalificar reemplaza la propia (AC-04): misma cantidad, otro valor marcado
     rateFromThisPage(4);
     assertThat(checkedScore(), is("4"));
+    assertThat(saved(), is("Cambiaste tu calificación a 4 estrellas."));
     assertThat(page.locator("body").innerText(), containsString("2 calificaciones"));
 
     // El mouse sobre la segunda no borra el voto: siguen llenas las cuatro, y las dos primeras cambian.
@@ -153,6 +159,33 @@ public class RatingE2E extends E2eBase {
     awaitReload(() -> page.locator(".rating-star-option").nth(1).tap());
     assertThat(touchVotes, is(List.of("2")));
     assertThat(checkedScore(), is("2"));
+  }
+
+  /** [CAL] AC-15: sin JavaScript también se vota, y la página vuelve en la confirmación. */
+  @Test
+  void T_CAL_026_sinJavaScriptElVotoSeConfirmaALaVista() {
+    String publicPath = givenPublicPlanAndUser();
+    String session = page.context().storageState();
+    newContext(
+      new Browser.NewContextOptions()
+        .setViewportSize(390, 844)
+        .setJavaScriptEnabled(false)
+        .setStorageState(session)
+    );
+    open(publicPath);
+
+    page.locator("input[name='score']").nth(1).check();
+    confirm().click();
+
+    page.waitForURL("**/public#rating-saved");
+    assertThat(saved(), is("Guardamos tu calificación: 2 estrellas."));
+    com.microsoft.playwright.assertions.PlaywrightAssertions
+      .assertThat(page.locator("#rating-saved"))
+      .isInViewport();
+  }
+
+  private String saved() {
+    return page.locator("#rating-saved").innerText();
   }
 
   /** Los puntajes que la pagina actual manda al servidor, en orden. */

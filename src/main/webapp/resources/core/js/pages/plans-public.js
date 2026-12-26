@@ -11,11 +11,12 @@ import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
+import { overlapNotes } from '../lib/plan-schedule.js';
 import { MAP_FRAME, MAP_POPUP, buildMarker, directionsLink } from '../lib/places-map.js';
+import { markPrintOverlaps } from '../lib/print-sheet.js';
+import { submitOnce } from '../lib/submit-once.js';
 
-const RATED_KEY = 'planit-rated-plan';
-
-const stops = (window.PUBLIC_PLAN_SEED || {}).stops || [];
+const { stops = [], planDate = null } = window.PUBLIC_PLAN_SEED || {};
 
 /** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
@@ -90,20 +91,33 @@ function renderMap() {
 }
 
 /**
- * Voting posts the form and the page loads again from the top, but the rating is well below the
- * itinerary: whoever just voted goes back to it to see their score. It waits for the styles,
- * because until the layout reveals the page nothing is in its final place.
+ * Two stops at the same time look like a mistake to whoever opens the link. The mark says it in the
+ * list and on paper with the rule the editor sees (`scheduleConflicts`), without asking for a fix.
+ */
+function markOverlaps() {
+  const scheduled = stops.map((stop) => ({ ...stop, place: stop }));
+  const rows = document.querySelectorAll('[data-plan-stop]');
+  overlapNotes(scheduled, planDate).forEach((note, index) => {
+    if (!note) return;
+    rows[index]
+      .querySelector('[data-plan-stop-head]')
+      .after(el('p', { class: 'my-1' }, [el('span', { class: 'badge-app whitespace-normal!', text: note })]));
+  });
+  markPrintOverlaps(scheduled, planDate);
+}
+
+/**
+ * Voting loads the page again, and the rating is well below the itinerary. The URL points to the
+ * confirmation (#rating-saved), but the browser may look for it while the page is still hidden:
+ * scroll and focus wait for the layout to reveal it, when everything is in its final place.
  */
 function returnToRatingAfterVoting() {
-  const rating = document.querySelector('[data-plan-rating]');
-  rating.addEventListener('submit', () => sessionStorage.setItem(RATED_KEY, location.pathname));
-
-  const ratedPath = sessionStorage.getItem(RATED_KEY);
-  sessionStorage.removeItem(RATED_KEY);
-  if (ratedPath !== location.pathname) return;
+  const saved = document.getElementById('rating-saved');
+  if (!saved) return;
   const showRating = () => {
     if (getComputedStyle(document.documentElement).visibility === 'visible') {
-      rating.scrollIntoView({ block: 'center' });
+      saved.scrollIntoView();
+      saved.focus({ preventScroll: true });
     } else {
       requestAnimationFrame(showRating);
     }
@@ -112,5 +126,7 @@ function returnToRatingAfterVoting() {
 }
 
 initBudgetDescription();
+markOverlaps();
 renderMap();
 returnToRatingAfterVoting();
+submitOnce();

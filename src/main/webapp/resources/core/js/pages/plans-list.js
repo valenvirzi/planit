@@ -3,6 +3,8 @@
  * link. share-plan.js avisa con el evento `share-plan`; acá se cancela y se comparte desde el clic
  * en el diálogo, que es el gesto que piden el menú del sistema y el portapapeles.
  */
+import { submitOnce } from '../lib/submit-once.js';
+
 const dialog = document.getElementById('private-share-dialog');
 const accept = document.getElementById('private-share-accept');
 let share = null;
@@ -23,3 +25,5 @@ accept.addEventListener('click', () => {
 });
 
 document.getElementById('private-share-cancel').addEventListener('click', () => dialog.close());
+
+submitOnce();

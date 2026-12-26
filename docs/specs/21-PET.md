@@ -88,6 +88,7 @@ Decisiones (2026-10-17, con equipo):
 | AC-19 | `GET /plans/{id}/invitations/{token}/accept` (permitAll, el token es la credencial): sin sesion redirige a login con `redirect` de vuelta. Con la cuenta invitada dice quien invita, a que plan, cuando es y con que rol, y ofrece **Aceptar** y **Rechazar**; abrirlo no responde nada. Aceptar (POST con CSRF) cae en `/plans/{id}`; rechazar vuelve a `/plans`. Con otra cuenta o un token que no vale, 404 "Esta invitación no está disponible" sin ningun dato del plan, con links a los planes publicos y a Mis planes, y sin aceptar nada. A quien esta baneado del plan se le dice eso, sin datos |
 | AC-20 | El token es de un solo uso: aceptar o rechazar, desde el link o desde Mis Planes, invalida el link, y abrirlo de nuevo responde 404 "Esta invitación no está disponible", con sesion o sin ella, en vez de pedir login u ofrecer la confirmacion; invitar al mismo usuario dos veces genera tokens distintos |
 | AC-21 | Las invitaciones internas responden desde Mis Planes igual que hoy (accept/reject); PET no cambia su flujo, solo agrega el canal email como via de llegada. La tarjeta dice quien invita, con link a su perfil si ese perfil abre; ni ella ni el link de aceptacion muestran su correo, tampoco cuando la cuenta no tiene nombre |
+| AC-22 | Mis planes lista "Solicitudes enviadas": las que nadie respondio, la mas reciente primero, con el nombre del plan, que lleva a su link, y el dia en que se envio. No dice nada mas del plan, no ofrece cancelar y la solicitud desaparece al responderse. Tampoco nombra un plan cuyo link no abre: el que esta desactivado o el que baneo a la persona. Sin solicitudes no hay seccion |
 
 ## Escenarios de Test
 
@@ -121,6 +122,9 @@ Decisiones (2026-10-17, con equipo):
 | U-20 | `updateSettings()` guarda los 3 selectores y rechaza valores invalidos | AC-04 |
 | U-21 | `updateSettings()` de un editor lanza `PlanNotFoundException` | AC-04 |
 | U-22 | `joinPlan(shortCode)` con usuario banneado lanza `IllegalArgumentException` y no agrega el participante | AC-15 |
+| U-28 | `getSentJoinRequests()` ordena de la mas reciente a la mas vieja, con el dia de Buenos Aires | AC-22 |
+| U-29 | `getSentJoinRequests()` no nombra un plan desactivado, uno con baneo ni uno del que ya es parte | AC-22 |
+| U-30 | `getSentJoinRequests()` no lista la solicitud de otra persona ni inventa una fecha | AC-22 |
 
 ### Tests Unitarios (`presentation/plan/PlanControllerTest.java`)
 
@@ -158,13 +162,14 @@ Decisiones (2026-10-17, con equipo):
 | S-03 | `POST /plans/{id}/settings` por un editor → mismo resultado que un id inexistente; los selectores no cambian | AC-04 |
 | S-04 | `POST /plans/{id}/join-requests/{rid}/respond` por un participant/extraño no cambia los roles del plan | AC-15 |
 | S-05 | El link de invitacion por token de A no acepta la invitacion de B (logueado distinto del destinatario) y no consume el token | AC-19, AC-20 |
+| S-06 | Mis planes muestra la solicitud solo a quien la envio y mientras este pendiente, con el nombre escapado y sin codigo, descripcion ni fecha del plan; con el plan desactivado no lo nombra (`InactivePlanAccessTest`) | AC-22 |
 | S-06 | La landing de un plan privado siempre renderiza el resumen y el form de solicitud (no existe modo sharing off) | AC-06, AC-08 |
 
 ### E2E (minimos)
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `PublicPlanJoinRequestE2E` | Dueño crea un plan privado en `/explore` → comparte `/plans/{id}/public` → extraño registrado la abre: ve resumen sanitizado → "Solicitar participacion" → dueño acepta en la seccion Solicitudes del detalle → el solicitante aparece en los participantes del detalle y su solicitud desaparece | AC-06, AC-11, AC-13, AC-14 |
+| E-01 | `PublicPlanJoinRequestE2E` | Dueño crea un plan privado en `/explore` → comparte `/plans/{id}/public` → extraño registrado la abre: ve resumen sanitizado → "Solicitar participacion" → la ve en "Solicitudes enviadas" de Mis planes → dueño acepta en la seccion Solicitudes del detalle → el solicitante aparece en los participantes del detalle y su solicitud desaparece, tambien de Mis planes | AC-06, AC-11, AC-13, AC-14, AC-22 |
 | E-02 | `PlanDetailConfigurationE2E` | Dueño crea un plan en `/explore` → desde `#configuracion` del detalle cambia datos basicos y permisos → sigue en `/plans/{id}` y ve "Permisos guardados." | AC-03, AC-04, AC-05 |
 | E-03 | `InvitationLinkE2E` | Abrir el link sin sesion → login → invitacion → Aceptar → `/plans/{id}`; Rechazar → `/plans` y el link deja de servir; otra cuenta no ve ningun dato | AC-19, AC-20 |
 

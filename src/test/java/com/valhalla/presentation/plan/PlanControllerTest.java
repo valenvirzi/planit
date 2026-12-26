@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanPastException;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDateMove;
@@ -102,7 +103,8 @@ public class PlanControllerTest {
         .thenReturn(plan(OTHER_PLAN_ID, "Copia"));
       Plan shared = plan(PLAN_ID, "Publico");
       shared.setIsPublic(true);
-      when(planServiceMock.joinPlan("PUBLIC01", OWNER_EMAIL)).thenReturn(shared);
+      when(planServiceMock.joinPlan("PUBLIC01", OWNER_EMAIL))
+        .thenReturn(new PlanService.JoinResult(shared, true));
 
       ModelAndView cloned = controller.clonePlan(PLAN_ID, authentication);
       assertThat(cloned.getViewName(), is("redirect:/plans/" + OTHER_PLAN_ID));
@@ -137,11 +139,18 @@ public class PlanControllerTest {
 
       ModelAndView joined = controller.joinPlan(
         "PUBLIC01",
+        false,
         authentication,
         new RedirectAttributesModelMap()
       );
 
       assertThat(joined.getViewName(), is("redirect:/plans/" + PLAN_ID));
+      assertThat(flash.get("successToast"), is("Te uniste al plan."));
+
+      // Quien ya estaba adentro no se sumó recién.
+      when(planServiceMock.joinPlan("PUBLIC01", OWNER_EMAIL))
+        .thenReturn(new PlanService.JoinResult(shared, false));
+      controller.joinPlan("PUBLIC01", true, authentication, new RedirectAttributesModelMap());
       assertThat(flash.get("successToast"), is("Ya participás del plan."));
     } finally {
       org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
@@ -456,7 +465,7 @@ public class PlanControllerTest {
       .thenThrow(new PlanNotFoundException());
     RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
 
-    ModelAndView view = this.controller.joinPlan("NOEXISTE", this.authentication, redirect);
+    ModelAndView view = this.controller.joinPlan("NOEXISTE", false, this.authentication, redirect);
 
     assertThat(view.getViewName(), is("redirect:/plans"));
     assertThat(
@@ -474,8 +483,39 @@ public class PlanControllerTest {
     assertThrows(
       PlanBannedException.class,
       () ->
-        this.controller.joinPlan("BANEADO1", this.authentication, new RedirectAttributesModelMap())
+        this.controller.joinPlan(
+            "BANEADO1",
+            false,
+            this.authentication,
+            new RedirectAttributesModelMap()
+          )
     );
+  }
+
+  /** [PLN] AC-30: el código escrito a mano vuelve a su campo con el motivo, sea cual sea. */
+  @Test
+  public void T_PLN_120_elCodigoEscritoVuelveASuCampoConElMotivo() {
+    Map<Class<? extends RuntimeException>, String> reasons = Map.of(
+      PlanNotFoundException.class,
+      "No encontramos ningún plan con ese código. Revisalo y probá de nuevo.",
+      PlanBannedException.class,
+      "No podés unirte: ese plan tiene un baneo activo para tu cuenta.",
+      PlanPastException.class,
+      "Ese plan ya pasó, así que no podés sumarte."
+    );
+    reasons.forEach((rejection, reason) -> {
+      when(this.planServiceMock.joinPlan(" viejo1", OWNER_EMAIL)).thenThrow(rejection);
+      RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+
+      ModelAndView view = this.controller.joinPlan(" viejo1", true, this.authentication, redirect);
+
+      assertThat(view.getViewName(), is("redirect:/plans"));
+      assertThat(redirect.getFlashAttributes().get("joinCode"), is(" viejo1"));
+      assertThat(redirect.getFlashAttributes().get("joinCodeError"), is(reason));
+      assertThat("el motivo va una sola vez", redirect.getFlashAttributes().size(), is(2));
+      assertThat("nada viaja en la URL", redirect.isEmpty(), is(true));
+      org.mockito.Mockito.reset(this.planServiceMock);
+    });
   }
 
   @Test
@@ -1087,11 +1127,38 @@ public class PlanControllerTest {
 
     // when
     ModelAndView view =
-      this.controller.ratePlan(PLAN_ID, form, noErrors(form), this.authentication);
+      this.controller.ratePlan(
+          PLAN_ID,
+          form,
+          noErrors(form),
+          this.authentication,
+          new RedirectAttributesModelMap()
+        );
 
     // then (AC-01)
-    assertThat(view.getViewName(), is(equalTo("redirect:/plans/" + PLAN_ID + "/public")));
+    assertThat(
+      view.getViewName(),
+      is(equalTo("redirect:/plans/" + PLAN_ID + "/public#rating-saved"))
+    );
     verify(this.planRatingServiceMock, times(1)).rate(PLAN_ID, OWNER_EMAIL, 4);
+  }
+
+  /** AC-15: la confirmación dice qué quedó guardado y si cambió algo. */
+  @Test
+  public void T_CAL_024_ratePlan_confirmaLoGuardado() {
+    assertThat(savedAfterVoting(null, 4), is("Guardamos tu calificación: 4 estrellas."));
+    assertThat(savedAfterVoting(null, 1), is("Guardamos tu calificación: 1 estrella."));
+    assertThat(savedAfterVoting(4, 3), is("Cambiaste tu calificación a 3 estrellas."));
+    assertThat(savedAfterVoting(4, 1), is("Cambiaste tu calificación a 1 estrella."));
+    assertThat(savedAfterVoting(3, 3), is("Guardamos tu calificación: 3 estrellas."));
+  }
+
+  private Object savedAfterVoting(Integer previous, int score) {
+    when(this.planRatingServiceMock.getMyRating(PLAN_ID, OWNER_EMAIL)).thenReturn(previous);
+    RatingRequest form = new RatingRequest(score);
+    RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+    this.controller.ratePlan(PLAN_ID, form, noErrors(form), this.authentication, redirect);
+    return redirect.getFlashAttributes().get("ratingSaved");
   }
 
   @Test
@@ -1101,11 +1168,14 @@ public class PlanControllerTest {
     BeanPropertyBindingResult errors = errorsOf(form);
 
     // when
-    ModelAndView view = this.controller.ratePlan(PLAN_ID, form, errors, this.authentication);
+    RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
+    ModelAndView view =
+      this.controller.ratePlan(PLAN_ID, form, errors, this.authentication, redirect);
 
     // then
     assertThat(view.getViewName(), is(equalTo("redirect:/plans/" + PLAN_ID + "/public")));
     assertThat(fieldNames(errors), hasItem("score"));
+    assertThat("sin voto no hay nada que confirmar", redirect.getFlashAttributes().size(), is(0));
     verify(this.planRatingServiceMock, never()).rate(any(UUID.class), anyString(), anyInt());
   }
 

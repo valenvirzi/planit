@@ -278,8 +278,10 @@ public class PublicPlanViewE2E extends E2eBase {
     awaitStyles();
 
     assertThat(bottomOf(ACTIONS), is((double) PHONE_HEIGHT));
-    page.locator(ACTIONS + " button:has-text('Unirme al plan')").tap();
+    // Dos toques seguidos son un solo pedido: la respuesta es la de quien recién se suma.
+    page.locator(ACTIONS + " button:has-text('Unirme al plan')").dblclick();
     new PlansPage(page).waitForDetailPath();
+    assertThat(page.locator(".planit-toast").innerText(), containsString("Te uniste al plan."));
 
     open(planPath);
     awaitStyles();
@@ -300,6 +302,11 @@ public class PublicPlanViewE2E extends E2eBase {
     page.locator(".rating-star-option").last().click();
     page.waitForSelector("input[name='score'][value='5']:checked");
     waitForRatingInView();
+    page.waitForFunction("() => document.activeElement.id === 'rating-saved'");
+    assertThat(
+      page.locator("#rating-saved").innerText(),
+      is("Guardamos tu calificación: 5 estrellas.")
+    );
 
     open(planPath);
     awaitStyles();

@@ -156,6 +156,44 @@ public class PrintItineraryE2E extends E2eBase {
     assertThat(page.locator(".print-sheet-empty")).hasText("Este plan todavía no tiene lugares.");
   }
 
+  /** Lo que el detalle le avisa a quien edita, el link compartido y las dos hojas lo dicen sin culpas. */
+  @Test
+  void E_PRINT_05_overlappingStopsAreMarkedInTheSharedLinkAndOnPaper() {
+    PlanDraft draft = PlanDraft.named(PLAN_NAME).startingAt("09:00").withStops(2).published();
+    String planPath = "/plans/" + arrange().createPlan(draft);
+    open(planPath + "/public");
+    assertThat(page.locator("[data-plan-stop]")).hasCount(2);
+    assertThat(page.getByText("Empieza antes")).hasCount(0);
+
+    open(planPath);
+    assertThat(page.locator("li.place-item")).hasCount(2);
+    pinStopToNextDay(1, isoDateIn(30), "09:05");
+    page.reload();
+    assertThat(page.locator(".schedule-conflict")).hasCount(1);
+    assertThat(page.locator(".schedule-conflict"))
+      .containsText("Empieza antes de que termine la parada 1");
+    assertOnlyTheSecondStopOverlapsOnPaper();
+
+    page.setViewportSize(320, 640);
+    open(planPath + "/public");
+    awaitStyles();
+    assertThat(page.locator("[data-plan-stop]").nth(0)).not().containsText("Empieza antes");
+    assertThat(page.locator("[data-plan-stop]").nth(1))
+      .containsText("Empieza antes de que termine la parada 1");
+    assertEquals(
+      true,
+      page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"),
+      "la marca entra en 320px"
+    );
+    assertOnlyTheSecondStopOverlapsOnPaper();
+  }
+
+  private void assertOnlyTheSecondStopOverlapsOnPaper() {
+    Locator schedules = page.locator("[data-print-sheet] .print-stop-schedule");
+    assertThat(schedules.nth(0)).not().containsText("Empieza antes");
+    assertThat(schedules.nth(1)).containsText(" · Empieza antes de que termine la parada 1");
+  }
+
   /** Hace un cambio y espera el itinerario recalculado que la página pide después de guardarlo. */
   private void saving(Runnable change) {
     page.waitForResponse(

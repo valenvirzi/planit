@@ -45,6 +45,11 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   List<Plan> findByInvitationsRecipientEmail(@Param("email") String email);
 
   @Query(
+    "select distinct plan from Plan plan join plan.planManager.joinRequests request where request.requester.email = ?1"
+  )
+  List<Plan> findByJoinRequestsRequesterEmail(String email);
+
+  @Query(
     "select distinct plan from Plan plan join plan.planManager.bannedUsers bannedUser where bannedUser.email = :email"
   )
   List<Plan> findByBannedUsersEmail(@Param("email") String email);

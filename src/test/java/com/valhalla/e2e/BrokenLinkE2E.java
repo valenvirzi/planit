@@ -45,7 +45,10 @@ public class BrokenLinkE2E extends E2eBase {
     page.navigate(baseUrl + "/plans");
     page.locator("#shortCode").fill("ZZZZZZZZ");
     page.locator("form[action$='/plans/join'] button").click();
-    assertThat(page.locator("main [role=alert]")).containsText("No encontramos ningún plan");
+    assertThat(page.locator("#join-code-error")).containsText("No encontramos ningún plan");
+    assertThat(page.locator("#shortCode")).hasValue("ZZZZZZZZ");
+    assertThat(page.locator("#shortCode")).isFocused();
+    assertThat(page.locator("#shortCode")).hasAttribute("aria-invalid", "true");
     page.reload();
     assertThat(page.locator("main [role=alert]")).hasCount(0);
   }

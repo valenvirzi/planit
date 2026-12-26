@@ -236,6 +236,18 @@ export function scheduleConflicts(stops, planDate) {
   });
 }
 
+/**
+ * Lo mismo, para quien solo lee el plan, sin decir qué corregir y vacío en las demás. No dice "se
+ * superpone" porque puede no hacerlo: la parada entera puede ser anterior.
+ */
+export function overlapNotes(stops, planDate) {
+  return scheduleConflicts(stops, planDate).map((conflict) =>
+    conflict && conflict.after !== null
+      ? 'Empieza antes de que termine la parada ' + (conflict.after + 1)
+      : ''
+  );
+}
+
 /** `HH:mm` de unos minutos del día; da la vuelta como un reloj si se pasa de las 24:00. */
 export function formatClock(minutesOfDay) {
   const total = ((Math.round(minutesOfDay) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;

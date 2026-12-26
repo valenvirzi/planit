@@ -27,6 +27,7 @@ public class PublicPlanJoinRequestE2E extends E2eBase {
       new WebPage(visitorPage).waitForPath("/plans");
       assertThat(visitorPage.locator(".planit-toast[role='status']"))
         .containsText("Solicitud enviada");
+      assertThat(visitorPage.locator("#sent-requests a")).hasText("Encuentro privado PET");
 
       visitorPage.navigate(publicUrl);
       assertThat(visitorPage.locator("main [role='status']"))
@@ -39,6 +40,8 @@ public class PublicPlanJoinRequestE2E extends E2eBase {
       assertThat(page.locator(".planit-toast[role='status']")).containsText("Solicitud aceptada.");
       assertThat(page.locator("form[action*='/join-requests/']")).hasCount(0);
       assertThat(page.locator("[aria-controls='join-requests-dialog']")).hasCount(0);
+      visitorPage.navigate(new PlansPage(visitorPage).baseUrl() + "/plans");
+      assertThat(visitorPage.locator("#sent-requests")).hasCount(0);
       visitorPage.navigate(publicUrl);
       new PlansPage(visitorPage).waitForDetailPath();
       assertThat(visitorPage.locator(".plan-header h1")).containsText("Encuentro privado PET");

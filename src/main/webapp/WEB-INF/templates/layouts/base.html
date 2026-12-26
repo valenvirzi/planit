@@ -240,8 +240,7 @@
     /* [CAL] Widget de voto (components/rating :: widget). Los radios van escondidos y el DOM
        en orden 1..5: :has(~ ...) alcanza a las estrellas anteriores a la elegida o a la que
        esta bajo el mouse, asi hover y checked rellenan hasta esa estrella incluida. El hover
-       avisa la interactividad (AC-09). La capa del promedio se esconde con el hover y
-       con una estrella elegida, para que se vean las de los radios. */
+       avisa la interactividad (AC-09). */
     .rating-star {
       color: var(--star-empty);
       transition: color 0.15s ease;
@@ -262,13 +261,9 @@
       --star-fill: currentColor;
     }
 
-    /* De abajo hacia arriba: los contornos de los radios, la capa del promedio y el foco. */
+    /* El foco va por encima de las estrellas vecinas, y no del resto de la pagina. */
     .rating-widget-stars {
       isolation: isolate;
-    }
-
-    .rating-widget-stars .rating-stars-fill {
-      z-index: 1;
     }
 
     /* El foco esta en el radio escondido: la estrella dibuja por el el anillo global de brand.css. */
@@ -285,11 +280,6 @@
       outline-offset: 2px;
       border-radius: 9999px;
       pointer-events: none;
-    }
-
-    .rating-widget:hover .rating-stars-fill,
-    .rating-widget:has(input:checked) .rating-stars-fill {
-      visibility: hidden;
     }
 
     /* La variante anonima del widget es el link al login: el hover de la fila completa

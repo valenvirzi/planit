@@ -134,7 +134,7 @@ public class PlanServiceImplTest {
     assertThat(plan.isParticipant(OTHER_EMAIL), is(false));
     when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
     when(userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(participant));
-    planService.joinPlan("ABCDEFGH", OTHER_EMAIL);
+    assertThat(planService.joinPlan("ABCDEFGH", OTHER_EMAIL).justJoined(), is(true));
     assertThat(plan.isParticipant(OTHER_EMAIL), is(true));
     verify(planRepositoryMock, times(2)).save(plan);
   }
@@ -532,8 +532,9 @@ public class PlanServiceImplTest {
     plan.getParticipants().add(userRepositoryMock.findByEmail(OTHER_EMAIL).orElseThrow());
     when(planRepositoryMock.findByShortCode("ABCDEFGH")).thenReturn(Optional.of(plan));
 
-    assertThat(planService.joinPlan("ABCDEFGH", OTHER_EMAIL), is(plan));
-    assertThat(planService.joinPlan("ABCDEFGH", OWNER_EMAIL), is(plan));
+    PlanService.JoinResult alreadyIn = new PlanService.JoinResult(plan, false);
+    assertThat(planService.joinPlan("ABCDEFGH", OTHER_EMAIL), is(alreadyIn));
+    assertThat(planService.joinPlan("ABCDEFGH", OWNER_EMAIL), is(alreadyIn));
     verify(planRepositoryMock, never()).save(any());
   }
 
@@ -712,6 +713,70 @@ public class PlanServiceImplTest {
     org.springframework.test.util.ReflectionTestUtils.setField(request, "id", JOIN_REQUEST_ID);
     plan.getJoinRequests().add(request);
     return request;
+  }
+
+  // --- getSentJoinRequests [PET] AC-22 ---
+
+  @Test
+  public void PET_U28_lasSolicitudesEnviadasVanDeLaMasRecienteALaMasVieja() {
+    // Los primeros 48 bits del id son el momento: la segunda se mandó a las 21:30 de Buenos Aires
+    // del 12, que en UTC ya es 13.
+    Plan older = requestedPlan("Asado", "019a2e18-3400-7000-8000-000000000001");
+    Plan newer = requestedPlan("Peña", idAt(NOW));
+    when(planRepositoryMock.findByJoinRequestsRequesterEmail(OTHER_EMAIL))
+      .thenReturn(List.of(older, newer));
+
+    List<PlanService.SentJoinRequest> sent = planService.getSentJoinRequests(OTHER_EMAIL);
+
+    assertThat(
+      sent.stream().map(PlanService.SentJoinRequest::planName).toList(),
+      is(List.of("Peña", "Asado"))
+    );
+    assertThat(sent.getFirst().sentOn(), is(TODAY));
+  }
+
+  @Test
+  public void PET_U29_noSeNombraUnPlanCuyoLinkNoAbreNiUnoQueYaEsPropio() {
+    User requester = owner(INVITED_ID, OTHER_EMAIL);
+    Plan deactivated = requestedPlan("Desactivado", idAt(NOW));
+    deactivated.setActive(false);
+    Plan banned = requestedPlan("Con baneo", idAt(NOW));
+    banned.getBannedUsers().add(requester);
+    Plan joined = requestedPlan("Ya adentro", idAt(NOW));
+    joined.getParticipants().add(requester);
+    when(planRepositoryMock.findByJoinRequestsRequesterEmail(OTHER_EMAIL))
+      .thenReturn(List.of(deactivated, banned, joined));
+
+    assertThat(planService.getSentJoinRequests(OTHER_EMAIL), is(empty()));
+  }
+
+  @Test
+  public void PET_U30_laSolicitudDeOtraPersonaNoSeListaYSinFechaConocidaNoSeInventa() {
+    Plan plan = requestedPlan("Asado", "00000000-0000-4000-8000-000000000001");
+    pendingRequest(plan, owner(PARTICIPANT_ID, "tercero@test.com"));
+    when(planRepositoryMock.findByJoinRequestsRequesterEmail(OTHER_EMAIL))
+      .thenReturn(List.of(plan));
+
+    assertThat(
+      planService.getSentJoinRequests(OTHER_EMAIL),
+      is(List.of(new PlanService.SentJoinRequest(PLAN_ID, "Asado", null)))
+    );
+  }
+
+  /** Un plan ajeno con una solicitud de OTHER_EMAIL que nadie respondió. */
+  private Plan requestedPlan(String name, String requestId) {
+    Plan plan = ownedPlan(PLAN_ID, owner(OWNER_ID, OWNER_EMAIL));
+    plan.setName(name);
+    org.springframework.test.util.ReflectionTestUtils.setField(
+      pendingRequest(plan, owner(INVITED_ID, OTHER_EMAIL)),
+      "id",
+      UUID.fromString(requestId)
+    );
+    return plan;
+  }
+
+  private static String idAt(Instant moment) {
+    return new UUID((moment.toEpochMilli() << 16) | 0x7000, 0x8000000000000000L).toString();
   }
 
   // --- getPendingInvitations ---
