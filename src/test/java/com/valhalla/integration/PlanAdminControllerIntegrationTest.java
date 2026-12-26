@@ -199,6 +199,19 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(containsString("Texto tipeado")));
   }
 
+  /** Los mismos rótulos que el alta, el detalle del dueño y components/plan-permissions.html. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void theDetailNamesThePermissionsLikeTheRestOfTheApp() throws Exception {
+    Plan plan = givenUserPlan("Plan con permisos PABM");
+
+    this.mockMvc.perform(get("/admin/plans/{id}", plan.getId()))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString(">Quién puede invitar dentro de la app</dt>")))
+      .andExpect(content().string(containsString(">Quién puede invitar por email</dt>")))
+      .andExpect(content().string(containsString(">Quién puede gestionar solicitudes</dt>")));
+  }
+
   // --- I-06 ---
 
   @Test

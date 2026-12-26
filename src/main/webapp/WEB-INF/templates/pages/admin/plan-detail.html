@@ -172,21 +172,21 @@
         <h2 class="mb-4 text-lg font-semibold text-gray-900">Configuración</h2>
         <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <div>
-            <dt class="text-gray-600">Gestionar solicitudes</dt>
+            <dt class="text-gray-600">Quién puede gestionar solicitudes</dt>
             <dd>
               <span class="badge-app"
                 th:text="${permissionLabels[plan.settings.handleRequests]}">Solo dueño</span>
             </dd>
           </div>
           <div>
-            <dt class="text-gray-600">Invitar dentro de la app</dt>
+            <dt class="text-gray-600">Quién puede invitar dentro de la app</dt>
             <dd>
               <span class="badge-app"
                 th:text="${permissionLabels[plan.settings.inviteInternal]}">Dueño y editores</span>
             </dd>
           </div>
           <div>
-            <dt class="text-gray-600">Invitar por email</dt>
+            <dt class="text-gray-600">Quién puede invitar por email</dt>
             <dd>
               <span class="badge-app"
                 th:text="${permissionLabels[plan.settings.inviteByEmail]}">Solo dueño</span>
