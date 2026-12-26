@@ -96,8 +96,9 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 - Con teclado: la manija es enfocable; Enter/Space levanta la parada, ↑/↓
   mueven la ranura (con el mismo recálculo en vivo), Enter/Space suelta,
   Escape cancela. Un `aria-live` anuncia "Parada N, posición M".
-- El hint del panel pasa de "Arrastrá las tarjetas para organizar tu recorrido"
-  a mencionar la manija.
+- El hint del panel dice lo que funciona (#81): con mouse, "Arrastrá cada parada";
+  donde hay pantalla táctil, aunque también haya mouse, "Arrastrá una parada desde
+  los seis puntos".
 - Los botones de la fila (Ver más, Eliminar) siguen siendo botones normales:
   nada del arrastre interfiere con ellos.
 - Manijas y drag solo con `canEditPlan`, igual que hoy.
@@ -110,7 +111,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | AC-02 | Mientras se arrastra, la lista reacomoda en vivo con animación y la parada arrastrada se destaca; suelta y queda |
 | AC-03 | Los horarios derivados de todas las paradas se recalculan en vivo durante el arrastre cuando `autoSchedule` está activo |
 | AC-04 | Con `autoSchedule` desactivado, reordenar no cambia horarios ni en preview ni tras soltar |
-| AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y muestra el error |
+| AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y lo dice en la parada movida, con "Reintentar" (#81). Si se cortó la respuesta, el orden que queda es el que tiene el servidor |
 | AC-06 | Una parada con horario fijado conserva su hora en el preview y las siguientes se recalculan desde ese pin |
 | AC-07 | El resumen del header se previsualiza en vivo durante el arrastre y queda confirmado por el servidor tras soltar |
 | AC-08 | Mientras se arrastra, los números de los pines y la ruta siguen el orden de la lista sin mover el encuadre; si el cambio se cancela o no se guarda, vuelven al anterior |
@@ -120,7 +121,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | AC-12 | La ranura de inserción funciona a través de los grupos de día: mover una parada a otro día reacomoda y re-agrupa en vivo |
 | AC-13 | Mientras se guarda un cambio, y hasta que vuelven los horarios nuevos, la lista queda bloqueada a la vista: "Guardando…" en la cabecera, `aria-busy`, y manijas, "Agregar" y "Eliminar" deshabilitados para el mouse, el dedo y el teclado. Ningún cambio se ignora en silencio y los que quedan en espera (24-SCH AC-26) salen de a uno y en orden. Al terminar por teclado el foco vuelve a la manija, salvo que la persona ya esté en otra parte |
 | AC-14 | Si el servidor guardó el cambio pero no se pudieron traer los horarios, el orden nuevo queda y el aviso lo dice y pide recargar; no se revierte |
-| AC-15 | Salir de la página con un cambio sin terminar de guardar pregunta antes |
+| AC-15 | Salir de la página con un cambio sin terminar de guardar, que no se pudo guardar o a medio escribir en la configuración pregunta antes |
 | AC-16 | Si se agregaron o quitaron paradas mientras tanto (otra persona, o la misma en otra pestaña), reordenar, editar o quitar una responde 409 y la página lo resuelve sin recargar: muestra las paradas, los horarios, las distancias y la hoja impresa de ahora, con "El recorrido cambió mientras tanto. Ya cargamos la versión nueva." arriba de la lista. La ficha de una parada que ya no está se cierra, el foco va a "Tu recorrido" y los cambios en espera sobre esa parada se descartan. Lo mismo si el cambio se guardó y la lista volvió distinta. Un dato inválido sigue siendo 400 con su motivo (#71) |
 
 ## Escenarios de Test
@@ -140,9 +141,9 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | E-02 | `PlanReorderE2E` (teclado) | Foco en la manija, Enter levanta, ↓ mueve, Enter suelta: el orden persiste | AC-09 |
 | E-03 | `PlanReorderE2E` (táctil) | Drag táctil de la manija en viewport móvil: reordena y la página no scrollea durante el drag | AC-10 |
 | E-04 | `PlanReorderE2E` (pin) | Plan con una parada fijada: al reordenar, el pin conserva su hora y las siguientes salen desde ahí | AC-06 |
-| E-05 | `PlanSavingE2E` (lista) | Con las respuestas retenidas: la lista se bloquea y se desbloquea, un reorden rechazado vuelve atrás, un refresco fallido conserva el orden, quitar una parada con otra levantada, elegir el lugar siguiente mientras se agrega el anterior | AC-05, AC-13, AC-14 |
+| E-05 | `PlanSavingE2E` (lista) | Con las respuestas retenidas: la lista se bloquea y se desbloquea, un reorden rechazado dos veces vuelve atrás y se reintenta, una respuesta perdida deja el orden del servidor, una baja que falla se dice en la parada, un refresco fallido conserva el orden, quitar una parada con otra levantada, elegir el lugar siguiente mientras se agrega el anterior | AC-05, AC-13, AC-14 |
 | E-06 | `PlanStopsE2E.elArrastreMuestraElDiaFijadoDeUnaParada` | Levantar una parada con otra fijada tres días después: los días del preview son los guardados | AC-06 |
-| E-07 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje pregunta; con todo guardado, no | AC-15 |
+| E-07 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje o que falló pregunta; con todo guardado, no | AC-15 |
 | E-08 | `PlanConcurrentEditE2E` | Dos pestañas del mismo plan: reordenar, editar y quitar sobre un recorrido que ya cambió, con otro cambio en espera, y sin poder cargar la versión nueva | AC-16 |
 
 ### Convención de JS
