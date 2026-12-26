@@ -11,8 +11,9 @@
       <a th:href="@{/plans/{id}(id=${plan.id})}" class="absolute inset-0 z-0">
         <span class="sr-only" th:text="${plan.name}">Ver plan</span>
       </a>
-      <!-- El dueno comparte tambien los privados: la pagina avisa antes (js/pages/plans-list.js). -->
-      <button th:if="${owned}" type="button" data-share-plan th:data-private-plan="${plan.isPublic ? null : 'true'}"
+      <!-- El dueno comparte tambien los privados: la pagina avisa antes (js/pages/plans-list.js).
+           [PABM] AC-25: mientras esta desactivado no hay link para compartir. -->
+      <button th:if="${owned and plan.active}" type="button" data-share-plan th:data-private-plan="${plan.isPublic ? null : 'true'}"
         th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})},aria-label=|Compartir ${plan.name}|"
         title="Compartir" class="cover-action absolute! right-3 top-3 z-10">
         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
@@ -22,8 +23,13 @@
       <div class="flex flex-1 flex-col p-4">
         <div class="flex items-start justify-between gap-3">
           <h3 class="min-w-0 break-words text-lg font-semibold text-gray-900" th:text="${plan.name}">nombre</h3>
-          <span th:if="${plan.isPublic}" class="badge-app badge-app--ok mt-0.5 shrink-0">Público</span>
-          <span th:unless="${plan.isPublic}" class="badge-app mt-0.5 shrink-0">Privado</span>
+          <span th:if="${plan.active and plan.isPublic}" class="badge-app badge-app--ok mt-0.5 shrink-0">Público</span>
+          <span th:if="${plan.active and !plan.isPublic}" class="badge-app mt-0.5 shrink-0">Privado</span>
+        </div>
+        <div th:unless="${plan.active}" class="mt-1" data-plan-deactivated>
+          <span class="badge-app badge-app--warn">Desactivado por PlanIt</span>
+          <p th:if="${owned and plan.deactivationReason != null}" class="mt-1 break-words text-sm text-gray-700"
+            th:text="|Motivo: ${plan.deactivationReason}|">Motivo: usa fotos que no son tuyas</p>
         </div>
         <p class="mt-1 line-clamp-2 break-words text-sm text-gray-600" th:if="${!#strings.isEmpty(plan.description)}"
           th:text="${plan.description}">descripción</p>

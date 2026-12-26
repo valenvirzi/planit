@@ -79,7 +79,10 @@
             th:classappend="${not n.read} ? 'notification-row--unread' : 'notification-row--read'">
             <!-- Avatar del actor: el mismo patron de la lista de seguidores del perfil (imagen si
                  tiene, inicial sobre --secondary si no). Decorativo: el nombre, debajo, es el link. -->
-            <a th:href="@{/profile/{id}(id=${n.actor.id})}" class="shrink-0" tabindex="-1"
+            <!-- [NOTIF] AC-25: lo que decide la plataforma lo firma PlanIt, sin perfil al que ir. -->
+            <span th:if="${n.type.fromPlanIt}" aria-hidden="true"
+              class="navbar-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-base font-bold text-black">P</span>
+            <a th:unless="${n.type.fromPlanIt}" th:href="@{/profile/{id}(id=${n.actor.id})}" class="shrink-0" tabindex="-1"
               aria-hidden="true">
               <!-- El disco con la inicial va siempre y la foto encima, absoluta: si la URL del
                    avatar no responde (la galeria fuera del contexto, un https caido) el onerror se
@@ -206,6 +209,22 @@
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                     <span th:unless="${n.relatedPlanId != null}" class="font-semibold text-gray-700"
                       th:text="${n.relatedPlanName}">Plan</span>
+                  </th:block>
+                  <!-- [NOTIF] AC-25: el dueño y quienes participan conservan el acceso, asi que el
+                       plan siempre se abre. El motivo le llega solo al dueño. -->
+                  <th:block th:case="'PLAN_DEACTIVATED'">
+                    <span class="font-semibold text-gray-900">PlanIt</span>
+                    <span class="text-gray-600">desactivó el plan</span>
+                    <a th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
+                      class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
+                    <span th:if="${n.detail != null}" class="mt-1 block text-gray-600"
+                      th:text="|Motivo: ${n.detail}|">Motivo: usa fotos que no son tuyas</span>
+                  </th:block>
+                  <th:block th:case="'PLAN_REACTIVATED'">
+                    <span class="font-semibold text-gray-900">PlanIt</span>
+                    <span class="text-gray-600">volvió a activar el plan</span>
+                    <a th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
+                      class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                   </th:block>
                 </th:block>
               </p>

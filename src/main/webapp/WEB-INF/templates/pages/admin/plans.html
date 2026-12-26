@@ -93,11 +93,17 @@
                   Editar
                 </a>
                 <!-- El form manda el estado destino, no el actual: un solo boton sirve para las dos
-                     direcciones. El color del estado lo lleva el badge, no el boton. -->
-                <form th:action="@{/admin/plans/{id}/toggle-active(id=${p.id})}" method="POST">
+                     direcciones. Solo desactivar pregunta antes. El color del estado lo lleva el badge, no el boton. -->
+                <form th:action="@{/admin/plans/{id}/toggle-active(id=${p.id})}" method="POST"
+                  th:data-confirm-title="${p.active ? '¿Desactivar ' + p.name + '?' : null}"
+                  data-confirm-message="Sale de los listados y el link deja de abrir. Quienes son parte del plan lo siguen viendo y reciben un aviso."
+                  data-confirm-action="Desactivar"
+                  data-confirm-reason="Motivo (opcional)" data-confirm-reason-hint="Lo lee solo el dueño del plan."
+                  th:onsubmit="${p.active} ? 'return false' : null">
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                   <input type="hidden" name="active" th:value="${!p.active}" />
+                  <input type="hidden" name="reason" th:if="${p.active}" />
                   <button type="submit" class="btn-app btn-app--quiet btn-app--sm min-w-26"
                     th:attr="aria-label=|${p.active ? 'Desactivar' : 'Activar'} ${p.name}|"
                     th:text="${p.active} ? 'Desactivar' : 'Activar'">Desactivar</button>

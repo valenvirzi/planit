@@ -14,6 +14,7 @@ class DomainExceptionsTest {
     assertNotNull(new UserAlreadyExists());
     assertNotNull(new UserNotFoundException());
     assertNotNull(new PlanBannedException());
+    assertNotNull(new PlanUnavailableException());
   }
 
   @Test

@@ -3,6 +3,7 @@ package com.valhalla.infrastructure.notification;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,6 +18,7 @@ import com.valhalla.domain.follow.FollowRepository;
 import com.valhalla.domain.notification.Notification;
 import com.valhalla.domain.notification.NotificationRepository;
 import com.valhalla.domain.notification.NotificationType;
+import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.user.User;
 import java.util.List;
 import java.util.Optional;
@@ -324,5 +326,79 @@ public class NotificationServiceImplTest {
     user.setId(id);
     user.setEmail(email);
     return user;
+  }
+
+  // --- AC-25: planes desactivados y reactivados ---
+
+  @Test
+  public void U17_planDesactivado_elMotivoLeLlegaSoloAlDueno() {
+    User admin = user(ACTOR_ID, "admin@test.com");
+    User owner = user(RECIPIENT_ID, "grace@test.com");
+    User member = user(UUID.randomUUID(), "mateo@test.com");
+    Plan plan = plan(owner, member);
+    plan.deactivate("Usa fotos que no son tuyas");
+
+    this.notificationService.notifyPlanDeactivated(admin, plan);
+
+    List<Notification> saved = savedTogether();
+    assertThat(saved, hasSize(2));
+    assertThat(saved.get(0).getRecipient(), is(owner));
+    assertThat(saved.get(0).getDetail(), is("Usa fotos que no son tuyas"));
+    assertThat(saved.get(1).getRecipient(), is(member));
+    assertThat(saved.get(1).getDetail(), is(nullValue()));
+    saved.forEach(notice -> {
+      assertThat(notice.getType(), is(NotificationType.PLAN_DEACTIVATED));
+      assertThat(notice.getRelatedPlanId(), is(PLAN_ID));
+      assertThat(notice.getRelatedPlanName(), is("Milonga"));
+    });
+  }
+
+  @Test
+  public void U18_planDesactivado_quienLoHaceNoSeAvisaASiMismo() {
+    User admin = user(ACTOR_ID, "admin@test.com");
+    User member = user(RECIPIENT_ID, "mateo@test.com");
+
+    this.notificationService.notifyPlanDeactivated(admin, plan(admin, member));
+
+    List<Notification> saved = savedTogether();
+    assertThat(saved.stream().map(Notification::getRecipient).toList(), is(List.of(member)));
+  }
+
+  @Test
+  public void U19_planDesactivado_sinDuenoNiParticipantesNoAvisaANadie() {
+    this.notificationService.notifyPlanDeactivated(user(ACTOR_ID, "admin@test.com"), plan(null));
+
+    assertThat(savedTogether(), hasSize(0));
+  }
+
+  @Test
+  public void U20_planReactivado_avisaAlDueno() {
+    User owner = user(RECIPIENT_ID, "grace@test.com");
+    Plan plan = plan(owner, user(UUID.randomUUID(), "mateo@test.com"));
+
+    this.notificationService.notifyPlanReactivated(user(ACTOR_ID, "admin@test.com"), plan);
+    this.notificationService.notifyPlanReactivated(owner, plan);
+    this.notificationService.notifyPlanReactivated(owner, plan(null));
+
+    ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+    verify(this.repositoryMock, times(1)).save(captor.capture());
+    assertThat(captor.getValue().getRecipient(), is(owner));
+    assertThat(captor.getValue().getType(), is(NotificationType.PLAN_REACTIVATED));
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<Notification> savedTogether() {
+    ArgumentCaptor<List<Notification>> captor = ArgumentCaptor.forClass(List.class);
+    verify(this.repositoryMock, times(1)).saveAll(captor.capture());
+    return captor.getValue();
+  }
+
+  private static Plan plan(User owner, User... participants) {
+    Plan plan = new Plan();
+    plan.setId(PLAN_ID);
+    plan.setName("Milonga");
+    plan.setAdministrator(owner);
+    plan.getParticipants().addAll(List.of(participants));
+    return plan;
   }
 }

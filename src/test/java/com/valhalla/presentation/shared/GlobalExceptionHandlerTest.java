@@ -4,6 +4,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.text.IsEqualIgnoringCase.equalToIgnoringCase;
 
+import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanUnavailableException;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,7 +74,7 @@ public class GlobalExceptionHandlerTest {
   @Test
   public void shouldAnswerNotFoundWhenThePlanDoesNotExist() {
     assertNotFound(
-      handler.handlePlanNotFound(null, request("GET", "/plans/1")),
+      handler.handlePlanNotFound(new PlanNotFoundException(), null, request("GET", "/plans/1")),
       "Este plan ya no existe o el link está incompleto."
     );
   }
@@ -80,7 +82,35 @@ public class GlobalExceptionHandlerTest {
   @Test
   public void shouldTalkAboutTheActionWhenAPlanFormFails() {
     assertNotFound(
-      handler.handlePlanNotFound(null, request("POST", "/plans/1/clone")),
+      handler.handlePlanNotFound(
+        new PlanNotFoundException(),
+        null,
+        request("POST", "/plans/1/clone")
+      ),
+      "El plan cambió, ya no existe o no tenés permiso para hacer esto."
+    );
+  }
+
+  @Test
+  public void shouldSayThatADeactivatedPlanIsNotAvailableForNow() {
+    ModelAndView page = handler.handlePlanNotFound(
+      new PlanUnavailableException(),
+      null,
+      request("GET", "/plans/1/public")
+    );
+
+    assertNotFound(page, "Mientras tanto, podés mirar otros planes públicos.");
+    assertThat(page.getModel().get("errorTitle"), is("Este plan no está disponible por ahora"));
+  }
+
+  @Test
+  public void shouldTalkAboutTheActionWhenAFormReachesADeactivatedPlan() {
+    assertNotFound(
+      handler.handlePlanNotFound(
+        new PlanUnavailableException(),
+        null,
+        request("POST", "/plans/1/clone")
+      ),
       "El plan cambió, ya no existe o no tenés permiso para hacer esto."
     );
   }

@@ -42,7 +42,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * [PABM] AC-13/AC-14 en todas las rutas de un plan: desactivado, lo siguen usando su dueño, sus
- * participantes y el admin; para el resto responde lo mismo que un plan que no existe. Escenarios
+ * participantes y el admin; a quien abre su link se le dice que por ahora no está disponible, y en
+ * todo lo demás responde como un plan que no existe. Escenarios
  * S-09..S-20 de 25-PABM.
  */
 @WebIntegrationTest
@@ -97,12 +98,8 @@ public class InactivePlanAccessTest {
   @ParameterizedTest
   @CsvSource(
     {
-      "/plans/{id}, true",
-      "/plans/{id}/public, true",
       "/plans/{id}/og-image, true",
       "/api/plans/{id}/places, true",
-      "/plans/{id}, false",
-      "/plans/{id}/public, false",
       "/plans/{id}/og-image, false",
       "/api/plans/{id}/places, false",
     }
@@ -114,6 +111,33 @@ public class InactivePlanAccessTest {
 
     for (RequestPostProcessor viewer : new RequestPostProcessor[] { anonymous(), user(OUTSIDER) }) {
       assertSameAsMissing(id -> get(path, id).with(viewer));
+    }
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    {
+      "/plans/{id}, true",
+      "/plans/{id}/public, true",
+      "/plans/{id}, false",
+      "/plans/{id}/public, false",
+    }
+  )
+  public void theLinkSaysItIsNotAvailableAndNothingElse(String path, boolean isPublic)
+    throws Exception {
+    plan.setIsPublic(isPublic);
+    plan.setActive(true);
+    plan.deactivate("Usa fotos ajenas");
+    plans.save(plan);
+
+    for (RequestPostProcessor viewer : new RequestPostProcessor[] { anonymous(), user(OUTSIDER) }) {
+      mvc
+        .perform(get(path, plan.getId()).with(viewer))
+        .andExpect(status().isNotFound())
+        .andExpect(content().string(containsString("Este plan no está disponible por ahora")))
+        .andExpect(content().string(not(containsString(NAME))))
+        .andExpect(content().string(not(containsString("Ana Perez"))))
+        .andExpect(content().string(not(containsString("Usa fotos ajenas"))));
     }
   }
 
@@ -271,13 +295,13 @@ public class InactivePlanAccessTest {
     entityManager.flush();
     PlanInvitation invitation = stored().getInvitations().get(0);
     String link = "/plans/" + plan.getId() + "/invitations/" + invitation.getToken() + "/accept";
-    String missing = "Este plan ya no existe o el link está incompleto";
+    String unavailable = "Este plan no está disponible por ahora";
 
     for (RequestPostProcessor viewer : new RequestPostProcessor[] { anonymous(), user(OUTSIDER) }) {
       mvc
         .perform(get(link).with(viewer))
         .andExpect(status().isNotFound())
-        .andExpect(content().string(containsString(missing)));
+        .andExpect(content().string(containsString(unavailable)));
     }
     mvc.perform(post(link).with(csrf()).with(user(OUTSIDER))).andExpect(status().isNotFound());
     mvc.perform(respond(invitation, true)).andExpect(status().isNotFound());

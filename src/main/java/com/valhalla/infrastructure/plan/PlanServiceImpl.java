@@ -4,6 +4,7 @@ import com.valhalla.domain.exception.InvitationNotFoundException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.PlanPastException;
+import com.valhalla.domain.exception.PlanUnavailableException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
 import com.valhalla.domain.paging.ResultPage;
@@ -78,12 +79,12 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PABM] AC-14: para quien no es parte, un plan desactivado responde como uno que no existe. El
-   * admin lo sigue viendo porque es quien decide si vuelve.
+   * [PABM] AC-14: un plan desactivado no abre para quien no es parte. El admin lo sigue viendo porque
+   * es quien decide si vuelve.
    */
   private void requireOpen(Plan plan, String userEmail) {
     if (!plan.isOpenTo(userEmail) && !isPlatformAdmin(userEmail)) {
-      throw new PlanNotFoundException();
+      throw new PlanUnavailableException();
     }
   }
 
@@ -296,23 +297,19 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
    * [PPV] Listado publico: solo {@code isPublic = true}, sin orden garantizado y sin escribir nada.
    * El filtro vive en la query del repositorio, no aca — la vista nunca ve un plan privado.
    *
-   * <p>[PABM] AC-12: los planes desactivados tampoco entran al feed ni a /explore.
+   * <p>[PABM] AC-12: los planes desactivados y los de una cuenta desactivada tampoco entran.
    */
   @Override
   @Transactional(readOnly = true)
   public List<Plan> getPublicPlans() {
-    List<Plan> plans = planRepository
-      .findByIsPublicTrue()
-      .stream()
-      .filter(Plan::getActive)
-      .toList();
+    List<Plan> plans = planRepository.findByIsPublicTrue().stream().filter(Plan::isListed).toList();
     plans.forEach(plan -> plan.getBannedUsers().forEach(user -> user.getEmail()));
     return plans;
   }
 
   /**
    * [PSHARE] Los planes PUBLICOS que incluyen un lugar, para la ficha /places/{id}. Misma
-   * visibilidad que {@link #getPublicPlans()}: el filtro de activos vive aca y la query solo
+   * visibilidad que {@link #getPublicPlans()}: ese filtro vive aca y la query solo
    * trae los publicos que tocan el lugar (join por plan_places).
    */
   @Override
@@ -321,7 +318,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository
       .findByIsPublicTrueAndPlaceId(placeId)
       .stream()
-      .filter(Plan::getActive)
+      .filter(Plan::isListed)
       .toList();
   }
 
@@ -329,7 +326,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
    * [FOLLOW] Planes publicos de los autores seguidos: el conjunto lo elige el follow, el orden y
    * los filtros siguen siendo de {@code PlanDiscovery}, asi que la query no ordena (AC-08, AC-15).
    *
-   * <p>[PABM] AC-12: el scope Siguiendo tampoco muestra planes desactivados.
+   * <p>[PABM] AC-12: con el mismo filtro que {@link #getPublicPlans()}.
    */
   @Override
   @Transactional(readOnly = true)
@@ -341,7 +338,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     List<Plan> plans = planRepository
       .findByIsPublicTrueAndAdministratorIdIn(administratorIds)
       .stream()
-      .filter(Plan::getActive)
+      .filter(Plan::isListed)
       .toList();
     plans.forEach(plan -> plan.getBannedUsers().forEach(user -> user.getEmail()));
     return plans;
@@ -1070,21 +1067,22 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   /** [PABM] El alta admin siempre nace a nombre del usuario sistema y activa (AC-03, AC-16). */
   @Override
   public Plan createAdminPlan(Plan plan) {
-    plan.setActive(true);
+    plan.activate();
     return persistNewPlan(plan, getOrCreateAppUser());
   }
 
   @Override
-  public PlanDateMove updateAnyPlan(UUID id, Plan changes) {
+  public PlanDateMove updateAnyPlan(UUID id, Plan changes, String adminEmail) {
+    planRepository.lockById(id);
     Plan plan = getAnyPlan(id);
     // [PABM] El admin no edita la ventana del dia: el valor guardado (23:00 por defecto) se conserva
     // aunque el objeto cambios no lo traiga.
     LocalTime dayEnd = plan.getDayEndTime();
     PlanDateMove move = plan.updateFrom(changes);
     plan.setDayEndTime(dayEnd);
-    plan.setActive(changes.getActive());
     // [SCH] Mismo motivo que updatePlan: cambiar fecha u horario recalcula el itinerario.
     PlanScheduler.apply(plan);
+    changeActive(plan, changes.getActive(), changes.getDeactivationReason(), adminEmail);
     planRepository.save(plan);
     return move;
   }
@@ -1098,10 +1096,26 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   @Override
-  public void togglePlanActive(UUID id, boolean active) {
+  public void togglePlanActive(UUID id, boolean active, String reason, String adminEmail) {
+    // Con dos admins a la vez, el segundo espera y encuentra el plan ya cambiado: hay un solo aviso.
+    planRepository.lockById(id);
     Plan plan = getAnyPlan(id);
-    plan.setActive(active);
+    changeActive(plan, active, reason, adminEmail);
     planRepository.save(plan);
+  }
+
+  /** [PABM] AC-25: el aviso sale solo si el estado cambió de verdad. */
+  private void changeActive(Plan plan, boolean active, String reason, String adminEmail) {
+    boolean changed = active ? plan.activate() : plan.deactivate(reason);
+    if (!changed) {
+      return;
+    }
+    User admin = userRepository.findByEmail(adminEmail).orElseThrow(UserNotFoundException::new);
+    if (active) {
+      notificationService.notifyPlanReactivated(admin, plan);
+    } else {
+      notificationService.notifyPlanDeactivated(admin, plan);
+    }
   }
 
   /** [PABM] AC-11: settings completos desde el admin, autoSchedule incluido. */

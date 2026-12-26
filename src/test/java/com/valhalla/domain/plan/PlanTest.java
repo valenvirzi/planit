@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.sameInstance;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
@@ -418,5 +419,77 @@ public class PlanTest {
     lastStop.setVisitDate(today);
     multiDayRunning.addPlanPlace(lastStop);
     assertThat(multiDayRunning.isPast(today), is(false));
+  }
+
+  // --- [PABM] AC-06 / AC-25: desactivar con motivo ---
+
+  @Test
+  public void desactivarGuardaElMotivoYReactivarLoOlvida() {
+    Plan plan = new Plan();
+
+    assertThat(plan.deactivate("  Usa fotos\r\nque no son tuyas  "), is(true));
+    assertThat(plan.getActive(), is(false));
+    assertThat(plan.getDeactivationReason(), is("Usa fotos que no son tuyas"));
+
+    assertThat("ya estaba desactivado", plan.deactivate("Otro"), is(false));
+    assertThat(plan.getDeactivationReason(), is("Usa fotos que no son tuyas"));
+
+    assertThat(plan.activate(), is(true));
+    assertThat(plan.getActive(), is(true));
+    assertThat(plan.getDeactivationReason(), is(nullValue()));
+    assertThat("ya estaba activo", plan.activate(), is(false));
+  }
+
+  @Test
+  public void elMotivoEsOpcional() {
+    for (String reason : new String[] { null, "", " \n " }) {
+      Plan plan = new Plan();
+
+      plan.deactivate(reason);
+
+      assertThat(plan.getActive(), is(false));
+      assertThat(plan.getDeactivationReason(), is(nullValue()));
+    }
+  }
+
+  /** Los saltos de línea del formulario llegan de a dos caracteres y cuentan como uno. */
+  @Test
+  public void elMotivoTieneHasta255Caracteres() {
+    Plan plan = new Plan();
+
+    assertThrows(IllegalArgumentException.class, () -> plan.deactivate("x".repeat(256)));
+    assertThat(plan.getActive(), is(true));
+
+    plan.deactivate("x".repeat(127) + "\r\n" + "x".repeat(127));
+    assertThat(plan.getDeactivationReason().length(), is(255));
+  }
+
+  // --- [PABM] AC-12: que un plan salga en los listados ---
+
+  @Test
+  public void saleEnLosListadosSiEsPublicoYEstanActivosElPlanYSuAutor() {
+    User author = new User();
+    author.setId(UUID.randomUUID());
+    author.setActive(true);
+    Plan plan = new Plan();
+    plan.setIsPublic(true);
+    assertThat("sin autor decide el plan", plan.isListed(), is(true));
+    assertThat(plan.getAuthorProfileId(), is(nullValue()));
+
+    plan.setAdministrator(author);
+    assertThat(plan.isListed(), is(true));
+    assertThat(plan.getAuthorProfileId(), is(author.getId()));
+
+    author.setActive(false);
+    assertThat(plan.isListed(), is(false));
+    assertThat("su perfil no abre", plan.getAuthorProfileId(), is(nullValue()));
+
+    author.setActive(true);
+    plan.deactivate(null);
+    assertThat(plan.isListed(), is(false));
+
+    plan.activate();
+    plan.setIsPublic(false);
+    assertThat(plan.isListed(), is(false));
   }
 }

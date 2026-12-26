@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.nullValue;
 
 import com.valhalla.domain.user.User;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -63,8 +65,8 @@ public class NotificationTest {
   }
 
   @Test
-  public void U04_losOnceTiposExistenYNombreRoundTrip() {
-    assertThat(NotificationType.values().length, is(11));
+  public void U04_losTreceTiposExistenYNombreRoundTrip() {
+    assertThat(NotificationType.values().length, is(13));
     assertThat(
       NotificationType.valueOf(NotificationType.NEW_FOLLOWER.name()),
       is(NotificationType.NEW_FOLLOWER)
@@ -81,6 +83,21 @@ public class NotificationTest {
       NotificationType.valueOf("JOIN_REQUEST_REJECTED"),
       is(NotificationType.JOIN_REQUEST_REJECTED)
     );
+  }
+
+  /** El aviso lo firma PlanIt solo en lo que decide la plataforma (AC-25). */
+  @Test
+  public void U16_soloLosAvisosDeEstadoDelPlanSonDePlanIt() {
+    List<NotificationType> fromPlanIt = Stream
+      .of(NotificationType.values())
+      .filter(NotificationType::isFromPlanIt)
+      .toList();
+
+    assertThat(
+      fromPlanIt,
+      is(List.of(NotificationType.PLAN_DEACTIVATED, NotificationType.PLAN_REACTIVATED))
+    );
+    assertThat(fromPlanIt.stream().noneMatch(NotificationType::isRepeatable), is(true));
   }
 
   @Test

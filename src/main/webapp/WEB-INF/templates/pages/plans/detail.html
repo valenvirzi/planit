@@ -431,6 +431,13 @@
         </div>
     </div>
 
+    <!-- [PABM] AC-25: el motivo es para el dueño; quienes participan ven solo el estado. -->
+    <div v-pre th:unless="${plan.active}" id="plan-deactivated" class="notice notice--warn mb-4 break-words">
+        <p class="font-semibold">Desactivado por PlanIt</p>
+        <p th:if="${isPlanAdministrator and plan.deactivationReason != null}" class="mt-1" th:text="|Motivo: ${plan.deactivationReason}|">Motivo: usa fotos que no son tuyas</p>
+        <p class="mt-1"><th:block th:text="|Por ahora no aparece en los listados y el link no abre para nadie más. ${isPlanAdministrator ? 'Vos y quienes' : 'Quienes'} participan lo siguen viendo.|">Por ahora no aparece en los listados.</th:block></p>
+    </div>
+
     <!-- [STD-011] Variante C (AC-10): tablero de tres columnas —ficha fija a la izquierda con la
          lista de participantes debajo, mapa al centro y "Tu recorrido" a la derecha—, sin
          pestañas: las tres cards se ven al cargar. El DOM va en el orden del celular (ficha,
@@ -799,8 +806,11 @@
                     <!-- [PROF] AC-22/PROF-014: el nombre del participante linkea a su
                          perfil publico. El email es interno: no se muestra como texto,
                          solo viaja en los inputs hidden de las acciones autorizadas. -->
-                    <a v-pre th:href="@{/profile/{id}(id=${participant.id})}" class="link min-w-0 break-words py-1 font-medium"
+                    <a v-pre th:if="${participant.active}" th:href="@{/profile/{id}(id=${participant.id})}" class="link min-w-0 break-words py-1 font-medium"
                       th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</a>
+                    <!-- El perfil de una cuenta desactivada no abre (11-PROF, AC-26). -->
+                    <span v-pre th:unless="${participant.active}" class="min-w-0 break-words py-1 font-medium"
+                      th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</span>
                     <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
                     <!-- El dueño es el único que reasigna roles existentes; los editores ven el
                          rol como badge (siguen pudiendo invitar y proponer Editor). -->

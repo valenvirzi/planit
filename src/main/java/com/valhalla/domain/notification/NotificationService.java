@@ -1,5 +1,6 @@
 package com.valhalla.domain.notification;
 
+import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.user.User;
 import java.util.List;
 import java.util.UUID;
@@ -57,6 +58,15 @@ public interface NotificationService {
     String planName,
     boolean editor
   );
+
+  /**
+   * [PABM] "PlanIt desactivó el plan": al dueño, con el motivo si lo hay, y a cada participante, sin
+   * él. {@code admin} es quien lo hizo y no se avisa a sí mismo.
+   */
+  void notifyPlanDeactivated(User admin, Plan plan);
+
+  /** [PABM] "PlanIt volvió a activar el plan": solo al dueño, salvo que lo haya hecho él. */
+  void notifyPlanReactivated(User admin, Plan plan);
 
   List<Notification> list(UUID recipientId, int page, int size);
 

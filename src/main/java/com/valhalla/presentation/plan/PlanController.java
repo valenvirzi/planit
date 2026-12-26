@@ -153,13 +153,14 @@ public class PlanController {
     model.put("canInviteInternal", plan.canInviteInternal(userEmail));
     model.put("canInviteByEmail", plan.canInviteByEmail(userEmail));
     boolean canInvite = plan.canInviteInternal(userEmail) || plan.canInviteByEmail(userEmail);
-    model.put("canInvite", canInvite);
+    model.put("canInvite", canInvite && plan.getActive());
     if (plan.canEdit(userEmail) || canInvite) {
       model.put("sentInvitations", planService.getSentInvitations(id, userEmail));
     }
     // El dueno y los editores comparten un plan privado; el resto de participantes no. Un plan
-    // publico lo comparte cualquiera (21-PET: la visibilidad gobierna el acceso).
-    model.put("canShare", plan.getIsPublic() || plan.canEdit(userEmail));
+    // publico lo comparte cualquiera (21-PET: la visibilidad gobierna el acceso). Desactivado, el
+    // link no le abre a nadie mas ([PABM] AC-25).
+    model.put("canShare", plan.getActive() && (plan.getIsPublic() || plan.canEdit(userEmail)));
     model.put("canHandleRequests", plan.canHandleRequests(userEmail));
     if (plan.canHandleRequests(userEmail)) {
       model.put("joinRequests", planService.getPendingJoinRequests(id, userEmail));
@@ -315,11 +316,8 @@ public class PlanController {
     model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
     // AC-03: "Creado por" en la vista pública; sin nombre de visualización se usa el email.
     model.put("administratorName", displayName(plan.getAdministrator()));
-    // [PROF] AC-22: el autor linkea a su perfil público; el id viaja al link del template.
-    model.put(
-      "administratorId",
-      plan.getAdministrator() == null ? null : plan.getAdministrator().getId()
-    );
+    // [PROF] AC-22: el autor linkea a su perfil público, si ese perfil abre.
+    model.put("administratorId", plan.getAuthorProfileId());
     // Cuánta gente va, con quien organiza incluido: la misma cuenta que muestra el detalle. Es el
     // único dato de participantes que sale al HTML: la vista pública no expone emails ni la lista
     // (PlanPublicSecurityTest S-04).

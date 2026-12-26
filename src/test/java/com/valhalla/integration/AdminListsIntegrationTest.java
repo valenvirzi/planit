@@ -212,6 +212,7 @@ public class AdminListsIntegrationTest {
   public void aPlanKeepsItsWayBackThroughTheDetailAndTheEdit() throws Exception {
     User owner = givenUser("Lucía", "Ñandúbay", "lucia@lista.test", "USER");
     Plan plan = givenPlan("Sábado de ñandúes", owner, true, true);
+    givenUser("Admin", "Test", ADMIN_EMAIL, "ADMIN");
     String path = "/admin/plans/" + plan.getId();
     String from = "q=nandues&status=active";
     String encoded = "?from=q%3Dnandues%26status%3Dactive";

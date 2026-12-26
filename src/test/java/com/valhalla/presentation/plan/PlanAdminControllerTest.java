@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -43,7 +44,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
@@ -51,6 +54,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.DispatcherServlet;
 import org.springframework.web.servlet.FlashMap;
 import org.springframework.web.servlet.ModelAndView;
@@ -67,6 +71,7 @@ public class PlanAdminControllerTest {
   private static final UUID PLACE_B = UUID.fromString("0192f0a1-0000-7000-8000-00000000004c");
   private static final UUID PLACE_C = UUID.fromString("0192f0a1-0000-7000-8000-00000000004d");
   private static final String APP_EMAIL = "app@planit.com";
+  private static final String ADMIN_EMAIL = "admin@test.com";
 
   /** Las diez y media de la noche del 4 de julio en Buenos Aires; en UTC ya es 5. */
   private static final Clock LATE_NIGHT = Clock.fixed(
@@ -81,7 +86,7 @@ public class PlanAdminControllerTest {
   @BeforeEach
   public void setUp() {
     this.planServiceMock = mock(PlanService.class);
-    when(planServiceMock.updateAnyPlan(any(), any())).thenReturn(PlanDateMove.NONE);
+    when(planServiceMock.updateAnyPlan(any(), any(), any())).thenReturn(PlanDateMove.NONE);
     this.planPlaceServiceMock = mock(PlanPlaceService.class);
     this.controller = new PlanAdminController(planServiceMock, planPlaceServiceMock, LATE_NIGHT);
     // Sin request activo confirmed() no puede dejar toast: se monta uno con flash de salida.
@@ -230,7 +235,7 @@ public class PlanAdminControllerTest {
     EditPlanRequest form = validForm("Editado");
     form.setActive(true);
 
-    ModelAndView view = controller.updatePlan(PLAN_ID, form, bindingOf(form));
+    ModelAndView view = controller.updatePlan(PLAN_ID, form, bindingOf(form), admin());
 
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID + "/edit")));
     assertThat(toast(), is(equalTo("Plan actualizado.")));
@@ -244,7 +249,7 @@ public class PlanAdminControllerTest {
     EditPlanRequest form = validForm("Editado");
     form.setActive(null);
 
-    controller.updatePlan(PLAN_ID, form, bindingOf(form));
+    controller.updatePlan(PLAN_ID, form, bindingOf(form), admin());
 
     assertThat(capturedUpdate().getActive(), is(false));
   }
@@ -264,20 +269,55 @@ public class PlanAdminControllerTest {
 
   @Test
   public void toggleActiveReactivatesAndRedirectsToTheList() {
-    ModelAndView view = controller.toggleActive(PLAN_ID, true);
+    ModelAndView view = controller.toggleActive(PLAN_ID, true, null, admin());
 
-    verify(planServiceMock).togglePlanActive(PLAN_ID, true);
+    verify(planServiceMock).togglePlanActive(PLAN_ID, true, null, ADMIN_EMAIL);
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans")));
     assertThat(toast(), is(equalTo("Plan activado.")));
   }
 
   @Test
   public void toggleActiveDeactivatesAndRedirectsToTheList() {
-    ModelAndView view = controller.toggleActive(PLAN_ID, false);
+    ModelAndView view = controller.toggleActive(PLAN_ID, false, "Un motivo", admin());
 
-    verify(planServiceMock).togglePlanActive(PLAN_ID, false);
+    verify(planServiceMock).togglePlanActive(PLAN_ID, false, "Un motivo", ADMIN_EMAIL);
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans")));
     assertThat(toast(), is(equalTo("Plan desactivado.")));
+  }
+
+  @Test
+  public void toggleActiveRejectsAReasonThatDoesNotFit() {
+    doThrow(new IllegalArgumentException("El motivo puede tener hasta 255 caracteres."))
+      .when(planServiceMock)
+      .togglePlanActive(any(), anyBoolean(), any(), any());
+
+    ResponseStatusException rejected = assertThrows(
+      ResponseStatusException.class,
+      () -> controller.toggleActive(PLAN_ID, false, "x".repeat(256), admin())
+    );
+
+    assertThat(rejected.getStatusCode(), is(equalTo(HttpStatus.BAD_REQUEST)));
+    assertThat(rejected.getReason(), is(equalTo("El motivo puede tener hasta 255 caracteres.")));
+  }
+
+  @Test
+  public void updatePlanSendsTheReasonAndRejectsOneThatDoesNotFit() {
+    when(planServiceMock.getAnyPlan(PLAN_ID)).thenReturn(plan(PLAN_ID, "Guardado"));
+    EditPlanRequest form = validForm("Editado");
+    form.setDeactivationReason("x".repeat(256));
+
+    ModelAndView view = controller.updatePlan(PLAN_ID, form, bindingOf(form), admin());
+
+    assertThat(
+      view.getModel().get("error"),
+      is(equalTo("El motivo puede tener hasta 255 caracteres."))
+    );
+    verify(planServiceMock, never()).updateAnyPlan(any(), any(), any());
+
+    form.setDeactivationReason("Un motivo");
+    controller.updatePlan(PLAN_ID, form, bindingOf(form), admin());
+
+    assertThat(capturedUpdate().getDeactivationReason(), is(equalTo("Un motivo")));
   }
 
   // --- U-10 ---
@@ -380,13 +420,13 @@ public class PlanAdminControllerTest {
     BindingResult errors = bindingOf(form);
     errors.addError(new FieldError("planForm", "name", "El nombre del plan es obligatorio"));
 
-    ModelAndView view = controller.updatePlan(PLAN_ID, form, errors);
+    ModelAndView view = controller.updatePlan(PLAN_ID, form, errors, admin());
 
     assertThat(view.getViewName(), is(equalTo("pages/admin/plan-form")));
     assertThat(view.getModel().get("isEdit"), is(equalTo(true)));
     assertThat(view.getModel().get("plan"), is(equalTo(stored)));
     assertThat(view.getModel().get("error"), is(equalTo("El nombre del plan es obligatorio")));
-    verify(planServiceMock, never()).updateAnyPlan(any(), any());
+    verify(planServiceMock, never()).updateAnyPlan(any(), any(), any());
   }
 
   @Test
@@ -594,6 +634,10 @@ public class PlanAdminControllerTest {
     return flash == null ? null : (String) flash.get("successToast");
   }
 
+  private static Authentication admin() {
+    return new TestingAuthenticationToken(ADMIN_EMAIL, null);
+  }
+
   /** Lo que el controller le entrego a createAdminPlan. */
   private Plan capturedCreate() {
     ArgumentCaptor<Plan> captor = ArgumentCaptor.forClass(Plan.class);
@@ -604,7 +648,7 @@ public class PlanAdminControllerTest {
   /** Lo que el controller le entrego a updateAnyPlan para el plan de la prueba. */
   private Plan capturedUpdate() {
     ArgumentCaptor<Plan> captor = ArgumentCaptor.forClass(Plan.class);
-    verify(planServiceMock).updateAnyPlan(eq(PLAN_ID), captor.capture());
+    verify(planServiceMock).updateAnyPlan(eq(PLAN_ID), captor.capture(), eq(ADMIN_EMAIL));
     return captor.getValue();
   }
 }

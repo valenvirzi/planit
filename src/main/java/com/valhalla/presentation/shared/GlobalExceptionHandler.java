@@ -3,6 +3,7 @@ package com.valhalla.presentation.shared;
 import com.valhalla.domain.exception.InvitationNotFoundException;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.exception.PlanUnavailableException;
 import com.valhalla.domain.exception.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -60,16 +61,26 @@ public class GlobalExceptionHandler {
   /**
    * Un plan que no existe y uno ajeno que no se puede tocar responden lo mismo. Al abrir un link, lo
    * que falló es el link; al mandar un formulario desde la página de un plan, lo que falló es la
-   * acción, y el plan puede seguir ahí.
+   * acción, y el plan puede seguir ahí. Un link a un plan desactivado no está mal: se dice que por
+   * ahora no abre, sin contar cuál es ni por qué ([PABM] AC-14).
    */
   @ExceptionHandler(PlanNotFoundException.class)
   public ModelAndView handlePlanNotFound(
+    PlanNotFoundException exception,
     Authentication authentication,
     HttpServletRequest request
   ) {
     if (
       HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod())
     ) {
+      if (exception instanceof PlanUnavailableException) {
+        return notFound(
+          "Este plan no está disponible por ahora",
+          "Mientras tanto, podés mirar otros planes públicos.",
+          authentication,
+          request
+        );
+      }
       return notFound(PLAN_NOT_FOUND_TITLE, PLAN_NOT_FOUND, authentication, request);
     }
     return notFound(

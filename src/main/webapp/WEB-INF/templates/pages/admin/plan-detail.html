@@ -65,6 +65,10 @@
                 class="badge-app">Inactivo</span>
             </dd>
           </div>
+          <div th:if="${plan.deactivationReason != null}" class="sm:col-span-2">
+            <dt class="text-gray-600">Motivo de la desactivación</dt>
+            <dd class="break-words text-gray-900" th:text="${plan.deactivationReason}">motivo</dd>
+          </div>
           <div class="sm:col-span-2">
             <dt class="text-gray-600">Descripción</dt>
             <dd class="whitespace-pre-wrap break-words text-gray-900" th:text="${plan.description ?: '—'}">description</dd>

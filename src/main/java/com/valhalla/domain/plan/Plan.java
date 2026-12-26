@@ -35,6 +35,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 @SuppressWarnings("PMD.TooManyFields")
 public class Plan {
 
+  /** Lo que entra en la columna del motivo. */
+  public static final int DEACTIVATION_REASON_MAX = 255;
+
   @Id
   @UuidGenerator(algorithm = UuidVersion7Generator.class)
   private UUID id;
@@ -96,6 +99,10 @@ public class Plan {
   // /explore ni en los feeds, pero los participantes conservan el acceso al detalle (AC-12 a
   // AC-14). Default true para que las filas existentes sigan visibles sin migracion (AC-16).
   private Boolean active = true;
+
+  /** [PABM] Lo que escribió el admin al desactivarlo. Solo lo lee el dueño (AC-25). */
+  @Column(name = "deactivation_reason")
+  private String deactivationReason;
 
   @Column(unique = true)
   private String shortCode;
@@ -182,6 +189,63 @@ public class Plan {
     return (
       email != null && getParticipants().stream().anyMatch(user -> email.equals(user.getEmail()))
     );
+  }
+
+  /**
+   * [PABM] AC-06: saca el plan de circulación, con un motivo opcional para el dueño. Ya desactivado
+   * no cambia nada: queda el primer motivo.
+   *
+   * @return si el plan estaba activo
+   * @throws IllegalArgumentException si el motivo es más largo de lo que entra
+   */
+  public boolean deactivate(String reason) {
+    return changeActive(false, cleanReason(reason));
+  }
+
+  /**
+   * [PABM] AC-06: lo devuelve a los listados y olvida el motivo.
+   *
+   * @return si el plan estaba desactivado
+   */
+  public boolean activate() {
+    return changeActive(true, null);
+  }
+
+  private boolean changeActive(boolean active, String reason) {
+    if (getActive() == active) {
+      return false;
+    }
+    this.active = active;
+    this.deactivationReason = reason;
+    return true;
+  }
+
+  /** En una sola línea: un salto de línea cuenta como un espacio, igual que en el formulario. */
+  private static String cleanReason(String reason) {
+    String clean = reason == null ? "" : reason.strip().replaceAll("\\s+", " ");
+    if (clean.length() > DEACTIVATION_REASON_MAX) {
+      throw new IllegalArgumentException(
+        "El motivo puede tener hasta " + DEACTIVATION_REASON_MAX + " caracteres."
+      );
+    }
+    return clean.isEmpty() ? null : clean;
+  }
+
+  /**
+   * [PABM] AC-12: sale en los listados públicos si es público, está activo y su autor también. Sin
+   * autor, lo decide el plan solo.
+   */
+  public boolean isListed() {
+    return getIsPublic() && getActive() && (administrator == null || hasActiveAuthor());
+  }
+
+  /** El id del perfil del autor, o {@code null} si ese perfil no abre (11-PROF, AC-26). */
+  public UUID getAuthorProfileId() {
+    return hasActiveAuthor() ? administrator.getId() : null;
+  }
+
+  private boolean hasActiveAuthor() {
+    return administrator != null && Boolean.TRUE.equals(administrator.getActive());
   }
 
   /** [PABM] AC-13/AC-14: desactivado, el plan sigue abierto solo para quienes ya son parte. */
@@ -302,6 +366,10 @@ public class Plan {
 
   public void setActive(Boolean active) {
     this.active = active;
+  }
+
+  public String getDeactivationReason() {
+    return deactivationReason;
   }
 
   public String getShortCode() {

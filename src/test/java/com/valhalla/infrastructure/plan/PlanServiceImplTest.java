@@ -940,7 +940,11 @@ public class PlanServiceImplTest {
   @Test
   public void U05_getPublicPlans_devuelveLosPlanesQueExponeElRepositorio() {
     // given: el filtro isPublic = true vive en la query del repositorio, no en el servicio
-    List<Plan> publicos = List.of(ownedPlan(PLAN_ID, owner(OWNER_ID, OWNER_EMAIL)));
+    User author = owner(OWNER_ID, OWNER_EMAIL);
+    author.setActive(true);
+    Plan publico = ownedPlan(PLAN_ID, author);
+    publico.setIsPublic(true);
+    List<Plan> publicos = List.of(publico);
     when(this.planRepositoryMock.findByIsPublicTrue()).thenReturn(publicos);
 
     // when

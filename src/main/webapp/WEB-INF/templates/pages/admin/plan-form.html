@@ -189,12 +189,23 @@
               </select>
             </div>
             <!-- Sin th:field: el formobj sin el campo tiene que renderizar tildado por defecto. -->
-            <div class="mt-4 flex items-center gap-3">
-              <input id="active" name="active" type="checkbox" value="true"
-                th:checked="${planForm.active != false}" class="checkbox" />
-              <label for="active" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">
-                Activo (visible en los listados públicos)
-              </label>
+            <div class="group mt-4">
+              <div class="flex items-center gap-3">
+                <input id="active" name="active" type="checkbox" value="true"
+                  th:checked="${planForm.active != false}" class="checkbox" />
+                <label for="active" class="flex min-h-11 flex-1 cursor-pointer items-center text-sm font-medium text-gray-700">
+                  Activo (visible en los listados públicos)
+                </label>
+              </div>
+              <!-- Solo al destildar: lo mismo que pregunta el listado antes de desactivar. -->
+              <div th:if="${plan.active}" class="mt-2 group-has-[#active:checked]:hidden">
+                <label for="deactivationReason" class="field-label">Motivo (opcional)</label>
+                <textarea id="deactivationReason" th:field="*{deactivationReason}" rows="3" maxlength="255"
+                  aria-describedby="deactivation-hint" class="field"></textarea>
+                <p id="deactivation-hint" class="mt-1 text-sm text-gray-600">Lo lee solo el dueño del plan. Quienes son parte lo siguen viendo y reciben un aviso.</p>
+              </div>
+              <p th:if="${plan.deactivationReason != null}" class="break-words text-sm text-gray-600">
+                Motivo que ve el dueño: <span th:text="${plan.deactivationReason}">motivo</span></p>
             </div>
 
             <p class="mt-6"><span data-draft-badge hidden class="badge-app badge-app--warn">Sin guardar</span></p>
