@@ -154,7 +154,8 @@
             <!-- [DIS] La parada es la misma fila .place-card del landing y del detalle: orden, hora,
                  nombre y direccion. Es una lista de lectura, asi que no reacciona al cursor. -->
             <ol class="mt-3">
-              <li th:each="entry : ${day.stops}" th:with="stop=${itineraryPlaces[entry.number - 1]}">
+              <li th:each="entry : ${day.stops}"
+                th:with="stop=${itineraryPlaces[entry.number - 1]},directionsUrl=${@directions.url(stop.name, stop.address, stop.latitude, stop.longitude)}">
                 <div class="place-card place-card--top">
                   <span class="stop-number" th:text="${entry.number}">1</span>
                   <div class="min-w-0 flex-1">
@@ -174,10 +175,10 @@
                       th:text="${stop.description}"></p>
                     <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCIÓN del lugar (la
                          misma que se muestra en la ficha), no la coordenada: el dataset las trae
-                         desfasadas. El nombre delante desambigua direcciones vagas. Sin dirección, sin link. -->
-                    <a class="link mt-1 inline-block py-1 text-sm font-medium"
-                      th:if="${!#strings.isEmpty(stop.address)}"
-                      th:href="|https://www.google.com/maps/dir/?api=1&destination=${#uris.escapeQueryParam(#strings.trim(stop.name + ' ' + stop.address))}|"
+                         desfasadas. El nombre delante desambigua direcciones vagas. Sin dirección va a la
+                         coordenada, y sin ninguna de las dos no hay link (Directions). -->
+                    <a class="link link--alone mt-1 inline-block py-1 text-sm font-medium"
+                      th:if="${directionsUrl != null}" th:href="${directionsUrl}"
                       target="_blank" rel="noopener">Cómo llegar<span class="sr-only" th:text="${' a ' + stop.name}"></span></a>
                   </div>
                 </div>
@@ -223,7 +224,7 @@
             <span th:if="${!#strings.isEmpty(administratorName)}">
               Creado por:
               <!-- [PROF] AC-22/PROF-014: el autor del plan linkea a su perfil publico. -->
-              <a th:href="@{/profile/{id}(id=${administratorId})}" class="link inline-block py-1 font-medium"
+              <a th:href="@{/profile/{id}(id=${administratorId})}" class="link link--alone inline-block py-1 font-medium"
                 th:text="${administratorName}"></a>
             </span>
             <span
