@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Request;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.PlansPage;
@@ -43,11 +44,8 @@ public class PlanSavingE2E extends E2eBase {
     awaitStyles();
     assertThat(page.locator(".place-item")).hasCount(3);
     page.route(ITINERARY, this::hold);
-    page.onRequestFinished(request -> {
-      if (!"GET".equals(request.method()) && request.url().contains("/api/plans/")) {
-        inFlight--;
-      }
-    });
+    page.onRequestFinished(this::landed);
+    page.onRequestFailed(this::landed);
   }
 
   /** Dos campos seguidos se guardan los dos, de a uno, y una respuesta no pisa lo que se escribe. */
@@ -65,7 +63,7 @@ public class PlanSavingE2E extends E2eBase {
     page.keyboard().type("4");
     awaitLayout();
     assertEquals(1, writes.size(), "el segundo cambio no sale mientras el primero viaja");
-    assertThat(page.locator(".visit-editor .saving-note")).isVisible();
+    assertThat(page.locator("dialog[open] .saving-note")).isVisible();
 
     release();
     awaitHeldWrite();
@@ -91,24 +89,60 @@ public class PlanSavingE2E extends E2eBase {
     assertThat(field("visit-time")).hasValue("11:20");
   }
 
-  /** Si uno falla, vuelve al valor guardado y se avisa; el que esperaba se guarda igual. */
+  /** Si uno falla queda escrito, con el aviso al lado; el que esperaba se guarda igual. */
   @Test
   void siUnCambioDeLaFichaFallaElSiguienteSeGuardaIgual() {
     openStop(0);
-    String duration = field("visit-duration").inputValue();
     commit(field("visit-duration"), "55");
     awaitHeldWrite();
     commit(field("travel-minutes"), "33");
 
-    fail("No se guardó la duración.");
+    fail("Probá más tarde.");
     awaitHeldWrite();
     assertTrue(!writes.get(1).contains("\"durationMinutes\":55"), "lo rechazado no se repite");
     release();
     awaitIdle();
 
-    assertThat(page.locator("dialog[open] [role='alert']")).hasText("No se guardó la duración.");
-    assertThat(field("visit-duration")).hasValue(duration);
+    assertThat(page.locator("dialog[open] [role='alert']"))
+      .hasText("No se guardó la duración. Probá más tarde.");
+    assertThat(field("visit-duration")).hasValue("55");
+    assertThat(field("visit-duration")).hasAttribute("aria-describedby", "duration-error");
     assertThat(field("travel-minutes")).hasValue("33");
+    assertThat(page.locator("dialog[open] .save-status")).hasText("Falta guardar un cambio");
+
+    page.locator("dialog[open] button:has-text('Reintentar')").click();
+    awaitHeldWrite();
+    release();
+    awaitIdle();
+    assertThat(page.locator("dialog[open] [role='alert']")).hasCount(0);
+    assertThat(page.locator("dialog[open] .save-status")).hasText("Guardado");
+    assertThat(field("visit-duration")).isFocused();
+  }
+
+  /** La ficha se guarda sola y lo dice; el lector lo oye una vez, cuando se asienta. */
+  @Test
+  void cadaCambioGuardadoLoDice() {
+    openStop(0);
+    Locator status = page.locator("dialog[open] .save-status");
+    Locator announced = page.locator("dialog[open] .visit-editor > p[role='status']");
+    assertThat(page.locator(".visit-editor")).containsText("Los cambios se guardan solos.");
+    assertThat(status).hasCount(0);
+    commit(field("visit-duration"), "55");
+    awaitHeldWrite();
+    assertThat(status).hasText("Guardando…");
+    release();
+    assertThat(status).hasText("Guardado");
+    assertThat(announced).hasText("");
+    assertThat(announced).hasText("Guardado");
+
+    // Lo que se está escribiendo todavía no se guardó; si se deshace, no hay nada que guardar.
+    Locator note = page.locator("textarea[id^='visit-note']");
+    note.pressSequentially("Llevar");
+    assertThat(status).hasCount(0);
+    note.fill("");
+    note.press("Tab");
+    assertThat(status).hasText("Guardado");
+    assertEquals(1, writes.size());
   }
 
   /** Sin sesión el servidor rechaza el PUT sin decir por qué: el aviso lo tiene que decir igual. */
@@ -121,7 +155,10 @@ public class PlanSavingE2E extends E2eBase {
     release();
 
     assertThat(page.locator("dialog[open] [role='alert']"))
-      .hasText("Tu sesión venció. Iniciá sesión de nuevo.");
+      .hasText("No se guardó la duración. Tu sesión venció. Iniciá sesión de nuevo.");
+    assertThat(page.locator("dialog[open] [role='alert'] a"))
+      .hasAttribute("href", "/auth/login?redirect=%2Fplans%2F" + planId);
+    assertThat(page.locator("dialog[open] button:has-text('Reintentar')")).hasCount(0);
   }
 
   /** La ficha se abre sin esperar a la red, y lo que llega después no pisa lo que se escribe. */
@@ -195,18 +232,52 @@ public class PlanSavingE2E extends E2eBase {
     assertThat(field("visit-duration")).not().hasValue("55");
   }
 
-  /** La nota que no se pudo guardar queda escrita: volver a escribirla es lo que más cuesta. */
+  /** La nota que no se pudo guardar queda escrita, también al cerrar, y se reintenta en la fila. */
   @Test
   void laNotaRechazadaQuedaEscrita() {
     openStop(0);
     Locator note = page.locator("textarea[id^='visit-note']");
-    note.fill("Llevar abrigo");
-    note.press("Tab");
+    String text = "Llevar abrigo 🧉\ny agua";
+    note.fill(text);
+    // Cerrar sin salir del campo también la manda, y puede fallar con la ficha ya cerrada.
+    page.keyboard().press("Escape");
     awaitHeldWrite();
-    fail("No se guardó la nota.");
+    fail("Probá más tarde.");
     awaitIdle();
-    assertThat(page.locator("dialog[open] [role='alert']")).hasText("No se guardó la nota.");
-    assertThat(note).hasValue("Llevar abrigo");
+    Locator row = page.locator(".place-item").first();
+    assertThat(row.locator("[role='alert']")).hasText("No se guardó la nota. Probá más tarde.");
+    assertThat(page.locator("#plan-summary [role='alert']")).hasCount(0);
+
+    openStop(0);
+    assertThat(note).hasValue(text);
+    assertThat(page.locator("dialog[open] [role='alert']"))
+      .hasText("No se guardó la nota. Probá más tarde.");
+    page.keyboard().press("Escape");
+
+    row.locator("button:has-text('Reintentar')").press("Enter");
+    awaitHeldWrite();
+    release();
+    awaitIdle();
+    assertThat(page.locator(".save-failure")).hasCount(0);
+    assertThat(row.locator(".stop-description")).hasText("Llevar abrigo 🧉 y agua");
+    assertThat(row.locator(".stop-title")).isFocused();
+  }
+
+  /** Una duración imposible sigue escrita al cerrar, y la fila lleva al campo para corregirla. */
+  @Test
+  void laDuracionImposibleSeCorrigeDesdeLaFila() {
+    openStop(0);
+    String saved = field("visit-duration").inputValue();
+    commit(field("visit-duration"), "3000");
+    page.keyboard().press("Escape");
+    Locator row = page.locator(".place-item").first();
+    assertThat(row.locator("[role='alert']")).containsText("de 5 a 1440");
+    row.locator("button:has-text('Corregir')").click();
+    assertThat(field("visit-duration")).isFocused();
+    assertThat(field("visit-duration")).hasValue("3000");
+    commit(field("visit-duration"), saved);
+    assertThat(page.locator(".save-failure")).hasCount(0);
+    assertEquals(0, writes.size(), "volver al valor guardado no es un cambio");
   }
 
   /** Volver a abrir la ficha con el cambio en viaje muestra lo que se está guardando. */
@@ -265,16 +336,76 @@ public class PlanSavingE2E extends E2eBase {
   }
 
   @Test
-  void unReordenRechazadoVuelveAlOrdenGuardadoYDesbloqueaLaLista() {
+  void unReordenRechazadoVuelveAlOrdenGuardadoYSePuedeReintentar() {
     List<String> original = titles();
     moveFirstStopDown();
     awaitHeldWrite();
-    fail("No se guardó el orden.");
+    fail("Probá más tarde.");
     awaitIdle();
 
-    assertThat(page.locator("#plan-summary [role='alert']")).hasText("No se guardó el orden.");
+    Locator row = page.locator(".place-item").first();
+    assertThat(row.locator("[role='alert']"))
+      .hasText("No se guardó el nuevo orden. Probá más tarde.");
+    assertThat(page.locator("#plan-summary [role='alert']")).hasCount(0);
     assertEquals(original, titles());
     assertThat(page.locator(".drag-handle").first()).isEnabled();
+    assertThat(page.locator(".drag-handle").first()).isFocused();
+
+    // Un segundo reorden se arma con el orden de verdad, y su resultado reemplaza al aviso.
+    moveFirstStopDown();
+    awaitHeldWrite();
+    assertThat(page.locator(".save-failure")).hasCount(0);
+    fail("Probá más tarde.");
+    awaitIdle();
+    assertEquals(original, titles());
+    row.locator("button:has-text('Reintentar')").click();
+    awaitHeldWrite();
+    release();
+    awaitIdle();
+    assertThat(page.locator(".save-failure")).hasCount(0);
+    assertEquals(List.of(original.get(1), original.get(0), original.get(2)), titles());
+  }
+
+  /** Se cortó la respuesta y no el pedido: el orden que se ve es el que quedó en el servidor. */
+  @Test
+  void siSePierdeLaRespuestaDelReordenQuedaElOrdenDelServidor() {
+    List<String> original = titles();
+    moveFirstStopDown();
+    awaitHeldWrite();
+    Route route = held.poll();
+    assertTrue(route.fetch().ok());
+    route.abort();
+    awaitIdle();
+    assertThat(page.locator(".save-failure")).hasCount(0);
+    List<String> moved = List.of(original.get(1), original.get(0), original.get(2));
+    assertEquals(moved, titles());
+    page.unrouteAll();
+    page.reload();
+    assertThat(page.locator(".stop-title")).hasText(moved.toArray(String[]::new));
+  }
+
+  /** Quitar sin conexión se dice en la parada, sin mover la página, y se reintenta ahí. */
+  @Test
+  void unaBajaQueFallaSeDiceEnLaParada() {
+    page.setViewportSize(390, 844);
+    Locator row = page.locator(".place-item").nth(1);
+    String name = titles().get(1);
+    row.evaluate("row => row.scrollIntoView({ block: 'center', behavior: 'instant' })");
+    Object before = page.evaluate("() => window.scrollY");
+    row.locator(".stop-remove").click();
+    awaitHeldWrite();
+    held.poll().abort();
+    assertThat(row.locator("[role='alert']"))
+      .hasText("No se quitó la parada. Sin conexión. Probá de nuevo.");
+    awaitIdle();
+    assertEquals(before, page.evaluate("() => window.scrollY"));
+    assertEquals(name, titles().get(1));
+
+    row.locator("button:has-text('Reintentar')").click();
+    awaitHeldWrite();
+    release();
+    assertThat(page.locator(".place-item")).hasCount(2);
+    assertThat(page.locator(".planit-toast")).containsText("Quitaste " + name);
   }
 
   /** El orden se guardó y lo que falló es traer el horario: no se deshace, y se dice. */
@@ -368,9 +499,25 @@ public class PlanSavingE2E extends E2eBase {
 
     release();
     awaitIdle();
+
+    // Lo que falló tampoco está guardado, aunque la ficha ya esté cerrada.
+    openStop(0);
+    commit(field("visit-duration"), "60");
+    awaitHeldWrite();
+    fail("Probá más tarde.");
+    awaitIdle();
+    page.keyboard().press("Escape");
+    page.locator("nav a[href$='/plans']").first().click();
+    page.waitForCondition(() -> questions.size() == 2);
+    page.locator(".place-item button:has-text('Reintentar')").click();
+    awaitHeldWrite();
+    release();
+    awaitIdle();
+    assertThat(page.locator(".save-failure")).hasCount(0);
+
     page.locator("nav a[href$='/plans']").first().click();
     page.waitForURL("**/plans");
-    assertEquals(1, questions.size(), "con todo guardado se sale sin preguntas");
+    assertEquals(2, questions.size(), "con todo guardado se sale sin preguntas");
   }
 
   private void hold(Route route) {
@@ -386,6 +533,12 @@ public class PlanSavingE2E extends E2eBase {
     assertEquals(1, inFlight, "nunca hay dos escrituras a la vez");
     writes.add(String.valueOf(route.request().postData()));
     held.add(route);
+  }
+
+  private void landed(Request request) {
+    if (!"GET".equals(request.method()) && request.url().contains("/api/plans/")) {
+      inFlight--;
+    }
   }
 
   private void awaitHeldWrite() {

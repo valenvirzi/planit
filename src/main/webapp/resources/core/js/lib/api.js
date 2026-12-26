@@ -17,6 +17,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Así termina el mensaje de una sesión vencida: quien lo muestra puede volverlo un link. */
+export const SIGN_IN_AGAIN = 'Iniciá sesión de nuevo';
+
+/** El login que, al entrar, vuelve a `path`: esta página si no se dice otra. */
+export function signInUrl(path = window.location.pathname + window.location.search) {
+  return '/auth/login?redirect=' + encodeURIComponent(path);
+}
+
 export function csrfToken() {
   // La vista publica del plan hereda solo headContent, sin los metas de CSRF, pero su form
   // lleva el token como input oculto. El fallback permite que el toggle de esa vista tambien
@@ -62,7 +70,7 @@ export async function apiFetch(url, { method = 'GET', body, headers = {}, signal
   // refusal is a 403 with no body. The API itself never answers one like that.
   const staleToken = response.status === 403 && !contentType;
   if (response.redirected || contentType.includes('text/html') || staleToken) {
-    throw new ApiError('Tu sesión venció. Iniciá sesión de nuevo.', 401);
+    throw new ApiError(`Tu sesión venció. ${SIGN_IN_AGAIN}.`, 401);
   }
 
   if (!response.ok) {

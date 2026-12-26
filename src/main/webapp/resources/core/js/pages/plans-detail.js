@@ -6,11 +6,13 @@
  * bootstrap script in the template): a module cannot read Thymeleaf, and the two lists are
  * object graphs that a data-* attribute cannot carry without a serializer.
  */
-import { ApiError, apiFetch } from '../lib/api.js';
+import { ApiError, apiFetch, signInUrl } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
+import { keepDrafts, takeDrafts } from '../lib/kept-drafts.js';
+import { keepForm } from '../lib/kept-form.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
 import { normalizeName } from '../lib/map-picker.js';
 import {
@@ -40,10 +42,15 @@ import {
 import { renderPrintSheet } from '../lib/print-sheet.js';
 import { usePrivateShare } from '../lib/private-share.js';
 import { initReadMore } from '../lib/read-more.js';
+import { ErrorText, SaveFailure } from '../lib/save-failure.js';
 
 const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 const seed = window.PLAN_DETAIL_SEED || {};
+// Esta página: después de un formulario rechazado la barra del navegador dice otra URL.
+const planUrl = seed.planUrl || window.location.pathname;
 const nameUrl = seed.nameUrl || '';
+// La cuenta que tiene la página abierta: lo que se recupera es solo de ella.
+const viewerId = seed.viewerId || '';
 const itineraryUrl = seed.itineraryUrl || '';
 const catalogUrl = seed.catalogUrl || '';
 // [REO] Los cuatro valores del planificador (29-REO D-3): el preview del horario durante el
@@ -80,6 +87,8 @@ const parsePlace = (p) => {
     );
     return {
         entryId: p.entryId || null,
+        // De qué parada es lo escrito: no cambia aunque quitarla y deshacerlo le dé otro entryId.
+        stopKey: p.entryId || null,
         description: p.description,
         visitDate: p.visitDate,
         visitTime: p.visitTime,
@@ -111,12 +120,12 @@ const parsePlace = (p) => {
 const money = (value) => Number(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 
 /* Precio visible al usuario: los lugares gratuitos dicen "Gratis" y el resto viaja con el
-   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2". El buscador de lugares y las paradas
-   del itinerario usan la misma etiqueta. */
+   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2"; lo gratis, no. El buscador de
+   lugares y las paradas del itinerario usan la misma etiqueta. */
 const costLabel = (value) => {
     const cost = Number(value) || 0;
-    const label = cost === 0 ? 'Gratis' : '$' + money(cost);
-    return budgetPeople > 1 ? label + ' × ' + budgetPeople : label;
+    if (cost === 0) return 'Gratis';
+    return '$' + money(cost) + (budgetPeople > 1 ? ' × ' + budgetPeople : '');
 };
 
 const hasCoordinates = (place) => place.latitude != null && place.longitude != null;
@@ -180,33 +189,100 @@ createApp({
         // [STD] La configuración del plan y los miembros baneados son cards centradas: se abren
         // desde la cabecera y desde Participantes, sin navegar ni sumar scroll a la página.
         const configDialog = ref(null);
-        // Una pestaña por formulario. Con cambios sin guardar, pasar a otra pregunta antes: cada
-        // Guardar manda solo lo suyo y recarga la página, así que lo demás se perdía.
+        /* Una pestaña por formulario. Con cambios sin guardar, pasar a otra o cerrar pregunta antes:
+           cada Guardar manda solo lo suyo y recarga la página. `pendingConfig` es la pestaña a la
+           que se quiere ir, o CLOSE_CONFIG. */
         const CONFIG_TABS = ['datos', 'presupuesto', 'roles'];
+        const CLOSE_CONFIG = 'cerrar';
         const activeConfigTab = ref('datos');
-        const configDirty = ref(false);
-        const pendingConfigTab = ref(null);
+        const pendingConfig = ref(null);
+        const keepConfigButton = ref(null);
+        // El formulario que el servidor rechazó llega con lo que se escribió como valor original.
+        let configRejected = false;
+        let configSent = false;
+        let lastConfigField = null;
         const openConfig = () => configDialog.value.showModal();
-        const markConfigDirty = () => {
-            configDirty.value = true;
-            pendingConfigTab.value = null;
-        };
+        const configForm = () => document.querySelector('#config-' + activeConfigTab.value + ' form');
+        /** Compara con lo que trajo la página: algo escrito y deshecho no es un cambio. */
+        const configChanged = () => configForm() !== null && (configRejected
+            || [...configForm().elements].some((field) => {
+                if (field.type === 'checkbox') return field.checked !== field.defaultChecked;
+                if (field.options) return !field.options[field.selectedIndex].defaultSelected;
+                return field.validity.badInput || (field.name && field.value !== field.defaultValue);
+            }));
+        const onConfigFocus = ({ target }) => { if (target.form) lastConfigField = target; };
+        const onConfigInput = () => { pendingConfig.value = null; };
+        const onConfigSubmit = () => { configSent = true; };
         const focusConfigTab = async () => {
             await nextTick();
             document.getElementById('tab-config-' + activeConfigTab.value).focus();
         };
         const selectConfigTab = (tab) => {
             const leaving = tab !== activeConfigTab.value;
-            pendingConfigTab.value = leaving && configDirty.value ? tab : null;
-            if (!pendingConfigTab.value) activeConfigTab.value = tab;
+            pendingConfig.value = leaving && configChanged() ? tab : null;
+            if (!pendingConfig.value) activeConfigTab.value = tab;
             focusConfigTab();
         };
-        const discardConfigChanges = () => {
-            document.querySelector('#config-' + activeConfigTab.value + ' form').reset();
-            configDirty.value = false;
-            selectConfigTab(pendingConfigTab.value);
+        /* La X y Escape. preventDefault frena a los dos que cerrarían igual: el navegador y el
+           listener de data-close-dialog de la plantilla. */
+        const closeConfig = async (event) => {
+            if (!configChanged()) {
+                configDialog.value.close();
+                return;
+            }
+            event.preventDefault();
+            pendingConfig.value = CLOSE_CONFIG;
+            await nextTick();
+            keepConfigButton.value.focus({ preventScroll: true });
+            keepConfigButton.value.scrollIntoView({ block: 'center' });
         };
-        const keepConfigChanges = () => selectConfigTab(activeConfigTab.value);
+        // Al segundo Escape seguido, o al volver atrás en Android, el navegador cierra sin preguntar.
+        const onConfigClosed = (event) => {
+            if (!configChanged()) {
+                configRecovered.value = false;
+                return;
+            }
+            openConfig();
+            closeConfig(event);
+        };
+        const discardConfigChanges = () => {
+            const next = pendingConfig.value;
+            if (next === CLOSE_CONFIG && configRejected) {
+                // Lo guardado no está en esta página: se pide de nuevo.
+                configSent = true;
+                window.location.assign(planUrl);
+                return;
+            }
+            configForm().reset();
+            configRejected = false;
+            configRecovered.value = false;
+            pendingConfig.value = null;
+            if (next === CLOSE_CONFIG) configDialog.value.close();
+            else selectConfigTab(next);
+        };
+        const keepConfigChanges = () => {
+            const wasClosing = pendingConfig.value === CLOSE_CONFIG;
+            pendingConfig.value = null;
+            if (wasClosing && lastConfigField?.form === configForm()) lastConfigField.focus();
+            else focusConfigTab();
+        };
+        /* Lo que se mandó a guardar con la sesión vencida vuelve a su pestaña, con la card abierta. El
+           aviso flotante queda detrás del diálogo: por eso también se dice adentro. */
+        const configRecovered = ref(false);
+        const recoverConfig = () => CONFIG_TABS.forEach((tab) => {
+            const form = document.querySelector('#config-' + tab + ' form');
+            if (!form) return;
+            form.dataset.keepOwner = viewerId;
+            keepForm(form, {
+                save: () => tab,
+                restore: () => {
+                    activeConfigTab.value = tab;
+                    configRecovered.value = true;
+                    openConfig();
+                    focusConfigTab();
+                }
+            });
+        });
         const onConfigTabKeydown = (event) => {
             const index = CONFIG_TABS.indexOf(activeConfigTab.value);
             const last = CONFIG_TABS.length - 1;
@@ -408,6 +484,7 @@ createApp({
         const showError = (message) => { requestError.value = message; };
         const save = (change, failure, report = showError) => {
             clearNotices();
+            if (!saving.value) dropOldFailures();
             revision++;
             // Una parada levantada sin soltar todavía no es un cambio, y no convive con otro.
             if (draggingIndex.value !== null) cancelDrag();
@@ -416,13 +493,77 @@ createApp({
                 .then(change)
                 .catch((error) => {
                     if (error.status === 409) return reloadItinerary();
-                    report(error instanceof ApiError ? error.message : failure);
+                    report(error instanceof ApiError ? error.message : failure, error);
                 })
                 .finally(() => { pendingSaves.value--; });
             return lastSave;
         };
-        // Salir con un cambio sin guardar lo perdería: el navegador pregunta antes.
-        window.addEventListener('beforeunload', (event) => { if (saving.value) event.preventDefault(); });
+        let signingIn = false;
+        // Salir con algo sin guardar lo perdería: el navegador pregunta antes.
+        window.addEventListener('beforeunload', (event) => {
+            const configLost = !configSent && configChanged();
+            const draftsKept = signingIn;
+            configSent = false;
+            signingIn = false;
+            if (draftsKept) return;
+            if (saving.value || configLost || planPlaces.value.some((stop) => unsavedFields(stop).length > 0)) {
+                event.preventDefault();
+            }
+        });
+
+        /* Con la sesión vencida, entrar de nuevo es salir de la página y volver: lo escrito en las
+           paradas espera en la pestaña, así que irse por ese link no pregunta nada. */
+        const keepForSignIn = () => {
+            signingIn = true;
+            const unsaved = planPlaces.value.flatMap((stop) => unsavedFields(stop).map((field) => ({
+                entryId: stop.entryId, name: stop.name, field, value: drafts.value[draftKey(stop, field)]
+            })));
+            if (unsaved.length > 0) {
+                keepDrafts(planUrl, viewerId, {
+                    unsaved, openId: placeDialog.value.open ? selectedStop.value?.item.entryId : null
+                });
+            }
+        };
+        document.addEventListener('click', (event) => {
+            const sameTab = !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+            const link = event.target.closest('a');
+            if (sameTab && link?.getAttribute('href') === signInUrl(planUrl)) keepForSignIn();
+        });
+        /** Lo que esperaba vuelve a su parada, sin guardar y con el botón para guardarlo. */
+        const recoverDrafts = async () => {
+            const kept = takeDrafts(planUrl, viewerId);
+            if (!kept) return;
+            const lostNotes = kept.unsaved.map(({ entryId, name, field, value }) => {
+                const stop = canReorderStops ? planPlaces.value.find((item) => item.entryId === entryId) : null;
+                if (!stop) {
+                    if (field !== 'description') return '';
+                    return lostNote(canReorderStops ? name + ' ya no está' : 'Ya no podés editar este plan', value);
+                }
+                drafts.value[draftKey(stop, field)] = value;
+                if (unsavedFields(stop).includes(field)) {
+                    failures.value[draftKey(stop, field)] = {
+                        stopKey: stop.stopKey,
+                        what: field,
+                        text: NOT_SAVED[field] + ' Recuperamos lo que habías escrito.',
+                        retry: () => updateEntry(field, value, stop),
+                        retrying: false
+                    };
+                }
+                return '';
+            }).join('');
+            planPlaces.value.forEach(dropUnchanged);
+            const waiting = Object.values(failures.value);
+            const failure = waiting.find(({ stopKey }) => findStop(stopKey).entryId === kept.openId) || waiting[0];
+            if (failure) {
+                const stop = findStop(failure.stopKey);
+                if (stop.entryId === kept.openId) showPlace(stop, failure.what);
+                else focusStop(stop.entryId);
+            }
+            if (!lostNotes) return;
+            itineraryNotice.value = lostNotes.trim();
+            await nextTick();
+            if (!failure) itineraryNoticeBox.value.scrollIntoView({ block: 'center' });
+        };
 
         /** Lo que una respuesta del servidor dice de una parada, copiado sobre la que ya está. */
         const applyEntry = (item, entry) => {
@@ -470,22 +611,29 @@ createApp({
             const current = new Set(entries.map((entry) => entry.id));
             const gone = planPlaces.value.filter((stop) => !current.has(stop.entryId));
             const changed = rejected || gone.length > 0 || entries.length !== known.size;
-            gone.forEach((stop) => forgetPlace(planPlaces.value.indexOf(stop)));
+            const lostNotes = gone
+                .filter((stop) => unsavedFields(stop).includes('description'))
+                .map((stop) => lostNote(stop.name + ' ya no está', drafts.value[draftKey(stop, 'description')]))
+                .join('');
+            gone.forEach((stop) => {
+                dropDrafts(stop);
+                forgetPlace(planPlaces.value.indexOf(stop));
+            });
             planPlaces.value = entries.map((entry) => {
                 const item = known.get(entry.id)
                     || parsePlace({ ...entry, id: entry.placeId, entryId: entry.id });
                 applyEntry(item, entry);
                 return item;
             });
-            if (changed) await tellItineraryChanged(rejected);
+            if (changed) await tellItineraryChanged(rejected, lostNotes);
         };
 
         /* El aviso va arriba de la lista nueva. La ficha de una parada quitada se cierra; la de otra
            lo dice adentro. Si el foco se fue con lo que ya no está, queda en el título del recorrido;
            un cambio que sí se guardó ya sabe a dónde devolverlo. */
         const itineraryNoticeBox = ref(null);
-        const tellItineraryChanged = async (rejected) => {
-            itineraryNotice.value = 'El recorrido cambió mientras tanto. Ya cargamos la versión nueva.';
+        const tellItineraryChanged = async (rejected, lostNotes) => {
+            itineraryNotice.value = 'El recorrido cambió mientras tanto. Ya cargamos la versión nueva.' + lostNotes;
             await nextTick();
             if (placeDialog.value.open) {
                 if (selectedStop.value) return;
@@ -716,6 +864,10 @@ createApp({
                 return;
             }
             line.hidden = false;
+            // Con todo gratis, "$0 por persona · total $0" es decir tres veces lo mismo.
+            const free = estimatedTotal.value === 0;
+            document.getElementById('itinerary-estimate-free').hidden = !free;
+            document.getElementById('itinerary-estimate-amount').hidden = free;
             cost.textContent = money(estimatedTotal.value);
             // El multiplicador de personas solo viaja si el server lo renderizo (gente > 1).
             const peopleTotal = document.getElementById('itinerary-estimated-total');
@@ -867,15 +1019,16 @@ createApp({
            viene a editar. */
         const showPlace = async ({ entryId }, field = null) => {
             clearNotices();
-            // De la vez anterior solo sigue escrito lo que todavía se está guardando.
-            FIELDS.map((name) => draftKey(entryId, name)).forEach((key) => {
-                if (!saving.value || confirmed[key] !== drafts.value[key]) delete drafts.value[key];
-            });
-            durationRejected.value = false;
+            justSaved.value = null;
+            released.value = null;
             selectedId.value = entryId;
             await nextTick();
             if (!placeDialog.value.open) placeDialog.value.showModal();
-            if (field) placeDialog.value.querySelector('[data-field="' + field + '"]')?.focus();
+            if (field) {
+                focusField(field);
+                // Con el campo al medio se ve también su aviso, que va abajo.
+                document.activeElement.scrollIntoView({ block: 'center' });
+            }
             if (!saving.value) await checkForChanges(entryId);
         };
 
@@ -894,32 +1047,160 @@ createApp({
             if (!stale()) await applyItinerary(entries);
         };
 
-        /* Al cerrar, el foco vuelve solo al botón que abrió la ficha, salvo que la parada haya
-           cambiado de día: su fila es otra y hay que buscarla. */
+        /* Cerrar no pierde nada: lo escrito que ningún navegador avisó como cambio se guarda ahora, y
+           lo que falló sigue escrito y con su aviso en la fila. El foco vuelve solo al botón que
+           abrió la ficha, salvo que la parada haya cambiado de día: su fila es otra y hay que
+           buscarla. */
         const onPlaceClosed = () => {
+            const item = selectedStop.value?.item;
+            if (item) {
+                dropUnchanged(item);
+                unsavedFields(item).forEach((field) => {
+                    const key = draftKey(item, field);
+                    const value = drafts.value[key];
+                    if (confirmed[key] !== value && !failures.value[key]) updateEntry(field, value);
+                });
+            }
             const { activeElement } = document;
             if (activeElement === document.body || placeDialog.value.contains(activeElement)) {
                 focusStop(selectedId.value);
             }
         };
 
-        /* Lo escrito en la ficha y todavía sin guardar, por parada y campo: ninguna respuesta del
-           servidor lo pisa. Un día o una hora vaciados se quedan acá mientras el otro dato siga
-           fijando la parada, así vaciar los dos la suelta aunque se haga de a uno. */
+        /* Lo escrito en la ficha y todavía sin guardar, por parada y campo: ni una respuesta del
+           servidor ni cerrar la ficha lo pisan. Va por parada y no por lugar, que se puede repetir. */
         const FIELDS = [
             'visitDate', 'visitTime', 'durationMinutes', 'transportModeToNext',
             'travelMinutesToNext', 'description'
         ];
         const drafts = ref({});
-        const draftKey = (entryId, field) => entryId + ' ' + field;
+        const draftKey = (item, field) => item.stopKey + ' ' + field;
         const fieldValue = (field) => {
             const { item } = selectedStop.value;
-            return drafts.value[draftKey(item.entryId, field)] ?? item[field] ?? '';
+            return drafts.value[draftKey(item, field)] ?? item[field] ?? '';
         };
-        const setDraft = (field, value) => { drafts.value[draftKey(selectedId.value, field)] = value; };
+        const setDraft = (field, value) => { drafts.value[draftKey(selectedStop.value.item, field)] = value; };
+        /* El día o la hora que se vaciaron mientras el otro dato sigue fijando la parada. El campo
+           pasa a mostrar lo que calculó el servidor, igual que la fila, y esto recuerda que no lo
+           eligió nadie: así vaciar los dos, de a uno y en cualquier orden, suelta la parada. */
+        const emptied = new Set();
+        /** Los campos con algo escrito que el servidor no tiene. */
+        const unsavedFields = (item) => FIELDS.filter((field) => {
+            const key = draftKey(item, field);
+            const draft = drafts.value[key];
+            return draft !== undefined && String(draft) !== String(item[field] ?? '')
+                && !(draft === '' && emptied.has(key));
+        });
+        const dropUnchanged = (item) => {
+            const unsaved = unsavedFields(item);
+            FIELDS.filter((field) => !unsaved.includes(field))
+                .forEach((field) => { delete drafts.value[draftKey(item, field)]; });
+        };
+        const dropDrafts = (item) => {
+            [...FIELDS, 'schedule', 'remove', 'order'].forEach((what) => {
+                delete drafts.value[draftKey(item, what)];
+                delete failures.value[draftKey(item, what)];
+            });
+        };
+        /** Una nota que ya no tiene dónde guardarse, para que se pueda copiar. */
+        const lostNote = (reason, note) => ' ' + reason + ' y la nota que escribiste no se guardó: «' + note + '».';
         // El último valor confirmado de cada campo: los intermedios que no llegaron a salir (al
         // teclear una hora hay uno por dígito) no viajan.
         const confirmed = {};
+
+        /* Lo que no se pudo guardar, por parada y qué se quiso cambiar: un campo de la ficha,
+           'schedule', 'order' o 'remove'. Se lee en la parada y, si es un campo, también al lado de
+           él. `retry` falta cuando repetir lo mismo daría el mismo rechazo. */
+        const failures = ref({});
+        const NOT_SAVED = {
+            visitDate: 'No se guardó el día.',
+            visitTime: 'No se guardó la hora.',
+            durationMinutes: 'No se guardó la duración.',
+            transportModeToNext: 'No se guardó cómo van a la siguiente.',
+            travelMinutesToNext: 'No se guardó el traslado.',
+            description: 'No se guardó la nota.',
+            schedule: 'No se quitó el horario fijo.',
+            order: 'No se guardó el nuevo orden.',
+            remove: 'No se quitó la parada.'
+        };
+        /* Un orden o una baja que no salió dejó todo como estaba: su aviso dura hasta el próximo
+           cambio. El de un campo sigue mientras haya algo escrito sin guardar. */
+        const dropOldFailures = () => Object.entries(failures.value).forEach(([key, { what, retrying }]) => {
+            if (['order', 'remove'].includes(what) && !retrying) delete failures.value[key];
+        });
+        const failureOf = (what) => failures.value[draftKey(selectedStop.value.item, what)];
+        const failuresOf = (item) => Object.values(failures.value).filter(({ stopKey }) => stopKey === item.stopKey);
+        const isRefusal = ({ status }) => status >= 400 && status < 500;
+        const setFailure = async (item, what, error, retry) => {
+            const key = draftKey(item, what);
+            const text = NOT_SAVED[what] + ' ' + (error instanceof ApiError ? error.message : 'Probá de nuevo.');
+            failures.value[key] = {
+                stopKey: item.stopKey,
+                what,
+                text,
+                invalid: isRefusal(error) && error.status !== 401 && FIELDS.includes(what),
+                retry: isRefusal(error) ? null : retry,
+                retrying: false
+            };
+            await nextTick();
+            if (document.querySelector('dialog[open]') || isInView(rowOf(item))) return;
+            window.planitToast(text, toastAction(error, isRefusal(error) ? null : {
+                label: 'Reintentar',
+                run: () => { if (failures.value[key]) retryFailure(failures.value[key]); }
+            }));
+        };
+        const rowOf = (item) => itineraryList.value.querySelector('[data-stop-row="' + item.entryId + '"]');
+        /** Si se ve el principio de una fila, contando el scroll propio de la columna. */
+        const isInView = (row) => {
+            if (!row) return false;
+            const { top } = row.getBoundingClientRect();
+            const panel = itineraryList.value.getBoundingClientRect();
+            return top >= Math.max(0, panel.top) && top < Math.min(window.innerHeight, panel.bottom) - 40;
+        };
+        /** Lo que ofrece un aviso flotante: con la sesión vencida, entrar; si no, `action`. */
+        const toastAction = (error, action = null) => (error.status === 401
+            ? { label: 'Iniciar sesión', run: () => { keepForSignIn(); window.location.assign(signInUrl(planUrl)); } }
+            : action);
+        /** Si se fue lo que tenía el foco. */
+        const focusWasLost = () => [document.body, placeDialog.value].includes(document.activeElement);
+        const focusField = (field) => placeDialog.value.querySelector('[data-field="' + field + '"]')?.focus();
+        /* El botón se va cuando el reintento sale bien: el foco sigue en lo mismo que se quiso
+           cambiar. */
+        const retryFailure = async (failure) => {
+            if (saving.value) return;
+            const { stopKey, what } = failure;
+            const key = stopKey + ' ' + what;
+            failure.retrying = true;
+            await failure.retry();
+            if (failures.value[key]) failures.value[key].retrying = false;
+            await nextTick();
+            const stop = findStop(stopKey);
+            if (!stop || !focusWasLost()) return;
+            if (placeDialog.value.open) focusField(what === 'schedule' ? 'visitDate' : what);
+            else if (what === 'order') refocusHandle(stop.entryId);
+            else focusStop(stop.entryId);
+        };
+
+        /* La ficha se guarda sola y dice cómo va. El lector lo oye cuando se asienta: una hora se
+           guarda en cada dígito, y no tiene que repetirlo con cada tecla. */
+        const justSaved = ref(null);
+        const saveStatus = computed(() => {
+            if (saving.value) return 'Guardando…';
+            const item = selectedStop.value?.item;
+            if (!item) return '';
+            if (failuresOf(item).length > 0) return 'Falta guardar un cambio';
+            return justSaved.value === item.stopKey && unsavedFields(item).length === 0 ? 'Guardado' : '';
+        });
+        const saveAnnouncement = ref('');
+        let announcing = 0;
+        watch(saveStatus, (status) => {
+            window.clearTimeout(announcing);
+            saveAnnouncement.value = '';
+            // Un cambio que falló ya lo dice su aviso.
+            if (saving.value || status === 'Guardado') {
+                announcing = window.setTimeout(() => { saveAnnouncement.value = status; }, 1000);
+            }
+        });
 
         const isSchedule = (field) => field === 'visitDate' || field === 'visitTime';
 
@@ -933,8 +1214,8 @@ createApp({
             const pinned = item.timePinned || Object.keys(changes).some((field) => isSchedule(field) && changes[field]);
             const number = (value) => (value === '' || value == null ? null : Number(value));
             const scheduled = (field) => {
-                const emptied = !(field in changes) && drafts.value[draftKey(item.entryId, field)] === '';
-                return pinned && !emptied ? (next[field] || null) : null;
+                const calculated = !(field in changes) && emptied.has(draftKey(item, field));
+                return pinned && !calculated ? (next[field] || null) : null;
             };
             return {
                 durationMinutes: number(next.durationMinutes),
@@ -945,51 +1226,102 @@ createApp({
                 description: changes.description ?? null
             };
         };
+        /** Manda un cambio de una parada y copia encima lo que quedó guardado. */
+        const putVisit = async (item, changes) => {
+            applyEntry(item, await itineraryRequest('/' + item.entryId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(visitPayload(item, changes))
+            }));
+            ['visitDate', 'visitTime'].forEach((field) => {
+                if (changes[field] || !item.timePinned) emptied.delete(draftKey(item, field));
+                else if (field in changes) emptied.add(draftKey(item, field));
+            });
+        };
+        const findStop = (key) => planPlaces.value.find((stop) => stop.stopKey === key);
 
-        const updateEntry = (field, value) => {
-            const entryId = selectedId.value;
-            const key = draftKey(entryId, field);
+        const updateEntry = (field, value, { stopKey } = selectedStop.value.item) => {
+            const key = stopKey + ' ' + field;
+            const stop = findStop(stopKey);
             confirmed[key] = value;
-            const settle = () => { if (drafts.value[key] === value) delete drafts.value[key]; };
-            save(async () => {
-                const item = planPlaces.value.find((stop) => stop.entryId === entryId);
+            // Volver a lo guardado no es un cambio. En el horario sí: fija lo que estaba calculado.
+            if (!saving.value && !isSchedule(field) && !unsavedFields(stop).includes(field)) {
+                delete drafts.value[key];
+                delete failures.value[key];
+                return;
+            }
+            return save(async () => {
+                const item = findStop(stopKey);
                 if (!item || confirmed[key] !== value) return;
-                try {
-                    applyEntry(item, await itineraryRequest('/' + entryId, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(visitPayload(item, { [field]: value }))
-                    }));
-                } catch (error) {
-                    // Rechazado, el campo muestra lo que quedó en el servidor. La nota no: volver a
-                    // escribirla es bastante más que volver a elegir un número.
-                    if (field !== 'description') settle();
-                    throw error;
+                await putVisit(item, { [field]: value });
+                if (drafts.value[key] === value) {
+                    delete failures.value[key];
+                    if (!isBeingCleared(field, value)) delete drafts.value[key];
                 }
-                if (!item.timePinned) {
-                    ['visitDate', 'visitTime'].forEach((name) => {
-                        if (drafts.value[draftKey(entryId, name)] === '') delete drafts.value[draftKey(entryId, name)];
-                    });
-                }
-                if (!(isSchedule(field) && value === '' && item.timePinned)) settle();
+                justSaved.value = stopKey;
                 // Fijar una parada corre las siguientes: sin este refresco la lista muestra las
                 // horas viejas hasta recargar la página.
                 await refreshSchedule();
                 syncEstimatedCost();
-            }, 'No se pudo actualizar el lugar.');
+            }, '', (_, error) => {
+                // Si ya se confirmó otro valor, ese dirá cómo le fue.
+                if (confirmed[key] === value) setFailure(stop, field, error, () => updateEntry(field, value, stop));
+            });
+        };
+
+        /* Un día o una hora vacíos se completan con lo calculado, salvo que se esté tecleando otro: la
+           respuesta borraba los dígitos a medio escribir. En ese caso espera a que se deje el campo. */
+        const isBeingCleared = (field, value) => isSchedule(field) && value === ''
+            && document.activeElement.dataset.field === field && document.activeElement.validity.badInput;
+        const onFieldLeft = () => { if (selectedStop.value) dropUnchanged(selectedStop.value.item); };
+
+        /* Suelta el día y la hora de una vez y dice cómo quedó. El botón se va con el horario fijo: el
+           foco pasa al día. */
+        const released = ref(null);
+        const releaseSchedule = async ({ stopKey }) => {
+            const stop = findStop(stopKey);
+            released.value = null;
+            await save(async () => {
+                const item = findStop(stopKey);
+                if (!item?.timePinned) return;
+                await putVisit(item, { visitDate: null, visitTime: null });
+                ['visitDate', 'visitTime', 'schedule'].forEach((what) => {
+                    delete drafts.value[draftKey(item, what)];
+                    delete failures.value[draftKey(item, what)];
+                });
+                justSaved.value = stopKey;
+                await refreshSchedule();
+                const { timeRange } = describeStop(item);
+                released.value = {
+                    stopKey,
+                    text: 'Quitaste el horario fijo.' + (timeRange
+                        ? ' Ahora va el ' + formatDate(item.visitDate) + ', ' + timeRange + '.'
+                        : '')
+                };
+            }, '', (_, error) => setFailure(stop, 'schedule', error, () => releaseSchedule(stop)));
+            await nextTick();
+            if (placeDialog.value.open && focusWasLost()) focusField('visitDate');
         };
 
         /* La duración que no se puede guardar queda escrita en el campo, con el aviso al lado, y no
            llega al servidor. Vaciar el campo es válido y vuelve a la duración del lugar. */
-        const durationRejected = ref(false);
         const updateDuration = (event) => {
             const { value, validity } = event.target;
             const minutes = Number(value);
             const valid = !validity.badInput && (value === '' || (
                 Number.isInteger(minutes) && minutes >= MIN_VISIT_MINUTES && minutes <= MAX_VISIT_MINUTES
             ));
-            durationRejected.value = !valid;
-            if (valid) updateEntry('durationMinutes', value);
+            if (valid) {
+                updateEntry('durationMinutes', value);
+                return;
+            }
+            const { item } = selectedStop.value;
+            failures.value[draftKey(item, 'durationMinutes')] = {
+                stopKey: item.stopKey,
+                what: 'durationMinutes',
+                text: 'No se guardó la duración: cargá minutos enteros, de 5 a 1440 (24 horas).',
+                invalid: true
+            };
         };
 
         /* Un solo camino para el buscador y para los pines del mapa. Al terminar, el foco sigue donde
@@ -1001,7 +1333,7 @@ createApp({
             let added = null;
             await save(async () => {
                 const entry = await itineraryRequest('?placeId=' + place.id, { method: 'POST' });
-                const item = { ...place, entryId: entry.id };
+                const item = { ...place, entryId: entry.id, stopKey: entry.id };
                 applyEntry(item, entry);
                 planPlaces.value.push(item);
                 added = entry.id;
@@ -1017,9 +1349,9 @@ createApp({
                     kind: over > 0 ? 'notice--warn' : '',
                     entryId: fromMap ? entry.id : null
                 };
-            }, 'No se pudo agregar el lugar.', (message) => {
+            }, 'No se pudo agregar el lugar.', (message, error) => {
                 // El aviso flotante se ve sin salir del mapa, y el globo del pin sigue abierto.
-                if (fromMap) window.planitToast(message);
+                if (fromMap) window.planitToast(message, toastAction(error));
                 else addNotice.value = { text: message, kind: 'notice--danger', entryId: null };
             });
             await nextTick();
@@ -1067,30 +1399,40 @@ createApp({
         };
 
         const removePlace = (index, event) => {
-            if (saving.value) return;
-            const item = planPlaces.value[index];
             // Un clic sin puntero es del teclado o de un lector de pantalla.
-            const byKeyboard = event.detail === 0;
-            save(async () => {
+            if (!saving.value) removeStop(planPlaces.value[index], event.detail === 0);
+        };
+        const removeStop = async (item, byKeyboard) => {
+            await save(async () => {
                 await itineraryRequest('/' + item.entryId, { method: 'DELETE' });
-                forgetPlace(planPlaces.value.indexOf(item));
+                const index = planPlaces.value.indexOf(item);
+                delete failures.value[draftKey(item, 'remove')];
+                forgetPlace(index);
                 offerUndo(item, index, byKeyboard);
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
                 // hora y el refresco las trae.
                 await refreshSchedule();
                 syncEstimatedCost();
-            }, 'No se pudo eliminar el lugar.');
+            }, '', (_, error) => setFailure(item, 'remove', error, () => removeStop(item, byKeyboard)));
+            await nextTick();
+            // La papelera estuvo deshabilitada mientras se guardaba y soltó el foco.
+            if (focusWasLost()) rowOf(item)?.querySelector('.stop-remove').focus({ preventScroll: true });
         };
 
         /* Quitar es de un toque porque se puede deshacer. El botón que tenía el foco se fue con la
            parada: con teclado el foco pasa a «Deshacer», y al cerrar el aviso, a la parada que quedó
-           en ese lugar. */
-        const offerUndo = (item, index, takeFocus) => {
-            const undoButton = window.planitToast('Quitaste ' + item.name + '.', {
-                label: 'Deshacer',
-                run: () => undoRemoval(item, index),
-                onClose: () => focusStop((planPlaces.value[index] || planPlaces.value.at(-1))?.entryId)
-            });
+           en ese lugar. Si deshacer falla, el aviso vuelve y lo dice. */
+        const offerUndo = (item, index, takeFocus, failure = null) => {
+            const undoButton = window.planitToast(
+                failure
+                    ? 'No se pudo volver a poner ' + item.name + '. ' + failure.message
+                    : 'Quitaste ' + item.name + '.',
+                toastAction(failure || {}, {
+                    label: failure ? 'Reintentar' : 'Deshacer',
+                    run: () => undoRemoval(item, index),
+                    onClose: () => focusStop((planPlaces.value[index] || planPlaces.value.at(-1))?.entryId)
+                })
+            );
             if (takeFocus && document.activeElement === document.body) undoButton.focus();
         };
 
@@ -1101,21 +1443,15 @@ createApp({
                     return;
                 }
                 const position = positionOfRemoved(item);
-                let entry;
-                try {
-                    entry = await itineraryRequest('/restore', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            placeId: item.id,
-                            position,
-                            visit: visitPayload(item, { description: item.description })
-                        })
-                    });
-                } catch (error) {
-                    offerUndo(item, index, true);
-                    throw error;
-                }
+                const entry = await itineraryRequest('/restore', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        placeId: item.id,
+                        position,
+                        visit: visitPayload(item, { description: item.description })
+                    })
+                });
                 removedAfter.delete(item);
                 item.entryId = entry.id;
                 applyEntry(item, entry);
@@ -1123,7 +1459,7 @@ createApp({
                 await refreshSchedule();
                 syncEstimatedCost();
                 if (document.activeElement === document.body) await focusStop(item.entryId);
-            }, 'No se pudo volver a poner ' + item.name + '. Probá de nuevo.');
+            }, 'Probá de nuevo.', (message, { status }) => offerUndo(item, index, true, { message, status }));
         };
 
         /* [REO] Ranura de inserción bajo el puntero (29-REO, variante B): la primera fila cuyo
@@ -1352,9 +1688,12 @@ createApp({
 
         /* [REO] D-4: la persistencia es la de siempre: splice optimista (con FLIP, D-2), POST
            /reorder con los entryId en el orden nuevo y rollback si el servidor falla; el mapa
-           se redibuja al soltar (D-10) y refreshSchedule trae después las horas derivadas. */
+           se redibuja al soltar (D-10) y refreshSchedule trae después las horas derivadas. El aviso
+           de un orden que no se guardó dura hasta el próximo cambio. */
         const commitReorder = (from, to) => {
             const previous = [...planPlaces.value];
+            const moved = previous[from];
+            previous.forEach((stop) => { delete failures.value[draftKey(stop, 'order')]; });
             flipReorder(() => {
                 const movedItem = planPlaces.value.splice(from, 1)[0];
                 planPlaces.value.splice(to, 0, movedItem);
@@ -1367,12 +1706,19 @@ createApp({
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(order)
                     });
-                } catch (error) { planPlaces.value = previous; throw error; }
+                } catch (error) {
+                    // Sin una respuesta clara no se sabe si se guardó: lo dice el recorrido del servidor.
+                    const entries = isRefusal(error) ? null : await itineraryRequest().catch(() => null);
+                    if (entries) await applyItinerary(entries);
+                    else planPlaces.value = previous;
+                    if (planPlaces.value.map((item) => item.entryId).join() !== order.join()) throw error;
+                }
                 // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
                 // deja intacto el orden optimista que ya está pintado.
                 await refreshSchedule();
                 syncEstimatedCost();
-            }, 'No se pudo reordenar.');
+            }, '', (_, error) => setFailure(moved, 'order', error, () =>
+                commitReorder(planPlaces.value.indexOf(moved), Math.min(to, planPlaces.value.length - 1))));
         };
 
         /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
@@ -1399,7 +1745,7 @@ createApp({
             const rejected = configDialog.value?.dataset;
             if (rejected?.planInvalid === 'true' || rejected?.budgetInvalid === 'true') {
                 activeConfigTab.value = rejected.planInvalid === 'true' ? 'datos' : 'presupuesto';
-                configDirty.value = true;
+                configRejected = true;
                 await nextTick();
                 openConfig();
                 const panel = document.getElementById('config-' + activeConfigTab.value);
@@ -1421,13 +1767,30 @@ createApp({
             }
         };
 
+        /* En desktop el recorrido tiene scroll propio: mientras quede algo más abajo, el pie de la
+           columna lo dice. Mientras está, el margen es su alto: lo que solo él deja afuera no cuenta
+           como más recorrido, porque entra apenas se va. */
+        const itineraryEnd = ref(null);
+        const moreBelow = ref(false);
+        let endObserver = null;
+        const watchItineraryEnd = () => {
+            endObserver?.disconnect();
+            endObserver = new IntersectionObserver((changes) => { moreBelow.value = !changes.at(-1).isIntersecting; },
+                { root: itineraryList.value, rootMargin: moreBelow.value ? '0px 0px 40px 0px' : '0px' });
+            endObserver.observe(itineraryEnd.value);
+        };
+        watch(moreBelow, watchItineraryEnd, { flush: 'post' });
+
         onMounted(async () => {
             // Vue saca v-cloak recién después de montar: antes nada tiene layout, así que el mapa no
             // sabe cuánto mide y el diálogo perdía el foco y el salto hasta el error.
             await nextTick();
             openFromTheServer();
+            recoverConfig();
+            recoverDrafts();
             // El recorrido viene con la página: el mapa no espera al catálogo.
             initMap();
+            watchItineraryEnd();
             syncEstimatedCost();
 
             loadCatalog();
@@ -1472,8 +1835,9 @@ createApp({
             planPlaces, selectedStop, selectedConflicts, requestError, requestNotice, saving,
             inviteOpen, addPlaceOpen, addPlaceToggle, placeQuery, placeResults, matchingPlaces, shownPlaces,
             pickerStatus, catalogError, loadCatalog, addNotice,
-            configDialog, openConfig, activeConfigTab, pendingConfigTab,
-            markConfigDirty, selectConfigTab, discardConfigChanges, keepConfigChanges, onConfigTabKeydown,
+            configDialog, openConfig, activeConfigTab, pendingConfig, CLOSE_CONFIG, keepConfigButton,
+            configRecovered, onConfigInput, onConfigFocus, onConfigSubmit, closeConfig, onConfigClosed,
+            selectConfigTab, discardConfigChanges, keepConfigChanges, onConfigTabKeydown,
             bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
             placeDialog, dayGroups, dayCount, directionsUrl, itineraryList,
@@ -1483,10 +1847,11 @@ createApp({
             noticeBox, errorBox, itineraryNotice, itineraryNoticeBox, ...privateShare, categoryStyle, suggestionLosesWork, suggesting, onSuggest,
             onSuggestConfirmed,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
-            formatDate, onPlaceClosed, setDraft, fieldValue, durationRejected, updateDuration, addPlace,
+            formatDate, onPlaceClosed, setDraft, fieldValue, updateDuration, onFieldLeft, releaseSchedule, released,
+            saveStatus, saveAnnouncement, failureOf, failuresOf, retryFailure, planUrl, itineraryEnd, moreBelow, addPlace,
             removePlace, onHandleDown, onHandleKeydown
         };
     }
-}).mount('#plan-app');
+}).component('ErrorText', ErrorText).component('SaveFailure', SaveFailure).mount('#plan-app');
 initReadMore(document.querySelector('[data-plan-description]'), 'plan-description-clamp');
 initBudgetDescription();

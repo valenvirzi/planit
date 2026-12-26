@@ -176,21 +176,23 @@ public class PlanAddPlaceE2E extends E2eBase {
     assertThat(page.locator("#add-place-panel .notice--danger")).hasText(OFFLINE);
     assertThat(general).hasCount(0);
 
+    Locator failure = page.locator(".place-item").first().locator("[role='alert']");
     page.locator(".stop-remove").first().click();
-    assertThat(general).hasText(OFFLINE);
+    assertThat(failure).hasText("No se quitó la parada. " + OFFLINE);
     assertThat(page.locator("#add-place-panel .notice")).hasCount(0);
     Locator handle = page.locator(".drag-handle").first();
     assertThat(handle).isEnabled();
     handle.press("Enter");
     page.keyboard().press("ArrowDown");
     page.keyboard().press("Enter");
-    assertThat(general).hasText(OFFLINE);
+    assertThat(failure).hasText("No se guardó el nuevo orden. " + OFFLINE);
     awaitIdle();
     assertEquals(before, page.locator(".stop-title").allInnerTexts());
 
     context.setOffline(false);
     results.first().click();
     assertThat(page.locator(".place-item")).hasCount(4);
+    assertThat(failure).hasCount(0);
     assertThat(general).hasCount(0);
   }
 

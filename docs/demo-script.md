@@ -75,7 +75,7 @@ Los datos salen de los seeders (`.\scripts\gate.ps1 seed`, ver `docs/setup.md`).
    **día 2**. Decí: *"El horario se calcula solo, no lo escribimos a mano."*
 3. El operador arrastra una parada **desde su fila** para reordenarla: la fila entera es el
    origen del arrastre, y la manija de seis puntos (a la izquierda de cada parada) sigue
-   existiendo para el teclado. El horario se recalcula en el acto. Decí: *"Con teclado
+   existiendo para el dedo y el teclado. El horario se recalcula en el acto. Decí: *"Con teclado
    también funciona: Enter, flechas y Enter."*
 4. El bloque **Presupuesto** muestra **Tu presupuesto: $30.000 a $45.000
    por persona**, con la nota *Entradas y comida*. Debajo, **Costo estimado: $40.750 por

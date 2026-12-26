@@ -385,7 +385,7 @@ class SurprisePlanIntegrationTest {
   private void assertSurpriseOptions(String detail) {
     assertThat(detail, containsString("Otra sugerencia"));
     assertThat(detail, containsString("Editar el nombre del plan"));
-    assertThat(detail, containsString("Plan sorpresa · ajustá las paradas"));
+    assertThat(detail, containsString("reordenar las paradas"));
   }
 
   private void suggestDiscardingEdits(UUID id) throws Exception {

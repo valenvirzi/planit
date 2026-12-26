@@ -311,7 +311,7 @@ src/main/webapp/resources/core/js/
   pages/profile-edit.js    el perfil propio: selector de avatar y aviso al salir sin guardar [shipped]
   pages/notifications.js   la bandeja sin recargar: marcar, abrir un grupo, borrar, paginar [shipped]
   bookmark-toggle.js       server-rendered bookmark toggle + rollback    [shipped]
-  lib/api.js               csrfToken(), apiFetch(), ApiError             [shipped]
+  lib/api.js               csrfToken(), apiFetch(), ApiError, signInUrl() [shipped]
   lib/dom.js               el()                                          [shipped]
   lib/confirm-dialog.js    asks before a form with `data-confirm-title`, and for a reason with `data-confirm-reason` (components/confirm-dialog.html) [shipped]
   lib/places-map.js        buildMarker(), directionsLink(), categoryIcon*() [shipped]
@@ -322,10 +322,12 @@ src/main/webapp/resources/core/js/
   lib/category-colors.js   categoryColor(): token de color por categoría  [shipped]
   lib/category-labels.js   categoryLabel(): nombre en castellano de la categoría [shipped]
   lib/plan-schedule.js     preview del horario: espeja la calculadora del servidor; también los tramos y los conflictos del detalle [shipped]
+  lib/save-failure.js      ErrorText y SaveFailure: el aviso de lo que no se guardó, con el link para entrar de nuevo [shipped]
   lib/private-share.js     usePrivateShare(): el diálogo que pregunta antes de compartir un plan privado [shipped]
   lib/read-more.js         initReadMore(): "Ver más" solo cuando el texto se corta [shipped]
   lib/print-sheet.js       renderPrintSheet(): los días y las notas de la hoja impresa, al día con lo que se edita en el detalle [shipped]
   lib/kept-form.js         keepForm(): lo escrito vuelve al form si el envío se rechazó por una página vieja o una sesión cerrada [shipped]
+  lib/kept-drafts.js       keepDrafts(), takeDrafts(): lo mismo para lo que se guarda sin formulario, al irse a entrar de nuevo [shipped]
   lib/password-fields.js   largo y coincidencia de una contraseña nueva, avisados antes de enviar (`data-password-form`) [shipped]
   <vendored>.js            vue.global.prod.js, tailwind-browser.js, lucide.min.js, leaflet.js
 ```
@@ -368,6 +370,11 @@ stale or the session closed. `layouts/base.html` loads it everywhere, so a form 
 - Passwords, files and hidden fields are never kept, and neither is a secret in `save`. It lives in
   this tab's `sessionStorage`, one form at a time, and signing out clears it. Only native submits: a
   form sent with `apiFetch` never leaves the page, so it has nothing to recover.
+
+`lib/kept-drafts.js` covers the case that is left: an `apiFetch` page whose session ended, where signing in
+means leaving. `keepDrafts(path, owner, drafts)` when the person follows the sign-in link, and
+`takeDrafts(path, owner)` once when the page opens again. It shares the slot, and so the rules, of
+`kept-form.js`. `pages/plans-detail.js` is the only user.
 
 Vendored files follow their serving path: a script goes in `resources/core/js/` and a
 stylesheet in `resources/css/`, because `/js/*` and `/css/*` are what the templates request.

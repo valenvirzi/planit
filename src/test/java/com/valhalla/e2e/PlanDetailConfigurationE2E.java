@@ -57,6 +57,17 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(budget.locator("#budget-notes")).hasValue("Comida y entradas. Transporte aparte.");
     assertThat(summary).containsText("$1.500 a $2.500 por persona");
 
+    // Lo rechazado tampoco se pierde sin preguntar; descartarlo trae lo guardado.
+    page.keyboard().press("Escape");
+    Locator question = config.locator("#configuracion > [role='alert']");
+    assertThat(question).containsText("Si cerrás, se pierden.");
+    question.locator("button:has-text('Descartar y cerrar')").click();
+    assertThat(page).hasURL(detailUrl);
+    assertThat(config).isHidden();
+    plans.openConfigTab("Presupuesto");
+    assertThat(budget.locator("[role='alert']")).hasCount(0);
+    assertThat(budget.locator("#budget-min")).hasValue("1500.50");
+
     budget.locator("#budget-min").fill("2000");
     budget.locator("#budget-max").fill("2000");
     budget.locator("button[type='submit']").click();
@@ -154,6 +165,50 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     dataTab.click();
     assertThat(name).hasValue("Plan con pestañas");
     assertThat(page.locator("#config-datos #eventDate")).not().hasValue("");
+  }
+
+  /** Cerrar con cambios sin guardar pregunta; sin cambios, o con lo escrito deshecho, no. */
+  @Test
+  void closingWithUnsavedChangesAsksFirst() {
+    arrange().signInAsAdmin();
+    PlansPage plans = new PlansPage(page);
+    open("/plans/" + arrange().createPlan(PlanDraft.named("Plan que se cierra")));
+    Locator config = page.locator("#plan-config-dialog");
+    Locator close = config.locator("[data-close-dialog]");
+    Locator name = config.locator("#name");
+    Locator question = config.locator("#configuracion > [role='alert']");
+    Locator keep = question.locator("button:has-text('Seguir editando')");
+    plans.openPlanConfig();
+    close.click();
+    assertThat(config).isHidden();
+    plans.openPlanConfig();
+    name.fill("Otro nombre");
+    name.fill("Plan que se cierra");
+    page.keyboard().press("Escape");
+    assertThat(config).isHidden();
+
+    plans.openPlanConfig();
+    name.fill("Otro nombre");
+    page.keyboard().press("Escape");
+    assertThat(question).containsText("Si cerrás, se pierden.");
+    assertThat(keep).isFocused();
+    // El navegador no deja frenar varios Escape seguidos: la pregunta sigue igual.
+    page.keyboard().press("Escape");
+    page.keyboard().press("Escape");
+    assertThat(keep).isFocused();
+    keep.click();
+    assertThat(question).hasCount(0);
+    assertThat(name).isFocused();
+    assertThat(name).hasValue("Otro nombre");
+
+    close.click();
+    question.locator("button:has-text('Descartar y cerrar')").click();
+    assertThat(config).isHidden();
+    assertThat(page.locator("#plan-summary button[aria-controls='plan-config-dialog']"))
+      .isFocused();
+    plans.openPlanConfig();
+    assertThat(name).hasValue("Plan que se cierra");
+    assertThat(question).hasCount(0);
   }
 
   @Test

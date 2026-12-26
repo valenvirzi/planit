@@ -94,6 +94,25 @@ public class PlanConcurrentEditE2E extends E2eBase {
     assertEquals(1, writes[0], "el segundo cambio era de una parada que ya no está");
   }
 
+  /** La nota escrita para una parada que otra persona quitó no se guarda, pero no se pierde. */
+  @Test
+  void laNotaDeUnaParadaQueYaNoEstaSeDevuelveEnElAviso() {
+    String name = page.locator(".stop-title").nth(1).innerText();
+    page.locator(".stop-details").nth(1).click();
+    Locator note = page.locator("textarea[id^='visit-note']");
+    assertThat(note).isVisible();
+    removeInTheOtherTab(1);
+    note.fill("Pedir mesa afuera");
+    note.press("Tab");
+    assertThat(notice())
+      .hasText(
+        CHANGED +
+        " " +
+        name +
+        " ya no está y la nota que escribiste no se guardó: «Pedir mesa afuera»."
+      );
+  }
+
   /** Si tampoco se puede traer lo nuevo, el aviso no promete que ya está cargado. */
   @Test
   void siNoSePuedeCargarLoNuevoPideRecargar() {
