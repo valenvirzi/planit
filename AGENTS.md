@@ -1,5 +1,7 @@
 # Agent Instructions
 
+Answer concisely
+
 ## Agent skills
 
 ### Issue tracker
