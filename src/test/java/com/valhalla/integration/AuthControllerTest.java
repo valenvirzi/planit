@@ -156,14 +156,14 @@ public class AuthControllerTest {
           .param("firstName", FIRST_NAME)
           .param("lastName", LAST_NAME)
           .param("email", "not-an-email")
-          .param("password", "123")
-          .param("confirmPassword", "123")
+          .param("password", "1234567")
+          .param("confirmPassword", "1234567")
       )
       .andExpect(status().isOk())
       .andExpect(view().name("pages/auth/user/register"))
       .andExpect(content().string(containsString("Ingresá un correo válido")))
       .andExpect(
-        content().string(containsString("La contraseña debe tener al menos 6 caracteres"))
+        content().string(containsString("La contraseña debe tener al menos 8 caracteres"))
       );
   }
 

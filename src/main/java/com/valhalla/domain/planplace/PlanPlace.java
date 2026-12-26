@@ -100,6 +100,15 @@ public class PlanPlace {
     return description;
   }
 
+  /**
+   * [PVP] AC-02: la nota es una indicacion para quienes van ("tocar timbre en el 2B"). La leen quien
+   * creo el plan y quienes participan; para cualquier otra persona la parada no tiene nota.
+   */
+  public String getDescriptionFor(String email) {
+    boolean goes = plan != null && (plan.isAdministrator(email) || plan.isParticipant(email));
+    return goes ? description : null;
+  }
+
   public void setDescription(String description) {
     this.description = description;
   }

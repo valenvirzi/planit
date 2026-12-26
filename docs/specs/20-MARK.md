@@ -39,7 +39,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | AC-06 | El usuario puede quitar un plan de sus guardados; la accion es idempotente, se hace en el momento y ofrece "Deshacer" en un aviso que se anuncia y se alcanza con el teclado. Solo se pregunta antes cuando no hay vuelta: un guardado cuyo plan ya no es publico no se puede volver a guardar |
 | AC-07 | La seccion `#bookmarks` del perfil propio lista los planes guardados, mas recientes primero, con cover, nombre, fecha, cantidad de lugares, autor y estado; tiene estado vacio propio |
 | AC-08 | Cada card de Guardados ofrece Abrir (si el plan sigue accesible), Clonar plan y Quitar |
-| AC-09 | Al guardar se persiste un snapshot del plan: nombre, descripcion, fecha y hora del evento, autor y el itinerario completo (lugar, descripcion, fecha/hora de visita y orden) |
+| AC-09 | Al guardar se persiste un snapshot del plan: nombre, descripcion, fecha y hora del evento, autor y el itinerario completo (lugar, fecha/hora de visita y orden). La nota de cada parada se guarda solo si quien guarda participa del plan o lo creo (13-PVP, AC-02) |
 | AC-10 | Mientras el plan siga publico, la card y el clon usan el plan vivo, de modo que las ediciones del autor se reflejan |
 | AC-11 | Si el plan fue borrado, o lo desactivo un admin y el usuario no es su dueno ni participante (25-PABM, AC-14), la card sigue visible con badge "Eliminado" y el tooltip "El plan original ya no esta disponible. Podes clonarlo para seguir usandolo." |
 | AC-12 | Si el plan paso a privado y el usuario no es su dueno ni participante, la card sigue visible con badge "Privado" y el mismo tooltip. Si el plan sigue accesible para el usuario, no lleva badge y abre el detalle |
@@ -59,7 +59,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 |---|------|-------------|
 | U-01 | `save()` de un plan publico crea la fila con el usuario de la sesion y el `planId` | AC-01 |
 | U-02 | `save()` copia el encabezado del plan al snapshot (nombre, descripcion, fecha, hora, autor) | AC-09 |
-| U-03 | `save()` copia el itinerario completo con lugar, descripcion, fechas y orden | AC-09 |
+| U-03 | `save()` copia el itinerario completo con lugar, fechas y orden; la nota, solo de quien va | AC-09 |
 | U-04 | `save()` dos veces del mismo plan no duplica la fila | AC-03 |
 | U-05 | `save()` de un plan privado lanza `PlanNotFoundException` y no escribe | AC-04 |
 | U-06 | `save()` de un id inexistente lanza `PlanNotFoundException` | AC-04 |

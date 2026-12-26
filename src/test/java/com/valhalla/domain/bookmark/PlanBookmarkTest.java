@@ -57,10 +57,32 @@ public class PlanBookmarkTest {
     assertThat(row.getPlaceName(), is("Cafe"));
     assertThat(row.getPlaceCategory(), is(PlaceCategory.CAFE));
     assertThat(row.getPlaceAddress(), is("Calle 1"));
-    assertThat(row.getDescription(), is("Primera parada"));
+    assertThat(row.getDescription(), is((String) null));
     assertThat(row.getVisitDate(), is(LocalDate.of(2026, 11, 7)));
     assertThat(row.getVisitTime(), is(LocalTime.of(9, 0)));
     assertThat(row.getSortOrder(), is(1));
+  }
+
+  @Test
+  public void T_MARK_entity_snapshotOf_guardaLaNotaSoloDeQuienVa() {
+    Plan plan = new Plan();
+    plan.setAdministrator(user("autor@test.com", "Ada", "Lovelace"));
+    User participant = user("va@test.com", "Grace", "Hopper");
+    plan.getParticipants().add(participant);
+    plan.addPlanPlace(entry(1));
+
+    assertThat(
+      PlanBookmark.snapshotOf(plan, participant).getPlaces().get(0).getDescription(),
+      is("Primera parada")
+    );
+    assertThat(
+      PlanBookmark
+        .snapshotOf(plan, user("otra@test.com", null, null))
+        .getPlaces()
+        .get(0)
+        .getDescription(),
+      is((String) null)
+    );
   }
 
   @Test

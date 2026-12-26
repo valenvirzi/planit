@@ -22,7 +22,7 @@ public class RegisterRequest {
 
   @NotBlank(message = "Ingresá una contraseña")
   // Una vacía ya tiene su mensaje arriba: con @Size se verían los dos.
-  @Pattern(regexp = "(?s)\\s*|.{6,}", message = "La contraseña debe tener al menos 6 caracteres")
+  @Pattern(regexp = "(?s)\\s*|.{8,}", message = "La contraseña debe tener al menos 8 caracteres")
   private String password;
 
   @NotBlank(message = "Repetí la contraseña")

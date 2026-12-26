@@ -50,7 +50,7 @@
           <input type="password" id="password" th:attr="aria-invalid=${#fields.hasErrors('password')}, aria-describedby=${#fields.hasErrors('password')} ? 'password-error'" th:field="*{password}" autocomplete="new-password" required
             class="field" />
           <span id="password-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="mt-1 block text-sm text-red-600"></span>
-          <p class="mt-1 text-xs text-gray-600">Mínimo 6 caracteres.</p>
+          <p class="mt-1 text-xs text-gray-600">Mínimo 8 caracteres.</p>
         </div>
 
         <div class="mt-4">
