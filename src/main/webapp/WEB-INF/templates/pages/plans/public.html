@@ -40,10 +40,10 @@
       }
     }
 
-    /* En una pantalla muy baja (celular apaisado, zoom alto) fijarla se comeria el recorrido:
-       ahi queda al final de la pagina. Lo que recibe foco no puede quedar detras de la barra, y
-       los avisos flotantes se apoyan encima. */
-    @media (min-height: 30rem) {
+    /* En una columna es la barra de abajo del telefono. En una pantalla muy baja (celular apaisado,
+       zoom alto) fijarla se comeria el recorrido: ahi queda al final de la pagina. Lo que recibe
+       foco no puede quedar detras de la barra, y los avisos flotantes se apoyan encima. */
+    @media (min-height: 30rem) and (max-width: 63.9375rem) {
       .plan-actions--pinned {
         position: sticky;
         bottom: 0;
@@ -53,18 +53,18 @@
       html:has(.plan-actions--pinned) {
         scroll-padding-bottom: 5.5rem;
       }
-    }
 
-    /* En dos columnas acompaña un recorrido largo por debajo de la barra de navegacion. */
-    @media (min-height: 30rem) and (min-width: 64rem) {
-      .plan-actions--pinned {
-        top: var(--nav-h);
+      body:has(.plan-actions--pinned) :is(.planit-toasts, #bookmark-alert) {
+        bottom: 5.5rem;
       }
     }
 
-    @media (min-height: 30rem) and (max-width: 63.9375rem) {
-      body:has(.plan-actions--pinned) :is(.planit-toasts, #bookmark-alert) {
-        bottom: 5.5rem;
+    /* En dos columnas va a continuacion de la suya, sin tapar nada, y recien ahi acompaña un
+       recorrido largo por debajo de la barra de navegacion. */
+    @media (min-height: 30rem) and (min-width: 64rem) {
+      .plan-actions--pinned {
+        position: sticky;
+        top: var(--nav-h);
       }
     }
   </style>
@@ -306,8 +306,8 @@
              ese objeto existe y "#authentication != null" seria true.
              [DIS] Sumarse es la accion principal; clonar es la alternativa y va neutra. Si el plan ya
              paso, clonar es la unica y va rellena.
-             Es lo ultimo de la pagina y, si no entra en pantalla, queda pegada al borde de abajo
-             (.plan-actions--pinned): ocupa su propio lugar, asi que nunca tapa el final. Mientras
+             Es lo ultimo de la pagina y, si no entra en pantalla, en una columna queda pegada al borde
+             de abajo (.plan-actions--pinned): ocupa su propio lugar, asi que nunca tapa el final. Mientras
              esta el aviso de vuelta la accion elegida ya esta a mano, y la barra no se pega. -->
         <div class="plan-actions -mx-4 mt-auto flex gap-3 border-t border-gray-200 bg-gray-100 px-4 pt-3 lg:mx-0 lg:border-t-0 lg:px-0"
           data-plan-actions th:unless="${isPast and pendingIntent == 'clone'}" th:classappend="${pendingIntent == 'join' or pendingIntent == 'clone'} ? null : 'plan-actions--pinned'">
