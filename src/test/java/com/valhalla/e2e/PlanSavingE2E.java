@@ -315,16 +315,9 @@ public class PlanSavingE2E extends E2eBase {
   /** El nombre de un plan sorpresa se confirma con Enter aunque haya otro cambio en viaje. */
   @Test
   void elNombreConfirmadoMientrasSeGuardaOtraCosaTambienSeGuarda() {
-    new PlansPage(page).openConfigTab("Presupuesto");
-    page.fill("#budget-min", "1000");
-    page.fill("#budget-max", "90000");
-    page.fill("#budget-notes", "Sorprendeme: prueba");
-    page.locator("button:has-text('Guardar presupuesto')").click();
-    page.getByLabel("Editar el nombre del plan").waitFor();
+    open("/plans/" + arrange().createSurprisePlan("mixto", "90000"));
     awaitStyles();
-    if (page.locator("#plan-config-dialog").isVisible()) {
-      page.keyboard().press("Escape");
-    }
+    page.getByLabel("Editar el nombre del plan").waitFor();
 
     moveFirstStopDown();
     awaitHeldWrite();

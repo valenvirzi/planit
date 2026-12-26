@@ -30,6 +30,8 @@ public class PlanTest {
 
   private static final UUID PLAN_ID = UUID.fromString("0192f0a1-0000-7000-8000-00000000002a");
   private static final String SHORT_CODE = "ABCD1234";
+  private static final String OLD_SURPRISE_NOTES =
+    "Sorprendeme: estilo cultura, presupuesto $20000 por persona";
 
   private User administrator;
   private Plan plan;
@@ -48,6 +50,40 @@ public class PlanTest {
     this.plan.setIsPublic(false);
     this.plan.setShortCode(SHORT_CODE);
     this.plan.setAdministrator(this.administrator);
+  }
+
+  @Test
+  void elEstiloDeUnPlanSorpresaViejoSaleDeSusNotasYSobreviveACambiarlas() {
+    this.plan.setBudget(new PlanBudget(null, null, OLD_SURPRISE_NOTES, 4));
+
+    assertThat(this.plan.isSurprise(), is(true));
+    assertThat(this.plan.getSurpriseStyle(), is(SurpriseStyle.CULTURA));
+    assertThat(this.plan.getBudget().getNotes(), is(nullValue()));
+
+    this.plan.setBudget(new PlanBudget(null, null, "Traer abrigo"));
+
+    assertThat(this.plan.getSurpriseStyle(), is(SurpriseStyle.CULTURA));
+    assertThat(this.plan.getBudget().getNotes(), is("Traer abrigo"));
+  }
+
+  @Test
+  void alGuardarElEstiloViejoPasaASuCampo() {
+    this.plan.setBudget(new PlanBudget(null, null, OLD_SURPRISE_NOTES));
+
+    this.plan.moveOldSurpriseStyle();
+
+    assertThat(this.plan.getBudget().oldSurpriseStyle(), is(nullValue()));
+    assertThat(this.plan.getSurpriseStyle(), is(SurpriseStyle.CULTURA));
+  }
+
+  @Test
+  void guardarNoTocaLasNotasDeNadieNiConvierteElPlan() {
+    this.plan.setBudget(new PlanBudget(null, null, "Sorprendeme: con algo rico"));
+
+    this.plan.moveOldSurpriseStyle();
+
+    assertThat(this.plan.isSurprise(), is(false));
+    assertThat(this.plan.getBudget().getNotes(), is("Sorprendeme: con algo rico"));
   }
 
   @Test

@@ -68,8 +68,18 @@ public class PlanBudget {
     return maximum;
   }
 
+  /** Lo que escribio una persona: el texto de un plan sorpresa viejo no es una nota. */
   public String getNotes() {
-    return notes;
+    return oldSurpriseStyle() == null ? notes : null;
+  }
+
+  /** El estilo que un plan sorpresa viejo todavia guarda en las notas, o {@code null}. */
+  SurpriseStyle oldSurpriseStyle() {
+    return SurpriseStyle.fromOldNotes(notes);
+  }
+
+  void dropOldSurpriseNotes() {
+    notes = getNotes();
   }
 
   public Integer getPeople() {

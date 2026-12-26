@@ -2,6 +2,7 @@ package com.valhalla.domain.planplace;
 
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.plan.UuidVersion7Generator;
 import jakarta.persistence.Column;
@@ -156,6 +157,32 @@ public class PlanPlace {
 
   public void setTimePinned(boolean timePinned) {
     this.timePinned = timePinned;
+  }
+
+  /**
+   * [SURPRISE] Si la parada tiene algo cargado a mano que se perderia al cambiarla por otra. La
+   * duracion siempre esta escrita: es de la persona cuando no es la que le toca al lugar.
+   */
+  public boolean hasEdits() {
+    return (
+      (description != null && !description.isBlank()) ||
+      isTimePinned() ||
+      transportModeToNext != null ||
+      travelMinutesToNext != null ||
+      hasOwnDuration()
+    );
+  }
+
+  private boolean hasOwnDuration() {
+    return (
+      durationMinutes != null &&
+      durationMinutes !=
+        PlanScheduleCalculator.effectiveDuration(
+          null,
+          place.getDefaultDurationMinutes(),
+          place.getCategory()
+        )
+    );
   }
 
   public Integer getSortOrder() {

@@ -11,6 +11,7 @@ import com.microsoft.playwright.options.RequestOptions;
 import com.valhalla.e2e.views.WebPage;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -86,6 +87,18 @@ final class Arrange {
     String detail = submit("/plans", "/plans", form, "/plans/[0-9a-f-]{36}");
     // As the browser would: the page behind the redirect consumes the "Plan creado." toast.
     get(detail);
+    return detail.substring(detail.lastIndexOf('/') + 1);
+  }
+
+  /** Creates a "Sorprendeme" plan owned by whoever is signed in and returns its id. */
+  String createSurprisePlan(String style, String budget) {
+    FormData form = FormData
+      .create()
+      .set("budget", budget)
+      .set("date", LocalDate.now().plusDays(30).toString())
+      .set("people", "2")
+      .set("style", style);
+    String detail = submit("/plans/surprise", "/plans/surprise", form, "/plans/[0-9a-f-]{36}");
     return detail.substring(detail.lastIndexOf('/') + 1);
   }
 
