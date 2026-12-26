@@ -7,7 +7,7 @@
 <!-- [SEC] v-pre: el detalle lo incluye adentro de su app de Vue y las notas las escribe otra persona. -->
 <section v-pre th:fragment="summary" id="presupuesto" class="plan-budget" aria-labelledby="budget-heading"
          th:with="isSurprise=${plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}">
-  <h3 id="budget-heading" class="plan-budget-heading"><svg class="plan-budget-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M16 10h5v4h-5a2 2 0 0 1 0-4Z"/></svg>Presupuesto</h3>
+  <h2 id="budget-heading" class="plan-budget-heading"><svg class="plan-budget-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M16 10h5v4h-5a2 2 0 0 1 0-4Z"/></svg>Presupuesto</h2>
 
   <p th:if="${plan.budget != null and plan.budget.estimated}">
     <span class="plan-budget-muted" th:text="${isPlanAdministrator ? 'Tu presupuesto: ' : 'Presupuesto del plan: '}">Tu presupuesto: </span>
@@ -16,7 +16,8 @@
   </p>
   <p class="plan-budget-muted" th:unless="${plan.budget != null and plan.budget.estimated}">Sin estimar</p>
 
-  <p id="itinerary-estimate" hidden>
+  <!-- La cuenta la hace plans-detail.js: el renglón guarda su lugar hasta tenerla. -->
+  <p id="itinerary-estimate" data-needs-app="room" th:hidden="${itinerarySummary.stopCount == 0}">
     <span class="plan-budget-muted">Costo estimado: </span>
     <strong>ARS <span id="itinerary-estimated-cost">0,00</span></strong><span class="plan-budget-muted"> / persona</span><span id="itinerary-estimate-people" class="plan-budget-muted" th:if="${plan.budget.people != null and plan.budget.people > 1}"> · total ARS <span id="itinerary-estimated-total">0,00</span></span>
     <span id="itinerary-over-budget" class="plan-budget-over" hidden> · te pasás por ARS <span id="itinerary-over-amount">0,00</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}"> / pers.</span></span>

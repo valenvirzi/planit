@@ -37,13 +37,34 @@
             color: var(--dark-text);
         }
 
+        /* ===================== Antes de Vue ===================== */
+
+        /* La página se lee apenas llega: lo que imprime el servidor (nombre, ficha, personas y las
+           paradas) queda a la vista mientras baja el JavaScript. Vue marca la raíz con data-v-app al
+           montar; hasta entonces cada parte que depende de él dice qué hace:
+             hide -> no se dibuja: es template crudo, con llaves dobles o v-if sin resolver.
+             room -> no se ve pero guarda su lugar: un botón que todavía no responde.
+             wait -> se lee, atenuado como un botón deshabilitado: lo activa otro módulo.
+           Sin JavaScript los form de la cabecera se envían igual, así que ahí no se atenúan. */
+        #plan-app:not([data-v-app]) [data-needs-app="hide"] { display: none !important; }
+        #plan-app:not([data-v-app]) [data-needs-app="room"] { visibility: hidden; }
+        @media (scripting: enabled) {
+            #plan-app:not([data-v-app]) [data-needs-app="wait"] { opacity: 0.55; pointer-events: none; }
+        }
+        /* Las paradas tal como las imprime el servidor, con el alto aproximado de las definitivas
+           para que el recorrido no salte cuando llegan. */
+        .stop-preview { display: flex; gap: 8px; min-height: 188px; }
+        .stop-preview > .place-card { display: block; flex: 1; min-width: 0; margin-bottom: 38px; padding: 12px; }
+        .stop-preview > .stop-number { margin-top: 9px; }
+        .stop-preview p { overflow-wrap: anywhere; }
+
         /* ===================== Cabecera ===================== */
 
         /* [STD-015/AC-14] La cabecera usa la misma grilla de tres columnas que el tablero: la
            banda ocupa las dos primeras (así termina exactamente donde termina el mapa) y las
            acciones viven en la tercera, sobre "Tu recorrido". Las columnas laterales ceden con
            el viewport: con anchos fijos, a 1024px el mapa quedaba en ~150px. */
-        #plan-app { --plan-columns: clamp(260px, 23vw, 340px) minmax(0, 1fr) clamp(300px, 29vw, 420px); }
+        #plan-app { --plan-columns: clamp(260px, 23vw, 340px) minmax(0, 1fr) clamp(336px, 29vw, 420px); }
         .plan-toolbar {
             display: grid;
             grid-template-columns: var(--plan-columns);
@@ -66,7 +87,7 @@
             background-color: var(--primary);
             color: var(--white);
         }
-        .plan-header h2 { min-width: 0; overflow-wrap: anywhere; }
+        .plan-header h1 { min-width: 0; overflow-wrap: anywhere; }
         .plan-header-tools { display: flex; flex-shrink: 0; align-items: center; gap: 8px; margin-left: auto; }
         /* El anillo --secondary sobre la banda azul mide 2.4:1: acá el foco va en blanco. */
         .plan-header :is(button, input):focus-visible { outline-color: var(--white); }
@@ -90,6 +111,10 @@
            (Clonar y Salir): no entran en la columna y se montaban sobre Guardados. */
         @media (min-width: 78rem) {
             .plan-primary-actions:not(:has(> :nth-child(4))) { flex-wrap: nowrap; }
+        }
+        /* En la columna angosta las tres entran en su fila si ceden el ícono. */
+        @media (min-width: 64rem) and (max-width: 77.9375rem) {
+            .plan-primary-actions:not(:has(> :nth-child(4))) svg { display: none; }
         }
 
         /* ===================== Tablero ===================== */
@@ -136,10 +161,10 @@
         /* [STD] AC-01: chips de lectura de la ficha, rotulo chico sobre el valor. La fecha y el
            resumen del itinerario ocupan la fila entera; los otros cuatro van de a dos. */
         .plan-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 8px; }
-        .plan-chip { display: flex; flex-direction: column; min-width: 0; padding: 8px 12px; border-radius: 10px; background: var(--plan-inset); }
+        .plan-chip { display: flex; flex-direction: column; min-width: 0; padding: 8px 12px; border-radius: 8px; background: var(--plan-inset); }
         :is(.plan-chip:first-child, .plan-chip--wide) { grid-column: 1 / -1; }
         .plan-chip__label { color: var(--plan-muted); font-size: 0.75rem; line-height: 1.25; }
-        .plan-chip__value { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        .plan-chip__value { font-size: 1rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
         /* [STD] AC-01: clamp de 3 lineas para la descripcion de la ficha. -webkit-line-clamp es
              el valor que clava el test E2E via getComputedStyle; pre-wrap conserva los saltos. */
@@ -214,21 +239,15 @@
         .stop-time { min-height: 24px; text-align: left; cursor: pointer; }
         .stop-time__text { text-decoration: underline; text-underline-offset: 3px; }
         .stop-time:hover .stop-time__text { text-decoration-thickness: 2px; }
-        @media (pointer: coarse) { .stop-time { min-height: 44px; } }
-        /* Mismo par de colores que .badge-app--warn, en un bloque que admite más de una línea. */
-        .schedule-conflict { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
+        .schedule-conflict { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; line-height: 1.4; overflow-wrap: anywhere; }
         .schedule-conflict > span { flex: 0 0 auto; margin-top: 2px; }
-        html[data-theme="dark"] .schedule-conflict { background: rgb(245 158 11 / 0.18); color: #fcd34d; }
         .stop-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .stop-description { margin-top: 6px; overflow: hidden; color: var(--plan-muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
         /* [STD-011/AC-11] Las acciones de la parada van en su propia fila: al lado del contenido
            se aplastaban. "Cómo llegar" a la izquierda, lo que edita a la derecha. */
         .stop-actions { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
         .stop-directions { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; margin-right: auto; font-size: 0.875rem; font-weight: 500; }
-        .stop-remove { color: #b91c1c; }
-        html[data-theme="dark"] .stop-remove { color: var(--dark-danger-text); }
-        .stop-remove:hover { background: #fee2e2; color: #991b1b; }
-        html[data-theme="dark"] .stop-remove:hover { background: var(--dark-danger-surface); color: var(--dark-text); }
+        #plan-app .stop-remove { border-color: transparent; }
         /* [SCH] Un plan de varios días se lee por jornadas. */
         .itinerary-day + .itinerary-day { margin-top: 20px; }
 
@@ -238,28 +257,19 @@
             .place-item { transform: none !important; transition: none !important; }
         }
 
+        /* ===================== Agregar un lugar ===================== */
+
+        .place-result { display: flex; align-items: center; gap: 12px; }
+        .place-result:disabled { opacity: 0.55; cursor: not-allowed; }
+        .place-result__image { display: flex; flex: 0 0 40px; align-items: center; justify-content: center; height: 40px; overflow: hidden; border-radius: 6px; background: var(--plan-inset); }
+        .place-result__image img { width: 100%; height: 100%; object-fit: cover; }
+        .place-result__text { flex: 1; min-width: 0; }
+        .place-result__name { display: block; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+        .place-result__meta { display: block; color: var(--plan-muted); font-variant-numeric: tabular-nums; }
+        .place-result__meta--address { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
         /* ===================== Diálogos ===================== */
 
-        /* [STD-014/AC-13] Cards centradas: radio 16, padding 24, sombra y backdrop. El reset de
-           Tailwind (margin:0 en *) pisa el margin:auto nativo del <dialog>: sin esta regla el
-           modal queda pegado al borde superior izquierdo. */
-        .plan-modal {
-            inset: 0;
-            margin: auto;
-            width: min(560px, 92vw);
-            max-height: 86dvh;
-            overflow-y: auto;
-            padding: 24px;
-            border: 0;
-            border-radius: 16px;
-            background: var(--white);
-            color: inherit;
-            box-shadow: 0 18px 44px rgb(0 0 0 / 0.35);
-        }
-        html[data-theme="dark"] .plan-modal { border: 1px solid var(--dark-border-strong); background: var(--dark-card); }
-        .plan-modal::backdrop { background: rgb(0 0 0 / 0.45); }
-        html[data-theme="dark"] .plan-modal::backdrop { background: rgb(0 0 0 / 0.65); }
-        .plan-modal:focus-visible { outline: none; }
         /* La cabecera queda fija: la configuración mide varias pantallas en celular y la X se
            perdía arriba. Se come el padding del diálogo (el top negativo es
            porque sticky se mide desde adentro de ese padding) para que nada asome por encima. */
@@ -277,9 +287,11 @@
         }
         .modal-head > :first-child { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
         .modal-head .btn-close { flex-shrink: 0; margin-right: -8px; }
-        /* Con el dedo, las acciones sobre una persona crecen a 44px; con mouse la fila queda densa. */
+        /* Con el dedo, las acciones chicas crecen a 44px; con mouse las filas quedan densas. */
         @media (pointer: coarse) {
-            .participant-actions :is(.btn-app, .field) { min-height: 2.75rem; }
+            #plan-app .btn-app--sm, .participant-actions .field, .stop-directions, .stop-time { min-height: 2.75rem; }
+            #plan-app .btn-app--icon.btn-app--sm { width: 2.75rem; }
+            .stop-remove { margin-right: -8px; }
         }
         /* Pestañas de la configuración: una sola sección y un solo botón Guardar a la vez. */
         .config-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--plan-line); }
@@ -287,47 +299,20 @@
         /* [DIS-B02] Ficha del lugar: cada dato se lee como un chip de la ficha del plan. En
            >= 640 px van en dos columnas; las descripciones largas ocupan la fila entera. */
         .place-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-        .place-fact { padding: 10px 12px; border-radius: 10px; background: var(--plan-inset); }
+        .place-fact { padding: 10px 12px; border-radius: 8px; background: var(--plan-inset); }
         .place-fact--wide { grid-column: 1 / -1; }
-        .place-fact dt { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--plan-muted); font-size: 0.8125rem; }
+        .place-fact dt { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; color: var(--plan-muted); font-size: 0.875rem; }
         .place-fact dt svg { flex: 0 0 auto; }
-        .place-fact dd { font-size: 0.9375rem; overflow-wrap: anywhere; }
+        .place-fact dd { overflow-wrap: anywhere; }
         .visit-editor { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--plan-line); }
-
-        /* [DIS] AC-10: switch con la paleta (inactivo gris, activo --primary) y el estado a la
-           vista: el badge que dice Privado/Publico es uno solo, el que corresponde al estado del
-           input (:has puro, sin JS). */
-        .switch {
-            flex-shrink: 0;
-            width: 44px;
-            height: 24px;
-            border-radius: 9999px;
-            background: var(--gray);
-            cursor: pointer;
-            appearance: none;
-            transition: background-color 0.15s ease;
-        }
-        .switch::before {
-            content: '';
-            display: block;
-            width: 18px;
-            height: 18px;
-            margin: 3px;
-            border-radius: 9999px;
-            background: var(--white);
-            transition: transform 0.15s ease;
-        }
-        .switch:checked { background: var(--primary); }
-        .switch:checked::before { transform: translateX(20px); }
-        html[data-theme="dark"] .switch:checked { background: var(--secondary); }
-        html:has(#isPublic:not(:checked)) .visibility-state--public,
-        html:has(#isPublic:checked) .visibility-state--private { display: none; }
-        @media (prefers-reduced-motion: reduce) {
-            .switch, .switch::before { transition: none; }
-        }
 
         /* ===================== Celular y tablet ===================== */
 
+        @media (min-width: 64rem) {
+            /* Un nombre largo baja de renglón adentro de la banda: el lápiz y Guardados siguen al
+               lado en vez de irse abajo. */
+            .plan-header { flex-wrap: nowrap; }
+        }
         @media (max-width: 63.9375rem) {
             .plan-stage {
                 grid-template-columns: minmax(0, 1fr);
@@ -350,7 +335,6 @@
         @media (max-width: 39.9375rem) {
             .plan-header { min-height: 60px; padding: 12px 16px; border-radius: 12px; }
             .place-facts { grid-template-columns: minmax(0, 1fr); }
-            .plan-modal { padding: 20px 16px; }
             .modal-head { top: -20px; margin: -20px -16px 0; padding: 20px 16px 12px; }
         }
         /* A 320px las tres acciones de la parada entran en una fila si el link cede su ícono. */
@@ -364,7 +348,7 @@
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
 <main class="w-full flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-    <div id="plan-app" v-cloak>
+    <div id="plan-app">
     <!-- [DIS] AC-08/AC-14: una sola fila de cabecera. [STD-015/AC-14] La fila usa la grilla del
          tablero: la banda ocupa las dos primeras columnas (termina donde termina el mapa) y las
          acciones quedan en la tercera, alineadas con la columna derecha.
@@ -375,14 +359,14 @@
          el navegador de quien abría el plan. Lo cuida VueServerTextTest. -->
     <div class="plan-toolbar">
         <div class="plan-header">
-            <h2 ref="planHeading" v-show="!renaming" class="text-2xl font-semibold" th:id="${plan.id}"><span v-pre th:text="${plan.name}">Nombre del plan</span></h2>
+            <h1 ref="planHeading" v-show="!renaming" class="text-2xl font-semibold" th:id="${plan.id}"><span v-pre th:text="${plan.name}">Nombre del plan</span></h1>
             <!-- [SORPRENDME] Editar el título en el lugar: solo en planes sorpresa y para quien
                  puede editar (el PUT rechaza al resto). -->
             <th:block th:if="${canEditPlan and plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}">
-            <button ref="renameButton" v-show="!renaming" type="button" class="plan-rename" aria-label="Editar el nombre del plan" title="Editar el nombre del plan" @click="startRename">
+            <button ref="renameButton" v-show="!renaming" data-needs-app="room" type="button" class="plan-rename shrink-0" aria-label="Editar el nombre del plan" title="Editar el nombre del plan" @click="startRename">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             </button>
-            <form v-if="renaming" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
+            <form v-if="renaming" data-needs-app="hide" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
                 <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
                 <button type="submit" class="btn-app btn-app--sm btn-app--neutral">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
                 <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
@@ -394,7 +378,7 @@
             <!-- [STD] AC-03: el aviso de solicitudes vive en la cabecera y solo se pinta con >=1.
                  Es un botón: abre la card centrada de solicitudes, sin saltos dentro del tablero. -->
             <button th:if="${canHandleRequests and !#lists.isEmpty(joinRequests)}" type="button"
-                    class="btn-app btn-app--sm btn-app--neutral"
+                    class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room"
                     aria-haspopup="dialog" aria-controls="join-requests-dialog"
                     data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span v-pre class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
             <!-- [MARK] Guardar para clonar despues: solo planes publicos y con sesion. -->
@@ -406,7 +390,7 @@
         <!-- [PRINT] Las acciones de la derecha van agrupadas para que Imprimir, Compartir y
              Eliminar queden siempre en la misma fila. -->
         <div class="plan-primary-actions">
-            <button th:if="${canShare}" type="button" data-share-plan
+            <button th:if="${canShare}" type="button" data-share-plan data-needs-app="wait"
                 th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}"
                 class="btn-app btn-app--sm btn-app--neutral">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
@@ -428,14 +412,14 @@
                 th:with="others=${#lists.size(participantEmails) - 1}"
                 th:data-confirm-title="|¿Eliminar ${plan.name}?|"
                 th:data-confirm-message="${'No se puede deshacer.' + (others == 0 ? '' : others == 1 ? ' Otra persona que participa pierde el acceso.' : ' Otras ' + others + ' personas que participan pierden el acceso.')}"
-                data-confirm-action="Eliminar plan" onsubmit="return false">
+                data-confirm-action="Eliminar plan" onsubmit="return false" data-needs-app="wait">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>Eliminar plan</button>
             </form>
             <form v-pre th:if="${isPlanParticipant == true and isPlanAdministrator != true}" th:action="@{/plans/{id}/leave(id=${plan.id})}" method="POST"
                 th:data-confirm-title="|¿Salir de ${plan.name}?|"
                 th:data-confirm-message="${plan.isPublic != null and plan.isPublic ? 'Dejás de participar en este plan. Como es público, podés volver a unirte cuando quieras.' : 'Dejás de participar en este plan privado. Para volver vas a necesitar aprobación o una nueva invitación.'}"
-                data-confirm-action="Salir del plan" onsubmit="return false">
+                data-confirm-action="Salir del plan" onsubmit="return false" data-needs-app="wait">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>Salir del plan</button>
             </form>
@@ -458,7 +442,7 @@
                     <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : 'Sin fecha'}">Martes 1 de diciembre</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">Hora</small>
+                    <small class="plan-chip__label">Hora de inicio</small>
                     <span v-pre class="plan-chip__value" th:text="${plan.eventTime != null ? #temporals.format(plan.eventTime, 'HH:mm') : 'Sin hora'}">18:30</span>
                 </span>
                 <!-- [SCH] Con qué se calculan los traslados: sin modo elegido, a pie. -->
@@ -480,8 +464,10 @@
                      nodo: el texto viaja por v-text SOLO cuando el elemento no tiene hijos, y un
                      v-text sobre el th:text deja hijos en el DOM y Vue no compila el template
                      (compiler-56, la pagina queda en v-cloak). El sync lo hace plans-detail.js
-                     via itineraryHeadline en el watch de paradas/costo. -->
-                <span class="plan-chip plan-chip--wide" th:if="${itinerarySummary.stopCount > 0}" v-if="planPlaces.length > 0">
+                     via itineraryHeadline en el watch de paradas/costo. Un plan sin paradas también lo
+                     manda, sin mostrarlo: es lo que aparece al agregar la primera. -->
+                <span class="plan-chip plan-chip--wide" v-if="planPlaces.length > 0"
+                    th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? null : 'hide'}">
                     <small class="plan-chip__label">Itinerario</small>
                     <span v-pre class="plan-chip__value" th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</span>
                 </span>
@@ -490,11 +476,10 @@
                th:if="${plan.budget == null or plan.budget.notes == null or !plan.budget.notes.startsWith('Sorprendeme:')}"
                th:text="${#strings.isEmpty(plan.description) ? 'Sin descripci&oacute;n' : plan.description}">Descripci&oacute;n del plan</p>
             <th:block th:replace="~{components/plan-budget :: summary}"></th:block>
-            <!-- Alertas del itinerario (alta bloqueada, aviso de presupuesto, fallos de red):
-                 junto a la card de presupuesto, que es donde se mira el costo, y no al pie de
-                 la pagina donde nunca se ven. -->
-            <p v-if="requestNotice" ref="noticeBox" class="notice mt-3" role="alert">{{ requestNotice }}</p>
-            <p v-if="requestError" ref="errorBox" class="notice notice--danger mt-3" role="alert">{{ requestError }}</p>
+            <!-- Avisos de lo que cambia el plan: quitar, reordenar, renombrar, editar una parada. Lo
+                 que pasa al agregar se dice donde se agrega, en "Tu recorrido". -->
+            <p v-if="requestNotice" data-needs-app="hide" ref="noticeBox" class="notice mt-3" role="alert">{{ requestNotice }}</p>
+            <p v-if="requestError" data-needs-app="hide" ref="errorBox" class="notice notice--danger mt-3" role="alert">{{ requestError }}</p>
             <div th:if="${canEditPlan}" class="mt-4 flex flex-wrap justify-end gap-2">
                 <!-- [SURPRISE] Otra sugerencia con la misma idea, compacto. -->
                 <form th:if="${surpriseAgain != null and not #maps.isEmpty(surpriseAgain)}" method="post" th:action="@{/plans/surprise}">
@@ -505,7 +490,7 @@
                 <!-- [STD-011/AC-11] El boton de edicion vive al pie de la ficha: al lado de los
                      chips quedaba aplastado. [STD] Abre la card de configuración centrada, sin
                      sumar scroll a la página. -->
-                <button type="button" class="btn-app btn-app--sm btn-app--neutral"
+                <button type="button" class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room"
                         aria-haspopup="dialog" aria-controls="plan-config-dialog" data-dialog="plan-config-dialog"
                         @click="openConfig">Editar</button>
             </div>
@@ -513,50 +498,85 @@
 
         <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel panel plan-sheet" aria-labelledby="itinerary-heading">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="itinerary-heading" class="text-lg font-semibold">Tu recorrido</h3>
+                <h2 id="itinerary-heading" tabindex="-1" class="text-lg font-semibold">Tu recorrido</h2>
                 <div class="flex items-center gap-3">
                     <!-- Mientras un cambio se guarda la lista queda bloqueada, y esto dice por qué. -->
-                    <span th:if="${canEditPlan}" role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
-                    <span class="badge-app">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
+                    <span th:if="${canEditPlan}" role="status" data-needs-app="hide"><span v-if="saving" class="saving-note">Guardando…</span></span>
+                    <span class="badge-app" data-needs-app="room">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
                 </div>
             </div>
             <!-- [STD] AC-05: agregar lugar es una accion del recorrido, no una card propia: el
              boton vive en la cabecera del panel y el picker se despliega colapsado debajo,
              sin consumir layout hasta que se pide. [DIS] Es la accion principal de la vista;
-             con el picker abierto el relleno pasa al Agregar de adentro. -->
-            <button th:if="${canEditPlan}" type="button" class="btn-app mt-3 w-full"
+             con el picker abierto cede el relleno: lo que sigue es elegir un lugar. -->
+            <button th:if="${canEditPlan}" ref="addPlaceToggle" data-needs-app="room" type="button" class="btn-app mt-3 w-full"
                 :class="{ 'btn-app--neutral': addPlaceOpen }"
                 aria-controls="add-place-panel" :aria-expanded="addPlaceOpen"
                 @click="addPlaceOpen = !addPlaceOpen"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path v-if="!addPlaceOpen" d="M12 5v14" /></svg>Agregar lugar al plan</button>
-            <div th:if="${canEditPlan}" id="add-place-panel" v-cloak v-show="addPlaceOpen">
-                <div class="mt-3 flex gap-2">
-                    <select v-model="selectedPlaceId" class="field flex-1" aria-label="Lugar para agregar al plan">
-                        <option :value="null" disabled>Seleccionar un lugar disponible</option>
-                        <option v-for="place in availablePlaces" :key="place.id" :value="place.id">
-                            {{ place.name }} ({{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }})
-                        </option>
-                    </select>
-                    <button @click="addPlace" type="button" class="btn-app" :disabled="!selectedPlaceId || saving">Agregar</button>
-                </div>
+            <!-- Un campo y una lista de botones: elegir un resultado lo agrega. La lista muestra unos
+                 pocos y dice cuántos faltan, así en un teléfono el recorrido queda cerca. -->
+            <div th:if="${canEditPlan}" id="add-place-panel" data-needs-app="hide" v-show="addPlaceOpen" class="mt-3">
+                <label for="place-search" class="field-label">Buscar un lugar</label>
+                <input id="place-search" v-model="placeQuery" type="search" class="field" autocomplete="off"
+                    placeholder="Nombre, tipo o dirección" aria-describedby="place-search-status">
+                <p v-if="addNotice && !addNotice.entryId" class="notice mt-3" :class="addNotice.kind">{{ addNotice.text }}</p>
+                <p id="place-search-status" class="mt-2 text-sm text-gray-600" role="status">{{ pickerStatus }}</p>
+                <button v-if="catalogError" type="button" class="btn-app btn-app--sm btn-app--neutral mt-2" @click="loadCatalog">Reintentar</button>
+                <ul ref="placeResults" class="mt-2 space-y-2">
+                    <li v-for="{ place, distance } in shownPlaces" :key="place.id">
+                        <button type="button" class="choice-row place-result" :disabled="saving" @click="addPlace(place)">
+                            <span class="place-result__image">
+                                <img v-if="place.imageUrl" :src="place.imageUrl" alt="" loading="lazy" @error="place.imageUrl = ''">
+                                <span v-else class="place-category-label" :style="categoryStyle(place.category)" v-html="categoryIconHtml(place.category, 18)"></span>
+                            </span>
+                            <span class="place-result__text">
+                                <span class="place-result__name"><span class="sr-only">Agregar </span>{{ place.name }}</span>
+                                <span class="place-result__meta">{{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }}{{ distance ? ' · a ' + distance : '' }}</span>
+                                <span v-if="place.address" class="place-result__meta place-result__meta--address">{{ place.address }}</span>
+                            </span>
+                            <span class="link" v-html="iconHtml('plus', 18)"></span>
+                        </button>
+                    </li>
+                </ul>
+                <p v-if="matchingPlaces.length > shownPlaces.length" class="mt-2 text-sm text-gray-600">Hay {{ matchingPlaces.length - shownPlaces.length }} más. Escribí para encontrarlos.</p>
             </div>
+            <p class="sr-only" id="add-live" data-needs-app="hide" aria-live="polite">{{ addNotice ? addNotice.text : '' }}</p>
             <!-- [REO] D-9: resumen del recorrido en vivo, solo mientras la manija está agarrada:
                  misma cuenta que el itinerario (paradas, minutos totales con tramos, km con coma
                  decimal). Es efímero y va oculto al lector de pantalla: el canal de anuncios del
                  drag es el aria-live, y al soltar confirma el resumen que recalcula el servidor. -->
-            <div th:if="${canEditPlan}" v-if="planPlaces.length > 0" class="itinerary-hint mt-3">
+            <div th:if="${canEditPlan}" v-if="planPlaces.length > 0" class="itinerary-hint mt-3"
+                th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? 'room' : 'hide'}">
                 <p :class="{ invisible: dragSummary }">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</p>
                 <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
                     <span v-html="iconHtml('route', 14)"></span>
                     <span>{{ dragSummary }}</span>
                 </p>
             </div>
-            <div v-if="planPlaces.length === 0" class="itinerary-empty flex flex-col items-center px-4 py-8 text-center">
+            <div v-if="planPlaces.length === 0" th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? 'hide' : null}"
+                class="itinerary-empty flex flex-col items-center px-4 py-8 text-center">
                 <span class="mb-3 text-gray-500" v-html="iconHtml('map-pinned', 28)"></span>
                 <p class="font-semibold">El recorrido est&aacute; por comenzar</p>
                 <p class="mt-1 text-sm text-gray-600">Los lugares del plan aparecer&aacute;n ac&aacute;.</p>
             </div>
-            <div v-for="group in dayGroups" :key="group.key" class="itinerary-day mt-4">
-                <h4 v-if="dayCount > 1" class="mb-2 text-sm font-semibold">{{ group.label }}</h4>
+            <!-- Las mismas paradas que imprime la hoja, mientras Vue no montó: con v-if="false" Vue no
+                 las dibuja nunca y el recorrido de verdad ocupa su lugar. -->
+            <div v-if="false" class="mt-4">
+                <th:block th:each="day : ${printDays}">
+                    <h3 v-pre th:if="${#lists.size(printDays) > 1}" class="mb-2 text-sm font-semibold" th:text="${day.label}">Día 1 · 12/11</h3>
+                    <ol>
+                        <li th:each="stop : ${day.stops}" class="stop-preview">
+                            <span v-pre class="stop-number" th:text="${stop.number}">1</span>
+                            <div class="place-card">
+                                <p v-pre class="font-semibold" th:text="${stop.name}">Lugar</p>
+                                <p v-pre class="text-sm text-gray-600" th:text="${stop.schedule + ' · ' + stop.duration}">09:00 – 10:30 · 1 h 30 min</p>
+                            </div>
+                        </li>
+                    </ol>
+                </th:block>
+            </div>
+            <div v-for="group in dayGroups" :key="group.key" data-needs-app="hide" class="itinerary-day mt-4">
+                <h3 v-if="dayCount > 1" class="mb-2 text-sm font-semibold">{{ group.label }}</h3>
                 <ol class="itinerary-list" :aria-busy="saving">
                     <li v-for="stop in group.stops"
                         :key="stop.item.entryId || stop.planIndex"
@@ -606,7 +626,8 @@
                                          jornada del plan: repetir el Día 1 en cada parada sobra. -->
                                     <span v-if="stop.dateLabel"><span v-html="iconHtml('calendar', 14)"></span>{{ stop.dateLabel }}</span>
                                 </div>
-                                <p v-if="stop.conflict" class="schedule-conflict mt-2"><span v-html="iconHtml('triangle-alert', 14)"></span>{{ stop.conflict }}</p>
+                                <p v-if="addNotice && addNotice.entryId === stop.item.entryId" class="notice mt-2" :class="addNotice.kind">{{ addNotice.text }}</p>
+                                <p v-if="stop.conflict" class="schedule-conflict notice notice--warn mt-2"><span v-html="iconHtml('triangle-alert', 14)"></span>{{ stop.conflict }}</p>
                                 <div class="stop-tags">
                                     <!-- El color de la categoría va en el ícono, mezclado para que
                                          se lea; el nombre queda en el gris del chip. -->
@@ -629,7 +650,7 @@
                                 <button type="button" class="stop-details btn-app btn-app--sm btn-app--neutral" aria-haspopup="dialog" @click="showPlace(stop.item)">Ver m&aacute;s</button>
                                 <!-- "Quitar" y no "Eliminar" en el nombre accesible: el plan tiene su
                                      propio boton de borrar el plan y son acciones distintas. -->
-                                <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex, $event)" type="button" class="stop-remove btn-app btn-app--sm btn-app--icon btn-app--quiet" :disabled="saving"
+                                <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex, $event)" type="button" class="stop-remove btn-app btn-app--sm btn-app--icon btn-app--danger" :disabled="saving"
                                     :aria-label="'Quitar ' + stop.item.name + ' del recorrido'" title="Quitar del recorrido">
                                     <span v-html="iconHtml('trash-2', 16)"></span>
                                 </button>
@@ -644,8 +665,8 @@
             <!-- [REO] D-12: canal de anuncios del drag (teclado y táctil): la región vive
                  off-screen y solo habla cuando dragAnnouncement cambia. La posición visible y
                  el nombre de la parada se componen en el JS; vacío no anuncia nada. -->
-            <p id="reorder-live" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
-            <p id="conflict-live" class="sr-only" aria-live="polite">{{ conflictAnnouncement }}</p>
+            <p id="reorder-live" data-needs-app="hide" class="sr-only" aria-live="polite">{{ dragAnnouncement }}</p>
+            <p id="conflict-live" data-needs-app="hide" class="sr-only" aria-live="polite">{{ conflictAnnouncement }}</p>
         </section>
 
         <!-- Con el dedo el mapa se mueve de a dos (map-gestures.js): uno solo desplaza la página, y
@@ -662,10 +683,10 @@
                 <span v-pre hidden data-toast th:if="${participantSuccess}" th:text="${participantSuccess}"></span>
                 <span v-pre hidden data-toast th:if="${invitationSuccess}" th:text="${invitationSuccess}"></span>
                 <div class="flex items-center justify-between gap-3">
-                    <h3 id="participants-heading" class="flex items-center gap-2 text-lg font-semibold">
+                    <h2 id="participants-heading" class="flex items-center gap-2 text-lg font-semibold">
                         Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
-                    </h3>
-                    <button type="button" class="btn-app btn-app--sm btn-app--neutral"
+                    </h2>
+                    <button type="button" data-needs-app="room" class="btn-app btn-app--sm btn-app--neutral"
                             aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants">Ver <span class="sr-only">participantes</span></button>
                 </div>
                 <ul th:unless="${#lists.isEmpty(participantEmails)}" class="mt-2 space-y-2 text-sm">
@@ -688,9 +709,9 @@
             aria-labelledby="participants-dialog-heading" tabindex="-1"
             th:attr="data-invite-invalid=${invitationError != null}">
         <div class="modal-head">
-            <h3 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold">
+            <h2 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold">
                 Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
-            </h3>
+            </h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar participantes"
                     data-close-dialog @click="participantsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
@@ -728,7 +749,8 @@
             </form>
         </div>
         <p class="text-sm text-gray-600" th:if="${#lists.isEmpty(participantEmails)}">Todav&iacute;a no se unió nadie al plan.</p>
-        <p th:if="${canEditPlan and participantEmails != null and #lists.size(participantEmails) gt 1}" class="mb-2 mt-2 text-sm text-gray-600">
+        <!-- Solo si hay a quién: quien edita sin ser dueño no puede sacar al dueño ni a otro editor. -->
+        <p th:if="${canEditPlan and !#lists.isEmpty(participantEmails.?[!#vars.plan.isAdministrator(#this) and (#vars.isPlanAdministrator or !#vars.plan.isEditor(#this))])}" class="mb-2 mt-2 text-sm text-gray-600">
             Eliminar saca a la persona, que puede volver a unirse. Banear además le impide volver hasta que le quites el baneo.
         </p>
         <ul class="divide-y divide-gray-200" th:unless="${#lists.isEmpty(participantEmails)}">
@@ -775,9 +797,9 @@
             </li>
         </ul>
         <div v-pre th:if="${sentInvitations != null and !#lists.isEmpty(sentInvitations)}" id="pending-sent-invitations" class="mt-4 border-t border-gray-200 pt-4">
-            <h4 class="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold">
                 Invitaciones pendientes <span class="badge-app" th:text="${#lists.size(sentInvitations)}">1</span>
-            </h4>
+            </h3>
             <ul class="divide-y divide-gray-200">
                 <li th:each="inv : ${sentInvitations}" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <div class="flex min-w-0 items-center gap-2">
@@ -809,7 +831,7 @@
     <dialog th:if="${canHandleRequests}" id="join-requests-dialog" ref="requestsDialog" class="plan-modal"
             aria-labelledby="join-requests-dialog-heading" tabindex="-1">
         <div class="modal-head">
-            <h3 id="join-requests-dialog-heading" class="text-lg font-semibold">Solicitudes</h3>
+            <h2 id="join-requests-dialog-heading" class="text-lg font-semibold">Solicitudes</h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar solicitudes"
                     data-close-dialog @click="requestsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
@@ -832,7 +854,7 @@
             aria-labelledby="configuracion-heading" tabindex="-1"
             th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')},data-plan-invalid=${#fields.hasErrors('planForm.*')}">
         <div class="modal-head">
-            <h3 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h3>
+            <h2 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar la configuración"
                     data-close-dialog @click="configDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
@@ -859,7 +881,7 @@
                 </div>
             </div>
             <section id="config-datos" role="tabpanel" aria-labelledby="tab-config-datos" v-show="activeConfigTab === 'datos'">
-                <h4 id="config-datos-heading" class="sr-only">Datos básicos</h4>
+                <h3 id="config-datos-heading" class="sr-only">Datos básicos</h3>
 
                 <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${planForm}" method="POST" class="space-y-4" @input="markConfigDirty" @change="markConfigDirty">
                     <p th:if="${#fields.hasErrors('*')}" role="alert" class="notice notice--danger">No se guardaron los cambios. Corregí los datos marcados y volvé a guardar.</p>
@@ -929,7 +951,7 @@
             </section>
 
             <section id="config-presupuesto" role="tabpanel" aria-labelledby="tab-config-presupuesto" v-show="activeConfigTab === 'presupuesto'">
-                <h4 id="config-presupuesto-heading" class="font-semibold">Presupuesto estimado</h4>
+                <h3 id="config-presupuesto-heading" class="font-semibold">Presupuesto estimado</h3>
                 <p class="mb-3 mt-1 text-sm text-gray-600">ARS por persona, para todo el recorrido.</p>
                 <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}" class="space-y-4" @input="markConfigDirty" @change="markConfigDirty">
                     <div th:if="${#fields.hasAnyErrors()}" role="alert" class="notice notice--danger">
@@ -959,7 +981,7 @@
             </section>
 
             <section id="config-roles" role="tabpanel" aria-labelledby="tab-config-roles" v-show="activeConfigTab === 'roles'">
-                <h4 id="config-roles-heading" class="sr-only">Roles y permisos</h4>
+                <h3 id="config-roles-heading" class="sr-only">Roles y permisos</h3>
                 <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/settings(id=${plan.id})}" method="POST" @input="markConfigDirty" @change="markConfigDirty">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
@@ -976,9 +998,9 @@
     <dialog th:if="${canEditPlan}" id="banned-participants" ref="bannedDialog" class="plan-modal"
             aria-labelledby="banned-participants-title" tabindex="-1">
         <div class="modal-head">
-            <h3 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold">Miembros baneados
+            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold">Miembros baneados
                 <span v-pre class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
-            </h3>
+            </h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar miembros baneados"
                     data-close-dialog @click="bannedDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
@@ -1008,7 +1030,7 @@
         <template v-if="selectedStop">
             <div class="modal-head">
                 <div>
-                    <h3 id="place-detail-title" class="text-xl font-semibold">{{ selectedStop.item.name }}</h3>
+                    <h2 id="place-detail-title" class="text-xl font-semibold">{{ selectedStop.item.name }}</h2>
                     <!-- cat-* no pinta nada: es la marca de la categoría que lee el E2E. El color
                          entra por el token, como en la fila y en el pin. -->
                     <span class="place-chip badge-app mt-1" :class="'cat-' + (selectedStop.item.category || 'OTHER')"><span class="place-category-label" :style="categoryStyle(selectedStop.item.category)" v-html="categoryIconHtml(selectedStop.item.category, 14)"></span>{{ getCategoryLabel(selectedStop.item.category) }}</span>
@@ -1019,14 +1041,14 @@
             <p v-if="requestError" class="notice notice--danger mb-4" role="alert">{{ requestError }}</p>
             <!-- La región existe antes que el aviso: así un lector lo anuncia cuando aparece. -->
             <div role="status">
-                <p v-for="text in selectedConflicts" :key="text" class="schedule-conflict mb-4"><span v-html="iconHtml('triangle-alert', 16)"></span>{{ text }}</p>
+                <p v-for="text in selectedConflicts" :key="text" class="schedule-conflict notice notice--warn mb-4"><span v-html="iconHtml('triangle-alert', 16)"></span>{{ text }}</p>
             </div>
             <!-- [SCH] AC-15 + [DIS-B03] (MERGE): el editor está detrás de canEditPlan (owner O
                  editor), la misma condición que el resto de la edición del itinerario. Va antes que
                  los datos: en un teléfono es lo que se viene a hacer. -->
             <div th:if="${canEditPlan}" class="visit-editor">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h4 class="font-semibold">Editar la parada</h4>
+                    <h3 class="font-semibold">Editar la parada</h3>
                     <span role="status"><span v-if="saving" class="saving-note">Guardando…</span></span>
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">

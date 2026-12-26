@@ -43,7 +43,7 @@ Estas decisiones están tomadas y son las que la implementación debe respetar.
 | D-7 | La manija es un botón real con teclado: Enter/Space levanta, ↑/↓ mueve la ranura, Enter/Space suelta, Escape cancela | Accesibilidad (P-4); el foco se queda en la manija |
 | D-8 | `touch-action: none` solo en la manija | El drag funciona en táctil sin romper el scroll de la página |
 | D-9 | El resumen del header se previsualiza en vivo durante el arrastre con la misma cuenta de `PlanItinerarySummary` (paradas, tiempo total, km) | Ver el costo del orden antes de soltar; el servidor lo confirma al refrescar |
-| D-10 | El mapa no se actualiza durante el arrastre: marcadores y ruta se redibujan al soltar, como hoy | Actualizar Leaflet por `pointermove` es costoso y el prototipo ganó con el preview en lista + resumen |
+| D-10 | Los pines y la ruta de las paradas siguen el orden que se ve en la lista: se redibujan cada vez que la parada arrastrada cambia de ranura, no en cada `pointermove`. El encuadre del mapa no se mueve | El recorrido se entiende en el mapa antes de soltar, y solo se redibujan las paradas |
 | D-11 | Una fila que cambia de grupo de día durante el preview se monta en el grupo nuevo sin animación | Vue remonta la clave al cambiar de `<ol>`; FLIP anima las filas que persisten |
 | D-12 | Anuncios de posición en un `aria-live` off-screen y `prefers-reduced-motion` desactiva la animación | Teclado y motion; convención [STD] de la página |
 
@@ -113,7 +113,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y muestra el error |
 | AC-06 | Una parada con horario fijado conserva su hora en el preview y las siguientes se recalculan desde ese pin |
 | AC-07 | El resumen del header se previsualiza en vivo durante el arrastre y queda confirmado por el servidor tras soltar |
-| AC-08 | El mapa y la ruta se actualizan al soltar, no durante el arrastre |
+| AC-08 | Mientras se arrastra, los números de los pines y la ruta siguen el orden de la lista sin mover el encuadre; si el cambio se cancela o no se guarda, vuelven al anterior |
 | AC-09 | La manija es enfocable y opera por teclado: Enter/Space levanta, ↑/↓ mueve, Enter/Space suelta, Escape cancela |
 | AC-10 | El reorden funciona en pantalla táctil y el scroll de la página no se rompe (`touch-action` limitado a la manija) |
 | AC-11 | Los cambios de posición se anuncian en un `aria-live` y `prefers-reduced-motion` desactiva la animación |
@@ -154,7 +154,7 @@ punta a punta, igual que el resto del espejo hoy.
 |---|-------|-----------|--------|-------|
 | 1 | Manija | Botón de arrastre con pointer events, `setPointerCapture`, `touch-action`, drop persistente con rollback (reemplaza el HTML5 DnD) | AC-01, AC-05, AC-10 | ~0.5 día |
 | 2 | Reflow en vivo | FLIP, `displayOrder`, preview de horario con el espejo (incluye pines en el espejo y los 4 valores nuevos del seed), `autoSchedule` off | AC-02, AC-03, AC-04, AC-06, AC-12 | ~1 día |
-| 3 | Resumen y mapa | Resumen del header en vivo durante el drag; mapa y ruta al soltar | AC-07, AC-08 | ~0.5 día |
+| 3 | Resumen y mapa | Resumen del header, pines y ruta en vivo durante el drag | AC-07, AC-08 | ~0.5 día |
 | 4 | Teclado y motion | Manija enfocable, teclado completo, `aria-live`, reduced-motion, hint | AC-09, AC-11 | ~0.5 día |
 
 Total estimado: 2.5 días.
@@ -179,7 +179,7 @@ Total estimado: 2.5 días.
 | Drag accidental al hacer scroll en táctil desde la card | D-1/D-8: solo la manija captura el gesto y solo ella desactiva el scroll |
 | Prettier/Checkstyle sobre los JS tocados | El gate corre el check sobre `resources`; el subagente corre `gate.ps1 check` en cada slice |
 
-Fuera de alcance: animar el mapa durante el drag (D-10), reordenar en la vista
+Fuera de alcance: animar el paso de los pines de un orden al otro (D-10), reordenar en la vista
 pública (es de solo lectura), contenedores de drop por día como zonas
 independientes (el orden es plano y así queda), y cambiar el endpoint de
 persistencia.

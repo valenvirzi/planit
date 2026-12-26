@@ -338,7 +338,7 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 - **Categoría en una parada:** píldora gris con texto normal. En oscuro usa el tono de control para separarse de la tarjeta.
 - **Estado** (`.badge-app` con `--ok`, `--info`, `--warn` o `--danger`): píldora con fondo pastel y texto oscuro del mismo tono.
 - **Visibilidad:** Azul de Ruta al 10% con texto Azul de Ruta en el landing, y badge verde o gris en Mis planes. Nunca con relleno pleno de marca, porque se confunde con un botón.
-- **Dato del plan:** bloque de 10px de radio con un rótulo mínimo sobre su valor, dentro de la ficha del detalle.
+- **Dato del plan:** bloque de 8px de radio con un rótulo mínimo sobre su valor, dentro de la ficha del detalle.
 
 ### Cards / Containers
 

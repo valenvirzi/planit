@@ -71,9 +71,10 @@ export const directionsLink = (place, props = {}) =>
  * anchor, which is always the badge's centre. `popupAnchor` is only passed when a view
  * needs the popup to clear the badge. `shift` draws the badge that many pixels to the right of
  * its point, at any zoom, for two markers that would otherwise cover each other.
+ * `focusable: false` leaves the marker to the pointer: the keyboard needs another way in.
  */
 export const buildMarker = (place, options = {}) => {
-  const { badge, className = 'custom-div-icon', size = 30, shift = 0, popupAnchor } = options;
+  const { badge, className = 'custom-div-icon', size = 30, shift = 0, popupAnchor, focusable = true } = options;
   const icon = L.divIcon({
     className,
     html: badge,
@@ -81,5 +82,5 @@ export const buildMarker = (place, options = {}) => {
     iconAnchor: [size / 2 - shift, size / 2],
     ...(popupAnchor ? { popupAnchor } : {})
   });
-  return L.marker([place.latitude, place.longitude], { icon });
+  return L.marker([place.latitude, place.longitude], { icon, keyboard: focusable });
 };
