@@ -364,7 +364,9 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       new com.valhalla.domain.plan.PlanBudget(
         budget.getMinimum(),
         budget.getMaximum(),
-        budget.getNotes()
+        budget.getNotes(),
+        // El formulario no la pide: es la de "Sorprendeme".
+        plan.getBudget().getPeople()
       )
     );
     planRepository.save(plan);
@@ -960,11 +962,15 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       new com.valhalla.domain.plan.PlanBudget(
         source.getBudget().getMinimum(),
         source.getBudget().getMaximum(),
-        source.getBudget().getNotes()
+        source.getBudget().getNotes(),
+        source.getBudget().getPeople()
       )
     );
+    copy.setSurpriseStyle(source.getSurpriseStyle());
     copy.setEventDate(source.getEventDate());
     copy.setEventTime(source.getEventTime());
+    copy.setDayEndTime(source.getDayEndTime());
+    copy.setTransportMode(source.getTransportMode());
     // The copy is born private: publishing is the new owner's decision (AC-04).
     copy.setIsPublic(false);
     copy.setAdministrator(cloner);
@@ -975,8 +981,13 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       PlanPlace entryCopy = new PlanPlace();
       entryCopy.setPlace(entry.getPlace()); // same persisted Place entity, not a copy (AC-06)
       entryCopy.setDescription(entry.getDescription());
+      // The copy keeps the date of the plan, so a pinned day still falls where it was chosen.
       entryCopy.setVisitDate(entry.getVisitDate());
       entryCopy.setVisitTime(entry.getVisitTime());
+      entryCopy.setTimePinned(entry.isTimePinned());
+      entryCopy.setDurationMinutes(entry.getDurationMinutes());
+      entryCopy.setTransportModeToNext(entry.getTransportModeToNext());
+      entryCopy.setTravelMinutesToNext(entry.getTravelMinutesToNext());
       entryCopy.setSortOrder(order);
       order++;
       copy.addPlanPlace(entryCopy);

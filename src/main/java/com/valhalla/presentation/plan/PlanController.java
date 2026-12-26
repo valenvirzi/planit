@@ -213,14 +213,7 @@ public class PlanController {
       );
     model.put("estimatedPrices", estimatedPrices);
     model.put("allPlaces", java.util.Collections.emptyList());
-    com.valhalla.domain.plan.PlanBudget budget = plan.getBudget();
-    model.put("budgetPeople", budget == null ? null : budget.getPeople());
-    String budgetNotes = budget == null ? null : budget.getNotes();
-    boolean isSurprise = budgetNotes != null && budgetNotes.startsWith("Sorprendeme:");
-    model.put(
-      "surpriseAgain",
-      isSurprise ? SurprisePlanFactory.againParams(plan) : java.util.Collections.emptyMap()
-    );
+    model.put("budgetPeople", plan.getBudget().getPeople());
     addBookmarkFlags(model, plan, userEmail);
     return new ModelAndView(VIEW_PLAN_DETAIL, model);
   }

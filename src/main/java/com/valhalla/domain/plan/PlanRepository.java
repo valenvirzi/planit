@@ -20,6 +20,8 @@ public interface PlanRepository {
     int size
   );
   Optional<Plan> findById(UUID id);
+  /** Reserva el plan hasta que termine la transaccion: otro pedido igual espera su turno. */
+  void lockById(UUID id);
   List<Plan> findByIsPublicTrue();
   /** [FOLLOW] Planes publicos de un conjunto de autores: el scope Siguiendo en una sola query. */
   List<Plan> findByIsPublicTrueAndAdministratorIdIn(Collection<UUID> administratorIds);

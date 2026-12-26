@@ -35,8 +35,8 @@ visto en un plan propio.
 | AC-02 | La copia pertenece al usuario logueado (`administrator` = cloner) y aparece en su lista `/plans` |
 | AC-03 | La copia tiene `shortCode` nuevo y unico; nunca hereda el del original |
 | AC-04 | La copia nace **privada** (`isPublic = false`) aunque el original sea publico |
-| AC-05 | Se copian nombre, descripcion, fecha y hora del evento |
-| AC-06 | Se copia el itinerario completo: cada `PlanPlace` con mismo lugar, descripcion, fecha/hora de visita y posicion; los `Place` son los mismos persistidos, no se duplican |
+| AC-05 | Se copian nombre, descripcion, fecha y hora del evento, hora de cierre del dia, traslado y presupuesto. La copia de un plan sorpresa tambien es un plan sorpresa |
+| AC-06 | Se copia el itinerario completo: cada `PlanPlace` con mismo lugar, descripcion, fecha/hora de visita, si ese horario esta fijado, duracion, traslado hacia la siguiente y posicion; los `Place` son los mismos persistidos, no se duplican |
 | AC-07 | La copia no tiene participantes |
 | AC-08 | El original queda intacto: mismos participantes, mismo `shortCode`, mismo itinerario |
 | AC-09 | Un plan publico lo puede clonar cualquier usuario autenticado, aunque no sea participant |
@@ -57,6 +57,7 @@ visto en un plan propio.
 | U-03 | `clonePlan()` de un plan publico deja la copia con `isPublic = false` | AC-04 |
 | U-04 | `clonePlan()` copia nombre, descripcion, fecha y hora | AC-05 |
 | U-05 | `clonePlan()` copia todos los `PlanPlace` con sus lugares, descripciones, fechas y orden | AC-06 |
+| U-14 | `clonePlan()` conserva traslado, cierre del dia, estilo sorpresa y personas, y en cada parada el horario fijado, la duracion y el traslado del tramo | AC-05, AC-06 |
 | U-06 | `clonePlan()` deja la copia sin participantes | AC-07 |
 | U-07 | `clonePlan()` con plan privado y cloner que no es administrator ni participant lanza `PlanNotFoundException` | AC-10 |
 | U-08 | `clonePlan()` con plan privado clonado por su participant funciona | AC-10 |

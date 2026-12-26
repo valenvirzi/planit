@@ -17,6 +17,7 @@ import {
     LEG_MODE_LABELS,
     MAX_VISIT_MINUTES,
     MIN_VISIT_MINUTES,
+    effectiveMinutes,
     formatClock,
     formatDate,
     formatDuration,
@@ -1331,6 +1332,24 @@ createApp({
             }, 'No se pudo reordenar.');
         };
 
+        /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
+           algo que cargó una persona. Una sugerencia trae hasta tres paradas: si hay más, alguna se
+           agregó. La duración siempre viene escrita; es de la persona cuando no es la que le toca
+           al lugar. Espeja SurprisePlanServiceImpl.losesWork(). */
+        const suggestionLosesWork = computed(() => planPlaces.value.length > 3 || planPlaces.value.some((item) => Boolean(
+            item.description || item.timePinned || item.transportModeToNext || item.travelMinutesToNext
+            || (item.durationMinutes
+                && item.durationMinutes !== effectiveMinutes({ place: scheduleStopOf(item).place }))
+        )));
+        // Se pide una sola vez: hasta que llega la página nueva el botón queda deshabilitado.
+        const suggesting = ref(false);
+        const onSuggest = () => { suggesting.value = !suggestionLosesWork.value; };
+        const onSuggestConfirmed = (event) => {
+            event.target.elements.discardEdits.value = 'true';
+            suggesting.value = true;
+        };
+        window.addEventListener('pageshow', () => { suggesting.value = false; });
+
         /* La card que toca abrir al llegar: la del formulario que el servidor rechazó, con lo que
            se escribió y el foco en el campo, o la que pide el ancla del link. */
         const openFromTheServer = async () => {
@@ -1352,6 +1371,10 @@ createApp({
             } else if (window.location.hash === '#config-roles' && configDialog.value) {
                 activeConfigTab.value = 'roles';
                 openConfig();
+            } else {
+                // Al montar, Vue vuelve a dibujar el destino del ancla y se pierde el foco.
+                const heading = window.location.hash === '#itinerary-heading' ? '#itinerary-heading, ' : '';
+                document.querySelector(heading + '#surprise-notice')?.focus();
             }
         };
 
@@ -1414,7 +1437,8 @@ createApp({
             dragSummary,
             dragAnnouncement, conflictAnnouncement, canReorderStops, planDate, defaultModeLabel, LEG_ICONS,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
-            noticeBox, errorBox, categoryStyle,
+            noticeBox, errorBox, categoryStyle, suggestionLosesWork, suggesting, onSuggest,
+            onSuggestConfirmed,
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
             formatDate, onPlaceClosed, setDraft, fieldValue, durationRejected, updateDuration, addPlace,
             removePlace, onHandleDown, onHandleKeydown

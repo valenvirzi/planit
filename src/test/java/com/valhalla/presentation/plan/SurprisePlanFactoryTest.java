@@ -6,70 +6,14 @@ import static org.hamcrest.Matchers.*;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanBudget;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SurprisePlanFactoryTest {
-
-  @Test
-  void againParams_extraeDatosDelPlanSorpresa() {
-    Plan plan = new Plan();
-    plan.setEventDate(LocalDate.of(2026, 12, 20));
-    plan.setBudget(
-      new PlanBudget(
-        new BigDecimal("10000"),
-        new BigDecimal("15000"),
-        "Sorprendeme: estilo cultura, presupuesto $15000 por persona",
-        3
-      )
-    );
-
-    Map<String, String> params = SurprisePlanFactory.againParams(plan);
-
-    assertThat(params.get("style"), is("cultura"));
-    assertThat(params.get("budget"), is("15000"));
-    assertThat(params.get("date"), is("2026-12-20"));
-    assertThat(params.get("people"), is("3"));
-  }
-
-  @Test
-  void againParams_usaMinimoSiNoHayMaximoYDefaults() {
-    Plan plan = new Plan();
-    plan.setBudget(new PlanBudget(new BigDecimal("5000"), new BigDecimal("5000"), null, null));
-
-    Map<String, String> params = SurprisePlanFactory.againParams(plan);
-
-    assertThat(params.get("style"), is("mixto"));
-    assertThat(params.get("budget"), is("5000"));
-    assertThat(params.containsKey("date"), is(false));
-    assertThat(params.containsKey("people"), is(false));
-  }
-
-  @Test
-  void againParams_sinMontosNiNotasNoIncluyeBudget() {
-    Plan plan = new Plan();
-    plan.setBudget(new PlanBudget());
-
-    Map<String, String> params = SurprisePlanFactory.againParams(plan);
-
-    assertThat(params.get("style"), is("mixto"));
-    assertThat(params.containsKey("budget"), is(false));
-  }
-
-  @Test
-  void againParams_esDefensivoAntePlanOBudgetNulo() {
-    assertThat(SurprisePlanFactory.againParams(null).get("style"), is("mixto"));
-
-    Plan plan = new Plan();
-    plan.setBudget(null);
-    assertThat(SurprisePlanFactory.againParams(plan).get("style"), is("mixto"));
-  }
 
   @Test
   void build_conPresupuestoMinimoYAireLibreCubreRamasDeSeleccion() {
