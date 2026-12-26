@@ -40,7 +40,7 @@ class PlanDateMoveNoticeTest {
   }
 
   @Test
-  void diceElAnioSoloSiCambia() {
+  void diceElAnioSiLasFechasDeAntesYDeAhoraNoCaenTodasEnElMismo() {
     assertThat(
       notice(365, "2028-02-13"),
       is("Listo. La parada con horario fijo pasó al 13/02/2028.")
@@ -50,6 +50,22 @@ class PlanDateMoveNoticeTest {
       is(
         "Listo. Las 2 paradas con horario fijo se corrieron 1 día: ahora van del 31/12/2027 al" +
         " 01/01/2028."
+      )
+    );
+    // Del 01/01/2027 al 02/01/2027, un día para atrás.
+    assertThat(
+      notice(-1, "2026-12-31", "2027-01-01"),
+      is(
+        "Listo. Las 2 paradas con horario fijo se corrieron 1 día: ahora van del 31/12/2026 al" +
+        " 01/01/2027."
+      )
+    );
+    // Del 31/12/2026 al 01/01/2027, un día para adelante: ahora caen en un año, antes en dos.
+    assertThat(
+      notice(1, "2027-01-01", "2027-01-02"),
+      is(
+        "Listo. Las 2 paradas con horario fijo se corrieron 1 día: ahora van del 01/01/2027 al" +
+        " 02/01/2027."
       )
     );
   }
