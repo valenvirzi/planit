@@ -130,10 +130,7 @@ public class PlaceShareIntegrationTest {
 
     // [PSHARE-005] Como llegar a Google Maps con el nombre y la direccion, como en el resto de la
     // app: en el catalogo la coordenada puede no coincidir con la direccion.
-    assertThat(
-      html,
-      containsString("destination=Cafe%20de%20Prueba%20Av.%20Siempreviva%20742\"")
-    );
+    assertThat(html, containsString("destination=Cafe%20de%20Prueba%20Av.%20Siempreviva%20742\""));
   }
 
   @Test

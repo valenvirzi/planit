@@ -61,14 +61,12 @@ export const directionsUrl = (place) => {
 };
 
 /** The "Cómo llegar" link the three popups share. `props` overrides the classes. */
-export const directionsLink = (place, props = {}) =>
-  directionsUrl(place) && el('a', {
-    href: directionsUrl(place),
-    target: '_blank',
-    rel: 'noopener',
-    text: 'Cómo llegar',
-    ...props
-  });
+export const directionsLink = (place, props = {}) => {
+  const href = directionsUrl(place);
+  return href
+    ? el('a', { href, target: '_blank', rel: 'noopener', text: 'Cómo llegar', ...props })
+    : null;
+};
 
 /**
  * A marker at the place's coordinates, carrying `options.badge` as its icon, NOT added to

@@ -691,12 +691,15 @@ createApp({
     };
 
     const closeDetails = async () => {
+      const place = selectedPlace.value;
       selectedPlace.value = null;
       if (map) map.closePopup();
       const trigger = detailTrigger;
       detailTrigger = null;
       await nextTick();
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      // Los pines se redibujan con cada filtro: si el que abrió el panel ya no está, vale el nuevo.
+      const target = trigger?.isConnected ? trigger : markersByPlaceId.get(place?.id)?.getElement();
+      target?.focus({ preventScroll: true });
     };
 
     /* Leaflet parses a String popup as HTML, and the place name comes from the admin ABM

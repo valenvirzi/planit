@@ -299,8 +299,8 @@
                   <dd class="whitespace-pre-line">{{ readableHours(selectedPlace.openingHours) }}</dd>
                 </div>
               </div>
-              <div v-if="selectedPlace.phone" class="flex gap-2">
-                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Phone')"></span>
+              <div v-if="selectedPlace.phone" class="flex items-center gap-2">
+                <span class="shrink-0 text-gray-600" v-html="lucideIcon('Phone')"></span>
                 <div>
                   <dt class="sr-only">Teléfono</dt>
                   <dd>
@@ -312,8 +312,8 @@
                 </div>
               </div>
               <!-- v-if por href: una web que no se puede abrir no se muestra como link roto. -->
-              <div v-if="websiteHref(selectedPlace.website)" class="flex gap-2">
-                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Globe')"></span>
+              <div v-if="websiteHref(selectedPlace.website)" class="flex items-center gap-2">
+                <span class="shrink-0 text-gray-600" v-html="lucideIcon('Globe')"></span>
                 <div class="min-w-0">
                   <dt class="sr-only">Sitio web</dt>
                   <dd>
@@ -330,8 +330,8 @@
                    coinciden, asi que el link sigue el texto para no mandar a otra calle. El
                    nombre desambigua direcciones vagas (ej. "Palermo"). Sin direccion va a la
                    coordenada. -->
-              <div v-if="directionsUrl(selectedPlace)" class="flex gap-2">
-                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Navigation')"></span>
+              <div v-if="directionsUrl(selectedPlace)" class="flex items-center gap-2">
+                <span class="shrink-0 text-gray-600" v-html="lucideIcon('Navigation')"></span>
                 <div class="min-w-0">
                   <dt class="sr-only">Cómo llegar</dt>
                   <dd>

@@ -321,7 +321,7 @@ src/main/webapp/resources/core/js/
   lib/category-colors.js   categoryColor(): token de color por categoría  [shipped]
   lib/category-labels.js   categoryLabel(): nombre en castellano de la categoría [shipped]
   lib/plan-schedule.js     preview del horario: espeja la calculadora del servidor; también los tramos y los conflictos del detalle [shipped]
-  lib/print-sheet.js       renderPrintSheet(): los días de la hoja impresa, al día con lo que se edita en el detalle [shipped]
+  lib/print-sheet.js       renderPrintSheet(): los días y las notas de la hoja impresa, al día con lo que se edita en el detalle [shipped]
   <vendored>.js            vue.global.prod.js, tailwind-browser.js, lucide.min.js, leaflet.js
 ```
 
@@ -340,7 +340,8 @@ the marker badges and `place-import.js` for the importer's circle markers.
 hand-built copies of the same `L.divIcon` + `L.marker` pair and three copies of the
 directions URL: the category icon as a Lucide name, an SVG element or markup
 (`categoryIconName`, `categoryIconNode`, `categoryIconHtml`), the "Cómo llegar" link built
-from the place's address text (`directionsUrl`, `directionsLink`), and `buildMarker()`,
+from the place's name and address, or its coordinates when it has no address (`directionsUrl`,
+`directionsLink`; `Directions.java` is the same rule for the server templates), and `buildMarker()`,
 which returns a marker that is **not** added to a map -- callers chain
 `.addTo(map).bindPopup(popup)`. Its `badge` option is a DOM Element, not markup: Leaflet 1.9
 appends an `Element` passed as `divIcon({ html })`, which is why no view hands Leaflet HTML

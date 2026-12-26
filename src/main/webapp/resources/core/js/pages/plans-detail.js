@@ -721,7 +721,7 @@ createApp({
                 // la coordenada, que el dataset trae desfasada), con el nombre delante para
                 // desambiguar; mismo criterio que el resto.
                 el('br'),
-                directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' }),
+                directionsLink(place, { class: 'link link--alone mt-1 inline-block py-1 font-medium' }),
                 action
             ]);
             /* Los pines que no son del plan quedan fuera del recorrido del teclado: hay uno por cada

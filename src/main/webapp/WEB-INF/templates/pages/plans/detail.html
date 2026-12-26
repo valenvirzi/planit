@@ -653,8 +653,8 @@
                             </div>
                             <div class="stop-actions">
                                 <!-- [MAPS] Como llegar en la lista del itinerario, ademas del mapa:
-                                     mismo link que la ficha y el popup (direccion de texto). -->
-                                <a v-if="stop.item.address" class="stop-directions link" :href="directionsUrl(stop.item)"
+                                     mismo link que la ficha y el popup. -->
+                                <a v-if="directionsUrl(stop.item)" class="stop-directions link link--alone" :href="directionsUrl(stop.item)"
                                     target="_blank" rel="noopener">
                                     <span v-html="iconHtml('navigation', 14)"></span>C&oacute;mo llegar
                                 </a>
@@ -1130,13 +1130,13 @@
                 </div>
                 <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCION del lugar
                      (la misma que se muestra arriba), no la coordenada: el dataset las trae
-                     desfasadas. El nombre delante desambigua direcciones vagas. Sin direccion,
-                     sin link. -->
-                <template v-if="selectedStop.item.address">
+                     desfasadas. El nombre delante desambigua direcciones vagas. Sin direccion
+                     va a la coordenada. -->
+                <template v-if="directionsUrl(selectedStop.item)">
                     <div class="place-fact">
                         <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>Cómo llegar</dt>
-                        <dd><a class="link inline-block py-0.5"
-                            :href="'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent((selectedStop.item.name + ' ' + selectedStop.item.address).trim())"
+                        <dd><a class="link link--alone inline-block py-0.5"
+                            :href="directionsUrl(selectedStop.item)"
                             target="_blank" rel="noopener">Abrir en Google Maps</a></dd>
                     </div>
                 </template>
