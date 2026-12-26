@@ -111,7 +111,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | AC-02 | Mientras se arrastra, la lista reacomoda en vivo con animación y la parada arrastrada se destaca; suelta y queda |
 | AC-03 | Los horarios derivados de todas las paradas se recalculan en vivo durante el arrastre cuando `autoSchedule` está activo |
 | AC-04 | Con `autoSchedule` desactivado, reordenar no cambia horarios ni en preview ni tras soltar |
-| AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y lo dice en la parada movida, con "Reintentar" (#81). Si se cortó la respuesta, el orden que queda es el que tiene el servidor |
+| AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y lo dice en la parada movida, con "Reintentar", hasta el próximo cambio (#81). Si se cortó la respuesta, el orden que queda es el que tiene el servidor |
 | AC-06 | Una parada con horario fijado conserva su hora en el preview y las siguientes se recalculan desde ese pin |
 | AC-07 | El resumen del header se previsualiza en vivo durante el arrastre y queda confirmado por el servidor tras soltar |
 | AC-08 | Mientras se arrastra, los números de los pines y la ruta siguen el orden de la lista sin mover el encuadre; si el cambio se cancela o no se guarda, vuelven al anterior |

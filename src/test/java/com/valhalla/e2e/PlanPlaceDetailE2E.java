@@ -570,7 +570,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
     Locator ficha = page.locator("#plan-summary");
     Locator mapa = page.locator("#map");
-    Locator recorrido = page.locator(".itinerary-panel");
+    Locator recorrido = page.locator(".itinerary-frame");
     Locator participantes = page.locator("#participants-section");
     double fichaX = ficha.boundingBox().x;
     double mapaX = mapa.boundingBox().x;

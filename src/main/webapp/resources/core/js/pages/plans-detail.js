@@ -482,6 +482,7 @@ createApp({
         const showError = (message) => { requestError.value = message; };
         const save = (change, failure, report = showError) => {
             clearNotices();
+            if (!saving.value) dropOldFailures();
             revision++;
             // Una parada levantada sin soltar todavía no es un cambio, y no convive con otro.
             if (draggingIndex.value !== null) cancelDrag();
@@ -1121,6 +1122,11 @@ createApp({
             order: 'No se guardó el nuevo orden.',
             remove: 'No se quitó la parada.'
         };
+        /* Un orden o una baja que no salió dejó todo como estaba: su aviso dura hasta el próximo
+           cambio. El de un campo sigue mientras haya algo escrito sin guardar. */
+        const dropOldFailures = () => Object.entries(failures.value).forEach(([key, { what, retrying }]) => {
+            if (['order', 'remove'].includes(what) && !retrying) delete failures.value[key];
+        });
         const failureOf = (what) => failures.value[draftKey(selectedStop.value.item, what)];
         const failuresOf = (item) => Object.values(failures.value).filter(({ placeId }) => placeId === item.id);
         const isRefusal = ({ status }) => status >= 400 && status < 500;
@@ -1682,7 +1688,7 @@ createApp({
         /* [REO] D-4: la persistencia es la de siempre: splice optimista (con FLIP, D-2), POST
            /reorder con los entryId en el orden nuevo y rollback si el servidor falla; el mapa
            se redibuja al soltar (D-10) y refreshSchedule trae después las horas derivadas. El aviso
-           de un orden que no se guardó dura hasta el próximo reorden. */
+           de un orden que no se guardó dura hasta el próximo cambio. */
         const commitReorder = (from, to) => {
             const previous = [...planPlaces.value];
             const moved = previous[from];
