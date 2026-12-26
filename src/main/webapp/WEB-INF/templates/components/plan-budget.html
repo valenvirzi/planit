@@ -10,16 +10,17 @@
 
   <p th:if="${plan.budget != null and plan.budget.estimated}">
     <span class="plan-budget-muted" th:text="${isPlanAdministrator ? 'Tu presupuesto: ' : 'Presupuesto del plan: '}">Tu presupuesto: </span>
-    <strong>ARS <span th:text="${#numbers.formatDecimal(plan.budget.minimum, 1, 'POINT', 0, 'COMMA')}"></span><span th:if="${plan.budget.range}"> &ndash; <span th:text="${#numbers.formatDecimal(plan.budget.maximum, 1, 'POINT', 0, 'COMMA')}"></span></span></strong>
-    <span class="plan-budget-muted"> / persona</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}" class="plan-budget-muted"> · <span th:text="${plan.budget.people}"></span> pers. = ARS <span th:text="${#numbers.formatDecimal(plan.budget.minimum * plan.budget.people, 1, 'POINT', 0, 'COMMA')}"></span><span th:if="${plan.budget.range}"> &ndash; <span th:text="${#numbers.formatDecimal(plan.budget.maximum * plan.budget.people, 1, 'POINT', 0, 'COMMA')}"></span></span></span>
+    <strong class="tabular-nums" th:text="${'$' + #numbers.formatDecimal(plan.budget.minimum, 1, 'POINT', 0, 'COMMA') + (plan.budget.range ? ' a $' + #numbers.formatDecimal(plan.budget.maximum, 1, 'POINT', 0, 'COMMA') : '')}">$10.000 a $25.000</strong>
+    <span class="plan-budget-muted"> por persona</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}" class="plan-budget-muted tabular-nums"
+      th:text="${' · para ' + plan.budget.people + ' personas: $' + #numbers.formatDecimal(plan.budget.minimum * plan.budget.people, 1, 'POINT', 0, 'COMMA') + (plan.budget.range ? ' a $' + #numbers.formatDecimal(plan.budget.maximum * plan.budget.people, 1, 'POINT', 0, 'COMMA') : '')}"> · para 4 personas: $40.000 a $100.000</span>
   </p>
   <p class="plan-budget-muted" th:unless="${plan.budget != null and plan.budget.estimated}">Sin estimar</p>
 
   <!-- La cuenta la hace plans-detail.js: el renglón guarda su lugar hasta tenerla. -->
   <p id="itinerary-estimate" data-needs-app="room" th:hidden="${itinerarySummary.stopCount == 0}">
     <span class="plan-budget-muted">Costo estimado: </span>
-    <strong>ARS <span id="itinerary-estimated-cost">0,00</span></strong><span class="plan-budget-muted"> / persona</span><span id="itinerary-estimate-people" class="plan-budget-muted" th:if="${plan.budget.people != null and plan.budget.people > 1}"> · total ARS <span id="itinerary-estimated-total">0,00</span></span>
-    <span id="itinerary-over-budget" class="plan-budget-over" hidden> · te pasás por ARS <span id="itinerary-over-amount">0,00</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}"> / pers.</span></span>
+    <strong class="tabular-nums">$<span id="itinerary-estimated-cost">0</span></strong><span class="plan-budget-muted"> por persona</span><span id="itinerary-estimate-people" class="plan-budget-muted tabular-nums" th:if="${plan.budget.people != null and plan.budget.people > 1}"> · total $<span id="itinerary-estimated-total">0</span></span>
+    <span id="itinerary-over-budget" class="plan-budget-over tabular-nums" hidden> · te pasás por $<span id="itinerary-over-amount">0</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}"> por persona</span></span>
   </p>
 
   <p th:if="${plan.surprise}" class="plan-budget-muted">Plan sorpresa · ajustá las paradas desde el detalle.</p>

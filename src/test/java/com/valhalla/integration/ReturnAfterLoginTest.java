@@ -4,6 +4,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -25,7 +26,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +39,7 @@ import org.springframework.web.util.UriComponentsBuilder;
  * Quien abre sin sesión una página protegida entra y llega a esa página. El destino viaja en el
  * mismo {@code redirect} que arman los links (SharedPlanLoginTest), y solo lo lleva la navegación a
  * una página: lo que pidió un script, un POST o una ruta que no se puede abrir va al login sin
- * vuelta. Escenarios I-27..I-33 de 08-AUT.
+ * vuelta. Escenarios I-27..I-33 de 08-AUT, e I-25..I-27 de 01-LOG.
  */
 @WebIntegrationTest
 @Transactional
@@ -53,6 +56,7 @@ public class ReturnAfterLoginTest {
   private static final String ADMIN = "vuelta.admin@test.com";
   private static final String LOGIN = "/auth/login";
   private static final String ADMIN_LOGIN = "/admin/login";
+  private static final String SESSION_CLOSED = "id=\"session-closed\"";
   private static final String ID = "00000000-0000-0000-0000-000000000000";
 
   @Autowired
@@ -217,7 +221,76 @@ public class ReturnAfterLoginTest {
     }
   }
 
+  // --- La sesión que se cerró desde otro lado ---
+
+  @Test
+  public void aSessionClosedElsewhereExplainsItAtLoginAndKeepsThePage() throws Exception {
+    MockHttpSession closed = sessionClosedByAnotherLogin(login(USER));
+
+    MvcResult repeated = mvc
+      .perform(navigation("/plans/calendar?month=5").session(closed))
+      .andExpect(redirectedUrl("/plans/calendar?month=5"))
+      .andReturn();
+    MockHttpSession guest = (MockHttpSession) repeated.getRequest().getSession();
+    String loginPage = locationOf(navigation("/plans/calendar?month=5").session(guest));
+
+    assertThat(destinationOf(loginPage, LOGIN), is("/plans/calendar?month=5"));
+    mvc
+      .perform(get(URI.create(loginPage)).session(guest))
+      .andExpect(content().string(containsString(SESSION_CLOSED)));
+    mvc
+      .perform(get(LOGIN).session(guest))
+      .andExpect(content().string(not(containsString(SESSION_CLOSED))));
+  }
+
+  @Test
+  public void aClosedSessionStillOpensWhatIsPublic() throws Exception {
+    MockHttpSession closed = sessionClosedByAnotherLogin(login(USER));
+
+    MvcResult repeated = mvc
+      .perform(navigation("/for-you").session(closed))
+      .andExpect(redirectedUrl("/for-you"))
+      .andReturn();
+
+    mvc
+      .perform(navigation("/for-you").session((MockHttpSession) repeated.getRequest().getSession()))
+      .andExpect(status().isOk());
+  }
+
+  @Test
+  public void aFormSentFromAClosedSessionGoesToItsLogin() throws Exception {
+    mvc
+      .perform(
+        post("/profile/theme").with(csrf()).session(sessionClosedByAnotherLogin(login(USER)))
+      )
+      .andExpect(redirectedUrl(LOGIN));
+
+    MvcResult admin = mvc
+      .perform(
+        post("/admin/users")
+          .with(csrf())
+          .session(sessionClosedByAnotherLogin(adminLogin(ADMIN, PASSWORD)))
+      )
+      .andExpect(redirectedUrl(ADMIN_LOGIN))
+      .andReturn();
+    mvc
+      .perform(get(ADMIN_LOGIN).session((MockHttpSession) admin.getRequest().getSession()))
+      .andExpect(content().string(containsString(SESSION_CLOSED)));
+  }
+
   // --- helpers ---
+
+  /** Dos logins seguidos de la misma cuenta: el segundo cierra la sesión del primero (AC-13). */
+  private MockHttpSession sessionClosedByAnotherLogin(MockHttpServletRequestBuilder login)
+    throws Exception {
+    MockHttpSession first = (MockHttpSession) mvc
+      .perform(login)
+      .andReturn()
+      .getRequest()
+      .getSession();
+    mvc.perform(login);
+    return first;
+  }
 
   private static MockHttpServletRequestBuilder navigation(String page) {
     return get(URI.create(page)).header(ACCEPT, PAGE_ACCEPT).header(FETCH_MODE, "navigate");

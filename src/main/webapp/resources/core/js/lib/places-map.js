@@ -12,6 +12,27 @@
 import { el } from './dom.js';
 import './map-labels.js';
 
+/* Dónde terminan los botones de zoom, desde el borde izquierdo del mapa: con el dedo miden 44px y
+   no 30 (brand.css, `pointer: coarse`). */
+const ZOOM_EDGE = window.matchMedia('(pointer: coarse)').matches ? 58 : 44;
+
+/* El encuadre del mapa de un plan, en el detalle y en la vista pública. El margen de arriba a la
+   izquierda esquiva los botones de zoom y el acercamiento tiene tope: con una sola parada, o varias
+   en la misma cuadra, no hay área que ajustar y el mapa se iba al detalle de la calle. */
+export const MAP_FRAME = {
+  paddingTopLeft: [ZOOM_EDGE + 16, 44],
+  paddingBottomRight: [44, 44],
+  maxZoom: 16,
+  animate: false
+};
+
+/* El globo entra en el mapa de un teléfono de 320px al lado de los botones de zoom, que van encima. */
+export const MAP_POPUP = {
+  maxWidth: 234 - ZOOM_EDGE,
+  autoPanPaddingTopLeft: [ZOOM_EDGE + 8, 20],
+  autoPanPaddingBottomRight: [8, 8]
+};
+
 const CATEGORY_ICONS = {
   RESTAURANT: 'Utensils',
   NIGHTLIFE: 'Music',

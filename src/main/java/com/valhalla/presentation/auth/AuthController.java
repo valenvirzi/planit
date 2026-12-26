@@ -6,6 +6,7 @@ import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
+import com.valhalla.presentation.shared.ClosedSession;
 import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.RegisterRequest;
@@ -74,6 +75,7 @@ public class AuthController {
     }
     model.addAttribute("error", "true".equals(error));
     model.addAttribute("email", LoginEmail.take(httpRequest));
+    model.addAttribute("sessionClosed", ClosedSession.take(httpRequest));
     addDestination(model, redirect);
     return LOGIN_VIEW;
   }

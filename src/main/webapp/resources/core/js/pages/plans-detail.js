@@ -29,6 +29,8 @@ import {
     scheduleStops
 } from '../lib/plan-schedule.js';
 import {
+    MAP_FRAME,
+    MAP_POPUP,
     buildMarker,
     categoryIconHtml,
     categoryIconNode,
@@ -117,21 +119,8 @@ const costLabel = (value) => {
 
 const hasCoordinates = (place) => place.latitude != null && place.longitude != null;
 
-/* Dónde terminan los botones de zoom, desde el borde izquierdo del mapa: con el dedo miden 44px y
-   no 30 (brand.css, `pointer: coarse`). */
-const ZOOM_EDGE = window.matchMedia('(pointer: coarse)').matches ? 58 : 44;
-
-/* El encuadre del mapa. El margen de arriba a la izquierda esquiva los botones de zoom y el
-   acercamiento tiene tope: con una sola parada, o varias en la misma cuadra, no hay área que
-   ajustar y el mapa se iba al detalle de la calle. Sin paradas se ve la ciudad, no el catálogo:
-   un lugar cargado lejos no tiene que alejar el mapa de nadie. */
-const FRAME = { paddingTopLeft: [ZOOM_EDGE + 16, 44], paddingBottomRight: [44, 44], maxZoom: 16, animate: false };
-/* El globo entra en el mapa de un teléfono de 320px al lado de los botones de zoom, que van encima. */
-const POPUP = {
-    maxWidth: 234 - ZOOM_EDGE,
-    autoPanPaddingTopLeft: [ZOOM_EDGE + 8, 20],
-    autoPanPaddingBottomRight: [8, 8]
-};
+/* Sin paradas se ve la ciudad, no el catálogo: un lugar cargado lejos no tiene que alejar el mapa de
+   nadie. */
 const CITY_CENTER = [-34.59, -58.40];
 const CITY_ZOOM = 12;
 
@@ -736,7 +725,7 @@ createApp({
                lugar del catálogo, y para agregarlos con teclado está el buscador. */
             const marker = buildMarker(place, {
                 badge, shift, popupAnchor: [shift, 0], focusable: stopNumber !== null
-            }).addTo(layer).bindPopup(popup, POPUP);
+            }).addTo(layer).bindPopup(popup, MAP_POPUP);
             if (stopNumber === null) {
                 marker.getElement()?.setAttribute('title', place.name);
                 return;
@@ -789,7 +778,7 @@ createApp({
             // Al imprimir el tablero no se dibuja y el mapa mide 0: no hay donde ajustar nada.
             const fits = points.length > 0 && map.getSize().x > 0;
             framing = true;
-            if (fits) map.fitBounds(points, FRAME);
+            if (fits) map.fitBounds(points, MAP_FRAME);
             else map.setView(points[0] || CITY_CENTER, CITY_ZOOM, { animate: false });
             framing = false;
             movedByHand = false;

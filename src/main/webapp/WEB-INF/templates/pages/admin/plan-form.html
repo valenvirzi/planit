@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar plan' : 'Nuevo plan')}"></head>
+<head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar plan - PlanIt' : 'Nuevo plan - PlanIt')}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -283,7 +283,7 @@
             </table>
           </div>
           <p th:if="${#lists.isEmpty(plan.participants)}" class="mt-4 text-sm text-gray-600">
-            Todavía no hay participantes.
+            Todavía no hay otros participantes.
           </p>
 
           <!-- Invitacion con la autoridad del dueño del plan (AC-20). -->

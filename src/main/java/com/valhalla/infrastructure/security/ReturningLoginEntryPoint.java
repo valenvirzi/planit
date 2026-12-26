@@ -53,7 +53,8 @@ public class ReturningLoginEntryPoint extends LoginUrlAuthenticationEntryPoint {
     return accept != null && accept.contains(PAGE_TYPE);
   }
 
-  private static String pageOf(HttpServletRequest request) {
+  /** La ruta pedida, con su query string y sin el context path. */
+  static String pageOf(HttpServletRequest request) {
     String path = request.getRequestURI().substring(request.getContextPath().length());
     String query = request.getQueryString();
     return query == null ? path : path + "?" + query;

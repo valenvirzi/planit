@@ -134,6 +134,7 @@ sesion a `/auth/login`.
 | E-05 | `PublicPlanViewE2E` | En 320px: orden de los bloques, el Tab pasa de Imprimir a "Crear cuenta gratis" y a "Unirme al plan", la barra no tapa el final y en apaisado no se fija | AC-06, AC-15 |
 | E-06 | `PublicPlanViewE2E` | Un dedo sobre el mapa desplaza la pagina; dos dedos mueven el mapa | AC-16 |
 | E-07 | `PublicPlanViewE2E` | En celular y con sesion: la barra suma al plan y despues dice "Ya participás" y ofrece "Abrir el plan" | AC-06, AC-08 |
+| E-15 | `PublicPlanViewE2E` | En 320px, el globo de cada parada entra en el mapa sin quedar debajo de los botones de zoom | AC-16 |
 | E-08 | `PublicPlanViewE2E` | En celular, votar vuelve a la calificacion | AC-17 |
 | E-09 | `PublicPlanViewE2E` | Con teclado, elegir estrellas sin confirmar y volver al plan lo abre arriba; al confirmar se vuelve a la calificacion | AC-17 |
 | E-03 | `BrokenLinkE2E` | Link de plan inexistente o cortado y `/nope` sin sesion → explicacion y "Ver planes públicos"; con sesion ajena, `/plans/{id}` termina en la vista publica y un codigo de plan que no existe se avisa en Mis planes | AC-04, AC-10 |
