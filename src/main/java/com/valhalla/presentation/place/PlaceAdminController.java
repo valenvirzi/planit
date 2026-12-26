@@ -33,8 +33,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
  * ABM de places bajo /admin/places, espejo de {@code UserController}: listado, alta, edicion y
- * baja protegida. La baja chequea el uso en planes antes de tocar la fila (AC-11) y, si el lugar
- * esta en un plan, vuelve al listado con el motivo en flash attribute sin borrar nada.
+ * baja protegida. El listado ya dice que lugares estan en un plan y no los ofrece para borrar; la
+ * baja vuelve a chequearlo antes de tocar la fila (AC-11), por si un plan lo sumo mientras tanto, y
+ * vuelve al listado con el motivo en flash attribute sin borrar nada.
  */
 @Controller
 @RequestMapping("/admin/places")
@@ -104,6 +105,7 @@ public class PlaceAdminController {
     Map<String, Object> model = new ModelMap();
     model.put("list", list);
     model.put(ListReturn.PARAM, list.from());
+    model.put("planCounts", placeService.planCounts(list.items()));
     model.put(ATTR_CATEGORIES, PlaceCategory.values());
     return new ModelAndView(VIEW_PLACES, model);
   }
