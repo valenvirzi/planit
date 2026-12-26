@@ -8,9 +8,10 @@
  * HTML as JSON, the parse error reaches the screen, and nothing says "log in".
  */
 
+/** `status` es el de la respuesta, o 0 cuando no hubo ninguna (sin conexión). */
 export class ApiError extends Error {
-  constructor(message, status) {
-    super(message);
+  constructor(message, status, options) {
+    super(message, options);
     this.name = 'ApiError';
     this.status = status;
   }
@@ -29,10 +30,24 @@ function csrfHeaderName() {
   return document.querySelector('meta[name="_csrf_header"]')?.content ?? 'X-CSRF-TOKEN';
 }
 
+/* Sin red, fetch rechaza con un TypeError cuyo texto pone el navegador, en inglés. El pedido se
+   arma afuera del try: una URL o unas opciones mal escritas también son un TypeError, y eso es un
+   error del código, no de la conexión. Un AbortError sigue de largo con su nombre: quien cancela
+   a propósito tiene que poder distinguirlo. */
+async function send(url, options) {
+  const request = new Request(url, options);
+  try {
+    return await fetch(request);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new ApiError('Sin conexión. Probá de nuevo.', 0, { cause: error });
+  }
+}
+
 /** A failed request, as a sentence and a status the caller can branch on. */
 export async function apiFetch(url, { method = 'GET', body, headers = {}, signal } = {}) {
   const token = csrfToken();
-  const response = await fetch(url, {
+  const response = await send(url, {
     method,
     body,
     signal,
@@ -60,7 +75,7 @@ export async function apiFetch(url, { method = 'GET', body, headers = {}, signal
  * respuesta valida. Sigue siendo el unico lugar del view layer que llama a `fetch`.
  */
 export async function fetchFragment(url, { signal } = {}) {
-  const response = await fetch(url, {
+  const response = await send(url, {
     signal,
     headers: { Accept: 'text/html' }
   });
