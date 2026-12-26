@@ -74,6 +74,29 @@ public class PlanSignInAgainE2E extends E2eBase {
     assertThat(page.locator("input[id^='visit-duration']")).hasValue("55");
   }
 
+  /** Un plan puede pasar dos veces por el mismo lugar: lo escrito es de la parada, no del lugar. */
+  @Test
+  void laNotaDeUnLugarRepetidoVuelveASuParada() {
+    planId = createAPlanThatReturnsToItsFirstPlace();
+    openThePlan();
+    Locator rows = page.locator(".place-item");
+    openStop(2);
+    endTheSession();
+    commit(note(), NOTE);
+    assertThat(rows.first().locator("[role='alert']")).hasCount(0);
+    page.locator("#visit-note-error a").click();
+    signInAs(OWNER);
+
+    new WebPage(page).waitForPath("/plans/" + planId);
+    assertThat(note()).hasValue(NOTE);
+    page.locator("dialog[open] button:has-text('Reintentar')").click();
+    assertThat(page.locator("dialog[open] .save-status")).hasText("Guardado");
+
+    page.reload();
+    assertThat(rows.nth(2).locator(".stop-description")).hasText("Llevar abrigo 🧉 y agua");
+    assertThat(rows.first().locator(".stop-description")).hasCount(0);
+  }
+
   /** La configuración se manda como formulario: vuelve a su pestaña, abierta y sin guardar. */
   @Test
   void laConfiguracionEscritaSigueAhiAlVolverAEntrar() {
@@ -145,6 +168,22 @@ public class PlanSignInAgainE2E extends E2eBase {
     arrange().signInAs(OWNER);
     openThePlan();
     thenNothingIsWaiting();
+  }
+
+  private String createAPlanThatReturnsToItsFirstPlace() {
+    Object detail = page.evaluate(
+      """
+      async () => {
+        const places = await (await fetch('/api/places')).json();
+        const body = new URLSearchParams({ name: 'Ida y vuelta E2E', transportMode: 'WALK',
+          eventDate: document.getElementById('eventDate').value, eventTime: '10:00' });
+        [0, 1, 0].forEach((place, stop) => body.set(`places[${stop}].placeId`, places[place].id));
+        const token = document.querySelector('meta[name="_csrf"]').content;
+        return (await fetch('/plans', { method: 'POST', body, headers: { 'X-CSRF-TOKEN': token } })).url;
+      }
+      """
+    );
+    return String.valueOf(detail).replaceAll(".*/", "");
   }
 
   private void leaveANoteUnsaved() {

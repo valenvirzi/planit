@@ -1151,7 +1151,7 @@
                 <div class="my-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
                     <p id="schedule-help" class="flex-[1_1_14rem] text-gray-600">Fijar el día o la hora recalcula las paradas siguientes.</p>
                     <button v-if="selectedStop.item.timePinned" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="releaseSchedule(selectedStop.item)">Quitar horario fijo</button>
-                    <p role="status" class="basis-full">{{ released?.id === selectedStop.item.id && !selectedStop.item.timePinned ? released.text : '' }}</p>
+                    <p role="status" class="basis-full">{{ released?.stopKey === selectedStop.item.stopKey && !selectedStop.item.timePinned ? released.text : '' }}</p>
                     <save-failure class="basis-full text-red-600" text-id="schedule-error" :failure="failureOf('schedule')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                 </div>
                 <div class="grid gap-4 sm:grid-cols-2">

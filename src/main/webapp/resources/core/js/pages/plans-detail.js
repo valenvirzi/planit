@@ -87,6 +87,8 @@ const parsePlace = (p) => {
     );
     return {
         entryId: p.entryId || null,
+        // De qué parada es lo escrito: no cambia aunque quitarla y deshacerlo le dé otro entryId.
+        stopKey: p.entryId || null,
         description: p.description,
         visitDate: p.visitDate,
         visitTime: p.visitTime,
@@ -514,11 +516,11 @@ createApp({
         const keepForSignIn = () => {
             signingIn = true;
             const unsaved = planPlaces.value.flatMap((stop) => unsavedFields(stop).map((field) => ({
-                id: stop.id, name: stop.name, field, value: drafts.value[draftKey(stop, field)]
+                entryId: stop.entryId, name: stop.name, field, value: drafts.value[draftKey(stop, field)]
             })));
             if (unsaved.length > 0) {
                 keepDrafts(planUrl, viewerId, {
-                    unsaved, openId: placeDialog.value.open ? selectedStop.value?.item.id : null
+                    unsaved, openId: placeDialog.value.open ? selectedStop.value?.item.entryId : null
                 });
             }
         };
@@ -531,8 +533,8 @@ createApp({
         const recoverDrafts = async () => {
             const kept = takeDrafts(planUrl, viewerId);
             if (!kept) return;
-            const lostNotes = kept.unsaved.map(({ id, name, field, value }) => {
-                const stop = canReorderStops ? findPlace(id) : null;
+            const lostNotes = kept.unsaved.map(({ entryId, name, field, value }) => {
+                const stop = canReorderStops ? planPlaces.value.find((item) => item.entryId === entryId) : null;
                 if (!stop) {
                     if (field !== 'description') return '';
                     return lostNote(canReorderStops ? name + ' ya no está' : 'Ya no podés editar este plan', value);
@@ -540,7 +542,7 @@ createApp({
                 drafts.value[draftKey(stop, field)] = value;
                 if (unsavedFields(stop).includes(field)) {
                     failures.value[draftKey(stop, field)] = {
-                        placeId: id,
+                        stopKey: stop.stopKey,
                         what: field,
                         text: NOT_SAVED[field] + ' Recuperamos lo que habías escrito.',
                         retry: () => updateEntry(field, value, stop),
@@ -551,10 +553,10 @@ createApp({
             }).join('');
             planPlaces.value.forEach(dropUnchanged);
             const waiting = Object.values(failures.value);
-            const failure = waiting.find(({ placeId }) => placeId === kept.openId) || waiting[0];
+            const failure = waiting.find(({ stopKey }) => findStop(stopKey).entryId === kept.openId) || waiting[0];
             if (failure) {
-                const stop = findPlace(failure.placeId);
-                if (failure.placeId === kept.openId) showPlace(stop, failure.what);
+                const stop = findStop(failure.stopKey);
+                if (stop.entryId === kept.openId) showPlace(stop, failure.what);
                 else focusStop(stop.entryId);
             }
             if (!lostNotes) return;
@@ -1065,15 +1067,14 @@ createApp({
             }
         };
 
-        /* Lo escrito en la ficha y todavía sin guardar, por lugar y campo: ni una respuesta del
-           servidor ni cerrar la ficha lo pisan. Va por lugar, que en un plan no se repite, porque
-           quitar una parada y deshacerlo le cambia el id. */
+        /* Lo escrito en la ficha y todavía sin guardar, por parada y campo: ni una respuesta del
+           servidor ni cerrar la ficha lo pisan. Va por parada y no por lugar, que se puede repetir. */
         const FIELDS = [
             'visitDate', 'visitTime', 'durationMinutes', 'transportModeToNext',
             'travelMinutesToNext', 'description'
         ];
         const drafts = ref({});
-        const draftKey = (item, field) => item.id + ' ' + field;
+        const draftKey = (item, field) => item.stopKey + ' ' + field;
         const fieldValue = (field) => {
             const { item } = selectedStop.value;
             return drafts.value[draftKey(item, field)] ?? item[field] ?? '';
@@ -1107,7 +1108,7 @@ createApp({
         // teclear una hora hay uno por dígito) no viajan.
         const confirmed = {};
 
-        /* Lo que no se pudo guardar, por lugar y qué se quiso cambiar: un campo de la ficha,
+        /* Lo que no se pudo guardar, por parada y qué se quiso cambiar: un campo de la ficha,
            'schedule', 'order' o 'remove'. Se lee en la parada y, si es un campo, también al lado de
            él. `retry` falta cuando repetir lo mismo daría el mismo rechazo. */
         const failures = ref({});
@@ -1128,13 +1129,13 @@ createApp({
             if (['order', 'remove'].includes(what) && !retrying) delete failures.value[key];
         });
         const failureOf = (what) => failures.value[draftKey(selectedStop.value.item, what)];
-        const failuresOf = (item) => Object.values(failures.value).filter(({ placeId }) => placeId === item.id);
+        const failuresOf = (item) => Object.values(failures.value).filter(({ stopKey }) => stopKey === item.stopKey);
         const isRefusal = ({ status }) => status >= 400 && status < 500;
         const setFailure = async (item, what, error, retry) => {
             const key = draftKey(item, what);
             const text = NOT_SAVED[what] + ' ' + (error instanceof ApiError ? error.message : 'Probá de nuevo.');
             failures.value[key] = {
-                placeId: item.id,
+                stopKey: item.stopKey,
                 what,
                 text,
                 invalid: isRefusal(error) && error.status !== 401 && FIELDS.includes(what),
@@ -1167,13 +1168,13 @@ createApp({
            cambiar. */
         const retryFailure = async (failure) => {
             if (saving.value) return;
-            const { placeId, what } = failure;
-            const key = placeId + ' ' + what;
+            const { stopKey, what } = failure;
+            const key = stopKey + ' ' + what;
             failure.retrying = true;
             await failure.retry();
             if (failures.value[key]) failures.value[key].retrying = false;
             await nextTick();
-            const stop = planPlaces.value.find(({ id }) => id === placeId);
+            const stop = findStop(stopKey);
             if (!stop || !focusWasLost()) return;
             if (placeDialog.value.open) focusField(what === 'schedule' ? 'visitDate' : what);
             else if (what === 'order') refocusHandle(stop.entryId);
@@ -1188,7 +1189,7 @@ createApp({
             const item = selectedStop.value?.item;
             if (!item) return '';
             if (failuresOf(item).length > 0) return 'Falta guardar un cambio';
-            return justSaved.value === item.id && unsavedFields(item).length === 0 ? 'Guardado' : '';
+            return justSaved.value === item.stopKey && unsavedFields(item).length === 0 ? 'Guardado' : '';
         });
         const saveAnnouncement = ref('');
         let announcing = 0;
@@ -1237,11 +1238,11 @@ createApp({
                 else if (field in changes) emptied.add(draftKey(item, field));
             });
         };
-        const findPlace = (id) => planPlaces.value.find((stop) => stop.id === id);
+        const findStop = (key) => planPlaces.value.find((stop) => stop.stopKey === key);
 
-        const updateEntry = (field, value, { id } = selectedStop.value.item) => {
-            const key = id + ' ' + field;
-            const stop = findPlace(id);
+        const updateEntry = (field, value, { stopKey } = selectedStop.value.item) => {
+            const key = stopKey + ' ' + field;
+            const stop = findStop(stopKey);
             confirmed[key] = value;
             // Volver a lo guardado no es un cambio. En el horario sí: fija lo que estaba calculado.
             if (!saving.value && !isSchedule(field) && !unsavedFields(stop).includes(field)) {
@@ -1250,14 +1251,14 @@ createApp({
                 return;
             }
             return save(async () => {
-                const item = findPlace(id);
+                const item = findStop(stopKey);
                 if (!item || confirmed[key] !== value) return;
                 await putVisit(item, { [field]: value });
                 if (drafts.value[key] === value) {
                     delete failures.value[key];
                     if (!isBeingCleared(field, value)) delete drafts.value[key];
                 }
-                justSaved.value = id;
+                justSaved.value = stopKey;
                 // Fijar una parada corre las siguientes: sin este refresco la lista muestra las
                 // horas viejas hasta recargar la página.
                 await refreshSchedule();
@@ -1277,22 +1278,22 @@ createApp({
         /* Suelta el día y la hora de una vez y dice cómo quedó. El botón se va con el horario fijo: el
            foco pasa al día. */
         const released = ref(null);
-        const releaseSchedule = async ({ id }) => {
-            const stop = findPlace(id);
+        const releaseSchedule = async ({ stopKey }) => {
+            const stop = findStop(stopKey);
             released.value = null;
             await save(async () => {
-                const item = findPlace(id);
+                const item = findStop(stopKey);
                 if (!item?.timePinned) return;
                 await putVisit(item, { visitDate: null, visitTime: null });
                 ['visitDate', 'visitTime', 'schedule'].forEach((what) => {
                     delete drafts.value[draftKey(item, what)];
                     delete failures.value[draftKey(item, what)];
                 });
-                justSaved.value = id;
+                justSaved.value = stopKey;
                 await refreshSchedule();
                 const { timeRange } = describeStop(item);
                 released.value = {
-                    id,
+                    stopKey,
                     text: 'Quitaste el horario fijo.' + (timeRange
                         ? ' Ahora va el ' + formatDate(item.visitDate) + ', ' + timeRange + '.'
                         : '')
@@ -1316,7 +1317,7 @@ createApp({
             }
             const { item } = selectedStop.value;
             failures.value[draftKey(item, 'durationMinutes')] = {
-                placeId: item.id,
+                stopKey: item.stopKey,
                 what: 'durationMinutes',
                 text: 'No se guardó la duración: cargá minutos enteros, de 5 a 1440 (24 horas).',
                 invalid: true
@@ -1332,7 +1333,7 @@ createApp({
             let added = null;
             await save(async () => {
                 const entry = await itineraryRequest('?placeId=' + place.id, { method: 'POST' });
-                const item = { ...place, entryId: entry.id };
+                const item = { ...place, entryId: entry.id, stopKey: entry.id };
                 applyEntry(item, entry);
                 planPlaces.value.push(item);
                 added = entry.id;
