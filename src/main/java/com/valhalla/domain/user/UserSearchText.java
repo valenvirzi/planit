@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 /**
- * [USEARCH] Normalizacion del texto de busqueda de usuarios.
+ * [USEARCH] Normalizacion del texto de busqueda: la de usuarios y la del feed de planes.
  *
  * <p>El nombre y el apellido se guardan tal como los escribio cada persona, con mayusculas y
  * acentos. Para que "jose" encuentre a "José", el servicio y la query normalizan los dos lados:
@@ -27,14 +27,12 @@ public final class UserSearchText {
     if (query == null) {
       return "";
     }
-    String trimmed = query.trim();
-    if (trimmed.isEmpty()) {
-      return "";
-    }
+    // El trim va al final: al sacar un acento suelto puede quedar un espacio en el borde.
     return Normalizer
-      .normalize(trimmed, Normalizer.Form.NFD)
+      .normalize(query, Normalizer.Form.NFD)
       .replaceAll(COMBINING_MARKS, "")
       .replaceAll("\\s+", " ")
+      .trim()
       .toLowerCase(Locale.ROOT);
   }
 
