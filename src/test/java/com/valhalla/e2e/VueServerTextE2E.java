@@ -29,7 +29,7 @@ public class VueServerTextE2E extends E2eBase {
     String description = "Llevar " + CODE + " sillas";
     open("/plans/" + arrange().createPlan(PlanDraft.named(name).describedAs(description)));
 
-    assertThat(page.locator("main h2").first()).hasText(name);
+    assertThat(page.locator("main h1")).hasText(name);
     assertThat(page.locator("#plan-description")).hasText(description);
     assertThat(page.locator("textarea#description")).hasValue(description);
   }

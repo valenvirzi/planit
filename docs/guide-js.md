@@ -162,20 +162,22 @@ export async function apiFetch(url, { method, body, headers, signal } = {}) { /*
 ```
 
 `apiFetch` returns the `Response`, so the caller keeps its own `.json()` / `.text()`. It
-throws `ApiError` in two cases:
+throws `ApiError` in three cases:
 
 - the response is a redirect or carries `text/html` -- an expired session answers `/api/*`
   with the login page and **status 200**, which is what used to reach the user as a parse
   error;
-- `!response.ok`, with the API's `message` when the body has one, or the status otherwise.
+- `!response.ok`, with the API's `message` when the body has one, or the status otherwise;
+- there was no response at all: `status` is 0 and the message is "Sin conexión. Probá de nuevo.",
+  ready to be shown. The browser's own `TypeError` travels as `cause`.
 
 The public plan view inherits `headContent` without the CSRF metas, so `csrfToken()` falls back
 to the hidden `_csrf` input its bookmark form already carries. That is what lets
 `bookmark-toggle.js` use the API there without duplicating the token in `<head>`.
 
-A failed request -- network, abort -- is **not** wrapped. `apiFetch` awaits `fetch()`
-directly, so an `AbortError` arrives with its own name and a caller that cancels on purpose
-can still tell a cancel from a failure:
+An aborted request is **not** wrapped, and neither is a mistake in the call itself: an
+`AbortError` arrives with its own name and a caller that cancels on purpose can still tell a
+cancel from a failure:
 
 ```js
 try {

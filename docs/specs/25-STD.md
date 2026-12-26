@@ -76,11 +76,11 @@ La hora/fecha de las tarjetas del recorrido son dato de parada, no duplicados.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | En la vista base de dueño cada dato del plan se ve **una sola vez**: nombre (cabecera), descripción, fecha, hora y visibilidad viven en la ficha y ya no en un form en línea. La ficha es compacta —chips `FECHA · HORA · TRASLADO · VISIBILIDAD · CÓDIGO` y descripción con clamp de 3 líneas; la fecha va en palabras, como en la vista pública (13-PVP), y los importes sin centavos— y **no muestra el tile ADMINISTRADOR**: la fuente única es el badge "Dueño" de Participantes |
+| AC-01 | En la vista base de dueño cada dato del plan se ve **una sola vez**: nombre (cabecera), descripción, fecha, hora y visibilidad viven en la ficha y ya no en un form en línea. La ficha es compacta —chips `FECHA · HORA DE INICIO · TRASLADO · VISIBILIDAD · CÓDIGO`, más `ITINERARIO` (paradas, tiempo y km) desde la primera parada, sin recargar, y descripción con clamp de 3 líneas; la fecha va en palabras, como en la vista pública (13-PVP), y los importes sin centavos— y **no muestra el tile ADMINISTRADOR**: la fuente única es el badge "Dueño" de Participantes |
 | AC-02 | La **configuración del plan se abre como una card centrada** (`<dialog>` con el chrome de AC-13) desde "Editar" al pie de la ficha: conserva `canEditPlan`, el mismo form (`POST /plans/{id}` con `th:object="${plan}"`) y el mismo guardado. Declara `aria-labelledby` hacia su título, recibe el foco al abrirse, Escape la cierra y devuelve el foco al botón. No suma scroll a la página; PLN #58 aportó los ids `#configuracion`/`#config-datos`/`#config-roles`, que viven dentro de la card |
 | AC-03 | **ACTUALIZADO (2026-12-25, #48):** sin solicitudes pendientes no se habla de solicitudes. Con ≥ 1, la cabecera muestra un único botón "Solicitudes" con el conteo, que abre la **card centrada** `#join-requests-dialog` con la lista completa de Aceptar/Rechazar; el link de la notificación (`#join-requests-heading`) abre la misma card. La columna ya no lleva una card resumen, que repetía el aviso |
 | AC-04 | "Invitar a alguien" deja de ser una card permanente y pasa a un **accordion dentro de la card centrada de Participantes** (`#participants-dialog`): la card resumen de la columna muestra el conteo y hasta tres nombres con sus badges, y "Ver" abre la card centrada con la lista completa; allí un botón "Invitar a alguien" con `aria-expanded` expande y colapsa el form actual completo (mismo action, mismos campos, mismo `th:if="${canInvite}"`). Una invitación enviada se confirma con un toast; una que falla vuelve con la card y el accordion abiertos (03-PLN AC-18) |
-| AC-05 | "Agregar lugar al plan" deja de ser una card propia y pasa a un **botón en la cabecera de "Tu recorrido"** (`th:if="${canEditPlan}"`): al presionarlo se despliega el mismo picker (select de lugares disponibles + "+ Agregar") debajo del título, sin recargar la página |
+| AC-05 | "Agregar lugar al plan" deja de ser una card propia y pasa a un **botón en la cabecera de "Tu recorrido"** (`th:if="${canEditPlan}"`): al presionarlo se despliega debajo del título, sin recargar la página, un **buscador** (actualizado el 2026-12-25, #58): un campo "Buscar un lugar" por nombre, tipo o dirección, sin importar acentos ni mayúsculas, y hasta 5 resultados, cada uno un botón que agrega, con foto o ícono, categoría, costo, dirección y la distancia desde la última parada cuando hay una. Dice cuántos quedaron afuera, si nada coincide, si ya están todos en el plan y si el listado no cargó (con "Reintentar"). Con el buscador abierto, el globo de cada pin ajeno al plan ofrece "Agregar al plan" y pasa por la misma alta |
 | AC-06 | ~~En 390×844 el orden vertical es cabecera → ficha → Tu recorrido → Mapa → Solicitudes → Participantes; en desktop se conserva la composición de dos columnas~~ **SUPEREDIDO por AC-10**, que desde el 2026-12-25 vuelve a este mismo orden en celular y tablet |
 | AC-07 | El alto total de la página queda en **≤ 1.500 px en 1440×900** (−30 % vs 2.145) y **≤ 2.800 px en 390×844** (−22 % vs 3.589), sin perder ninguna acción actual: la configuración y los baneados no viven en el flujo, se abren en cards centradas. Se mide con `document.documentElement.scrollHeight` sobre el arrange estándar de los E2E. **Vigente en todas las variantes** |
 | AC-08 | ~~**Variante B:** el mapa va **primero**, a todo el ancho dentro de un stage con altura tipo viewport (`calc(100dvh − 15rem)`); las cards son **pestañas exclusivas** que se despliegan **sobre** el mapa desde una barra al pie del stage — el patrón de radios `sr-only` + labels de explore —, **cerradas por defecto**; la ✕ (`card-none`) las cierra todas~~ **SUPEREDIDO por AC-10** (la usuaria descartó las pestañas el 2026-11-03) |
@@ -88,9 +88,15 @@ La hora/fecha de las tarjetas del recorrido son dato de parada, no duplicados.
 | AC-10 | **Variante C:** en ≥ 992 px la vista es un **tablero de tres columnas** dentro de un stage con altura tipo viewport (`calc(100dvh − 15rem)`): **izquierda** la ficha, siempre visible, con **Participantes debajo** como **card resumen sin scroll interno**: el contenido completo se abre en una card centrada; **centro** el mapa, que ocupa todo el alto restante; **derecha** "Tu recorrido", con scroll propio. La ficha **no se mueve mientras se scrollea el recorrido** (fila `auto` + `1fr` en la columna izquierda, sin `position: fixed`). En celular y tablet (< 1024 px) se apila con scroll de página en el orden **ficha → recorrido → mapa → participantes** (cambiado por el dueño el 2026-12-25; antes el recorrido iba último). El DOM sigue ese mismo orden, y después los diálogos (participantes, solicitudes, configuración, baneados y ficha del lugar): lo que se ve, el foco y el lector de pantalla coinciden, y los pines del mapa quedan después de la lista de paradas. En el tablero las áreas de la grilla ubican las cards |
 | AC-11 | **Variante C:** las acciones de cada card se agrupan en **una fila propia al pie de la card** para que no se aplasten en columnas angostas: en Participantes, nombre + badge arriba y las acciones (rol, Eliminar del plan, Banear) en una fila debajo; en el recorrido, "Ver más" y "Eliminar" debajo del contenido de la parada; en la ficha, "Editar" en la cabecera junto a los chips. Ninguna acción existente desaparece |
 | AC-12 | **Claro y oscuro:** el tablero usa solo variables `--bs-*` (superficie, borde, texto, secundarios) y no colores fijos, así que ambas opciones del tema se ven correctas. Se verifica con capturas en los dos temas |
-| AC-13 | **La ficha del lugar ("Ver más" dentro de "Tu recorrido") se estandariza como una card más:** los tres `<dialog>` del detalle (ficha del lugar, configuración y baneados) comparten el mismo chrome —centrado en el viewport, radio de 16 px, `padding` de 24 px, superficie `--bs-body-bg`, sombra y backdrop—, y los bloques del `dl` de la ficha se leen como los chips de la ficha del plan (fondo `--bs-secondary-bg`, radio de 10 px, sin líneas separadoras). El chip de categoría repite el label en español y el icono de la card del recorrido, no el enum del catálogo. Antes el reset de márgenes de Tailwind dejaba el `<dialog>` nativo pegado al borde superior izquierdo, con radio de 6 px |
+| AC-13 | **La ficha del lugar ("Ver más" dentro de "Tu recorrido") se estandariza como una card más:** los tres `<dialog>` del detalle (ficha del lugar, configuración y baneados) comparten el mismo chrome —centrado en el viewport, radio de 16 px, `padding` de 24 px, superficie `--bs-body-bg`, sombra y backdrop—, y los bloques del `dl` de la ficha se leen como los chips de la ficha del plan (fondo `--bs-secondary-bg`, radio de 8 px, sin líneas separadoras). El chip de categoría repite el label en español y el icono de la card del recorrido, no el enum del catálogo. Antes el reset de márgenes de Tailwind dejaba el `<dialog>` nativo pegado al borde superior izquierdo, con radio de 6 px |
 | AC-14 | **La cabecera comparte la grilla del tablero:** la banda azul del título ocupa las dos primeras columnas (termina exactamente donde termina el mapa) y las acciones viven en la tercera, sobre la columna derecha. La configuración se abre desde "Editar" en la ficha, así que la cabecera no repite el botón: las acciones que quedan (Compartir y Eliminar plan) comparten alto, y el borrado va en `btn-outline-danger` para no competir con la banda. En < 992 px la banda y las acciones se apilan y las acciones se alinean a la izquierda |
 | AC-15 | En pantalla táctil, un dedo sobre el mapa desplaza la página y dos dedos lo mueven y lo acercan, igual que en la vista pública (13-PVP AC-16); un texto debajo lo dice. El arrastre con mouse, los botones de zoom, el teclado y los popups no cambian |
+| AC-16 | **El aviso va donde se hizo el cambio** (#58): lo que pasó al agregar —también que el recorrido queda sobre el presupuesto— aparece debajo del buscador, o en la tarjeta de la parada nueva si se agregó desde el mapa, y se anuncia al lector de pantalla. La página no se desplaza por el aviso. El foco sigue en el resultado siguiente, o en el nombre de la parada nueva si se vino del mapa. Los avisos de las otras acciones siguen en la ficha |
+| AC-17 | **Con teclado** (#58): el primer Tab ofrece "Ir a tu recorrido", visible al recibir el foco, y lleva al título del panel. Los pines ajenos al plan no se recorren con Tab —hay uno por lugar del catálogo— pero responden al mouse y al dedo; con teclado se agrega desde el buscador |
+| AC-18 | **Mientras la página termina de cargar** (#58) se leen el nombre, los chips, la descripción, el presupuesto, las personas y las paradas con su horario, que ya vienen del servidor. Lo que necesita JavaScript no se ofrece todavía, pero su lugar queda reservado: al activarse, las columnas no se corren. Nunca se ve una plantilla sin resolver, tampoco si el módulo no llega |
+| AC-19 | El nombre del plan es el único `h1`; los paneles y diálogos son `h2` y lo de adentro `h3`, sin saltos de nivel (#58) |
+| AC-20 | Entre 1024 y 1279 px las acciones de la cabecera del dueño y las de cada parada entran en **una sola fila**, también con un nombre largo (#58). Con el dedo, los botones chicos de la página miden 44 px; con mouse, 36 |
+| AC-21 | Sin conexión, cualquier cambio dice "Sin conexión. Probá de nuevo." y deja el plan como estaba (#58) |
 
 ## Escenarios de Test
 
@@ -102,11 +108,11 @@ completa.
 
 | # | Check | AC que cubre |
 |---|-------|-------------|
-| V-01 | Vista de dueño sin abrir nada: nombre, descripción, fecha, hora y visibilidad ocurren una vez cada uno en texto visible + `value` de inputs; `#plan-summary` muestra los 5 chips y una descripción de ≤ 3 líneas, y no el tile ADMINISTRADOR; Participantes sí muestra "Dueño" | AC-01 |
+| V-01 | Vista de dueño sin abrir nada: nombre, descripción, fecha, hora y visibilidad ocurren una vez cada uno en texto visible + `value` de inputs; `#plan-summary` muestra los 5 chips (6 con paradas) y una descripción de ≤ 3 líneas, y no el tile ADMINISTRADOR; Participantes sí muestra "Dueño" | AC-01 |
 | V-02 | Como dueño/editor: "Editar" de la ficha abre la card centrada de configuración —foco adentro, Escape la cierra y lo devuelve—; guardar un nombre nuevo en `#config-datos` actualiza cabecera y ficha tras el redirect. Sin permiso de edición no hay ni botón ni card | AC-02 |
 | V-03 | Con 0 solicitudes no hay botón ni card. Con ≥ 1 (otra sesión pide sumarse): el botón de la cabecera lleva el conteo y abre la card centrada con Aceptar/Rechazar | AC-03 |
 | V-04 | Participantes: la card resumen muestra el conteo y hasta tres nombres con sus badges; "Ver" abre la card centrada con la lista completa, sin scroll interno. "Invitar a alguien" arranca colapsado con `aria-expanded="false"`, al expandir muestra el form completo (email, rol, canal) y al colapsar lo oculta | AC-04 |
-| V-05 | "Tu recorrido": el botón "Agregar lugar al plan" vive en su cabecera y no existe card propia de agregar; el picker se despliega y agrega una parada al recorrido | AC-05 |
+| V-05 | "Tu recorrido": el botón "Agregar lugar al plan" vive en su cabecera y no existe card propia de agregar; el buscador se despliega y agrega una parada al recorrido | AC-05 |
 | V-06 | A 1440×900 la ficha queda a la izquierda del mapa y "Tu recorrido" a la derecha, con Participantes debajo de la ficha; la ficha no se mueve al scrollear el recorrido. A 390×844 y a 820×1180 el `y` cumple ficha < recorrido < mapa < participantes, y el DOM lleva el mismo orden | AC-10 |
 | V-07 | El `scrollHeight` de la página queda ≤ 1.500 px @1440×900 y ≤ 2.800 px @390×844, medido antes/después con Playwright | AC-07 |
 | V-08 | Capturas en claro y oscuro: el tablero, las cards y los botones se leen con el tema del sistema en ambas opciones | AC-12 |
@@ -114,6 +120,8 @@ completa.
 | V-10 | "Ver más" abre la ficha del lugar centrada (mismo aire a izquierda y derecha, sin tocar los bordes del viewport), con radio de 16 px, sombra y los bloques del `dl` como chips; el chip de categoría dice lo mismo que el de la card ("Restaurante", no "RESTAURANT") y lleva icono. Se compara contra las cards de configuración y baneados, que usan el mismo chrome | AC-13 |
 | V-11 | A 1440×900 la banda azul termina en la misma coordenada que el borde derecho del mapa y las acciones quedan en la columna derecha; la cabecera ya no repite "Configuración" (la card se abre desde "Editar" en la ficha) y las acciones Compartir/Eliminar comparten alto. En 390 la banda y las acciones se apilan, alineadas a la izquierda | AC-14 |
 | V-12 | A 390×844 con pantalla táctil, el texto de los dos dedos se ve debajo del mapa; a 1440×900 con mouse no aparece y el mapa ocupa todo el alto de su celda | AC-15 |
+| V-13 | Con el módulo de la página demorado, en 390×844 y 1440×900 y en ambos temas: se lee todo lo del servidor, no hay botones que no respondan y al activarse nada salta de lugar | AC-18 |
+| V-14 | A 1024, 1100 y 1279 px, como dueño, editor y participante, y con un nombre largo: ninguna acción de la parada queda sola en otra línea | AC-20 |
 
 Verificar como administrador y como editor, en 1440×900 y 390×844, en **claro y oscuro**.
 
@@ -125,7 +133,7 @@ visita y abre el detalle), más el del modal estandarizado:
 - `keepsTheOwnerViewCompactAndWithoutRepeatedData` → AC-01, AC-03, AC-04 y AC-05: cada dato
   ocurre una vez en el tablero (texto visible + `value`), chips en `#plan-summary`, ninguna
   mención a solicitudes cuando no hay, y el botón "Agregar lugar al plan" dentro de la
-  cabecera de "Tu recorrido" que muestra el select. El accordion de Invitar vive en la card
+  cabecera de "Tu recorrido" que muestra el buscador. El accordion de Invitar vive en la card
   centrada de Participantes: se abre con `plans.openParticipants()` antes de tocarlo.
   La card resumen (`#participants-section`) se lee sin abrir nada.
 - `editsPlanMetadataFromAModalWithDialogA11y` → AC-02: el botón "Editar" de la ficha abre la card
@@ -143,10 +151,14 @@ visita y abre el detalle), más el del modal estandarizado:
 - `opensThePlaceCardAsACenteredModalLikeTheRestOfTheCards` → AC-13: "Ver más" abre el `<dialog>`
   centrado en horizontal (mismo gap a ambos lados), sin tocar los bordes superior/inferior, con
   radio de 16 px, `padding` de 24 px y sombra; cada `.place-fact` comparte el fondo de los chips de
-  `#plan-summary`, radio de 10 px y ya no lleva borde superior; el chip de categoría repite el texto
+  `#plan-summary`, radio de 8 px y ya no lleva borde superior; el chip de categoría repite el texto
   y el icono de la card del recorrido.
 - `PlanDetailMapE2E.unDedoSobreElMapaDesplazaLaPaginaYDosMuevenElMapa` y
   `conMouseElMapaSeSigueArrastrando` → AC-15, con toques reales, como organizador y como participante.
+- `PlanAddPlaceE2E` → AC-05 y AC-16 a AC-21: el buscador, el pin en un teléfono de 390 y de 320 px,
+  el teclado desde el principio de la página, pasarse del presupuesto dos veces seguidas, la red
+  cortada, el listado que no llega, la página antes de activarse, las filas de acciones entre 1024
+  y 1279 px y el orden de los títulos.
 
 La suite E2E existente debe seguir en verde: si un selector se rompe por el markup nuevo se
 actualiza el page object, no la lógica del test. El form de edición vive en la card de
@@ -384,6 +396,10 @@ Items de la card (se van tildando con su commit, `(commit <hash>)` al landing) �
   recorrido → mapa → personas, con el DOM en ese orden.
 - [STD-021] **El mapa se mueve con dos dedos (AC-15, 2026-12-25, #26):** el gesto de la vista
   pública pasa a `lib/map-gestures.js` y lo usan las dos páginas.
+- [STD-022] **Agregar buscando, con teclado y sin perder el lugar (AC-05, AC-16 a AC-21, 2026-12-25,
+  #58):** el buscador reemplaza al `<select>`; `data-needs-app` marca lo que espera a Vue y
+  `.stop-preview` las paradas que se leen mientras tanto; el chrome de `.plan-modal` pasa a
+  `brand.css`, compartido con los diálogos de Explorar lugares.
 - [STD-017] **Solicitudes y Participantes como cards resumen (AC-03/AC-04/AC-10, pedido 2026-11-05):**
   la columna izquierda no scrollea sus cards; cada una muestra el vistazo y abre su contenido
   completo en una card centrada (`#join-requests-dialog`, `#participants-dialog`). Solicitudes se

@@ -470,11 +470,13 @@
 
   <!-- [A11Y] El skip link va acá, no dentro de <main>: el layout inserta el contenido después
        del navbar, así que adentro de la página llegaba como cuarto tab stop (primero los tres
-       links del nav) y no salteaba nada. Solo la landing declara #contenido, así que solo ahí
-       se renderiza; en cualquier otra vista sería un ancla muerta. -->
-  <a th:if="${currentPath == '/'}" href="#contenido"
-    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-base focus:font-semibold focus:text-primary focus-ring">
-    Saltar al contenido
+       links del nav) y no salteaba nada. Cada destino existe en una sola vista: #contenido en la
+       landing y el recorrido en el detalle del plan, la única con participantEmails en el modelo.
+       En cualquier otra sería un ancla muerta. z-60: la barra es sticky con z-50 y va después. -->
+  <a th:if="${currentPath == '/' or participantEmails != null}"
+    th:href="${participantEmails != null ? '#itinerary-heading' : '#contenido'}"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-60 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-base focus:font-semibold focus:text-primary focus-ring">
+    <th:block th:text="${participantEmails != null ? 'Ir a tu recorrido' : 'Saltar al contenido'}">Saltar al contenido</th:block>
   </a>
 
   <nav th:replace="~{components/navbar}"></nav>

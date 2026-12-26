@@ -2,6 +2,7 @@ package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanItinerarySummary;
 import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -32,7 +33,6 @@ public record PrintSheet(List<Day> days) {
 
   private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
   private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd/MM");
-  private static final int MINUTES_PER_HOUR = 60;
 
   private static final Map<TransportMode, String> MODE_LABELS = Map.of(
     TransportMode.WALK,
@@ -118,7 +118,7 @@ public record PrintSheet(List<Day> days) {
       place == null ? "" : blankToEmpty(place.getName()),
       CategoryLabels.labelOf(place == null ? null : place.getCategory()),
       schedule(entry.getVisitTime(), duration),
-      formatDuration(duration),
+      PlanItinerarySummary.durationLabel(duration),
       place == null ? "" : blankToEmpty(place.getAddress()),
       leg(plan, entry, next, date)
     );
@@ -129,17 +129,6 @@ public record PrintSheet(List<Day> days) {
       return NO_SCHEDULE;
     }
     return CLOCK.format(start) + " – " + CLOCK.format(start.plusMinutes(duration));
-  }
-
-  /** Misma cuenta que el chip del detalle: horas enteras sin minutos, y minutos solos bajo la hora. */
-  static String formatDuration(int minutes) {
-    int total = Math.max(0, minutes);
-    int hours = total / MINUTES_PER_HOUR;
-    int rest = total % MINUTES_PER_HOUR;
-    if (hours == 0) {
-      return rest + "m";
-    }
-    return rest == 0 ? hours + "h" : hours + "h " + rest + "m";
   }
 
   /**

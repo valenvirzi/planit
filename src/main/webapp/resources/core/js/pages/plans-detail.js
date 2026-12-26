@@ -6,12 +6,13 @@
  * bootstrap script in the template): a module cannot read Thymeleaf, and the two lists are
  * object graphs that a data-* attribute cannot carry without a serializer.
  */
-import { apiFetch } from '../lib/api.js';
+import { ApiError, apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
+import { normalizeName } from '../lib/map-picker.js';
 import {
     LEG_MODE_LABELS,
     MAX_VISIT_MINUTES,
@@ -19,8 +20,10 @@ import {
     formatClock,
     formatDate,
     formatDuration,
+    formatKm,
     itineraryHeadline as headlineOf,
     legBetween,
+    roadDistanceKm,
     scheduleConflicts,
     scheduleStops
 } from '../lib/plan-schedule.js';
@@ -91,6 +94,7 @@ const parsePlace = (p) => {
         // el popup y la lista del itinerario (el dataset trae direccion y coordenada
         // desfasadas, asi que el link usa el texto).
         address: target.address,
+        imageUrl: target.imageUrl || '',
         // Sin fecha el plan no guarda la duración de cada parada: vale la típica del lugar.
         defaultDurationMinutes: target.defaultDurationMinutes ?? null,
         latitude: target.latitude ?? target.lat,
@@ -102,7 +106,7 @@ const parsePlace = (p) => {
 const money = (value) => Number(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 
 /* Precio visible al usuario: los lugares gratuitos dicen "Gratis" y el resto viaja con el
-   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2". El select de alta y las paradas
+   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2". El buscador de lugares y las paradas
    del itinerario usan la misma etiqueta. */
 const costLabel = (value) => {
     const cost = Number(value) || 0;
@@ -117,6 +121,8 @@ const hasCoordinates = (place) => place.latitude != null && place.longitude != n
    ajustar y el mapa se iba al detalle de la calle. Sin paradas se ve la ciudad, no el catálogo:
    un lugar cargado lejos no tiene que alejar el mapa de nadie. */
 const FRAME = { paddingTopLeft: [60, 44], paddingBottomRight: [44, 44], maxZoom: 16, animate: false };
+/* El globo entra en el mapa de un teléfono de 320px al lado de los botones de zoom, que van encima. */
+const POPUP = { maxWidth: 190, autoPanPaddingTopLeft: [52, 20], autoPanPaddingBottomRight: [8, 8] };
 const CITY_CENTER = [-34.59, -58.40];
 const CITY_ZOOM = 12;
 
@@ -160,7 +166,6 @@ createApp({
         // lista, y las que se corren a otro día sí la muestran.
         const planDate = ref(seed.planDate || '');
 
-        const selectedPlaceId = ref(null);
         // La parada abierta en la ficha. Se lee de la lista, así las dos muestran siempre lo mismo.
         const selectedId = ref(null);
         const selectedStop = computed(() =>
@@ -228,8 +233,9 @@ createApp({
         // para que la vista base no pinte formularios ni consuma scroll.
         const inviteOpen = ref(false);
         const addPlaceOpen = ref(false);
+        const addPlaceToggle = ref(null);
 
-        /* [SORPRENDME] Editar el título del plan sorpresa en el lugar. El h2 lo pinta el servidor:
+        /* [SORPRENDME] Editar el título del plan sorpresa en el lugar. El h1 lo pinta el servidor:
            al guardar se actualiza ese mismo nodo, y un rechazo se avisa y deja el campo abierto
            para reintentar. */
         const planHeading = ref(null);
@@ -273,7 +279,7 @@ createApp({
         };
 
         /* En celular la ficha queda varias pantallas arriba del recorrido, que es donde se hace
-           la accion: sin esto un alta rechazada no mostraba nada. En desktop ya esta a la vista
+           la accion: sin esto un cambio rechazado no mostraba nada. En desktop ya esta a la vista
            y 'nearest' no mueve la pagina. Con un dialogo abierto el aviso se repite adentro. */
         const noticeBox = ref(null);
         const errorBox = ref(null);
@@ -308,6 +314,56 @@ createApp({
             return allPlaces.value.filter(p => !addedIds.includes(p.id));
         });
 
+        /* El buscador de lugares para agregar. Cada palabra tiene que estar en el nombre, el tipo o
+           la dirección, sin importar acentos ni mayúsculas. Van primero los que coinciden por
+           nombre y, entre ellos, los más cercanos a la última parada, que es desde donde se sigue. */
+        const SHOWN_PLACES = 5;
+        const placeQuery = ref('');
+        const placeResults = ref(null);
+        const matchingPlaces = computed(() => {
+            const words = normalizeName(placeQuery.value).split(/\s+/).filter(Boolean);
+            const lastStop = planPlaces.value.at(-1);
+            return availablePlaces.value
+                .map((place) => {
+                    const name = normalizeName(place.name);
+                    const text = [name, normalizeName(getCategoryLabel(place.category)), normalizeName(place.address)].join(' ');
+                    return {
+                        place,
+                        byName: words.every((word) => name.includes(word)),
+                        matches: words.every((word) => text.includes(word)),
+                        km: lastStop ? roadDistanceKm(scheduleStopOf(lastStop), scheduleStopOf(place)) : null
+                    };
+                })
+                .filter(({ matches }) => matches)
+                .sort((a, b) => b.byName - a.byName
+                    || (a.km ?? Infinity) - (b.km ?? Infinity)
+                    || a.place.name.localeCompare(b.place.name, 'es'));
+        });
+        const shownPlaces = computed(() => matchingPlaces.value.slice(0, SHOWN_PLACES)
+            .map(({ place, km }) => ({
+                place,
+                distance: km === null ? '' : km < 0.1 ? 'menos de 0,1 km' : formatKm(km)
+            })));
+
+        const catalogLoading = ref(true);
+        const catalogError = ref('');
+        /** Lo que dice el buscador de su lista: por qué está vacía o cuántos hay y en qué orden. */
+        const pickerStatus = computed(() => {
+            if (catalogLoading.value) return 'Cargando lugares…';
+            if (catalogError.value) return catalogError.value;
+            if (availablePlaces.value.length === 0) return 'No queda ningún lugar para agregar: ya están todos en el plan.';
+            const total = matchingPlaces.value.length;
+            const query = placeQuery.value.trim();
+            if (total === 0) return 'Ningún lugar coincide con «' + query + '».';
+            const measured = shownPlaces.value.some(({ distance }) => distance);
+            return total + (total === 1 ? ' lugar' : ' lugares')
+                + (measured && total > 1 ? ', con la distancia desde la última parada' : '') + '.';
+        });
+
+        /* Lo que pasó al agregar se dice donde se agregó: `entryId` en null lo muestra el buscador
+           y, si se agregó desde un pin, la parada nueva. Una región viva lo lee en voz alta. */
+        const addNotice = ref(null);
+
         const itineraryRequest = async (path = '', options = {}) => {
             const response = await apiFetch(itineraryUrl + path, options);
             const text = await response.text();
@@ -319,16 +375,19 @@ createApp({
             if (saving.value) return;
             requestError.value = '';
             requestNotice.value = '';
+            addNotice.value = null;
         };
 
         /* Todo lo que escribe pasa por acá, y los cambios viajan de a uno y en el orden en que se
            hicieron: el siguiente sale cuando el anterior terminó, también si falló, y así ninguno
            se arma con datos viejos ni pisa a otro. Mientras tanto la lista queda bloqueada a la
-           vista (saving); lo que se escribe en la ficha o en el nombre espera su turno. */
+           vista (saving); lo que se escribe en la ficha o en el nombre espera su turno. Un rechazo
+           del servidor o la falta de conexión se explican solos; `failure` es para lo demás. */
         let lastSave = Promise.resolve();
         // Cambia con cada guardado y con cada consulta: lo pedido antes ya no es lo último.
         let revision = 0;
-        const save = (change, failure) => {
+        const showError = (message) => { requestError.value = message; };
+        const save = (change, failure, report = showError) => {
             clearNotices();
             revision++;
             // Una parada levantada sin soltar todavía no es un cambio, y no convive con otro.
@@ -336,7 +395,7 @@ createApp({
             pendingSaves.value++;
             lastSave = lastSave
                 .then(change)
-                .catch((error) => { requestError.value = error.status ? error.message : failure; })
+                .catch((error) => { report(error instanceof ApiError ? error.message : failure); })
                 .finally(() => { pendingSaves.value--; });
             return lastSave;
         };
@@ -571,8 +630,8 @@ createApp({
 
         /* [SURPRISE] Costo por persona de todo el recorrido en vivo: el precio de cada lugar
            mas el traslado de cada tramo hacia la parada siguiente (el ultimo no tiene destino,
-           asi que no suma). El servidor valida el tope al agregar con la misma cuenta; acá se
-           muestra y se avisa cuando queda por encima del presupuesto. */
+           asi que no suma). El presupuesto es una guia y no un tope: el servidor acepta el alta
+           igual, y acá se avisa cuando el recorrido queda por encima. */
         const estimatedTotal = computed(() => {
             const stops = planPlaces.value;
             let total = 0;
@@ -640,7 +699,7 @@ createApp({
 
         /* Leaflet parses a String popup as HTML, and both the name and the category come from the
            catalogue: the popup is a node, never markup. R7, and the reason lib/dom.js exists. */
-        const drawPin = (layer, place, { stopNumber = null, shift = 0 } = {}) => {
+        const drawPin = (layer, place, { stopNumber = null, shift = 0, action = null } = {}) => {
             /* Mismo pin que la vista pública (.custom-map-icon en brand.css): el color de la
                categoría entra por --category-color y la parada lleva su número. */
             const badge = el(
@@ -661,16 +720,21 @@ createApp({
                 // la coordenada, que el dataset trae desfasada), con el nombre delante para
                 // desambiguar; mismo criterio que el resto.
                 el('br'),
-                directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' })
+                directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' }),
+                action
             ]);
-            const marker = buildMarker(place, { badge, shift, popupAnchor: [shift, 0] })
-                .addTo(layer).bindPopup(popup);
+            /* Los pines que no son del plan quedan fuera del recorrido del teclado: hay uno por cada
+               lugar del catálogo, y para agregarlos con teclado está el buscador. */
+            const marker = buildMarker(place, {
+                badge, shift, popupAnchor: [shift, 0], focusable: stopNumber !== null
+            }).addTo(layer).bindPopup(popup, POPUP);
+            if (stopNumber === null) {
+                marker.getElement()?.setAttribute('title', place.name);
+                return;
+            }
             // Leaflet hace del pin un botón enfocable, pero sin nombre.
-            marker.getElement()?.setAttribute(
-                'aria-label',
-                (stopNumber ? 'Parada ' + stopNumber + ': ' : '') + place.name
-            );
-            if (stopNumber) marker.setZIndexOffset(500 + stopNumber);
+            marker.getElement()?.setAttribute('aria-label', 'Parada ' + stopNumber + ': ' + place.name);
+            marker.setZIndexOffset(500 + stopNumber);
         };
 
         /** Las paradas en el orden que se ve (el del drag, si hay uno) y la línea que las une. */
@@ -694,10 +758,20 @@ createApp({
 
         /* Los lugares que no están en el plan se dibujan mientras se elige uno para agregar: el
            resto del tiempo el mapa es del recorrido. Nunca cambian el encuadre. */
+        let pinButtons = [];
         const renderCatalog = () => {
             catalogLayer.clearLayers();
+            pinButtons = [];
             if (!addPlaceOpen.value) return;
-            availablePlaces.value.filter(hasCoordinates).forEach((place) => drawPin(catalogLayer, place));
+            availablePlaces.value.filter(hasCoordinates).forEach((place) => {
+                const button = el('button', {
+                    type: 'button', class: 'pin-add btn-app btn-app--sm mt-2 w-full', text: 'Agregar al plan'
+                });
+                button.disabled = saving.value;
+                button.addEventListener('click', () => addPlace(place, { fromMap: true }));
+                pinButtons.push(button);
+                drawPin(catalogLayer, place, { action: button });
+            });
         };
 
         /** Encuadra las paradas del plan, y nada más que ellas. */
@@ -874,26 +948,45 @@ createApp({
             if (valid) updateEntry('durationMinutes', value);
         };
 
-        const addPlace = () => {
-            const place = allPlaces.value.find(p => p.id === selectedPlaceId.value);
-            if (saving.value || !place) return;
-            // El servidor rechaza el alta cuando el nuevo total pasa el presupuesto por más de
-            // $2.000: el plan queda como estaba y el mensaje viaja al alert rojo.
-            save(async () => {
+        /* Un solo camino para el buscador y para los pines del mapa. Al terminar, el foco sigue donde
+           se estaba agregando: en la lista, el próximo lugar; desde un pin, que ya no está, la
+           parada nueva. */
+        const addPlace = async (place, { fromMap = false } = {}) => {
+            if (saving.value) return;
+            const query = placeQuery.value;
+            let added = null;
+            await save(async () => {
                 const entry = await itineraryRequest('?placeId=' + place.id, { method: 'POST' });
                 const item = { ...place, entryId: entry.id };
                 applyEntry(item, entry);
                 planPlaces.value.push(item);
-                // Mientras se agregaba este, ya se pudo haber elegido el siguiente.
-                if (selectedPlaceId.value === place.id) selectedPlaceId.value = null;
+                added = entry.id;
+                // Mientras se agregaba este, ya se pudo haber buscado el siguiente.
+                if (placeQuery.value === query) placeQuery.value = '';
                 await refreshSchedule();
                 syncEstimatedCost();
-                if (overBudgetAmount.value > 0) {
-                    requestNotice.value = 'Se agregó «' + place.name + '». El itinerario queda $'
-                        + money(overBudgetAmount.value)
-                        + ' sobre tu presupuesto de $' + money(budgetMaximum) + '.';
-                }
-            }, 'No se pudo agregar el lugar.');
+                const over = overBudgetAmount.value;
+                addNotice.value = {
+                    text: 'Se agregó «' + place.name + '».' + (over > 0
+                        ? ' El itinerario queda $' + money(over) + ' sobre tu presupuesto de $' + money(budgetMaximum) + '.'
+                        : ''),
+                    kind: over > 0 ? 'notice--warn' : '',
+                    entryId: fromMap ? entry.id : null
+                };
+            }, 'No se pudo agregar el lugar.', (message) => {
+                // El aviso flotante se ve sin salir del mapa, y el globo del pin sigue abierto.
+                if (fromMap) window.planitToast(message);
+                else addNotice.value = { text: message, kind: 'notice--danger', entryId: null };
+            });
+            await nextTick();
+            const { activeElement } = document;
+            if (fromMap && added) {
+                if (activeElement === document.body || activeElement.closest('.leaflet-popup')) await focusStop(added);
+                return;
+            }
+            if (fromMap || activeElement !== document.body) return;
+            const next = placeResults.value.querySelector('button') || addPlaceToggle.value;
+            next.focus({ preventScroll: true });
         };
 
         /** Lleva el foco a una parada del recorrido; sin ella, a lo primero que se puede hacer. */
@@ -1271,17 +1364,25 @@ createApp({
             initMap();
             syncEstimatedCost();
 
+            loadCatalog();
+        });
+
+        /** Los lugares para agregar. Si no llegan lo dice el buscador, que es donde hacen falta. */
+        const loadCatalog = async () => {
+            catalogLoading.value = true;
+            catalogError.value = '';
             try {
                 const response = await apiFetch(catalogUrl);
                 const catalog = await response.json();
                 allPlaces.value = (catalog || []).map(parsePlace).filter(p => p && p.id);
             } catch (error) {
-                allPlaces.value = [];
-                requestError.value = error.status === 401
+                catalogError.value = error instanceof ApiError && error.status === 401
                     ? error.message
                     : 'No se pudo cargar el listado de lugares.';
+            } finally {
+                catalogLoading.value = false;
             }
-        });
+        };
 
         watch([estimatedTotal, () => planPlaces.value.length], syncEstimatedCost);
         // post: el chip se monta recién cuando el plan vuelve a tener paradas.
@@ -1295,18 +1396,21 @@ createApp({
         // vista previa.
         watch(displayPlaces, () => { if (map) renderStops(); }, { deep: true });
         watch([addPlaceOpen, availablePlaces], () => { if (map) renderCatalog(); });
+        // Los globos son del mapa y no de la plantilla: el bloqueo de un guardado se les pasa a mano.
+        watch(saving, (busy) => { pinButtons.forEach((button) => { button.disabled = busy; }); });
         // Agregar, quitar o reordenar cambia el recorrido y el mapa lo vuelve a mostrar entero,
         // aunque alguien lo haya movido; cambiar un horario o arrastrar sin soltar, no.
         watch(() => planPlaces.value.map(p => p.entryId).join(), () => { if (map) frameStops(); });
 
         return {
-            allPlaces, planPlaces, selectedPlaceId, selectedStop, selectedConflicts, requestError, requestNotice, saving,
-            inviteOpen, addPlaceOpen,
+            planPlaces, selectedStop, selectedConflicts, requestError, requestNotice, saving,
+            inviteOpen, addPlaceOpen, addPlaceToggle, placeQuery, placeResults, matchingPlaces, shownPlaces,
+            pickerStatus, catalogError, loadCatalog, addNotice,
             configDialog, openConfig, activeConfigTab, pendingConfigTab,
             markConfigDirty, selectConfigTab, discardConfigChanges, keepConfigChanges, onConfigTabKeydown,
             bannedDialog, bannedTrigger, openBanned,
             participantsDialog, openParticipants, requestsDialog, openRequests,
-            placeDialog, availablePlaces, dayGroups, dayCount, directionsUrl, itineraryList,
+            placeDialog, dayGroups, dayCount, directionsUrl, itineraryList,
             dragSummary,
             dragAnnouncement, conflictAnnouncement, canReorderStops, planDate, defaultModeLabel, LEG_ICONS,
             planHeading, nameInput, renameButton, renaming, nameDraft, startRename, cancelRename, saveName,
