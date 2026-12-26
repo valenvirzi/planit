@@ -5,9 +5,11 @@ import com.valhalla.domain.notification.Notification;
 import com.valhalla.domain.notification.NotificationRepository;
 import com.valhalla.domain.notification.NotificationService;
 import com.valhalla.domain.notification.NotificationType;
+import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.user.User;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -160,6 +162,54 @@ public class NotificationServiceImpl implements NotificationService {
       ? NotificationType.EDITOR_ROLE_GRANTED
       : NotificationType.EDITOR_ROLE_REVOKED;
     notificationRepository.save(new Notification(participant, owner, type, planId, planName));
+  }
+
+  @Override
+  @Transactional
+  public void notifyPlanDeactivated(User admin, Plan plan) {
+    List<Notification> notices = new ArrayList<>();
+    User owner = plan.getAdministrator();
+    if (owner != null && !sameUser(admin, owner)) {
+      notices.add(
+        planNotice(
+          owner,
+          admin,
+          NotificationType.PLAN_DEACTIVATED,
+          plan,
+          plan.getDeactivationReason()
+        )
+      );
+    }
+    plan
+      .getParticipants()
+      .stream()
+      .filter(participant -> !sameUser(admin, participant) && !sameUser(owner, participant))
+      .map(participant ->
+        planNotice(participant, admin, NotificationType.PLAN_DEACTIVATED, plan, null)
+      )
+      .forEach(notices::add);
+    notificationRepository.saveAll(notices);
+  }
+
+  @Override
+  @Transactional
+  public void notifyPlanReactivated(User admin, Plan plan) {
+    User owner = plan.getAdministrator();
+    if (owner != null && !sameUser(admin, owner)) {
+      notificationRepository.save(
+        planNotice(owner, admin, NotificationType.PLAN_REACTIVATED, plan, null)
+      );
+    }
+  }
+
+  private static Notification planNotice(
+    User recipient,
+    User admin,
+    NotificationType type,
+    Plan plan,
+    String detail
+  ) {
+    return new Notification(recipient, admin, type, plan.getId(), plan.getName(), detail);
   }
 
   private boolean sameUser(User first, User second) {

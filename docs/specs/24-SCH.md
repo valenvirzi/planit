@@ -284,7 +284,7 @@ Día 2 · dom 25/10
 | U-34 | `PlanPlaceServiceImplTest`: restaurar una parada la devuelve a su posición con todo lo que tenía, corre las siguientes, ajusta una posición que ya no existe y rechaza sin escribir | AC-30 |
 | U-35 | `PlaceCostEstimatorTest`: el tramo sin modo propio cuesta lo del modo del plan | AC-27 |
 | U-36 | `PlanTest` y `PlanServiceImplTest`: las paradas fijadas se corren lo mismo que el plan, hacia adelante y hacia atrás; sin fecha antes o después, o sin cambiarla, quedan donde estaban | AC-13 |
-| U-37 | `PlanDateMoveNoticeTest`: el aviso para una parada, varias el mismo día, varias en distintos días y con cambio de año | AC-13 |
+| U-37 | `PlanDateMoveNoticeTest`: el aviso para una parada, varias el mismo día, varias en distintos días y con cambio de año, sea entre las fechas nuevas o respecto de las anteriores | AC-13 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 

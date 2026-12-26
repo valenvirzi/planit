@@ -11,7 +11,8 @@ crear nuevos (a nombre de la app como usuario promocional), editar cualquier car
 
 La desactivación oculta el plan de listados y feeds (`/plans` del usuario, `/for-you`,
 `/explore`) pero conserva el acceso para los participantes existentes: el detalle sigue
-funcionando para quienes ya están dentro. Para el resto, el plan responde como uno que no existe.
+funcionando para quienes ya están dentro, que reciben un aviso. Para el resto, el link dice que el
+plan no está disponible por ahora.
 
 Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 (`app@planit.com`), no al admin logueado. Son planes que la plataforma promociona.
@@ -33,15 +34,15 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-03 | `POST /admin/plans` crea un plan con `administrator` = usuario sistema `app@planit.com` (nombre: PlanIt, rol: ADMIN); si el usuario no existe se crea automáticamente. Lugares, horario y settings pasan por el mismo camino que el alta del usuario (`PlanController.toPlan`, `PlanScheduler`) |
 | AC-04 | `GET /admin/plans/{id}/edit` muestra el formulario con los datos actuales del plan |
 | AC-05 | `POST /admin/plans/{id}` actualiza nombre, descripción, fecha, hora de inicio, modo de transporte, visibilidad y estado activo de cualquier plan, y vuelve al edit (`/admin/plans/{id}/edit`). Otra fecha corre también las paradas fijadas y el aviso lo dice (`24-SCH`, AC-13) |
-| AC-06 | `POST /admin/plans/{id}/toggle-active` alterna el campo `active` del plan y redirige al listado, con la misma búsqueda, filtros y página, y un mensaje |
+| AC-06 | `POST /admin/plans/{id}/toggle-active` alterna el campo `active` del plan y redirige al listado, con la misma búsqueda, filtros y página, y un mensaje. Desactivar pide confirmación, con el foco en un motivo opcional de hasta 255 caracteres (los saltos de línea quedan como espacios); uno más largo se rechaza sin cambiar nada. El edit pide el mismo motivo al destildar "Activo". Pedir el estado que el plan ya tiene no cambia nada ni avisa de nuevo, tampoco si dos admins lo hacen a la vez |
 | AC-07 | `POST /admin/plans/{id}/delete` elimina el plan y sus dependencias (participantes, invitaciones, lugares) |
 | AC-08 | `GET /admin/plans/{id}` muestra el detalle completo de solo lectura: datos básicos, participantes con roles ("Dueño", "Editor", "Participante"), lugares del plan y settings, con los rótulos de permisos del resto de la app ("Quién puede invitar por email"). Cada parada menos la última dice cómo se llega a la siguiente ("Según el plan (A pie)" si no tiene modo propio) y en cuántos minutos, con "(estimado)" si los calculó el planificador. La edición vive en `GET /admin/plans/{id}/edit` |
 | AC-09 | Desde el edit el admin puede cambiar el rol de un participante (guest ↔ editor) |
 | AC-10 | Desde el edit el admin puede eliminar un participante del plan |
 | AC-11 | Desde el edit el admin puede editar los settings del plan (handleRequests, inviteInternal, inviteByEmail, autoSchedule) |
-| AC-12 | Un plan con `active=false` no aparece en `/for-you`, `/explore` ni en el feed de planes públicos |
+| AC-12 | Un plan con `active=false`, o de una cuenta desactivada (01-LOG, AC-18), no aparece en ningún listado público: `/for-you`, `/explore`, la ficha de un lugar ni el sitemap. Al reactivar el plan o la cuenta, vuelve |
 | AC-13 | Un plan con `active=false` sigue siendo accesible por `/plans/{id}` para sus participantes. Su dueño lo puede editar, y sigue desactivado hasta que el admin lo active |
-| AC-14 | Un plan con `active=false` NO es accesible para quien no es participante, dueño ni admin de la plataforma, con sesión o sin ella: responde lo mismo que un plan inexistente en todas sus direcciones (detalle, vista pública, itinerario por la API, imagen del link) y acciones (unirse por link o por código, pedir acceso, clonar, calificar, guardar, aceptar una invitación). El login no lo nombra. La imagen del link es la misma para todos, así que tampoco sale para quien participa. Una invitación pendiente no se muestra hasta que el plan vuelva; un plan que ya estaba guardado queda como "Eliminado", con su copia (20-MARK) |
+| AC-14 | Un plan con `active=false` NO es accesible para quien no es participante, dueño ni admin de la plataforma, con sesión o sin ella. El detalle y la vista pública responden 404 con "Este plan no está disponible por ahora", sin nombre, dueño ni motivo. El itinerario por la API, la imagen del link y las acciones responden lo mismo que un plan inexistente (unirse por link o por código, pedir acceso, clonar, calificar, guardar, aceptar una invitación). El login no lo nombra. La imagen del link es la misma para todos, así que tampoco sale para quien participa. Una invitación pendiente no se muestra hasta que el plan vuelva; un plan que ya estaba guardado queda como "Eliminado", con su copia (20-MARK) |
 | AC-15 | `/admin/plans` y todas sus sub-rutas requieren `ROLE_ADMIN`. Sin sesión se redirige a `/admin/login`; un USER común es redirigido a su landing (`/for-you`), igual que el resto de `/admin/**` — no recibe 403 ni llega al controller |
 | AC-16 | El campo `active` tiene default `true` — los planes existentes no se ven afectados por la migración |
 | AC-17 | El admin no puede crear un plan sin nombre (validación `@NotBlank`) |
@@ -52,6 +53,7 @@ Los planes creados desde admin pertenecen a un usuario sistema **PlanIt**
 | AC-22 | En "Populares", `/for-you` destaca a lo sumo un plan de PlanIt (`administrator.email = app@planit.com`): el mejor ubicado de los que cumplen los filtros pasa al primer lugar y el resto conserva su puesto. Por fecha, por nombre y en el sidebar de `/explore` (`GET /api/plans/public`) no se destaca ninguno. Las tarjetas de PlanIt del feed dicen "De PlanIt". Un plan sin administrador no rompe el orden |
 | AC-23 | El edit guarda cada parte por separado (datos, rol, invitación, parada, configuración) y ningún envío de la página pierde lo que quedó sin guardar en las demás: vuelve escrito, con "Sin guardar" al lado de su botón y un aviso arriba que nombra cada parte y lleva a ella. Lo que se deshace deja de contar. Salir de la página con algo sin guardar pide confirmación, también si el servidor rechazó los datos; sin cambios no pregunta nada |
 | AC-24 | Eliminar un plan pide confirmación con su nombre; "Cancelar" tiene el foco |
+| AC-25 | Al desactivar un plan se avisa a su dueño, con el motivo si lo hay, y a quienes participan, sin el motivo (25-NOTIF, AC-25). Mientras está desactivado, "Mis planes", el detalle y la vista pública les dicen "Desactivado por PlanIt", y el dueño lee también el motivo en los dos primeros; ninguna de las tres ofrece compartirlo y el detalle tampoco invitar: el servidor también rechaza la invitación, y publicarlo no avisa a los seguidores. El motivo sale siempre como texto. Al reactivarlo todo eso se va, el motivo se borra y se avisa al dueño |
 
 ## Escenarios de Test
 
@@ -80,6 +82,8 @@ entrega al servicio.
 | U-C-16 | `inviteParticipantRejectedByBusinessRulesRedirectsWithTheReason` | AC-20 |
 | U-C-17 | `inviteParticipantWithTheEditorRoleGoesThroughTheService` | AC-20 |
 | U-C-18 | `updatePlanWithABlankNameRerendersTheEditWithTheStoredPlan` | AC-05, AC-17 |
+| U-C-30 | `toggleActiveRejectsAReasonThatDoesNotFit` | AC-06 |
+| U-C-31 | `updatePlanSendsTheReasonAndRejectsOneThatDoesNotFit` | AC-06 |
 | U-C-19 | `createPlanWithAGlobalErrorFallsBackToTheGenericMessage` | AC-17 |
 | U-C-20 | `changeParticipantRoleGoesThroughTheServiceAndRedirectsToTheEdit` | AC-09 |
 | U-C-21 | `removeParticipantGoesThroughTheServiceAndRedirectsToTheEdit` | AC-10 |
@@ -114,6 +118,9 @@ escritura destructiva, o la entidad sin tocar.
 | U-S-13 | `togglePlanActiveWithAnUnknownPlanThrowsAndSavesNothing` | AC-06 |
 | U-S-14 | `updateAnySettingsWritesAllFourSettingsIncludingAutoSchedule` | AC-11 |
 | U-S-15 | `inviteParticipantAnyWithoutAdministratorThrowsPlanNotFound` | AC-20 |
+| U-S-16 | `askingForTheStateThePlanAlreadyHasNotifiesNobody` | AC-06 |
+| U-S-17 | `changingTheStateReservesThePlanBeforeReadingIt` | AC-06 |
+| U-S-18 | `theEditFormTellsTheSamePeopleAsTheList` | AC-06, AC-25 |
 
 ### Tests Unitarios (`domain/plan/PlanDiscoveryTest.java`)
 
@@ -129,7 +136,10 @@ escritura destructiva, o la entidad sin tocar.
 | U-D-08 | `isPlanItIsFalseForANullPlan` | AC-22 |
 
 `domain/plan/PlanTest.activeDefaultsToTrueWhenTheColumnIsNull` cubre el default de `active` cuando
-una fila anterior a la columna la hidrata en null (AC-16).
+una fila anterior a la columna la hidrata en null (AC-16). En el mismo archivo,
+`desactivarGuardaElMotivoYReactivarLoOlvida`, `elMotivoEsOpcional` y
+`elMotivoTieneHasta255Caracteres` cubren el motivo (AC-06, AC-25), y
+`saleEnLosListadosSiEsPublicoYEstanActivosElPlanYSuAutor`, qué se lista (AC-12).
 
 ### Tests de Integracion (`integration/PlanAdminControllerIntegrationTest.java`)
 
@@ -155,6 +165,21 @@ una fila anterior a la columna la hidrata en null (AC-16).
 | I-18 | `AdminListsIntegrationTest.plansAreFoundByNameOrOwner`, `thePagesKeepTheFilters` | AC-01 |
 | I-19 | `AdminListsIntegrationTest.aPlanKeepsItsWayBackThroughTheDetailAndTheEdit` | AC-01, AC-06, AC-07 |
 
+Lo que se le cuenta a cada quien, `integration/DeactivatedPlanNoticeTest.java`:
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-20 | `theOwnerReadsTheReasonAndTheOthersOnlyTheState`: Mis planes, detalle y notificaciones, para el dueño, un participante y un editor | AC-25 |
+| I-21 | `theNoticeIsSignedByPlanIt` | AC-25 |
+| I-22 | `itIsNotOfferedForSharingUntilItIsBack` | AC-25 |
+| I-23 | `bringingItBackTellsOnlyTheOwner` | AC-25 |
+| I-24 | `askingTwiceNotifiesOnce` | AC-06 |
+| I-25 | `theReasonIsAlwaysPlainText`: con HTML, comillas, llaves de Vue, emoji y salto de línea | AC-25 |
+| I-26 | `aReasonThatDoesNotFitChangesNothing` | AC-06 |
+| I-27 | `theAdminPagesAskForTheReasonAndShowIt` | AC-06 |
+| I-28 | `nobodyElseIsCalledToAPlanThatWouldNotOpen`: ni con una invitación ni al publicarlo | AC-25 |
+| I-29 | `aRejectedEditKeepsTheDeactivationAndItsReason`: con el nombre vacío o el motivo muy largo, vuelve destildado y con el motivo escrito | AC-06 |
+
 ### Tests de Seguridad (`integration/PlanAdminSecurityTest.java`)
 
 La cadena de `/admin/**` en `SecurityConfig` decide el acceso. Un USER común es redirigido a
@@ -176,7 +201,7 @@ El plan desactivado en cada una de sus direcciones y acciones, `integration/Inac
 
 | # | Test | AC que cubre |
 |---|------|-------------|
-| S-09 | `anyoneElseReadsTheSameAsForAPlanThatDoesNotExist`: detalle, vista pública, imagen e itinerario, de un plan público y de uno privado | AC-14 |
+| S-09 | `anyoneElseReadsTheSameAsForAPlanThatDoesNotExist`: imagen e itinerario, de un plan público y de uno privado | AC-14 |
 | S-10 | `theOwnerAndTheParticipantsKeepReadingIt` | AC-13 |
 | S-11 | `theAdminKeepsReadingIt` | AC-14 |
 | S-12 | `theLinkPreviewIsTheOneAnyoneWouldSee` | AC-14 |
@@ -188,6 +213,7 @@ El plan desactivado en cada una de sus direcciones y acciones, `integration/Inac
 | S-18 | `aSavedPlanFallsBackToItsSnapshot` | AC-14 |
 | S-19 | `aPendingInvitationWaitsUntilThePlanIsBack` | AC-14 |
 | S-20 | `itsOwnerEditsItAndItStaysInactive` | AC-13 |
+| S-21 | `theLinkSaysItIsNotAvailableAndNothingElse`: detalle y vista pública, de un plan público y de uno privado | AC-14 |
 
 ### E2E (minimos)
 
@@ -195,7 +221,7 @@ El plan desactivado en cada una de sus direcciones y acciones, `integration/Inac
 |---|------|-------|-------------|
 | E-01 | `AdminPlansE2E.E01_adminCreatesAPlanFromTheThreeStepWizardAndSeesItInTheList` | Alta de tres pasos con una parada del picker de mapa → detalle del plan nuevo → aparece en el listado | AC-01, AC-02, AC-03, AC-19 |
 | E-02 | (mismo test que E-01, sobre el detalle en el que aterriza) | El detalle no tiene formularios y ofrece un único link al edit | AC-08 |
-| E-03 | `AdminPlansE2E.E03_adminDeactivatesAndDeletesAPlanFromTheList` | Desactiva desde el listado (toast) y luego elimina, confirmando (toast, la fila desaparece) | AC-06, AC-07, AC-24 |
+| E-03 | `AdminPlansE2E.E03_adminDeactivatesAndDeletesAPlanFromTheList` | Desactiva desde el listado, confirmando con un motivo (toast); el dueño lo lee en sus notificaciones, en Mis planes y en el detalle; el admin lo elimina, confirmando (toast, la fila desaparece) | AC-06, AC-07, AC-24, AC-25 |
 | E-04 | `AdminPlansE2E.E04_savingOnePartOfThePlanKeepsTheUnsavedEditsOfTheOthers` | Edita el nombre y dos paradas, guarda una, reordena y agrega un lugar desde el mapa: lo demás sigue escrito y el aviso lo nombra, hasta que se guarda todo | AC-23 |
 | E-05 | `AdminPlansE2E.E05_leavingTheEditPageAsksOnlyWhenSomethingIsUnsaved` | Salir pregunta con un cambio pendiente y no con uno deshecho; los datos rechazados siguen pendientes después de guardar otra parte | AC-23 |
 | E-06 | `AdminPlansE2E.E06_aRejectedInvitationReturnsToItsField` | Invita a un correo sin cuenta: vuelve escrito, con el motivo y el foco en el campo | AC-20 |
@@ -231,6 +257,9 @@ public void setActive(Boolean active) {
   this.active = active;
 }
 ```
+
+El admin cambia el estado con `deactivate(motivo)` y `activate()`, que dicen si de verdad cambió:
+el servicio avisa solo en ese caso.
 
 `updateFrom` no copia `active`: editar un plan no lo activa ni lo desactiva, eso tiene su propia acción.
 
@@ -311,9 +340,8 @@ private User getOrCreateAppUser() {
 
 ### 4. Filtrar planes inactivos en listings públicos
 
-En `getPublicPlans()` de `PlanServiceImpl`, agregar filtro `plan.getActive()`.
-
-En `PlanDiscovery` o `ForYouController`, asegurar que solo se muestren planes activos.
+Los listados públicos de `PlanServiceImpl` filtran con `Plan.isListed()`: público, activo y de una
+cuenta activa.
 
 ### 5. Crear PlanAdminController
 
@@ -335,7 +363,7 @@ Seguir el patrón exacto de `PlaceAdminController`. Rutas:
 File: `src/main/java/com/valhalla/presentation/plan/EditPlanRequest.java`
 
 Form object con: `name` (@NotBlank), `description`, `eventDate`, `eventTime`,
-`transportMode`, `isPublic`, `active`. `dayEndTime` no se expone en el admin (AC-21): el
+`transportMode`, `isPublic`, `active`, `deactivationReason`. `dayEndTime` no se expone en el admin (AC-21): el
 controller manda el default del planificador (23:00) y el update conserva el valor guardado.
 
 ### 7. Crear templates

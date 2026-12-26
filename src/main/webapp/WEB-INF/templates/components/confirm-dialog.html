@@ -10,6 +10,9 @@
       onsubmit="return false">
 
   El onsubmit deja al form cerrado hasta que carga el modulo: nunca se envia sin preguntar.
+
+  Con data-confirm-reason="Motivo (opcional)" y un <input type="hidden" name="reason">, ademas deja
+  escribir un motivo; data-confirm-reason-hint dice quien lo va a leer.
 -->
 <th:block th:fragment="dialog">
   <dialog id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-dialog-title"
@@ -17,6 +20,12 @@
     class="m-auto max-h-[86dvh] w-[min(28rem,92vw)] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl backdrop:bg-black/50">
     <h2 id="confirm-dialog-title" class="break-words text-lg font-semibold"></h2>
     <p id="confirm-dialog-message" class="mt-2 break-words text-gray-700"></p>
+    <div id="confirm-dialog-reason-field" class="mt-4" hidden>
+      <label for="confirm-dialog-reason" id="confirm-dialog-reason-label" class="field-label"></label>
+      <textarea id="confirm-dialog-reason" rows="3" maxlength="255" class="field"
+        aria-describedby="confirm-dialog-reason-hint"></textarea>
+      <p id="confirm-dialog-reason-hint" class="mt-1 text-sm text-gray-600"></p>
+    </div>
     <div class="mt-6 flex flex-wrap justify-end gap-2">
       <button type="button" id="confirm-dialog-accept" class="btn-app btn-app--danger"></button>
       <button type="button" id="confirm-dialog-cancel" autofocus class="btn-app">Cancelar</button>

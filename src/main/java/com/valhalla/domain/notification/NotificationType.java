@@ -37,7 +37,13 @@ public enum NotificationType {
   EDITOR_ROLE_GRANTED,
 
   /** The recipient's Editor role was revoked. */
-  EDITOR_ROLE_REVOKED;
+  EDITOR_ROLE_REVOKED,
+
+  /** PlanIt desactivó un plan del que el destinatario es dueño o participante. */
+  PLAN_DEACTIVATED,
+
+  /** PlanIt volvió a activar un plan cuyo dueño es el destinatario. */
+  PLAN_REACTIVATED;
 
   /**
    * [NGRP-005] Solo los eventos que se repiten sin pedir una decision distinta se agrupan.
@@ -45,5 +51,10 @@ public enum NotificationType {
    */
   public boolean isRepeatable() {
     return this == NEW_FOLLOWER || this == NEW_PARTICIPANT || this == NEW_PLAN;
+  }
+
+  /** Lo decidió la plataforma: el aviso lo firma PlanIt y no la persona que lo hizo (AC-25). */
+  public boolean isFromPlanIt() {
+    return this == PLAN_DEACTIVATED || this == PLAN_REACTIVATED;
   }
 }

@@ -6,9 +6,12 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
@@ -29,6 +32,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 /**
  * [PABM] Unit tests of the admin operations of {@link PlanServiceImpl} (U-11 a U-20 de
@@ -42,6 +46,8 @@ public class PlanServiceImplAdminTest {
   private static final UUID PLAN_ID = UUID.fromString("0192f0a1-0000-7000-8000-00000000003a");
   private static final UUID OWNER_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000041");
   private static final String OWNER_EMAIL = "dueno@test.com";
+  private static final String ADMIN_EMAIL = "admin@test.com";
+  private static final String REASON = "Usa fotos que no son tuyas";
 
   private PlanServiceImpl planService;
   private PlanRepository planRepositoryMock;
@@ -164,7 +170,7 @@ public class PlanServiceImplAdminTest {
     changes.setDescription("Nueva descripcion");
     changes.setDayEndTime(LocalTime.of(10, 0));
 
-    planService.updateAnyPlan(PLAN_ID, changes);
+    planService.updateAnyPlan(PLAN_ID, changes, ADMIN_EMAIL);
 
     Plan updated = stored;
     assertThat(updated.getName(), is(equalTo("Editado")));
@@ -181,7 +187,7 @@ public class PlanServiceImplAdminTest {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(stored));
     when(planRepositoryMock.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-    planService.updateAnyPlan(PLAN_ID, newPlan("Editado"));
+    planService.updateAnyPlan(PLAN_ID, newPlan("Editado"), ADMIN_EMAIL);
 
     Plan updated = stored;
     assertThat(updated.getAdministrator().getEmail(), is(equalTo(OWNER_EMAIL)));
@@ -219,10 +225,14 @@ public class PlanServiceImplAdminTest {
     plan.setActive(true);
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
 
-    planService.togglePlanActive(PLAN_ID, false);
+    User admin = givenAdmin();
+
+    planService.togglePlanActive(PLAN_ID, false, REASON, ADMIN_EMAIL);
 
     assertThat(plan.getActive(), is(false));
+    assertThat(plan.getDeactivationReason(), is(REASON));
     verify(planRepositoryMock).save(plan);
+    verify(notificationServiceMock).notifyPlanDeactivated(admin, plan);
   }
 
   @Test
@@ -231,10 +241,63 @@ public class PlanServiceImplAdminTest {
     plan.setActive(false);
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
 
-    planService.togglePlanActive(PLAN_ID, true);
+    User admin = givenAdmin();
+
+    planService.togglePlanActive(PLAN_ID, true, null, ADMIN_EMAIL);
 
     assertThat(plan.getActive(), is(true));
     verify(planRepositoryMock).save(plan);
+    verify(notificationServiceMock).notifyPlanReactivated(admin, plan);
+  }
+
+  @Test
+  public void askingForTheStateThePlanAlreadyHasNotifiesNobody() {
+    Plan plan = ownedPlan(PLAN_ID, "Repetido", OWNER_EMAIL);
+    when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    givenAdmin();
+
+    planService.togglePlanActive(PLAN_ID, true, null, ADMIN_EMAIL);
+    verifyNoInteractions(notificationServiceMock);
+
+    planService.togglePlanActive(PLAN_ID, false, REASON, ADMIN_EMAIL);
+    planService.togglePlanActive(PLAN_ID, false, "Otro motivo", ADMIN_EMAIL);
+
+    assertThat(plan.getDeactivationReason(), is(REASON));
+    verify(notificationServiceMock, times(1)).notifyPlanDeactivated(any(), any());
+  }
+
+  /** Dos admins a la vez: el segundo lee el plan recién cuando el primero terminó. */
+  @Test
+  public void changingTheStateReservesThePlanBeforeReadingIt() {
+    Plan plan = ownedPlan(PLAN_ID, "Reservado", OWNER_EMAIL);
+    when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(plan));
+    givenAdmin();
+
+    planService.togglePlanActive(PLAN_ID, false, null, ADMIN_EMAIL);
+
+    InOrder order = inOrder(planRepositoryMock);
+    order.verify(planRepositoryMock).lockById(PLAN_ID);
+    order.verify(planRepositoryMock).findById(PLAN_ID);
+  }
+
+  @Test
+  public void theEditFormTellsTheSamePeopleAsTheList() {
+    Plan stored = ownedPlan(PLAN_ID, "Original", OWNER_EMAIL);
+    when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(stored));
+    User admin = givenAdmin();
+    Plan changes = newPlan("Editado");
+    changes.deactivate(REASON);
+
+    planService.updateAnyPlan(PLAN_ID, changes, ADMIN_EMAIL);
+
+    assertThat(stored.getActive(), is(false));
+    assertThat(stored.getDeactivationReason(), is(REASON));
+    verify(notificationServiceMock).notifyPlanDeactivated(admin, stored);
+
+    planService.updateAnyPlan(PLAN_ID, newPlan("Editado"), ADMIN_EMAIL);
+
+    assertThat(stored.getActive(), is(true));
+    verify(notificationServiceMock).notifyPlanReactivated(admin, stored);
   }
 
   // --- U-20 ---
@@ -243,9 +306,20 @@ public class PlanServiceImplAdminTest {
   public void togglePlanActiveWithAnUnknownPlanThrowsAndSavesNothing() {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.empty());
 
-    assertThrows(PlanNotFoundException.class, () -> planService.togglePlanActive(PLAN_ID, false));
+    assertThrows(
+      PlanNotFoundException.class,
+      () -> planService.togglePlanActive(PLAN_ID, false, null, ADMIN_EMAIL)
+    );
 
     verify(planRepositoryMock, never()).save(any());
+  }
+
+  private User givenAdmin() {
+    User admin = new User();
+    admin.setId(UUID.randomUUID());
+    admin.setEmail(ADMIN_EMAIL);
+    when(userRepositoryMock.findByEmail(ADMIN_EMAIL)).thenReturn(Optional.of(admin));
+    return admin;
   }
 
   // --- AC-11 / AC-20 extras ---

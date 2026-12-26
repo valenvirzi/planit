@@ -3,15 +3,19 @@ package com.valhalla.presentation.user;
 import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
 import com.valhalla.domain.exception.UserAlreadyExists;
+import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.infrastructure.security.UserSessions;
 import com.valhalla.presentation.shared.AdminList;
 import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -45,10 +49,18 @@ public class UserController {
   private static final String ERROR_EMAIL_TAKEN = "Ese correo ya está registrado.";
 
   private final UserService userService;
+  private final PlanService planService;
+  private final UserSessions userSessions;
 
   @Autowired
-  public UserController(UserService userService) {
+  public UserController(
+    UserService userService,
+    PlanService planService,
+    UserSessions userSessions
+  ) {
     this.userService = userService;
+    this.planService = planService;
+    this.userSessions = userSessions;
   }
 
   /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
@@ -81,7 +93,27 @@ public class UserController {
     model.put("list", list);
     model.put(ListReturn.PARAM, list.from());
     model.put(ATTR_CURRENT_USER_EMAIL, authentication.getName());
+    model.put("deactivationWarnings", deactivationWarnings(list.items()));
     return new ModelAndView(VIEW_USERS, model);
+  }
+
+  /** Lo que pasa al desactivar cada cuenta de la página, con una sola consulta para todas. */
+  private Map<UUID, String> deactivationWarnings(List<User> users) {
+    List<UUID> ids = users.stream().map(User::getId).toList();
+    Map<UUID, Long> listedPlans = planService
+      .getPublicPlansByAdministrators(ids)
+      .stream()
+      .collect(
+        Collectors.groupingBy(plan -> plan.getAdministrator().getId(), Collectors.counting())
+      );
+    return ids
+      .stream()
+      .collect(
+        Collectors.toMap(
+          id -> id,
+          id -> UserDeactivationTexts.warning(listedPlans.getOrDefault(id, 0L))
+        )
+      );
   }
 
   @GetMapping("/new")
@@ -158,8 +190,12 @@ public class UserController {
 
   @RequestMapping(value = "/{id}/deactivate", method = { RequestMethod.POST, RequestMethod.PUT })
   public ModelAndView deactivateUser(@PathVariable UUID id) {
+    String email = userService.findById(id).getEmail();
+    long listedPlans = planService.getPublicPlansByAdministrators(List.of(id)).size();
     userService.deactivate(id);
-    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario desactivado.");
+    // Con la baja ya guardada: antes, un login en el medio dejaría una sesión nueva abierta.
+    userSessions.closeAllOf(email);
+    return confirmed(ListReturn.to(REDIRECT_USERS), UserDeactivationTexts.done(listedPlans));
   }
 
   @RequestMapping(value = "/{id}/activate", method = { RequestMethod.POST, RequestMethod.PUT })

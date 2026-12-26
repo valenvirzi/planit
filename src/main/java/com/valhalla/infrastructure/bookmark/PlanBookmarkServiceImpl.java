@@ -154,14 +154,14 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
         .filter(stop -> stop.getPlace() != null)
         .map(stop -> stop.getPlace().getCategory())
         .toList(),
-      author == null ? null : author.getId(),
+      plan.getAuthorProfileId(),
       author == null ? null : PlanBookmark.displayNameOf(author),
       BookmarkStatus.AVAILABLE,
       plan.getIsPublic()
     );
   }
 
-  private static BookmarkEntry fromSnapshot(PlanBookmark bookmark, BookmarkStatus status) {
+  private BookmarkEntry fromSnapshot(PlanBookmark bookmark, BookmarkStatus status) {
     PlanBookmarkHeader header = bookmark.getHeader();
     return new BookmarkEntry(
       bookmark.getId(),
@@ -172,11 +172,21 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       header.getEventTime(),
       header.getPlaceCount(),
       bookmark.getPlaces().stream().map(PlanBookmarkPlace::getPlaceCategory).toList(),
-      header.getAdministratorId(),
+      activeAuthorId(header),
       header.getAdministratorName(),
       status,
       false
     );
+  }
+
+  /** El id del autor guardado, para linkear a su perfil; {@code null} si ese perfil ya no abre. */
+  private UUID activeAuthorId(PlanBookmarkHeader header) {
+    return Optional
+      .ofNullable(header.getAdministratorId())
+      .flatMap(userRepository::findById)
+      .filter(author -> Boolean.TRUE.equals(author.getActive()))
+      .map(User::getId)
+      .orElse(null);
   }
 
   @Override

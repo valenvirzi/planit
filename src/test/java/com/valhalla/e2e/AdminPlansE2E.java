@@ -50,25 +50,31 @@ public class AdminPlansE2E extends E2eBase {
 
   @Test
   void E03_adminDeactivatesAndDeletesAPlanFromTheList() {
-    arrange().signInAsAdmin();
     String name = "Plan admin E2E borrar";
-    arrange().createPlan(PlanDraft.named(name));
+    String reason = "Usa fotos que no son tuyas";
+    arrange().registerUser("Grace", "Dueña", "grace.duena@unlam.edu.ar");
+    String planId = arrange().createPlan(PlanDraft.named(name));
+    Page owner = page;
 
+    newContext();
+    arrange().signInAsAdmin();
     page.navigate(url("/admin/plans"));
     toggleActiveFor(name);
-    page.waitForURL(url("/admin/plans"));
-    assertTrue(
-      page.locator("body").textContent().contains("Plan desactivado."),
-      "deactivating must confirm with a toast"
-    );
+    page.waitForFunction("() => document.activeElement.id === 'confirm-dialog-reason'");
+    page.keyboard().type(reason);
+    new WebPage(page).acceptConfirmation();
+    page.getByText("Plan desactivado.").waitFor();
+    assertEquals(url("/admin/plans"), page.url());
 
-    page.navigate(url("/admin/plans"));
+    // AC-25: el dueño se entera, lee por qué y no tiene un link para compartir.
+    for (String path : List.of("/notifications", "/plans", "/plans/" + planId)) {
+      owner.navigate(url(path));
+      assertTrue(owner.locator("main").textContent().contains("Motivo: " + reason), path);
+      assertEquals(0, owner.locator("[data-share-url]").count(), path);
+    }
+
     deleteFor(name);
-    page.waitForURL(url("/admin/plans"));
-    assertTrue(
-      page.locator("body").textContent().contains("Plan eliminado."),
-      "deleting must confirm with a toast"
-    );
+    page.getByText("Plan eliminado.").waitFor();
     assertEquals(0, rowFor(name).count(), "the deleted plan must be gone from the list");
   }
 
@@ -203,6 +209,7 @@ public class AdminPlansE2E extends E2eBase {
     page.waitForURL("**/admin/plans?q=e2e+busqueda");
 
     toggleActiveFor(name);
+    new WebPage(page).acceptConfirmation();
     page.locator(".planit-toast").waitFor();
     assertEquals(url("/admin/plans?q=e2e+busqueda"), page.url());
     assertEquals(1, page.locator("tbody tr").count());

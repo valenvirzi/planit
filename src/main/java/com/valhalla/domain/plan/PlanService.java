@@ -144,9 +144,17 @@ public interface PlanService {
   ResultPage<Plan> search(String query, Boolean isPublic, Boolean active, int page, int size);
   Plan getAnyPlan(UUID id);
   Plan createAdminPlan(Plan plan);
-  PlanDateMove updateAnyPlan(UUID id, Plan changes);
+  /**
+   * Guarda la edición del admin. Si cambia el estado, pasa lo mismo que con
+   * {@link #togglePlanActive}, con el motivo que traiga {@code changes}.
+   */
+  PlanDateMove updateAnyPlan(UUID id, Plan changes, String adminEmail);
   void deleteAnyPlan(UUID id);
-  void togglePlanActive(UUID id, boolean active);
+  /**
+   * Desactiva o vuelve a activar un plan y les avisa a quienes son parte. Pedir el estado que ya
+   * tiene no cambia nada ni avisa de nuevo. {@code reason} es opcional y solo cuenta al desactivar.
+   */
+  void togglePlanActive(UUID id, boolean active, String reason, String adminEmail);
   void changeParticipantRoleAny(UUID id, String participantEmail, String role);
   void removeParticipantAny(UUID id, String participantEmail, String adminEmail);
   /**

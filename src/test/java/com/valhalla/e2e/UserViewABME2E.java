@@ -123,7 +123,7 @@ public class UserViewABME2E extends E2eBase {
     thenShouldBeBackOnTheSearch("Usuario actualizado.");
 
     usersPage.clickDeactivateOnRow("buscada@unlam.edu.ar");
-    thenShouldBeBackOnTheSearch("Usuario desactivado.");
+    thenShouldBeBackOnTheSearch("Usuario desactivado. Se cerraron sus sesiones.");
     assertThat(page.locator("tbody tr").textContent(), containsString("Renombrada"));
 
     page.click("main a:has-text('Limpiar')");

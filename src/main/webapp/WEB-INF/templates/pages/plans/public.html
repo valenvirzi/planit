@@ -218,12 +218,15 @@
                persona. Es el unico dato de participantes que sale al HTML: ni emails ni la lista
                (13-PVP). -->
           <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
-            <span class="badge-app badge-app--info">Plan público</span>
+            <span th:if="${plan.active}" class="badge-app badge-app--info">Plan público</span>
+            <!-- [PABM] AC-25: solo quien es parte del plan llega hasta acá con el plan desactivado. -->
+            <span th:unless="${plan.active}" class="badge-app badge-app--warn">Desactivado por PlanIt</span>
             <span th:if="${!#strings.isEmpty(administratorName)}">
               Creado por:
-              <!-- [PROF] AC-22/PROF-014: el autor del plan linkea a su perfil publico. -->
-              <a th:href="@{/profile/{id}(id=${administratorId})}" class="link link--alone inline-block py-1 font-medium"
+              <!-- [PROF] AC-22/PROF-014: el autor del plan linkea a su perfil publico, si abre. -->
+              <a th:if="${administratorId != null}" th:href="@{/profile/{id}(id=${administratorId})}" class="link link--alone inline-block py-1 font-medium"
                 th:text="${administratorName}"></a>
+              <span th:unless="${administratorId != null}" class="font-medium text-gray-900" th:text="${administratorName}"></span>
             </span>
             <span
               th:text="${participantCount == 1} ? '1 participante' : ${participantCount + ' participantes'}">4 participantes</span>
@@ -240,6 +243,7 @@
           <!-- [MARK] Toggle de Guardados: con sesion se puede guardar para clonar despues. -->
           <div class="mt-4 flex flex-wrap items-center gap-2">
             <button
+              th:if="${plan.active}"
               type="button"
               data-share-plan
               th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}"

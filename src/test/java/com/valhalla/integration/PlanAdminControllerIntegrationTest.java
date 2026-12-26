@@ -86,6 +86,15 @@ public class PlanAdminControllerIntegrationTest {
         .apply(springSecurity())
         .addFilter(new HiddenHttpMethodFilter())
         .build();
+    // Los avisos de estado guardan quién los hizo: el admin tiene que existir.
+    if (this.userRepository.findByEmail(ADMIN_EMAIL).isEmpty()) {
+      User admin = new User();
+      admin.setEmail(ADMIN_EMAIL);
+      admin.setPassword("irrelevante");
+      admin.setRole("ADMIN");
+      admin.setActive(true);
+      this.userRepository.save(admin);
+    }
   }
 
   // --- I-01 ---
@@ -258,6 +267,7 @@ public class PlanAdminControllerIntegrationTest {
           .param("name", "Con parada fijada")
           .param("eventDate", "2026-12-12")
           .param("eventTime", "10:00")
+          .param("active", "true")
       )
       .andExpect(
         flash()

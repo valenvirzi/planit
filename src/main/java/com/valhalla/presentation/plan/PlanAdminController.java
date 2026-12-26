@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
@@ -45,6 +46,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -210,19 +212,35 @@ public class PlanAdminController {
   public ModelAndView updatePlan(
     @PathVariable UUID id,
     @Valid @ModelAttribute(ATTR_PLAN_FORM) EditPlanRequest planForm,
-    BindingResult bindingResult
+    BindingResult bindingResult,
+    Authentication authentication
   ) {
     if (bindingResult.hasErrors()) {
       return renderFormWithError(planForm, true, firstError(bindingResult), id);
     }
-    PlanDateMove move = planService.updateAnyPlan(id, toPlan(planForm));
+    Plan changes;
+    try {
+      changes = toPlan(planForm);
+    } catch (IllegalArgumentException exception) {
+      return renderFormWithError(planForm, true, exception.getMessage(), id);
+    }
+    PlanDateMove move = planService.updateAnyPlan(id, changes, authentication.getName());
     return confirmed(editOf(id), PlanDateMoveNotice.after("Plan actualizado.", move));
   }
 
   /** AC-06: alterna el estado y vuelve al listado con el resultado como toast. */
   @PostMapping("/{id}/toggle-active")
-  public ModelAndView toggleActive(@PathVariable UUID id, @RequestParam boolean active) {
-    planService.togglePlanActive(id, active);
+  public ModelAndView toggleActive(
+    @PathVariable UUID id,
+    @RequestParam boolean active,
+    @RequestParam(required = false) String reason,
+    Authentication authentication
+  ) {
+    try {
+      planService.togglePlanActive(id, active, reason, authentication.getName());
+    } catch (IllegalArgumentException exception) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+    }
     return confirmed(
       ListReturn.to(REDIRECT_PLANS),
       active ? "Plan activado." : "Plan desactivado."
@@ -416,7 +434,9 @@ public class PlanAdminController {
   private static Plan toPlan(EditPlanRequest planForm) {
     Plan plan = PlanController.toPlan(planForm);
     plan.setDayEndTime(PlanController.DEFAULT_DAY_END);
-    plan.setActive(Boolean.TRUE.equals(planForm.getActive()));
+    if (!Boolean.TRUE.equals(planForm.getActive())) {
+      plan.deactivate(planForm.getDeactivationReason());
+    }
     return plan;
   }
 

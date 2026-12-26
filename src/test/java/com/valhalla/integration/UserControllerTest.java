@@ -424,7 +424,9 @@ public class UserControllerTest {
         post("/admin/users/" + userId + "/deactivate").with(csrf()).param("_method", "PUT")
       )
       .andExpect(status().is3xxRedirection())
-      .andExpect(flash().attribute("successToast", "Usuario desactivado."));
+      .andExpect(
+        flash().attribute("successToast", "Usuario desactivado. Se cerraron sus sesiones.")
+      );
 
     this.mockMvc.perform(
         post("/admin/users/" + userId + "/activate").with(csrf()).param("_method", "PUT")

@@ -14,6 +14,12 @@ final class PlanDateMoveNotice {
 
   private PlanDateMoveNotice() {}
 
+  /** El año sobra solo si las fechas de antes y las de ahora caen todas en el mismo. */
+  private static boolean inOneYear(LocalDate from, LocalDate to, long days) {
+    List<LocalDate> ends = List.of(from, to, from.minusDays(days), to.minusDays(days));
+    return Collections.min(ends).getYear() == Collections.max(ends).getYear();
+  }
+
   static String after(String confirmation, PlanDateMove move) {
     List<LocalDate> dates = move.stopDates();
     if (dates.isEmpty()) {
@@ -25,10 +31,7 @@ final class PlanDateMoveNotice {
     String stops = one
       ? "La parada con horario fijo"
       : "Las " + dates.size() + " paradas con horario fijo";
-    // El año hace falta solo si la mudanza lo cambia.
-    DateTimeFormatter format = from.minusDays(move.days()).getYear() == to.getYear()
-      ? SHORT
-      : WITH_YEAR;
+    DateTimeFormatter format = inOneYear(from, to, move.days()) ? SHORT : WITH_YEAR;
     if (from.equals(to)) {
       return (
         confirmation + " " + stops + (one ? " pasó al " : " pasaron al ") + format.format(to) + "."

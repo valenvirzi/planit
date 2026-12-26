@@ -313,7 +313,7 @@ src/main/webapp/resources/core/js/
   bookmark-toggle.js       server-rendered bookmark toggle + rollback    [shipped]
   lib/api.js               csrfToken(), apiFetch(), ApiError             [shipped]
   lib/dom.js               el()                                          [shipped]
-  lib/confirm-dialog.js    asks before a form with `data-confirm-title` (components/confirm-dialog.html) [shipped]
+  lib/confirm-dialog.js    asks before a form with `data-confirm-title`, and for a reason with `data-confirm-reason` (components/confirm-dialog.html) [shipped]
   lib/places-map.js        buildMarker(), directionsLink(), categoryIcon*() [shipped]
   lib/map-labels.js        rótulos de zoom de Leaflet en castellano       [shipped]
   lib/map-gestures.js      letOneFingerScroll(): un dedo desplaza la página, dos mueven el mapa [shipped]

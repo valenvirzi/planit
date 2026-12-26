@@ -55,6 +55,9 @@ public class Notification {
   @Column(name = "related_plan_name")
   private String relatedPlanName;
 
+  /** Lo que se le explica además del hecho, como el motivo de una desactivación (AC-25). */
+  private String detail;
+
   @Column(name = "read_flag", nullable = false)
   private boolean read;
 
@@ -75,11 +78,23 @@ public class Notification {
     UUID relatedPlanId,
     String relatedPlanName
   ) {
+    this(recipient, actor, type, relatedPlanId, relatedPlanName, null);
+  }
+
+  public Notification(
+    User recipient,
+    User actor,
+    NotificationType type,
+    UUID relatedPlanId,
+    String relatedPlanName,
+    String detail
+  ) {
     this.recipient = recipient;
     this.actor = actor;
     this.type = type;
     this.relatedPlanId = relatedPlanId;
     this.relatedPlanName = relatedPlanName;
+    this.detail = detail;
   }
 
   /** [NOTIF] Marcar como leida es idempotente: marcar dos veces no cambia nada (AC-06). */
@@ -109,6 +124,10 @@ public class Notification {
 
   public String getRelatedPlanName() {
     return relatedPlanName;
+  }
+
+  public String getDetail() {
+    return detail;
   }
 
   public boolean isRead() {
