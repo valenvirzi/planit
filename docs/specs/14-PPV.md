@@ -144,8 +144,8 @@ link exacto.
 - **El feed es solo para descubrir planes de otros (decision posterior).** Los planes propios del
   logueado —publicos o privados— no aparecen en el listado; por eso la tarjeta no ofrece "Editar"
   ni el model expone el flag `own`: el feed no gestiona lo propio, eso vive en `/plans`.
-- **"Crear plan" desde el feed.** Boton "+ Crear plan" en la cabecera que lleva a `/explore`,
-  donde vive el modal de creacion, para el caso "nada de lo que hay me interesa".
+- **"Crear plan" desde el feed.** Boton "+ Crear plan" en la cabecera que lleva a `/explore?create`,
+  con la creacion ya abierta (02-PLC, AC-20), para el caso "nada de lo que hay me interesa".
 - **Usuarios y planes fantasma de demo.** `PublicPlanDataSeeder` siembra 5 personajes con 6
   planes publicos para que el muro nunca arranque vacio. Apagado por defecto (no corre en las
   suites): se enciende con `-Dseed.demoPlans=true`, que es lo que hace `docker-dev.sh`.
@@ -265,7 +265,7 @@ File: `src/main/webapp/WEB-INF/templates/pages/plans/public-list.html` (crear)
 
 > **Ronda 2:** el template final es el de `public-list.html` en el repo: tarjetas `article` con
 > cover (`<img th:src="${plan.cover}">`), boton "Clonar Plan" (form a `POST /plans/{id}/clone`),
-> boton "+ Crear plan" y estado vacio hacia `/explore`. El snippet de abajo es
+> boton "+ Crear plan" y estado vacio hacia `/explore?create`. El snippet de abajo es
 > el punto de partida original.
 
 ```html

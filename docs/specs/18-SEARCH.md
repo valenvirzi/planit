@@ -21,9 +21,11 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 
 ## Decisiones / aclaraciones
 
-- **Texto**: substring case-insensitive sobre `name` y `description`. Sin `unaccent`: "cafe" no
-  encuentra "Café" en una base con tildes. Es una limitacion conocida y documentada, no un bug:
-  agregar `unaccent` o una columna normalizada es una card aparte.
+- **Texto**: substring sobre `name` y `description`, sin distinguir mayusculas, acentos ni espacios
+  repetidos: "cafe" encuentra "Café" y al reves. La regla es la de la busqueda de personas
+  (`UserSearchText.normalize`), que tambien iguala la "ñ" con la "n"; el filtro corre en memoria,
+  asi que no hace falta `unaccent` en la base. El campo y los links conservan lo que se escribio.
+  El buscador de planes de `/explore` sigue la misma regla en el navegador.
 - **Categoria**: el plan no tiene categoria propia; matchea si **al menos uno** de los lugares de
   su itinerario (`PlanPlace.place.category`) pertenece a la categoria pedida. Es el filtro que
   hace util el feature ("planes con bares"), no un adorno.
@@ -53,11 +55,11 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | `q` filtra por substring case-insensitive sobre el nombre o la descripcion del plan |
-| AC-02 | `q` vacio o compuesto solo por espacios no filtra nada |
+| AC-01 | `q` filtra por substring sobre el nombre o la descripcion del plan, sin distinguir mayusculas, acentos ni espacios repetidos |
+| AC-02 | `q` vacio, o compuesto solo por espacios o marcas de acento sueltas, no filtra nada |
 | AC-03 | `category` filtra los planes que contienen al menos un lugar de esa categoria en su itinerario; vacio no filtra |
 | AC-04 | `when=upcoming` incluye los planes con fecha que todavia no pasaron, tambien el que empezo y sigue por varios dias; `when=past` los que ya pasaron (13-PVP AC-20); `when=all` o vacio no filtra; un plan sin fecha no aparece con `upcoming` ni con `past` |
-| AC-05 | `sort=popular` (default) usa el orden de [TOP]; `sort=date` ordena por fecha ascendente con nulos al final; `sort=name` por nombre case-insensitive, sin destacar ningun plan en estos dos; un valor desconocido cae a `popular` sin error |
+| AC-05 | `sort=popular` (default) usa el orden de [TOP]; `sort=date` ordena por fecha ascendente con nulos al final; `sort=name` por nombre sin distinguir mayusculas ni acentos ("Ábaco" va antes que "Bar"), sin destacar ningun plan en estos dos; un valor desconocido cae a `popular` sin error |
 | AC-06 | Los filtros se combinan con AND: texto, categoria y fecha se aplican todos a la vez |
 | AC-07 | Ningun filtro agrega planes: el conjunto visible sigue siendo solo publico y nunca incluye los planes propios del logueado |
 | AC-08 | El formulario refleja los valores aplicados y la URL resultante se puede compartir (todo viaja en el query string, sin estado de sesion) |
@@ -87,6 +89,9 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | U-11 | Texto, categoria y fecha juntos se combinan con AND | AC-06 |
 | U-12 | `sort=date` ordena ascendente con nulos al final | AC-05 |
 | U-13 | `sort=name` ordena case-insensitive | AC-05 |
+| U-23 | Con o sin acentos, en mayusculas o con espacios de mas se encuentra el mismo plan | AC-01 |
+| U-24 | Un texto que son solo marcas de acento no filtra | AC-02 |
+| U-25 | `sort=name` ordena los nombres acentuados en su lugar, no al final | AC-05 |
 
 ### Tests Unitarios (`domain/plan/PlanDiscoveryQueryTest.java`)
 
@@ -120,6 +125,7 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | I-07 | El HTML del listado filtrado no contiene `shortCode`, emails ni participantes | AC-10 |
 | I-08 | `GET /for-you?q=zzz` incluye el link `Limpiar` del formulario; `GET /for-you` no lo incluye | AC-13 |
 | I-09 | El boton "Filtros" cuenta categoria, fecha y orden, no el texto | AC-14 |
+| I-10 | `ForYouPaginationIntegrationTest`: una busqueda sin acentos conserva lo escrito en el campo y en los links de las paginas | AC-01, AC-08 |
 
 ### E2E (minimos)
 
@@ -127,6 +133,7 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 |---|------|-------|-------------|
 | E-01 | `PublicPlansSearchE2E` | Escribir un texto, ver los resultados filtrados, cambiar el orden y limpiar los filtros volviendo al feed completo | AC-01, AC-06, AC-08, AC-09 |
 | E-02 | `MobileLayoutE2E` (T-MOB-002) | En un telefono los filtros estan plegados, el boton los abre y los cierra; en escritorio se ven sin boton | AC-14 |
+| E-03 | `PublicPlansSearchE2E` | Buscar sin acentos y con espacios de mas en el feed y en el buscador de planes de `/explore` | AC-01, AC-08 |
 
 ## Referencia de Implementacion
 
@@ -239,10 +246,10 @@ private static Comparator<Plan> orderFor(
   return switch (sort) {
     case DATE -> Comparator
       .comparing((Plan plan) -> plan.getEventDate(), Comparator.nullsLast(Comparator.naturalOrder()))
-      .thenComparing(plan -> normalize(plan.getName()))
+      .thenComparing(plan -> UserSearchText.normalize(plan.getName()))
       .thenComparing(Plan::getId);
     case NAME -> Comparator
-      .comparing((Plan plan) -> normalize(plan.getName()))
+      .comparing((Plan plan) -> UserSearchText.normalize(plan.getName()))
       .thenComparing((Plan plan) -> plan.getEventDate(), Comparator.nullsLast(Comparator.naturalOrder()))
       .thenComparing(Plan::getId);
     case POPULAR -> popularityOrder(summaries, participantCounts);
@@ -250,13 +257,11 @@ private static Comparator<Plan> orderFor(
 }
 
 private static boolean matchesText(Plan plan, String text) {
-  if (text.isEmpty()) {
-    return true;
-  }
-  String needle = text.toLowerCase(Locale.ROOT);
+  String needle = UserSearchText.normalize(text);
   return (
-    normalize(plan.getName()).contains(needle) ||
-    normalize(plan.getDescription()).contains(needle)
+    needle.isEmpty() ||
+    UserSearchText.normalize(plan.getName()).contains(needle) ||
+    UserSearchText.normalize(plan.getDescription()).contains(needle)
   );
 }
 

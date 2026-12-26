@@ -88,7 +88,7 @@ Frontend para agregar lugares a planes: ficha de lugar de solo lectura en `/plac
 - **El "+" "Crear plan" del panel de planes manda al login sin sesión** (`th:if` server-side
   con `isLogged`): `/explore` es `permitAll` pero `POST /plans` exige sesión, así que abrir el
   wizard a un anónimo solo lo mandaría a chocar en el submit. El `<a>` lleva
-  `@{/auth/login?redirect=/explore}` para volver al explorador tras autenticarse, el mismo
+  `@{/auth/login(redirect='/explore?create')}` para volver con la creación abierta (02-PLC, AC-20), el mismo
   patrón del CTA anónimo de la vista pública (T_PVP_007); con sesión sigue siendo el `<button>`
   que abre la creación.
 - **`add-to-plan.js` queda como puente de eventos**: el click en la tarjeta "+" emite
