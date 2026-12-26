@@ -67,6 +67,7 @@ public class PlaceImportController {
 
   private static final String VIEW_IMPORT = "pages/admin/place-import";
   private static final String MODEL_CABA = "cabaBounds";
+  private static final String MODEL_LOADED_AREAS = "loadedAreas";
   private static final String MODEL_MAX_PLACES = "maxPlaces";
   private static final String ERROR_KEY = "error";
   private static final String ERROR_QUERY = "Unsupported query: use amenity or shop";
@@ -139,7 +140,10 @@ public class PlaceImportController {
     this.freshness = Duration.ofMinutes(freshnessMinutes);
   }
 
-  /** El modelo lleva la caja de CABA: la vista decide con ella si el boton de cargar esta activo. */
+  /**
+   * El modelo lleva la caja de CABA, con la que la vista decide si el boton de cargar esta activo, y
+   * donde hay puntos guardados, que es donde abre el mapa en un celular.
+   */
   @GetMapping
   public ModelAndView showImportMap() {
     return new ModelAndView(VIEW_IMPORT)
@@ -156,6 +160,7 @@ public class PlaceImportController {
           BoundingBox.CABA.east()
         )
       )
+      .addObject(MODEL_LOADED_AREAS, poiIngestService.loadedAreas())
       .addObject(MODEL_MAX_PLACES, MAX_PLACES);
   }
 

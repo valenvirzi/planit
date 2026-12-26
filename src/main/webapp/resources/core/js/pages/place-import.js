@@ -25,7 +25,7 @@ import {
 } from '../lib/map-picker.js';
 import { readableHours } from '../lib/opening-hours.js';
 
-const { cabaBounds: CABA = null, maxPlaces = 0 } = window.PLACE_IMPORT_SEED || {};
+const { cabaBounds: CABA = null, loadedAreas = [], maxPlaces = 0 } = window.PLACE_IMPORT_SEED || {};
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 
 const ENDPOINT_STORED = '/admin/places/import/pois';
@@ -74,6 +74,18 @@ const zoneFromUrl = () => {
   return { center: [lat, lng], zoom, query };
 };
 
+const isPhone = () => matchMedia('(max-width: 767.98px)').matches;
+
+/* El mapa de un celular muestra tan poca ciudad que puede no tener ningún punto a la vista. Sin una
+   zona pedida, ahí se abre donde ya hay algo cargado: { query, bounds }, o undefined si no hay nada. */
+const LOADED_MAX_ZOOM = 15;
+const loadedZone = () => QUERIES
+  .map((query) => ({
+    query,
+    bounds: loadedAreas.find(({ tagKey, tagValue }) => tagKey === query.key && tagValue === query.value)
+  }))
+  .find(({ bounds }) => bounds);
+
 /* La falta de conexión (0) y la sesión vencida (401) se explican solas; `failure` es para lo demás. */
 const messageFor = (error, failure) => ([0, 401].includes(error.status) ? error.message : failure);
 
@@ -100,7 +112,9 @@ createApp({
   setup() {
     const queries = QUERIES;
     const zone = zoneFromUrl();
-    const selected = ref(zone.query);
+    /* Vale hasta la primera lectura: después manda lo que haga el admin con el mapa. */
+    let opening = zone === DEFAULT_ZONE && isPhone() ? loadedZone() : null;
+    const selected = ref(opening ? opening.query : zone.query);
     const pois = ref([]);
     const search = ref('');
     const error = ref('');
@@ -117,8 +131,8 @@ createApp({
     /* La clave del punto elegido en el mapa o en la lista: abre la vista previa sobre el mapa en
        vez de navegar. Es la clave y no el objeto para que una relectura de la zona no lo cierre. */
     const selectedKey = ref(null);
-    /* En celular se ve la lista o el mapa. */
-    const tab = ref('list');
+    /* En celular se ve la lista o el mapa: sin puntos, la lista dice cómo cargarlos. */
+    const tab = ref(opening ? 'map' : 'list');
     /* Claves marcadas para crear juntas. */
     const chosen = ref([]);
     const selectionNote = ref('');
@@ -262,8 +276,6 @@ createApp({
     };
     const savedUrl = (poi) => '/admin/places/' + poi.savedPlaceId + '/edit?importView=' +
       encodeURIComponent(view.value);
-
-    const isPhone = () => matchMedia('(max-width: 767.98px)').matches;
 
     /* Vaciarlo antes hace que un texto igual al anterior se vuelva a anunciar. */
     const announce = async (text) => {
@@ -506,6 +518,7 @@ createApp({
       dataset.moves = (Number(dataset.moves) || 0) + 1;
       if (!zoneMoved) return;
       zoneMoved = false;
+      if (area.value) opening = null;
       readStored();
     }, 120);
     const onMapMoved = () => {
@@ -514,6 +527,15 @@ createApp({
     };
     const onUserMove = () => {
       ownMove = false;
+    };
+
+    /* Encuadrar necesita el tamaño real del mapa, que llega después de crearlo. */
+    const frameOpening = () => {
+      const { x, y } = map.getSize();
+      if (!opening || !x || !y) return;
+      const { south, west, north, east } = opening.bounds;
+      map.fitBounds([[south, west], [north, east]],
+        { padding: [24, 24], maxZoom: LOADED_MAX_ZOOM, animate: false });
     };
 
     /* Cambiar de tipo es otra lista: se relee (de la base) y el filtro viejo deja de tener
@@ -531,11 +553,13 @@ createApp({
       map.on('moveend zoomend', onMapMoved);
       /* Un mapa mas grande muestra mas zona, aunque el ultimo movimiento haya sido propio. */
       map.on('resize', () => {
+        frameOpening();
         onUserMove();
         onMapMoved();
       });
       /* Mismo camino que un movimiento: si el mapa todavia mide 0 no hay area y no se pide
          nada; el invalidateSize de arriba dispara el moveend que sí la tiene. */
+      frameOpening();
       onMapMoved();
       setInterval(() => {
         now.value = Date.now();

@@ -1,6 +1,7 @@
 package com.valhalla.infrastructure.place;
 
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.LoadedArea;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
 import java.util.Collection;
@@ -33,6 +34,16 @@ public class MapPoiRepositoryImpl implements MapPoiRepository {
   @Override
   public List<MapPoi> findBySourceKeys(Collection<String> sourceKeys) {
     return jpaMapPoiRepository.findBySourceKeyIn(sourceKeys);
+  }
+
+  @Override
+  public List<LoadedArea> findLoadedAreas(BoundingBox within) {
+    return jpaMapPoiRepository.findLoadedAreas(
+      within.south(),
+      within.west(),
+      within.north(),
+      within.east()
+    );
   }
 
   @Override

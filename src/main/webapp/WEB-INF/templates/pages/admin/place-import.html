@@ -261,7 +261,7 @@
     <!-- La caja de CABA la manda el backend: una sola fuente de verdad para el recorte.
          El app vive en un modulo, asi que el valor viaja como semilla (docs/guide-js.md R3). -->
     <script th:inline="javascript">
-      window.PLACE_IMPORT_SEED = { cabaBounds: /*[[${cabaBounds}]]*/ null, maxPlaces: /*[[${maxPlaces}]]*/ 0 };
+      window.PLACE_IMPORT_SEED = { cabaBounds: /*[[${cabaBounds}]]*/ null, loadedAreas: /*[[${loadedAreas}]]*/ [], maxPlaces: /*[[${maxPlaces}]]*/ 0 };
     </script>
 
     <script type="module" th:src="@{/js/pages/place-import.js}"></script>
