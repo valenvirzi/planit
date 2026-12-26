@@ -160,7 +160,8 @@
       </div>
     </dialog>
   <script type="module" th:src="@{/js/pages/plans-list.js}"></script>
-  <script th:src="@{/js/share-plan.js}"></script>
+  <!-- defer: corre después del módulo de arriba. Antes, un clic temprano compartiría sin avisar. -->
+  <script th:src="@{/js/share-plan.js}" defer></script>
   </main>
 
 </body>
