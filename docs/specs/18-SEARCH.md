@@ -40,9 +40,13 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
   el orden sea determinista.
 - **Parametros invalidos no rompen la pagina**: una categoria desconocida se ignora, un `when` o
   `sort` invalido cae al default. No hay 400 por query string.
-- **El formulario es GET**: sin JS. Se envian `q`, `category`, `when` y `sort`; los valores
+- **El formulario es GET**: anda sin JS, con "Buscar". Se envian `q`, `category`, `when` y `sort`; los valores
   aplicados vuelven en el modelo para que los controles queden seleccionados. "Limpiar" quita los
   filtros y conserva la pestaña: vuelve a `/for-you` o a `/for-you?scope=following`.
+- **Elegir en un select lo aplica.** Con JavaScript, `pages/for-you.js` pide la misma URL que pediria
+  "Buscar", con el texto que haya escrito, y cambia solo las partes marcadas con `data-feed-part`
+  (cantidad de filtros, "Limpiar" y resultados). No recarga: con las flechas cada opcion ya es un
+  cambio, y recargar sacaria del control a quien las recorre. El texto espera a "Buscar" o Enter.
 - **En celular los filtros esperan plegados.** Quedan a la vista la busqueda y un boton "Filtros",
   asi las tarjetas empiezan antes. El boton dice cuantos filtros hay aplicados (categoria, fecha y
   orden; el texto ya se ve en su campo). Desde 768px estan siempre todos a la vista.
@@ -69,6 +73,7 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | AC-12 | Una categoria, `when` o `sort` invalidos no rompen la pagina: se ignoran o caen al default |
 | AC-13 | Con filtros activos o un orden distinto de `popular`, el formulario ofrece `Limpiar`, que vuelve a la misma pestaña sin filtros: `/for-you`, o `/for-you?scope=following` en Siguiendo |
 | AC-14 | En celular se ven la busqueda y el boton "Filtros", que despliega categoria, fecha y orden e indica cuantos hay aplicados; en escritorio no hay boton |
+| AC-15 | Elegir categoria, fecha u orden se aplica en el momento, sin recargar, junto con el texto que haya en el campo: cambian la lista, la cantidad de filtros, "Limpiar" y la URL; el foco sigue en el select y se anuncia cuantos planes hay. Si el pedido falla, lo dice y la lista queda como estaba. Sin JavaScript se aplica con "Buscar" |
 
 ## Escenarios de Test
 
@@ -134,6 +139,9 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | E-01 | `PublicPlansSearchE2E` | Escribir un texto, ver los resultados filtrados, cambiar el orden y limpiar los filtros volviendo al feed completo | AC-01, AC-06, AC-08, AC-09 |
 | E-02 | `MobileLayoutE2E` (T-MOB-002) | En un telefono los filtros estan plegados, el boton los abre y los cierra; en escritorio se ven sin boton | AC-14 |
 | E-03 | `PublicPlansSearchE2E` | Buscar sin acentos y con espacios de mas en el feed y en el buscador de planes de `/explore` | AC-01, AC-08 |
+| E-04 | `PublicPlansSearchE2E` | Elegir el orden con texto escrito y sin buscar, y recorrer las fechas con las flechas: se aplica sin recargar, el texto queda y el foco no se mueve; la URL abre lo mismo | AC-15, AC-08, AC-13 |
+| E-05 | `PublicPlansSearchE2E` | Sin conexion al elegir: el aviso, la lista como estaba y "Buscar" sigue andando | AC-15 |
+| E-06 | `PublicPlansSearchE2E` | Sin JavaScript los filtros se aplican con "Buscar" | AC-15 |
 
 ## Referencia de Implementacion
 
