@@ -163,7 +163,7 @@ public class PrintItineraryE2E extends E2eBase {
     String planPath = "/plans/" + arrange().createPlan(draft);
     open(planPath + "/public");
     assertThat(page.locator("[data-plan-stop]")).hasCount(2);
-    assertThat(page.getByText("Se superpone")).hasCount(0);
+    assertThat(page.getByText("Empieza antes")).hasCount(0);
 
     open(planPath);
     assertThat(page.locator("li.place-item")).hasCount(2);
@@ -177,9 +177,9 @@ public class PrintItineraryE2E extends E2eBase {
     page.setViewportSize(320, 640);
     open(planPath + "/public");
     awaitStyles();
-    assertThat(page.locator("[data-plan-stop]").nth(0)).not().containsText("Se superpone");
+    assertThat(page.locator("[data-plan-stop]").nth(0)).not().containsText("Empieza antes");
     assertThat(page.locator("[data-plan-stop]").nth(1))
-      .containsText("Se superpone con la parada 1");
+      .containsText("Empieza antes de que termine la parada 1");
     assertEquals(
       true,
       page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"),
@@ -190,8 +190,8 @@ public class PrintItineraryE2E extends E2eBase {
 
   private void assertOnlyTheSecondStopOverlapsOnPaper() {
     Locator schedules = page.locator("[data-print-sheet] .print-stop-schedule");
-    assertThat(schedules.nth(0)).not().containsText("Se superpone");
-    assertThat(schedules.nth(1)).containsText(" · Se superpone con la parada 1");
+    assertThat(schedules.nth(0)).not().containsText("Empieza antes");
+    assertThat(schedules.nth(1)).containsText(" · Empieza antes de que termine la parada 1");
   }
 
   /** Hace un cambio y espera el itinerario recalculado que la página pide después de guardarlo. */

@@ -101,7 +101,7 @@ function markOverlaps() {
     if (!note) return;
     rows[index]
       .querySelector('[data-plan-stop-head]')
-      .after(el('p', { class: 'my-1' }, [el('span', { class: 'badge-app', text: note })]));
+      .after(el('p', { class: 'my-1' }, [el('span', { class: 'badge-app whitespace-normal!', text: note })]));
   });
   markPrintOverlaps(scheduled, planDate);
 }

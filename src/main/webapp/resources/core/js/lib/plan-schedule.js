@@ -237,12 +237,14 @@ export function scheduleConflicts(stops, planDate) {
 }
 
 /**
- * Lo mismo, para quien solo lee el plan: qué parada se superpone con cuál, sin decir qué corregir.
- * Vacío en las demás.
+ * Lo mismo, para quien solo lee el plan, sin decir qué corregir y vacío en las demás. No dice "se
+ * superpone" porque puede no hacerlo: la parada entera puede ser anterior.
  */
 export function overlapNotes(stops, planDate) {
   return scheduleConflicts(stops, planDate).map((conflict) =>
-    conflict && conflict.after !== null ? 'Se superpone con la parada ' + (conflict.after + 1) : ''
+    conflict && conflict.after !== null
+      ? 'Empieza antes de que termine la parada ' + (conflict.after + 1)
+      : ''
   );
 }
 

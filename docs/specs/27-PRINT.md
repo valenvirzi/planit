@@ -42,7 +42,7 @@ imprimir.
 | AC-11 | La hoja del detalle sigue lo guardado sin recargar: después de reordenar, agregar o quitar una parada, o de cambiar su día, hora, duración, traslado o nota, dice lo mismo que la que arma el servidor al abrir el plan. Vale para el botón Imprimir, Ctrl+P y el menú del navegador |
 | AC-12 | La hoja del detalle imprime la nota de cada visita debajo de la dirección, con sus saltos de línea; una parada sin nota no deja hueco. La vista pública va **sin notas**: ni en la hoja ni en el resto de la página (13-PVP, AC-02) |
 | AC-13 | Con presupuesto cargado, la cabecera suma un renglón `Presupuesto estimado` con las palabras de la vista pública: `$10.000 a $25.000 por persona · para 4 personas: $40.000 a $100.000`. Un importe único va sin rango; para una persona, o sin cantidad, va solo el importe por persona. Sin importes no hay renglón. Es el mismo en las dos hojas |
-| AC-14 | Una parada que se superpone con una anterior lo dice al lado de su horario, "Se superpone con la parada N", en la hoja del detalle y en la de la vista pública, con la misma regla que la pantalla (13-PVP AC-22) |
+| AC-14 | Una parada que empieza antes de que termine una anterior lo dice al lado de su horario, "Empieza antes de que termine la parada N", en la hoja del detalle y en la de la vista pública, con la misma regla que la pantalla (13-PVP AC-22) |
 
 ## Decisiones / aclaraciones
 

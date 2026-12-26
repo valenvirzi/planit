@@ -66,8 +66,8 @@ const dayNode = (number, date, stops) =>
   ]);
 
 /**
- * Escribe al lado del horario qué paradas se superponen, en la hoja que ya está en la página: el
- * servidor no conoce esa regla, que vive una sola vez en `plan-schedule.js`.
+ * Escribe al lado del horario qué paradas empiezan antes de que termine otra, en la hoja que ya está
+ * en la página: el servidor no conoce esa regla, que vive una sola vez en `plan-schedule.js`.
  */
 export function markPrintOverlaps(stops, planDate) {
   const nodes = document.querySelectorAll('[data-print-sheet] .print-stop-schedule');
