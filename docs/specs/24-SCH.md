@@ -187,7 +187,7 @@ Día 2 · dom 25/10
 ┌──────────────────────────────────────────────────────┐
 │ 3  Tigre            [Parque]  10:00 – 11:00   ↑↓ ×   │
 └──────────────────────────────────────────────────────┘
-3 paradas · 2 días · 3h 15m en lugares
+3 paradas · 2 días · 3 h 15 min en lugares
 ```
 
 - El separador de día se oculta cuando el plan entra en un solo día.

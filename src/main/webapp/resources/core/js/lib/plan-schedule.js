@@ -97,7 +97,7 @@ function haversineKm(from, to) {
 }
 
 /** Kilómetros del tramo con el rodeo urbano; `null` si a alguna de las dos le falta coordenada. */
-const roadDistanceKm = (from, to) =>
+export const roadDistanceKm = (from, to) =>
   hasCoordinates(from) && hasCoordinates(to) ? haversineKm(from, to) * ROAD_FACTOR : null;
 
 /**
@@ -244,22 +244,17 @@ export function formatClock(minutesOfDay) {
   return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
 }
 
-/** Duración legible: `45m`, `1h 30m`, `2h`. */
+/** Duración legible, escrita como la del servidor: `45 min`, `2 h`, `1 h 30 min`. */
 export function formatDuration(minutes) {
   const total = Math.max(0, Math.round(minutes || 0));
   const hours = Math.floor(total / MINUTES_PER_HOUR);
   const rest = total % MINUTES_PER_HOUR;
-  if (hours === 0) return rest + 'm';
-  return rest === 0 ? hours + 'h' : hours + 'h ' + rest + 'm';
-}
-
-/** Duración total del recorrido, escrita como la del servidor: `45 min`, `2 h`, `6 h 20 min`. */
-const totalDurationLabel = (minutes) => {
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  const rest = minutes % MINUTES_PER_HOUR;
   if (hours === 0) return rest + ' min';
   return rest === 0 ? hours + ' h' : hours + ' h ' + rest + ' min';
-};
+}
+
+/** Kilómetros con un decimal y coma, `12,4 km`. */
+export const formatKm = (km) => km.toFixed(1).replace('.', ',') + ' km';
 
 /**
  * Resumen del recorrido en una línea, `5 paradas · 6 h 20 min · 12,4 km`. Espeja
@@ -279,7 +274,7 @@ export function itineraryHeadline(stops, defaultMode) {
   });
   return [
     stops.length + (stops.length === 1 ? ' parada' : ' paradas'),
-    totalDurationLabel(minutes),
-    ...(distanceKm === null ? [] : [distanceKm.toFixed(1).replace('.', ',') + ' km'])
+    formatDuration(minutes),
+    ...(distanceKm === null ? [] : [formatKm(distanceKm)])
   ].join(' · ');
 }

@@ -156,7 +156,7 @@ public class PlanParticipantsE2E extends E2eBase {
       assertThat(question).isHidden();
       assertThat(leave).isFocused();
       guest.reload();
-      assertThat(guest.locator(".plan-header h2")).containsText("Plan para salir");
+      assertThat(guest.locator(".plan-header h1")).containsText("Plan para salir");
 
       leave.click();
       guest.locator("#confirm-dialog-accept").click();

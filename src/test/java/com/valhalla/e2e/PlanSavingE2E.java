@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.BoundingBox;
-import com.microsoft.playwright.options.SelectOption;
 import com.valhalla.e2e.views.PlansPage;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -218,8 +217,7 @@ public class PlanSavingE2E extends E2eBase {
   @Test
   void laListaQuedaBloqueadaMientrasSeGuardaUnReorden() {
     List<String> original = titles();
-    page.locator("button[aria-controls='add-place-panel']").click();
-    page.getByLabel("Lugar para agregar al plan").selectOption(new SelectOption().setIndex(1));
+    new PlansPage(page).openPlaceSearch();
     holdReads = true;
 
     moveFirstStopDown();
@@ -298,22 +296,20 @@ public class PlanSavingE2E extends E2eBase {
     assertEquals(original.subList(0, 2), titles());
   }
 
-  /** El lugar elegido mientras se agrega el anterior queda elegido. */
+  /** Lo que se busca mientras se agrega un lugar queda escrito, y la lista espera su turno. */
   @Test
-  void elegirElProximoLugarMientrasSeAgregaElAnteriorNoSePierde() {
-    page.locator("button[aria-controls='add-place-panel']").click();
-    Locator picker = page.getByLabel("Lugar para agregar al plan");
-    Locator add = page.locator("#add-place-panel button");
-    picker.selectOption(new SelectOption().setIndex(1));
-    add.click();
+  void buscarElProximoLugarMientrasSeAgregaElAnteriorNoSePierde() {
+    Locator results = new PlansPage(page).openPlaceSearch();
+    Locator search = page.getByLabel("Buscar un lugar");
+    results.first().click();
     awaitHeldWrite();
-    assertThat(add).isDisabled();
-    String next = picker.selectOption(new SelectOption().setIndex(3)).get(0);
+    assertThat(results.first()).isDisabled();
+    search.fill("bar");
     release();
     assertThat(page.locator(".place-item")).hasCount(4);
     awaitIdle();
-    assertThat(picker).hasValue(next);
-    assertThat(add).isEnabled();
+    assertThat(search).hasValue("bar");
+    assertThat(results.first()).isEnabled();
   }
 
   /** El nombre de un plan sorpresa se confirma con Enter aunque haya otro cambio en viaje. */
@@ -339,12 +335,12 @@ public class PlanSavingE2E extends E2eBase {
     awaitLayout();
     assertThat(page.locator(".plan-header form button[type='submit']")).hasText("Guardando…");
     release();
-    assertThat(page.locator(".plan-header h2")).hasText("Nombre nuevo");
-    assertThat(page.locator(".plan-header h2")).isVisible();
+    assertThat(page.locator(".plan-header h1")).hasText("Nombre nuevo");
+    assertThat(page.locator(".plan-header h1")).isVisible();
     awaitIdle();
     page.unrouteAll();
     page.reload();
-    assertThat(page.locator(".plan-header h2")).hasText("Nombre nuevo");
+    assertThat(page.locator(".plan-header h1")).hasText("Nombre nuevo");
   }
 
   /** Irse con un cambio sin guardar lo perdería: el navegador pregunta. Sin cambios, no. */
@@ -414,7 +410,7 @@ public class PlanSavingE2E extends E2eBase {
     assertThat(page.locator("#itinerary-panel .saving-note")).isVisible();
     assertThat(page.locator(".drag-handle:not(:disabled)")).hasCount(0);
     assertThat(page.locator(".stop-remove:not(:disabled)")).hasCount(0);
-    assertThat(page.locator("#add-place-panel button")).isDisabled();
+    assertThat(page.locator(".place-result:not(:disabled)")).hasCount(0);
   }
 
   private List<String> titles() {

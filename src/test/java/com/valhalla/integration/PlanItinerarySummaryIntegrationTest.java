@@ -2,7 +2,6 @@ package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -104,7 +103,7 @@ public class PlanItinerarySummaryIntegrationTest {
   }
 
   @Test
-  public void aPlanWithoutStopsHidesTheSummaryChip() throws Exception {
+  public void aPlanWithoutStopsSendsTheSummaryChipHidden() throws Exception {
     UUID planId = givenPlanWithTwoStops(false);
     Plan plan = this.planRepository.findById(planId).orElseThrow();
     plan.getPlanPlaces().clear();
@@ -112,7 +111,12 @@ public class PlanItinerarySummaryIntegrationTest {
 
     String html = html("/plans/" + planId);
 
-    assertThat(html, not(containsString(">Itinerario</small>")));
+    // Viaja sin mostrarse: es el que aparece al agregar la primera parada.
+    String chip = html.substring(0, html.indexOf(">Itinerario</small>"));
+    assertThat(
+      chip.substring(chip.lastIndexOf("<span")),
+      containsString("data-needs-app=\"hide\"")
+    );
   }
 
   private String html(String url) throws Exception {

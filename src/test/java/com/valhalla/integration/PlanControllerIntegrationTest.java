@@ -3139,6 +3139,7 @@ public class PlanControllerIntegrationTest {
     // editor. El aria-label ya no distingue por email, así que el conteo es la señal.
     assertThat(occurrences(html, "Eliminar del plan a Test User"), is(1));
     assertThat(occurrences(html, "Banear del plan a Test User"), is(1));
+    assertThat(html, containsString("Eliminar saca a la persona"));
     assertThat(
       html,
       containsString("name=\"participantEmail\" value=\"" + guest.getEmail() + "\"")
@@ -3161,6 +3162,16 @@ public class PlanControllerIntegrationTest {
     assertThat(plan.isParticipant(guest.getEmail()), is(false));
     assertThat(plan.isEditor(OTHER_EMAIL), is(true));
     assertThat(plan.isEditor(secondEditor.getEmail()), is(true));
+    // Sin nadie a quien sacar, la aclaración de los botones tampoco va; el dueño sí los tiene.
+    String withoutGuests =
+      this.mockMvc.perform(get("/plans/" + planId)).andReturn().getResponse().getContentAsString();
+    assertThat(withoutGuests, not(containsString("Eliminar saca a la persona")));
+    String forTheOwner =
+      this.mockMvc.perform(get("/plans/" + planId).with(user(OWNER_EMAIL)))
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+    assertThat(forTheOwner, containsString("Eliminar saca a la persona"));
   }
 
   @Test

@@ -10,7 +10,6 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Response;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.BoundingBox;
-import com.microsoft.playwright.options.SelectOption;
 import com.valhalla.e2e.views.PlansPage;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -125,7 +124,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
 
     // A second stop added from the page's own form carries no schedule of its own: the server
     // derives one, and the dialog shows the range, the day it landed on and position 2.
-    addPlaceToPlan();
+    plans.addFirstOfferedPlace();
     assertThat(page.locator(".stop-details")).hasCount(2);
     dialog = openStopDetails(1);
     assertThat(dialog).containsText("Horario de visita");
@@ -338,7 +337,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
       }
     );
     assertThat(error).hasCount(0);
-    assertThat(page.locator(".stop-schedule").first()).containsText("47m");
+    assertThat(page.locator(".stop-schedule").first()).containsText("47 min");
   }
 
   /**
@@ -402,7 +401,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
       chrome.get("factBackground"),
       "cada bloque de la ficha del lugar se lee como un chip de la ficha del plan"
     );
-    assertEquals("10px", chrome.get("factRadius"), "los chips comparten radio con los del plan");
+    assertEquals("8px", chrome.get("factRadius"), "los chips comparten radio con los del plan");
     assertEquals("0px", chrome.get("factBorderTop"), "los bloques ya no se separan con líneas");
 
     // El chip de categoría se lee igual que en la card del recorrido: label en español + icono,
@@ -503,7 +502,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(addToggle).hasText("Agregar lugar al plan");
     assertThat(page.locator("#add-place-panel")).isHidden();
     addToggle.click();
-    assertThat(page.getByLabel("Lugar para agregar al plan")).isVisible();
+    assertThat(page.getByLabel("Buscar un lugar")).isVisible();
   }
 
   /**
@@ -702,20 +701,6 @@ public class PlanPlaceDetailE2E extends E2eBase {
     plans.clickNextStep();
     plans.clickCreate();
     plans.waitForDetailPath();
-  }
-
-  /**
-   * Detail page form: picks the first place the itinerary does not hold yet and adds it.
-   * [STD-005] El picker vive detrás de un botón en la cabecera del recorrido: si el toggle
-   * existe y el panel está colapsado se expande primero (idempotente en los dos estados).
-   */
-  private void addPlaceToPlan() {
-    Locator addToggle = page.locator(".itinerary-panel button[aria-controls='add-place-panel']");
-    if (addToggle.count() > 0 && !page.locator("#add-place-panel").isVisible()) {
-      addToggle.click();
-    }
-    page.getByLabel("Lugar para agregar al plan").selectOption(new SelectOption().setIndex(1));
-    page.locator("#add-place-panel button").click();
   }
 
   private Locator openStopDetails(int index) {

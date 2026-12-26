@@ -132,7 +132,7 @@ public class PlanStopsE2E extends E2eBase {
       .containsText(dateLabel(planDate));
     saving(() -> commit("visit-date", pinned));
     page.keyboard().press("Escape");
-    Locator days = page.locator(".itinerary-day h4");
+    Locator days = page.locator(".itinerary-day h3");
     List<String> saved = days.allInnerTexts();
     assertThat(days.nth(1)).containsText(dateLabel(pinned).substring(0, 5));
 
@@ -258,7 +258,7 @@ public class PlanStopsE2E extends E2eBase {
     page.route("**/places/restore", Route::abort);
     undo.first().click();
     assertThat(page.locator("#plan-summary [role='alert']"))
-      .hasText("No se pudo volver a poner " + before.get(0) + ". Probá de nuevo.");
+      .hasText("Sin conexión. Probá de nuevo.");
     assertThat(undo).hasCount(2);
     assertThat(page.locator(".place-item")).hasCount(1);
     page.unrouteAll();

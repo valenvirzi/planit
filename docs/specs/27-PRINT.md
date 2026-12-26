@@ -33,7 +33,7 @@ imprimir.
 | AC-02 | `@media print` oculta **navbar, footer, mapa, toasts, chips y botones de acción**; solo queda visible la hoja de impresión. Fuera de impresión la hoja no existe para el usuario ni para el lector de pantalla (`display: none`) |
 | AC-03 | La impresión fuerza el tema claro: fondo blanco y texto negro aunque el usuario tenga modo oscuro activo (`data-theme="dark"` y `data-bs-theme="dark"`), incluidos los colores heredados de Bootstrap y de la marca |
 | AC-04 | La hoja imprime una **cabecera del plan** con nombre, fecha (`dd/MM/yyyy`), hora de inicio (`HH:mm`), visibilidad (`Público`/`Privado`) y autor. El detalle agrega el código corto; la vista pública no lo imprime porque PVP AC-04 prohíbe exponerlo en su HTML (ver decisiones). La cabecera comparte estilos en las dos vistas |
-| AC-05 | El itinerario impreso se **agrupa por día** con un encabezado `Día N · dd/mm` por jornada, en el orden del itinerario. Cada parada imprime horario (`HH:mm – HH:mm`), nombre, categoría en español, dirección y duración (`45m`, `1h 30m`) |
+| AC-05 | El itinerario impreso se **agrupa por día** con un encabezado `Día N · dd/mm` por jornada, en el orden del itinerario. Cada parada imprime horario (`HH:mm – HH:mm`), nombre, categoría en español, dirección y duración (`45 min`, `1 h 30 min`) |
 | AC-06 | Entre paradas consecutivas **del mismo día** se imprime el tramo de traslado: minutos y modo (`a pie`, `en bici`, `en colectivo`, `en auto`). Los minutos salen de `travelMinutesToNext` cuando está fijado a mano; si no, de la estimación de [SCH] (`PlanScheduleCalculator.travelMinutes`). La última parada de cada día no lleva tramo |
 | AC-07 | Control de cortes: cada parada lleva `break-inside: avoid`, el encabezado de día `break-after: avoid` y cada jornada intenta mantenerse entera (`break-inside: avoid-page`), de modo que un día que no entra arranca en una página nueva en vez de partir una parada al medio |
 | AC-08 | El pie de la hoja imprime la **URL pública absoluta** del plan (`/plans/{id}/public`, con el origen de `siteOrigin`: `PUBLIC_BASE_URL`/`APP_BASE_URL` o el de la request). El código corto se imprime solo en la hoja del detalle del dueño, por la misma restricción de PVP AC-04 |
@@ -88,7 +88,7 @@ imprimir.
 |---|------|-------------|
 | U-PRINT-01 | Agrupa paradas consecutivas por fecha y numera globalmente, con etiqueta `Día N · dd/mm` | AC-05 |
 | U-PRINT-02 | Una fecha que reaparece después de otra arranca un grupo nuevo (1 → 2 → 1) | AC-05 |
-| U-PRINT-03 | Formatea horario y duración (`09:00 – 10:30`, `1h 30m`) y cae a `Horario por definir` sin hora | AC-05 |
+| U-PRINT-03 | Formatea horario y duración (`09:00 – 10:30`, `1 h 30 min`) y cae a `Horario por definir` sin hora | AC-05 |
 | U-PRINT-04 | Traduce la categoría al español y deja el resto como `Otro` | AC-05 |
 | U-PRINT-05 | El tramo usa los minutos fijados a mano y el modo del tramo | AC-06 |
 | U-PRINT-06 | Sin minutos fijados estima con la distancia y el modo del plan; sin coordenadas usa el default de [SCH] | AC-06 |

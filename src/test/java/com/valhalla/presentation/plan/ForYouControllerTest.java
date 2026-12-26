@@ -360,7 +360,7 @@ public class ForYouControllerTest {
   @Test
   public void U19_forYou_pasaLosParametrosAlDescubrimientoYDevuelveElListadoFiltrado() {
     // given: solo el primero matchea texto, categoria y fecha a la vez
-    LocalDate today = LocalDate.now();
+    LocalDate today = PlanDiscovery.today(Clock.systemUTC());
     Plan match = plan(MUSEUM_PLAN_ID, "Noche de museo", "Museo y bar", today.plusDays(3));
     addPlace(match, PlaceCategory.BAR);
     Plan wrongCategory = plan(OTHER_PLAN_ID, "Museo sin bar", "Museo", today.plusDays(3));
@@ -460,7 +460,7 @@ public class ForYouControllerTest {
   @Test
   public void U11_forYou_scopeFollowingPideLosPlanesDeLosSeguidosYMantieneFiltrosYOrden() {
     // given: el usuario de la sesion sigue a dos autores
-    LocalDate today = LocalDate.now();
+    LocalDate today = PlanDiscovery.today(Clock.systemUTC());
     UUID viewerId = VIEWER_ID;
     Plan match = plan(MUSEUM_PLAN_ID, "Noche de museo", "Museo y bar", today.plusDays(3));
     addPlace(match, PlaceCategory.BAR);
