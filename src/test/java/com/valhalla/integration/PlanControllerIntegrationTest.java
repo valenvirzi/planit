@@ -2328,6 +2328,36 @@ public class PlanControllerIntegrationTest {
     assertThat(this.planRepository.findById(planId).orElseThrow().getParticipants(), is(empty()));
   }
 
+  /** [PLN] AC-30: lo escrito vuelve escapado a su campo, con el motivo asociado. */
+  @Test
+  @WithMockUser(username = OTHER_EMAIL)
+  public void T_PLN_121_elCodigoQueNoSirveQuedaEnSuCampo() throws Exception {
+    MvcResult rejected =
+      this.mockMvc.perform(
+          post("/plans/join").with(csrf()).param("shortCode", " \"><b>x").param("typed", "true")
+        )
+        .andExpect(redirectedUrl("/plans"))
+        .andReturn();
+
+    String html = oneLine(
+      this.mockMvc.perform(get("/plans").flashAttrs(rejected.getFlashMap()))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString()
+    );
+
+    assertThat(html, containsString("value=\" &quot;&gt;&lt;b&gt;x\""));
+    assertThat(html, containsString("aria-invalid=\"true\""));
+    assertThat(html, containsString("aria-describedby=\"join-code-error join-code-help\""));
+    assertThat(
+      html,
+      containsString(">No encontramos ningún plan con ese código. Revisalo y probá de nuevo.</p>")
+    );
+    this.mockMvc.perform(get("/plans"))
+      .andExpect(content().string(not(containsString("join-code-error"))));
+  }
+
   @Test
   public void T_PVP_003_getPlansIdPublic_conPlanPublicoDevuelve200ConLosDatos() throws Exception {
     UUID planId = givenPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
@@ -2711,7 +2741,7 @@ public class PlanControllerIntegrationTest {
           .param("score", "4")
       )
       .andExpect(status().is3xxRedirection())
-      .andExpect(redirectedUrl("/plans/" + planId + "/public"));
+      .andExpect(redirectedUrl("/plans/" + planId + "/public#rating-saved"));
     this.mockMvc.perform(
         post("/plans/" + planId + "/ratings")
           .with(user("votante2@test.com"))
@@ -2759,6 +2789,41 @@ public class PlanControllerIntegrationTest {
       .andExpect(model().attribute("ratingCount", is(1L)))
       .andExpect(model().attribute("ratingAverage", is(5.0)))
       .andExpect(model().attribute("myRating", is(5)));
+  }
+
+  /** AC-15: la confirmación está en el HTML, así que también se lee sin JavaScript. */
+  @Test
+  public void T_CAL_025_postRatings_laVistaConfirmaElVotoUnaVez() throws Exception {
+    UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
+
+    assertThat(
+      viewAfterVoting(planId, "4"),
+      containsString(">Guardamos tu calificación: 4 estrellas.</p>")
+    );
+    assertThat(
+      viewAfterVoting(planId, "2"),
+      containsString(">Cambiaste tu calificación a 2 estrellas.</p>")
+    );
+    this.mockMvc.perform(get("/plans/" + planId + "/public").with(user(OTHER_EMAIL)))
+      .andExpect(content().string(not(containsString("id=\"rating-saved\""))));
+  }
+
+  private String viewAfterVoting(UUID planId, String score) throws Exception {
+    MvcResult voted =
+      this.mockMvc.perform(
+          post("/plans/" + planId + "/ratings")
+            .with(user(OTHER_EMAIL))
+            .with(csrf())
+            .param("score", score)
+        )
+        .andReturn();
+    return this.mockMvc.perform(
+        get("/plans/" + planId + "/public").with(user(OTHER_EMAIL)).flashAttrs(voted.getFlashMap())
+      )
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
   }
 
   @Test

@@ -42,6 +42,7 @@ imprimir.
 | AC-11 | La hoja del detalle sigue lo guardado sin recargar: después de reordenar, agregar o quitar una parada, o de cambiar su día, hora, duración, traslado o nota, dice lo mismo que la que arma el servidor al abrir el plan. Vale para el botón Imprimir, Ctrl+P y el menú del navegador |
 | AC-12 | La hoja del detalle imprime la nota de cada visita debajo de la dirección, con sus saltos de línea; una parada sin nota no deja hueco. La vista pública va **sin notas**: ni en la hoja ni en el resto de la página (13-PVP, AC-02) |
 | AC-13 | Con presupuesto cargado, la cabecera suma un renglón `Presupuesto estimado` con las palabras de la vista pública: `$10.000 a $25.000 por persona · para 4 personas: $40.000 a $100.000`. Un importe único va sin rango; para una persona, o sin cantidad, va solo el importe por persona. Sin importes no hay renglón. Es el mismo en las dos hojas |
+| AC-14 | Una parada que se superpone con una anterior lo dice al lado de su horario, "Se superpone con la parada N", en la hoja del detalle y en la de la vista pública, con la misma regla que la pantalla (13-PVP AC-22) |
 
 ## Decisiones / aclaraciones
 
@@ -54,6 +55,9 @@ imprimir.
   cuentas (`lib/plan-schedule.js`), cuando cambian las paradas. No espera a `beforeprint` ni
   consulta al servidor en ese momento: el navegador no espera una respuesta para abrir el diálogo.
   Lo que se edita en "Configuración del plan" recarga la página y ya trae la hoja nueva.
+- **La superposición la marca el navegador, no `PrintSheet`** (AC-14). La regla vive una sola vez, en
+  `lib/plan-schedule.js`, que es la que avisa a quien edita: escribirla de nuevo en Java daría dos
+  reglas que pueden contradecirse. Sin JavaScript la hoja sale sin la marca.
 - **Las notas se imprimen solo desde el detalle.** Son indicaciones para quienes van ("tocar timbre
   en el 2B"). `PrintSheet.of` arma la hoja sin notas y `PrintSheet.withNotes`, la del detalle: la
   vista pública no recibe el dato, ni en la hoja ni en la página.
@@ -124,6 +128,7 @@ imprimir.
 | E-PRINT-02 | Un plan de más de un día imprime un encabezado por día y el orden coincide con el itinerario | AC-05 |
 | E-PRINT-03 | Con tema oscuro activo, el texto impreso es negro sobre blanco | AC-03 |
 | E-PRINT-04 | Reordenar, agregar, cambiar duración, hora, día y nota, y quitar todas las paradas: después de cada paso, y sin recargar, la hoja es la misma que arma el servidor para quien abre el plan | AC-09, AC-11, AC-12 |
+| E-PRINT-05 | Dos paradas superpuestas: las dos hojas marcan solo la segunda | AC-14 |
 
 ## Archivos a crear/modificar
 
@@ -139,4 +144,4 @@ imprimir.
 | `resources/css/brand.css` | Actualizar (`@media print` y estilos de la hoja) |
 | `test/.../PrintSheetTest.java` | Crear (U-PRINT-01..10) |
 | `test/.../PrintSheetIntegrationTest.java` | Crear (I-PRINT-01..07) |
-| `test/.../PrintItineraryE2E.java` | Crear (E-PRINT-01..04) |
+| `test/.../PrintItineraryE2E.java` | Crear (E-PRINT-01..05) |

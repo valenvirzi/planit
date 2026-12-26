@@ -4,6 +4,7 @@ import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.UserSearchText;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -32,7 +33,12 @@ public final class PlanDiscovery {
    * Buenos Aires ya está en mañana: con ese día, el plan de esta noche figuraría como pasado.
    */
   public static LocalDate today(Clock clock) {
-    return LocalDate.ofInstant(clock.instant(), BUENOS_AIRES);
+    return dayOf(clock.instant());
+  }
+
+  /** El día en que cae un instante donde ocurren los planes. */
+  public static LocalDate dayOf(Instant instant) {
+    return LocalDate.ofInstant(instant, BUENOS_AIRES);
   }
 
   /**

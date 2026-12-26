@@ -70,7 +70,14 @@ public class PlanController {
   private static final String ATTR_PRINT_DAYS = "printDays";
   private static final String ATTR_ITINERARY_SUMMARY = "itinerarySummary";
 
+  private static final String ATTR_ERROR = "error";
+
   static final String PLAN_CREATED = "Plan creado.";
+  private static final String CODE_UNKNOWN =
+    "No encontramos ningún plan con ese código. Revisalo y probá de nuevo.";
+  private static final String CODE_BANNED =
+    "No podés unirte: ese plan tiene un baneo activo para tu cuenta.";
+  private static final String PLAN_PAST = "Ese plan ya pasó, así que no podés sumarte.";
 
   // [SCH] Defaults del planificador cuando el form no manda la ventana del dia ni el modo: los
   // mismos que asume un plan viejo sin esas columnas.
@@ -118,6 +125,7 @@ public class PlanController {
     );
     model.put("bannedPlans", planService.getBannedPlans(authentication.getName()));
     model.put("pendingInvitations", planService.getPendingInvitations(authentication.getName()));
+    model.put("sentJoinRequests", planService.getSentJoinRequests(authentication.getName()));
     return new ModelAndView(VIEW_PLANS_LIST, model);
   }
 
@@ -419,7 +427,7 @@ public class PlanController {
   public ModelAndView handlePlanPast(
     org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
   ) {
-    redirectAttributes.addFlashAttribute("error", "Ese plan ya pasó, así que no podés sumarte.");
+    redirectAttributes.addFlashAttribute(ATTR_ERROR, PLAN_PAST);
     return new ModelAndView(REDIRECT_PLANS);
   }
 
@@ -494,14 +502,26 @@ public class PlanController {
     @PathVariable UUID id,
     @Valid @ModelAttribute("ratingData") RatingRequest ratingData,
     BindingResult bindingResult,
-    Authentication authentication
+    Authentication authentication,
+    RedirectAttributes redirectAttributes
   ) {
     if (bindingResult.hasErrors()) {
       // Tampering con el form (score inválido): de vuelta a la vista publica sin calificar.
       return new ModelAndView(REDIRECT_PLAN_DETAIL + id + PUBLIC_SUFFIX);
     }
-    this.planRatingService.rate(id, authentication.getName(), ratingData.getScore());
-    return new ModelAndView(REDIRECT_PLAN_DETAIL + id + PUBLIC_SUFFIX);
+    Integer previous = this.planRatingService.getMyRating(id, authentication.getName());
+    int score = ratingData.getScore();
+    this.planRatingService.rate(id, authentication.getName(), score);
+    redirectAttributes.addFlashAttribute("ratingSaved", ratingSaved(previous, score));
+    return new ModelAndView(REDIRECT_PLAN_DETAIL + id + PUBLIC_SUFFIX + "#rating-saved");
+  }
+
+  /** Volver a mandar el mismo puntaje no lo cambia: lo guardado es lo que ya estaba. */
+  private static String ratingSaved(Integer previous, int score) {
+    String stars = score == 1 ? "1 estrella" : score + " estrellas";
+    return previous == null || previous == score
+      ? "Guardamos tu calificación: " + stars + "."
+      : "Cambiaste tu calificación a " + stars + ".";
   }
 
   /** En anonimo el principal es el String "anonymousUser", no un UserDetails. */
@@ -808,32 +828,61 @@ public class PlanController {
     return new ModelAndView(REDIRECT_PLANS);
   }
 
+  /**
+   * @param typed el código lo escribió la persona en Mis planes: si no sirve, vuelve ahí para
+   *     corregirlo. Desde la vista de un plan viaja escondido y nadie lo escribió.
+   */
   @PostMapping("/join")
   public ModelAndView joinPlan(
     @RequestParam String shortCode,
+    @RequestParam(defaultValue = "false") boolean typed,
     Authentication authentication,
-    org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
+    RedirectAttributes redirectAttributes
   ) {
-    String email = authentication.getName();
-    Plan plan;
     try {
-      plan = planService.joinPlan(shortCode, email);
+      return joined(planService.joinPlan(shortCode, authentication.getName()), authentication);
     } catch (PlanBannedException ex) {
+      if (typed) {
+        return rejectedCode(shortCode, CODE_BANNED, redirectAttributes);
+      }
+      throw ex;
+    } catch (PlanPastException ex) {
+      if (typed) {
+        return rejectedCode(shortCode, PLAN_PAST, redirectAttributes);
+      }
       throw ex;
     } catch (PlanNotFoundException ex) {
-      // Un código mal tipeado se corrige en el mismo formulario: vuelve ahí con el aviso.
-      redirectAttributes.addFlashAttribute(
-        "error",
-        "No encontramos ningún plan con ese código. Revisalo y probá de nuevo."
-      );
+      if (typed) {
+        return rejectedCode(shortCode, CODE_UNKNOWN, redirectAttributes);
+      }
+      redirectAttributes.addFlashAttribute(ATTR_ERROR, CODE_UNKNOWN);
       return new ModelAndView(REDIRECT_PLANS);
     }
+  }
+
+  private ModelAndView joined(PlanService.JoinResult result, Authentication authentication) {
+    Plan plan = result.plan();
+    String email = authentication.getName();
     boolean awaitingApproval =
       !plan.getIsPublic() && !plan.isAdministrator(email) && !plan.isParticipant(email);
     if (awaitingApproval) {
       return confirmed(REDIRECT_PLANS, "Solicitud enviada.");
     }
-    return confirmed(REDIRECT_PLAN_DETAIL + plan.getId(), "Ya participás del plan.");
+    return confirmed(
+      REDIRECT_PLAN_DETAIL + plan.getId(),
+      result.justJoined() ? "Te uniste al plan." : "Ya participás del plan."
+    );
+  }
+
+  /** El código vuelve a su campo tal como se escribió, con el motivo al lado. */
+  private static ModelAndView rejectedCode(
+    String shortCode,
+    String reason,
+    RedirectAttributes redirectAttributes
+  ) {
+    redirectAttributes.addFlashAttribute("joinCode", shortCode);
+    redirectAttributes.addFlashAttribute("joinCodeError", reason);
+    return new ModelAndView(REDIRECT_PLANS);
   }
 
   /**

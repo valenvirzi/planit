@@ -8,6 +8,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
@@ -44,7 +45,19 @@ public class PlanJoinRequest {
     return id;
   }
 
+  public Plan getPlan() {
+    return plan;
+  }
+
   public User getRequester() {
     return requester;
+  }
+
+  /**
+   * Cuándo se envió, o {@code null} si no se sabe: los primeros 48 bits de un UUID v7 son el momento
+   * en que se creó.
+   */
+  public Instant getRequestedAt() {
+    return id.version() == 7 ? Instant.ofEpochMilli(id.getMostSignificantBits() >>> 16) : null;
   }
 }

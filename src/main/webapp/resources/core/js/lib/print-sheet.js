@@ -5,7 +5,13 @@
  */
 import { categoryLabel } from './category-labels.js';
 import { el } from './dom.js';
-import { effectiveMinutes, formatClock, formatDuration, legBetween } from './plan-schedule.js';
+import {
+  effectiveMinutes,
+  formatClock,
+  formatDuration,
+  legBetween,
+  overlapNotes
+} from './plan-schedule.js';
 
 const scheduleLabel = (visitTime, minutes) => {
   if (!visitTime) return 'Horario por definir';
@@ -60,10 +66,21 @@ const dayNode = (number, date, stops) =>
   ]);
 
 /**
+ * Escribe al lado del horario qué paradas se superponen, en la hoja que ya está en la página: el
+ * servidor no conoce esa regla, que vive una sola vez en `plan-schedule.js`.
+ */
+export function markPrintOverlaps(stops, planDate) {
+  const nodes = document.querySelectorAll('[data-print-sheet] .print-stop-schedule');
+  overlapNotes(stops, planDate).forEach((note, index) => {
+    if (note) nodes[index]?.append(el('span', { text: ' · ' + note }));
+  });
+}
+
+/**
  * Reescribe los días de la hoja del detalle. Las paradas llegan en el orden del itinerario y con la
  * forma que usa `plan-schedule.js`: el lugar en `place`, y el horario y la nota (`description`) arriba.
  */
-export function renderPrintSheet(stops, defaultMode) {
+export function renderPrintSheet(stops, defaultMode, planDate) {
   const sheet = document.querySelector('[data-print-sheet]');
   if (!sheet) return;
   const days = [];
@@ -78,4 +95,5 @@ export function renderPrintSheet(stops, defaultMode) {
       ? days.map((day, index) => dayNode(index + 1, day.date, day.stops))
       : [el('p', { class: 'print-sheet-empty', text: 'Este plan todavía no tiene lugares.' })])
   );
+  markPrintOverlaps(stops, planDate);
 }

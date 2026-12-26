@@ -27,6 +27,7 @@ import com.valhalla.domain.user.UserSearchText;
 import java.time.Clock;
 import java.time.LocalTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -206,6 +207,31 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         );
       })
       .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<SentJoinRequest> getSentJoinRequests(String userEmail) {
+    return planRepository
+      .findByJoinRequestsRequesterEmail(userEmail)
+      .stream()
+      // [PABM] AC-14: mientras el plan no abre, su link no lo nombra; Mis planes tampoco.
+      .filter(plan -> plan.isOpenTo(userEmail) && !plan.isBanned(userEmail))
+      .filter(plan -> !plan.isAdministrator(userEmail) && !plan.isParticipant(userEmail))
+      .flatMap(plan -> plan.getJoinRequests().stream())
+      .filter(request -> request.getRequester().getEmail().equals(userEmail))
+      .sorted(Comparator.comparing(PlanJoinRequest::getId).reversed())
+      .map(PlanServiceImpl::describeSentRequest)
+      .toList();
+  }
+
+  private static SentJoinRequest describeSentRequest(PlanJoinRequest request) {
+    Plan plan = request.getPlan();
+    return new SentJoinRequest(
+      plan.getId(),
+      plan.getName(),
+      Optional.ofNullable(request.getRequestedAt()).map(PlanDiscovery::dayOf).orElse(null)
+    );
   }
 
   @Override
@@ -495,7 +521,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return getEditablePlan(id, userEmail)
       .getBannedUsers()
       .stream()
-      .sorted(java.util.Comparator.comparing(User::getEmail, String.CASE_INSENSITIVE_ORDER))
+      .sorted(Comparator.comparing(User::getEmail, String.CASE_INSENSITIVE_ORDER))
       .map(user -> new BannedParticipant(user.getEmail(), user.getFirstName(), user.getLastName()))
       .toList();
   }
@@ -653,7 +679,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       .flatMap(plan -> plan.getInvitations().stream())
       .filter(invitation -> invitation.getRecipient().getEmail().equals(userEmail))
       .map(PlanServiceImpl::describeInvitation)
-      .sorted(java.util.Comparator.comparing(PendingInvitation::id).reversed())
+      .sorted(Comparator.comparing(PendingInvitation::id).reversed())
       .toList();
   }
 
@@ -690,7 +716,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       .getInvitations()
       .stream()
       .map(invitation -> describeSentInvitation(invitation, userEmail, canEdit))
-      .sorted(java.util.Comparator.comparing(SentInvitation::id).reversed())
+      .sorted(Comparator.comparing(SentInvitation::id).reversed())
       .toList();
   }
 
@@ -917,7 +943,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   @Override
-  public Plan joinPlan(String shortCode, String userEmail) {
+  public JoinResult joinPlan(String shortCode, String userEmail) {
     if (shortCode == null || shortCode.isBlank()) {
       throw new PlanNotFoundException();
     }
@@ -929,7 +955,8 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       throw new PlanBannedException();
     }
     User user = userRepository.findByEmail(userEmail).orElseThrow(UserNotFoundException::new);
-    if (!plan.isAdministrator(userEmail) && !plan.isParticipant(userEmail)) {
+    boolean alreadyIn = plan.isAdministrator(userEmail) || plan.isParticipant(userEmail);
+    if (!alreadyIn) {
       requireNotPast(plan);
       if (plan.getIsPublic()) {
         plan.getParticipants().add(user);
@@ -946,7 +973,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         addJoinRequest(plan, user);
       }
     }
-    return plan;
+    return new JoinResult(plan, !alreadyIn && plan.isParticipant(userEmail));
   }
 
   @Override

@@ -104,6 +104,11 @@ public class PlanRepositoryImpl implements PlanRepository {
   }
 
   @Override
+  public List<Plan> findByJoinRequestsRequesterEmail(String email) {
+    return jpaPlanRepository.findByJoinRequestsRequesterEmail(email);
+  }
+
+  @Override
   public Plan save(Plan plan) {
     return jpaPlanRepository.save(plan);
   }

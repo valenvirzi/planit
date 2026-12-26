@@ -35,6 +35,7 @@ public interface PlanRepository {
   List<Plan> findByParticipantsEmail(String email);
   List<Plan> findByBannedUsersEmail(String email);
   List<Plan> findByInvitationsRecipientEmail(String email);
+  List<Plan> findByJoinRequestsRequesterEmail(String email);
   Optional<Plan> findByShortCode(String shortCode);
   Optional<Plan> findByDraftId(UUID draftId, String administratorEmail);
   boolean existsByShortCode(String shortCode);

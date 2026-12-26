@@ -180,6 +180,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | AC-28 | "Otra sugerencia" pregunta antes solo si hay más de tres paradas (alguna se agregó) o si alguna tiene una nota, un horario fijado, una duración o un traslado cargado a mano. Si se cargó después de abrir la página, el servidor no cambia nada y lo avisa. Pedirla varias veces a la vez no mezcla paradas |
 | AC-29 | "Otra sugerencia" es solo de quien puede editar el plan, y solo de un plan sorpresa; para el resto responde como si el plan no existiera, y a quien fue baneado, como el resto del plan |
 | AC-30 | Sorprendeme no acepta una fecha anterior a hoy, y "hoy" es el de Buenos Aires |
+| AC-31 | Un código que no suma a nadie (no existe, es de un plan que ya pasó o la persona está baneada) queda escrito en "Código del plan", con el foco, y el motivo se lee al lado del campo. Lo que se escribió se muestra siempre como texto. Desde la vista de un plan, donde nadie escribe el código, el motivo sigue arriba de Mis planes o en la página del baneo |
 
 ## Escenarios de Test
 
@@ -230,6 +231,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | U-18 | `cancelInvitation()`: cancela quien edita el plan y el participante que la mandó; otro participante o quien ya no participa recibe `PlanNotFoundException` y la invitación sigue | AC-19 |
 | U-19 | `getSentInvitations()` devuelve nombre y rol, y marca quién puede cancelar; sin permiso para invitar lanza `PlanNotFoundException` | AC-19 |
 | U-20 | Las acciones del detalle dejan su aviso en `successToast` | AC-21 |
+| U-29 | `joinPlan()` con el código escrito a mano lo devuelve al campo con cada motivo, sin nada en la URL | AC-31 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -250,6 +252,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | I-17 | Una invitación rechazada deja el correo, el rol y el motivo en el formulario | AC-18 |
 | I-18 | La invitación enviada se lista por nombre; cancelarla exige CSRF y permiso, y después ya no se acepta | AC-19 |
 | I-19 | El detalle y Mis planes arman la pregunta con el nombre del plan y las personas que quedan afuera | AC-20 |
+| I-31 | Un código con comillas y etiquetas vuelve escapado al campo, asociado a su motivo; en la visita siguiente ya no está | AC-31 |
 
 ### Tests de Integracion (`integration/PlanCreateFromPageTest.java`)
 

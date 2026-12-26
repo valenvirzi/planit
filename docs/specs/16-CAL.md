@@ -28,7 +28,7 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
   interna (`user_id` FK + unique constraint `(plan_id, user_id)`), pero nadie ve *quien mas*
   califico ni con que puntaje individual: lo unico que sale al HTML es el agregado (promedio +
   cantidad). La autoria interna es la que permite que el usuario reconozca su propia calificacion:
-  la fila unica del widget rellena las estrellas hasta su puntaje, preseleccionado, siempre, en
+  las estrellas de "Tu calificación" se rellenan hasta su puntaje, preseleccionado, siempre, en
   cualquier visita. Ese es el mecanismo de "ya califique este plan".
 - **Quien califica**: cualquier usuario logueado, incluido el administrador del plan calificando su
   propia creacion.
@@ -45,18 +45,19 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 |---|----------|
 | AC-01 | Un usuario logueado puede calificar un plan publico con un puntaje de 1 a 5 estrellas desde la vista publica del plan |
 | AC-02 | La calificacion guarda la autoria del usuario, pero el HTML nunca expone quien califico ni su puntaje individual: solo el promedio y la cantidad |
-| AC-03 | La fila unica de estrellas rellena hasta la calificacion propia (preseleccionada en el radio), aunque ya haya votado antes |
+| AC-03 | Con sesion, "Tu calificación" y "Promedio" son dos datos con su rotulo. Las estrellas de "Tu calificación" dicen solo el puntaje propio: rellenas hasta el, preseleccionado en el radio, en cualquier visita, y vacias mientras no haya votado. "Promedio" lleva una sola estrella, para no confundirse con ellas |
 | AC-04 | Recalificar reemplaza la calificacion anterior del usuario: nunca hay dos calificaciones del mismo usuario sobre el mismo plan |
-| AC-05 | Sin sesion la fila unica de estrellas es el mismo widget con el relleno del promedio, envuelto en un link a `/auth/login?redirect=` que conserva la vuelta a la vista del plan (soft gate); no hay form de voto |
+| AC-05 | Sin sesion las estrellas muestran el promedio y son un link a `/auth/login?redirect=` que conserva la vuelta a la vista del plan (soft gate); no hay form de voto |
 | AC-06 | Solo planes publicos aceptan calificaciones: calificar un plan privado o un id inexistente responde exactamente igual que un id inexistente en la vista publica |
 | AC-07 | La vista publica muestra el promedio con 1 decimal y coma ("4,5", tambien en los nombres accesibles) y la cantidad de calificaciones; sin calificaciones muestra "Todavia sin calificaciones" |
-| AC-08 | La estrella vacia es un contorno y la llena es solida: se distinguen por la forma, y las dos miden al menos 3:1 contra el fondo en los dos temas. La fila se llena en proporcion al promedio (no solo estrellas enteras) mientras el usuario no haya calificado; ya calificado, rellena hasta su puntaje propio |
+| AC-08 | La estrella vacia es un contorno y la llena es solida: se distinguen por la forma, y las dos miden al menos 3:1 contra el fondo en los dos temas. La fila del promedio (sin sesion y en las tarjetas) se llena en proporcion, no solo con estrellas enteras; la de "Tu calificación", hasta el puntaje propio |
 | AC-09 | El widget de voto es claramente interactivo al hover: las estrellas se rellenan hasta la hovered (preview del voto) y toman un color mas fuerte, sin perder contraste; las del voto propio siguen llenas |
 | AC-10 | Cada tarjeta de `/for-you` muestra el mismo indicador de estrellas junto al promedio y la cantidad |
 | AC-11 | El orden del feed lo define [TOP] (`17-TOP.md`), no este widget: la card solo muestra el indicador de estrellas |
 | AC-12 | Al borrar un plan se borran sus calificaciones; no quedan filas huerfanas |
 | AC-13 | `POST /plans/{id}/ratings` exige sesion: un POST anonimo redirige a login y `GET /plans/*/public` sigue `permitAll` sin cambios |
 | AC-14 | Con mouse o dedo, tocar una estrella vota en un paso. Con teclado (o cualquier activacion directa del radio) elegir y votar son dos pasos: las flechas recorren las estrellas en el orden en que se ven (derecha suma una) sin enviar nada, y el boton "Calificar", que aparece cuando la eleccion difiere del voto guardado, o Enter sobre el radio, la confirman. Cada radio se anuncia con su cantidad de estrellas y muestra el foco con el anillo del resto del sitio. Enter sobre el puntaje ya guardado y el doble click no envian un voto de mas |
+| AC-15 | Votar confirma lo guardado debajo de las estrellas: "Guardamos tu calificación: 4 estrellas." o, si cambio, "Cambiaste tu calificación a 3 estrellas.". La pagina vuelve ahi con el foco puesto, y un lector de pantalla lo anuncia. Funciona igual sin JavaScript y aparece una sola vez |
 
 ## Escenarios de Test
 
@@ -80,6 +81,7 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 |---|------|-------------|
 | U-10 | `showPublicPlan()` expone `ratingAverage` (1 decimal), `ratingCount` y `myRating` en el model | AC-02, AC-03, AC-07 |
 | U-11 | `ratePlan()` con email de sesion llama al servicio con ese email y redirige a `/plans/{id}/public` | AC-01 |
+| U-12 | `ratePlan()` confirma el voto nuevo, el cambiado y el repetido, con "1 estrella" en singular; un puntaje invalido no confirma nada | AC-15 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -92,6 +94,7 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 | I-05 | La vista publica nunca renderiza emails ni ids de calificadores | AC-02 |
 | I-06 | El indicador de la vista publica y de cada tarjeta de `/for-you` usa la capa de relleno proporcional al promedio, que se escribe con coma | AC-07, AC-08, AC-10 |
 | I-07 | El widget con sesion tiene los 5 radios de score con el propio preseleccionado, en orden 1..5, con su nombre accesible y el boton "Calificar" | AC-03, AC-09, AC-14 |
+| I-08 | La vista trae la confirmacion en el HTML despues de votar y de cambiar el voto, y no en la visita siguiente | AC-15 |
 
 ### Tests de Seguridad (`integration/PlanPublicSecurityTest.java`)
 
@@ -105,9 +108,10 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
-| E-01 | `RatingE2E` | Anonimo ve el promedio de un plan publico (fila unica al 80%, sin widget de voto) → login → vota 4 estrellas con un click → el radio queda preseleccionado y el agregado se actualiza al lado → recalifica 4: mismo valor marcado, la cantidad no crece → el mouse sobre la segunda estrella no vacia las del voto | AC-01, AC-03, AC-04, AC-07, AC-08, AC-09 |
+| E-01 | `RatingE2E` | Anonimo ve el promedio de un plan publico (fila unica al 80%, sin widget de voto) → login → sus estrellas estan vacias → vota 5 con un click → el radio queda preseleccionado, lo confirma y el promedio se actualiza → cambia a 4: lo confirma y la cantidad no crece → el mouse sobre la segunda estrella no vacia las del voto | AC-01, AC-03, AC-04, AC-07, AC-08, AC-09 |
 | E-02 | `RatingE2E` | Con teclado: Espacio y flechas eligen 3 estrellas, con el anillo de foco en la ultima, sin ningun POST y la recarga vuelve sin voto → elegir 2, Tab y Enter sobre "Calificar" manda un solo voto → Enter sobre la guardada no manda nada → flecha y Enter la cambia | AC-04, AC-14 |
 | E-03 | `RatingE2E` | Doble click en una estrella: un solo voto. Tocar la guardada no la repite. En un telefono, un toque vota | AC-01, AC-14 |
+| E-04 | `RatingE2E` | Sin JavaScript y en un telefono: elegir, "Calificar" y la confirmacion queda a la vista | AC-15 |
 
 ## Notas / decisiones de diseño
 
@@ -120,13 +124,19 @@ entren comentarios, extienden el modelo; no reutilizan un stub.
   `overflow: hidden` y `width: (promedio / 5 * 100)%`. Sin glifos de media estrella, sin JS, y
   funciona para cualquier promedio (3.5 → 70% de la capa llena visible). Accesible con
   `aria-label="X de 5, N calificaciones"`.
-- **El widget con sesion es UNA fila de radios estilizados.** Cinco `<input type="radio"
+- **El widget con sesion es una fila de radios estilizados.** Cinco `<input type="radio"
   name="score">` con `@{/plans/{id}/ratings}` + `_csrf` oculto: un form postear comun, igual que
-  join/clone. La fila es la misma para indicador y voto: mientras no hay voto propio, la capa
-  llena del fragment pinta el promedio; ya votado, el radio `:checked` (via `:has`) rellena la
-  fila hasta el puntaje propio. El DOM va en el orden que se ve (1..5) y `:has(~ ...)` rellena
-  hasta la estrella hover/selected (AC-09, sin JS): el orden inverso con `flex-row-reverse` daba
-  vuelta las flechas y la cuenta del lector de pantalla. Sin JS, el boton "Calificar" esta siempre.
+  join/clone. La fila es solo del voto propio: el promedio va aparte, con su rotulo, el numero y una
+  estrella. Cuando la misma fila pintaba el promedio hasta que la persona votaba, un "3,0 · 1
+  calificación" al lado de las estrellas no decia de quien era cada dato. El radio `:checked` (via
+  `:has`) rellena la fila hasta el puntaje propio. El DOM va en el orden que se ve (1..5) y
+  `:has(~ ...)` rellena hasta la estrella hover/selected (AC-09, sin JS): el orden inverso con
+  `flex-row-reverse` daba vuelta las flechas y la cuenta del lector de pantalla. Sin JS, el boton
+  "Calificar" esta siempre.
+- **La confirmacion va en la pagina y no en un toast (AC-15).** El voto recarga la vista, asi que el
+  mensaje sale en el HTML y el redirect apunta a su ancla (`#rating-saved`): el navegador baja hasta
+  ahi y le da el foco sin JavaScript. Con JavaScript, `plans-public.js` lo repite cuando la pagina se
+  hace visible, porque el navegador puede haber buscado el ancla antes.
 - **Elegir no es votar cuando se usa el teclado (AC-14).** En un grupo de radios la flecha cambia la
   seleccion, asi que el `change` no distingue a quien ya decidio de quien esta recorriendo. Lo que
   los distingue es donde cae el click: el del mouse o el dedo, en la etiqueta (el radio esta

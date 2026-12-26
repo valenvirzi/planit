@@ -39,7 +39,7 @@ import {
     directionsLink,
     directionsUrl
 } from '../lib/places-map.js';
-import { renderPrintSheet } from '../lib/print-sheet.js';
+import { markPrintOverlaps, renderPrintSheet } from '../lib/print-sheet.js';
 import { usePrivateShare } from '../lib/private-share.js';
 import { initReadMore } from '../lib/read-more.js';
 import { ErrorText, SaveFailure } from '../lib/save-failure.js';
@@ -1818,8 +1818,10 @@ createApp({
         watch(itineraryHeadline, syncItineraryHeadline, { flush: 'post' });
         // El papel dice lo guardado, no la vista previa del arrastre: así sale bien con el botón, con
         // Ctrl+P o desde el menú del navegador.
-        watch(planPlaces, (places) => {
-            renderPrintSheet(places.map((item) => ({ ...item, place: item })), transportMode);
+        const printStops = () => planPlaces.value.map((item) => ({ ...item, place: item }));
+        markPrintOverlaps(printStops(), planDate.value);
+        watch(planPlaces, () => {
+            renderPrintSheet(printStops(), transportMode, planDate.value);
         }, { deep: true });
         // Los pines y la línea siguen al orden visible: el guardado o, durante el arrastre, el de la
         // vista previa.

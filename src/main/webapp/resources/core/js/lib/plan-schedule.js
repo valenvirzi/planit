@@ -236,6 +236,16 @@ export function scheduleConflicts(stops, planDate) {
   });
 }
 
+/**
+ * Lo mismo, para quien solo lee el plan: qué parada se superpone con cuál, sin decir qué corregir.
+ * Vacío en las demás.
+ */
+export function overlapNotes(stops, planDate) {
+  return scheduleConflicts(stops, planDate).map((conflict) =>
+    conflict && conflict.after !== null ? 'Se superpone con la parada ' + (conflict.after + 1) : ''
+  );
+}
+
 /** `HH:mm` de unos minutos del día; da la vuelta como un reloj si se pasa de las 24:00. */
 export function formatClock(minutesOfDay) {
   const total = ((Math.round(minutesOfDay) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;

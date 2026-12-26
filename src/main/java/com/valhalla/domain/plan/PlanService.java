@@ -40,6 +40,12 @@ public interface PlanService {
 
   record PendingJoinRequest(UUID id, UUID requesterId, String requesterName) {}
 
+  /** Las solicitudes de esa persona que nadie respondió todavía, la más reciente primero. */
+  List<SentJoinRequest> getSentJoinRequests(String userEmail);
+
+  // De un plan privado, solo lo que ya dice su link: el nombre. sentOn es null si no se sabe.
+  record SentJoinRequest(UUID planId, String planName, LocalDate sentOn) {}
+
   Plan createPlan(Plan plan, String ownerEmail);
   /** [APL] El plan que ya salió de un borrador de esa persona, si se había creado. */
   Optional<Plan> getPlanFromDraft(UUID draftId, String ownerEmail);
@@ -121,7 +127,11 @@ public interface PlanService {
    *
    * @throws com.valhalla.domain.exception.PlanPastException si el plan ya pasó y todavía no es parte
    */
-  Plan joinPlan(String shortCode, String userEmail);
+  JoinResult joinPlan(String shortCode, String userEmail);
+
+  /** {@code justJoined}: quedó adentro recién ahora, y no de antes. */
+  record JoinResult(Plan plan, boolean justJoined) {}
+
   /**
    * Guarda los datos del plan y recalcula su horario. Con otra fecha, las paradas de horario fijo se
    * corren la misma cantidad de dias.
