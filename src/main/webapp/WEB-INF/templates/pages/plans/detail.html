@@ -366,7 +366,7 @@
             <h1 ref="planHeading" v-show="!renaming" class="text-2xl font-semibold" th:id="${plan.id}"><span v-pre th:text="${plan.name}">Nombre del plan</span></h1>
             <!-- [SORPRENDME] Editar el título en el lugar: solo en planes sorpresa y para quien
                  puede editar (el PUT rechaza al resto). -->
-            <th:block th:if="${canEditPlan and plan.budget != null and plan.budget.notes != null and plan.budget.notes.startsWith('Sorprendeme:')}">
+            <th:block th:if="${canEditPlan and plan.surprise}">
             <button ref="renameButton" v-show="!renaming" data-needs-app="room" type="button" class="plan-rename shrink-0" aria-label="Editar el nombre del plan" title="Editar el nombre del plan" @click="startRename">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             </button>
@@ -394,7 +394,7 @@
         <!-- [PRINT] Las acciones de la derecha van agrupadas para que Imprimir, Compartir y
              Eliminar queden siempre en la misma fila. -->
         <div class="plan-primary-actions">
-            <button th:if="${canShare}" type="button" data-share-plan data-needs-app="wait"
+            <button th:if="${canShare}" type="button" data-share-plan data-needs-app="room"
                 th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}"
                 class="btn-app btn-app--sm btn-app--neutral">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
@@ -476,20 +476,27 @@
                     <span v-pre class="plan-chip__value" th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</span>
                 </span>
             </div>
+            <!-- La descripción con la que nace un plan sorpresa repite lo que dice el presupuesto. -->
             <p v-pre id="plan-description" class="plan-description-clamp mt-4 text-sm"
-               th:if="${plan.budget == null or plan.budget.notes == null or !plan.budget.notes.startsWith('Sorprendeme:')}"
+               th:unless="${plan.surprise and plan.description == plan.surpriseStyle.description}"
                th:text="${#strings.isEmpty(plan.description) ? 'Sin descripci&oacute;n' : plan.description}">Descripci&oacute;n del plan</p>
             <th:block th:replace="~{components/plan-budget :: summary}"></th:block>
             <!-- Avisos de lo que cambia el plan: quitar, reordenar, renombrar, editar una parada. Lo
                  que pasa al agregar se dice donde se agrega, en "Tu recorrido". -->
             <p v-if="requestNotice" data-needs-app="hide" ref="noticeBox" class="notice mt-3" role="alert">{{ requestNotice }}</p>
             <p v-if="requestError" data-needs-app="hide" ref="errorBox" class="notice notice--danger mt-3" role="alert">{{ requestError }}</p>
+            <!-- [SURPRISE] Por qué las paradas quedaron como estaban. Toma el foco al llegar (plans-detail.js). -->
+            <p v-pre th:if="${canEditPlan and surpriseNotice != null}" id="surprise-notice" tabindex="-1" class="notice mt-3" th:text="${surpriseNotice}">No cambiamos nada.</p>
             <div th:if="${canEditPlan}" class="mt-4 flex flex-wrap justify-end gap-2">
-                <!-- [SURPRISE] Otra sugerencia con la misma idea, compacto. -->
-                <form th:if="${surpriseAgain != null and not #maps.isEmpty(surpriseAgain)}" method="post" th:action="@{/plans/surprise}">
+                <!-- [SURPRISE] Otras paradas para este mismo plan. Pregunta antes solo si las de ahora
+                     tienen algo cargado a mano; al aceptar, discardEdits se lo dice al servidor. -->
+                <form th:if="${plan.surprise}" method="post" th:action="@{/plans/{id}/surprise(id=${plan.id})}"
+                    :data-confirm-title="stopsHaveEdits ? '¿Cambiar las paradas?' : null"
+                    data-confirm-message="Se pierden las notas, los horarios y las duraciones que se cargaron en las paradas de ahora."
+                    data-confirm-action="Cambiar las paradas" @submit="onSuggest" @confirmed="onSuggestConfirmed">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <input type="hidden" th:each="entry : ${surpriseAgain.entrySet()}" th:name="${entry.key}" th:value="${entry.value}" />
-                    <button type="submit" class="btn-app btn-app--sm btn-app--neutral">Otra sugerencia</button>
+                    <input type="hidden" name="discardEdits" value="false">
+                    <button type="submit" class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room" :disabled="saving || suggesting">Otra sugerencia</button>
                 </form>
                 <!-- [STD-011/AC-11] El boton de edicion vive al pie de la ficha: al lado de los
                      chips quedaba aplastado. [STD] Abre la card de configuración centrada, sin
@@ -502,7 +509,7 @@
 
         <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel panel plan-sheet" aria-labelledby="itinerary-heading">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="itinerary-heading" tabindex="-1" class="text-lg font-semibold">Tu recorrido</h2>
+                <h2 id="itinerary-heading" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">Tu recorrido</h2>
                 <div class="flex items-center gap-3">
                     <!-- Mientras un cambio se guarda la lista queda bloqueada, y esto dice por qué. -->
                     <span th:if="${canEditPlan}" role="status" data-needs-app="hide"><span v-if="saving" class="saving-note">Guardando…</span></span>

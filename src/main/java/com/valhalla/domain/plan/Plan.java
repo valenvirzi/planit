@@ -6,12 +6,16 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -54,7 +58,35 @@ public class Plan {
   }
 
   public void setBudget(PlanBudget budget) {
+    // El presupuesto que se reemplaza puede ser el unico que sabe el estilo de un plan viejo.
+    this.surpriseStyle = getSurpriseStyle();
     this.budget = budget;
+  }
+
+  // [SURPRISE] Con que estilo se armo el plan sorpresa; nulo en los demas y en los planes sorpresa
+  // anteriores a la columna, que lo tienen en las notas del presupuesto.
+  @Enumerated(EnumType.STRING)
+  @Column(name = "surprise_style", length = 20)
+  private SurpriseStyle surpriseStyle;
+
+  public SurpriseStyle getSurpriseStyle() {
+    return surpriseStyle == null ? getBudget().oldSurpriseStyle() : surpriseStyle;
+  }
+
+  public void setSurpriseStyle(SurpriseStyle surpriseStyle) {
+    this.surpriseStyle = surpriseStyle;
+  }
+
+  public boolean isSurprise() {
+    return getSurpriseStyle() != null;
+  }
+
+  /** Un plan sorpresa viejo pasa su estilo a la columna la proxima vez que se guarda. */
+  @PrePersist
+  @PreUpdate
+  void moveOldSurpriseStyle() {
+    this.surpriseStyle = getSurpriseStyle();
+    getBudget().dropOldSurpriseNotes();
   }
 
   private Boolean isPublic = false;
@@ -171,7 +203,12 @@ public class Plan {
     return !days.isEmpty() && days.stream().allMatch(day -> day.isBefore(today));
   }
 
-  @OneToMany(mappedBy = "plan", fetch = FetchType.EAGER, cascade = CascadeType.ALL)
+  @OneToMany(
+    mappedBy = "plan",
+    fetch = FetchType.EAGER,
+    cascade = CascadeType.ALL,
+    orphanRemoval = true
+  )
   @OrderBy("sortOrder ASC")
   private List<PlanPlace> planPlaces = new ArrayList<>();
 

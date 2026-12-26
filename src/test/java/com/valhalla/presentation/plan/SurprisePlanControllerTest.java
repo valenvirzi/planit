@@ -1,10 +1,10 @@
 package com.valhalla.presentation.plan;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,9 +18,14 @@ import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.plan.SurprisePlanService;
+import com.valhalla.domain.plan.SurpriseStyle;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,10 +42,13 @@ public class SurprisePlanControllerTest {
 
   private static final String OWNER_EMAIL = "dueno@test.com";
   private static final UUID PLAN_ID = UUID.fromString("0192f0a1-0000-7000-8000-000000000007");
+  /** En Buenos Aires todavía es 20 de diciembre; en UTC ya es 21. */
+  private static final Instant NOW = Instant.parse("2026-12-21T01:30:00Z");
   private static final LocalDate PLAN_DATE = LocalDate.of(2026, 12, 20);
 
   private PlanService planServiceMock;
   private PlaceRepository placeRepositoryMock;
+  private SurprisePlanService surprisePlanServiceMock;
   private SurprisePlanController controller;
   private Authentication authentication;
 
@@ -49,7 +57,14 @@ public class SurprisePlanControllerTest {
     this.planServiceMock = mock(PlanService.class);
     this.placeRepositoryMock = mock(PlaceRepository.class);
     when(this.placeRepositoryMock.findAll()).thenReturn(places());
-    this.controller = new SurprisePlanController(this.planServiceMock, this.placeRepositoryMock);
+    this.surprisePlanServiceMock = mock(SurprisePlanService.class);
+    this.controller =
+      new SurprisePlanController(
+        this.planServiceMock,
+        this.placeRepositoryMock,
+        this.surprisePlanServiceMock,
+        Clock.fixed(NOW, ZoneOffset.UTC)
+      );
     this.authentication = new UsernamePasswordAuthenticationToken(OWNER_EMAIL, null);
   }
 
@@ -59,8 +74,26 @@ public class SurprisePlanControllerTest {
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     SurpriseRequest form = (SurpriseRequest) view.getModel().get("surpriseForm");
-    assertThat(form.getDate(), is(notNullValue()));
+    assertThat(form.getDate(), is(LocalDate.of(2026, 12, 27)));
     assertThat(form.getStyle(), is("mixto"));
+    assertThat(view.getModel().get("today"), is("2026-12-20"));
+  }
+
+  @Test
+  public void SURPRISE_POST_conUnaFechaPasadaVuelveAlFormulario() {
+    SurpriseRequest form = form(new BigDecimal("20000"), "cultura", 2);
+    form.setDate(PLAN_DATE.minusDays(1));
+    BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "surpriseForm");
+
+    ModelAndView view = this.controller.createSurprise(form, errors, this.authentication);
+
+    assertThat(view.getViewName(), is("pages/plans/surprise"));
+    assertThat(view.getModel().get("today"), is("2026-12-20"));
+    assertThat(
+      errors.getFieldError("date").getDefaultMessage(),
+      is("La fecha no puede ser anterior a hoy")
+    );
+    verify(this.planServiceMock, never()).createPlan(any(Plan.class), anyString());
   }
 
   @Test
@@ -87,8 +120,8 @@ public class SurprisePlanControllerTest {
     assertThat(draft.getBudget().getMinimum(), is(new BigDecimal("20000")));
     assertThat(draft.getBudget().getMaximum(), is(new BigDecimal("20000")));
     assertThat(draft.getBudget().getPeople(), is(2));
-    assertThat(draft.getBudget().getNotes(), containsString("Sorprendeme"));
-    assertThat(draft.getBudget().getNotes(), containsString("gastronomia"));
+    assertThat(draft.getBudget().getNotes(), is(nullValue()));
+    assertThat(draft.getSurpriseStyle(), is(SurpriseStyle.GASTRONOMIA));
     assertThat(draft.getPlanPlaces().isEmpty(), is(false));
     java.util.Set<PlaceCategory> allowed = java.util.EnumSet.of(
       PlaceCategory.RESTAURANT,
@@ -151,7 +184,7 @@ public class SurprisePlanControllerTest {
   }
 
   @Test
-  public void SURPRISE_POST_sinEstiloUsaNombreGenerico() {
+  public void SURPRISE_POST_sinEstiloArmaUnoMixto() {
     SurpriseRequest form = form(new BigDecimal("20000"), null, 2);
     when(this.planServiceMock.createPlan(any(Plan.class), eq(OWNER_EMAIL)))
       .thenReturn(plan(PLAN_ID, "Sorpresa"));
@@ -164,9 +197,9 @@ public class SurprisePlanControllerTest {
 
     ArgumentCaptor<Plan> captor = ArgumentCaptor.forClass(Plan.class);
     verify(this.planServiceMock).createPlan(captor.capture(), eq(OWNER_EMAIL));
-    assertThat(captor.getValue().getName(), containsString("Plan sorpresa"));
-    assertThat(captor.getValue().getDescription(), containsString("Plan sorpresa"));
-    assertThat(captor.getValue().getDescription(), containsString("sorpresa"));
+    assertThat(captor.getValue().getName(), is("Sorpresa completa"));
+    assertThat(captor.getValue().getDescription(), is("Plan sorpresa · mixto"));
+    assertThat(captor.getValue().getSurpriseStyle(), is(SurpriseStyle.MIXTO));
     assertThat(captor.getValue().getBudget().getMinimum(), is(new BigDecimal("20000")));
   }
 
