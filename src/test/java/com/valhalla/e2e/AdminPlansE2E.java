@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.LoadState;
+import com.microsoft.playwright.options.WaitForSelectorState;
+import com.valhalla.e2e.views.PlansPage;
 import com.valhalla.e2e.views.WebPage;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +17,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PABM] E-01 a E-05 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
+ * [PABM] E-01 a E-11 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
  * listado, revisa el detalle de solo lectura, lo edita por partes y lo desactiva y borra desde la
  * lista.
  *
@@ -215,6 +218,129 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(1, page.locator("tbody tr").count());
   }
 
+  /** AC-10, AC-19 y AC-23: quitar pregunta primero, y no se lleva lo escrito en el resto de la página. */
+  @Test
+  void E09_removingAStopOrAPersonAsksFirstAndKeepsTheUnsavedEdits() {
+    String path = openEditOfANewPlan("Plan admin E2E quitar");
+    joinWithANewAccount(path, "Grace", "Visitante", "grace.visitante@unlam.edu.ar");
+    open(path);
+    awaitStyles();
+    List<String> questions = new ArrayList<>();
+    page.onDialog(dialog -> {
+      questions.add(dialog.type());
+      dialog.accept();
+    });
+    Locator question = page.locator("#confirm-dialog");
+    String place = page
+      .locator("form[id^='stop-']")
+      .nth(1)
+      .getAttribute("data-draft")
+      .replace(" (parada 2)", "");
+
+    page.fill("#name", "Nombre sin guardar");
+    durationOfStop(1).fill("55");
+    removeStop(2).click();
+    assertTrue(
+      question.innerText().contains("¿Quitar " + place + " del plan?"),
+      question.innerText()
+    );
+    assertTrue(question.innerText().contains("Se borra la parada 2"), question.innerText());
+    page.keyboard().press("Escape");
+    question.waitFor(hidden());
+    assertEquals(true, removeStop(2).evaluate("button => button === document.activeElement"));
+    assertEquals(3, page.locator("form[id^='stop-']").count());
+    assertEquals("Nombre sin guardar", page.inputValue("#name"));
+
+    removeStop(2).click();
+    submitAndWaitFor(page.locator("#confirm-dialog-accept"), "Lugar quitado del plan.");
+    assertEquals(2, page.locator("form[id^='stop-']").count());
+    assertEquals("Nombre sin guardar", page.inputValue("#name"));
+    assertEquals("55", durationOfStop(1).inputValue());
+
+    page.locator("form[action$='/participants/remove'] button").click();
+    assertTrue(question.innerText().contains("¿Quitar a Grace Visitante del plan?"));
+    assertTrue(question.innerText().contains("grace.visitante@unlam.edu.ar"));
+    submitAndWaitFor(page.locator("#confirm-dialog-accept"), "Participante eliminado del plan.");
+    assertEquals(0, page.locator("form[action$='/participants/remove']").count());
+    assertEquals("Nombre sin guardar", page.inputValue("#name"));
+    assertEquals(List.of(), questions, "removing never asks about leaving the page");
+
+    // Cancelar no cuenta como guardar: lo escrito se sigue avisando al salir.
+    removeStop(1).click();
+    page.locator("#confirm-dialog-cancel").click();
+    leaveForTheList();
+    assertEquals(List.of("beforeunload"), questions);
+  }
+
+  /** AC-19: la última parada no pide el traslado, y lo que tenía guardado vuelve si deja de serlo. */
+  @Test
+  void E10_theLastStopHidesItsTravelWithoutLosingIt() {
+    openEditOfANewPlan("Plan admin E2E traslado");
+    assertEquals(List.of(true, true, false), travelShownByStop());
+
+    travelOfStop(2).fill("15");
+    page.locator("form[id^='stop-'] [name=transportModeToNext]").nth(1).selectOption("BIKE");
+    submitAndWaitFor(saveStop(2), "Parada actualizada.");
+    submitAndWaitFor(moveUp(3), "Orden actualizado.");
+    assertEquals(List.of(true, true, false), travelShownByStop());
+
+    durationOfStop(3).fill("45");
+    submitAndWaitFor(saveStop(3), "Parada actualizada.");
+    submitAndWaitFor(moveUp(3), "Orden actualizado.");
+    assertEquals("45", durationOfStop(2).inputValue());
+    assertEquals("15", travelOfStop(2).inputValue());
+    assertEquals(
+      "BIKE",
+      page.locator("form[id^='stop-'] [name=transportModeToNext]").nth(1).inputValue()
+    );
+
+    // Un traslado sin guardar se ve aunque la parada pase a ser la última: el aviso lleva a él.
+    travelOfStop(2).fill("20");
+    submitAndWaitFor(moveUp(3), "Orden actualizado.");
+    assertTrue(travelOfStop(3).isVisible());
+    assertEquals("20", travelOfStop(3).inputValue());
+    submitAndWaitFor(saveStop(3), "Parada actualizada.");
+
+    while (page.locator("form[id^='stop-']").count() > 1) {
+      removeStop(1).click();
+      submitAndWaitFor(page.locator("#confirm-dialog-accept"), "Lugar quitado del plan.");
+    }
+    assertEquals(List.of(false), travelShownByStop(), "the only stop is the last one");
+  }
+
+  /** AC-23: con "Activo" tildado el motivo no viaja, así que tampoco cuenta como sin guardar. */
+  @Test
+  void E11_aReasonThatWillNotBeSentIsNotUnsaved() {
+    String path = openEditOfANewPlan("Plan admin E2E motivo");
+    List<String> questions = new ArrayList<>();
+    page.onDialog(dialog -> {
+      questions.add(dialog.type());
+      dialog.accept();
+    });
+
+    page.uncheck("#active");
+    page.fill("#deactivationReason", "Usa fotos que no son suyas");
+    submitAndWaitFor(saveStop(1), "Parada actualizada.");
+    assertEquals("Usa fotos que no son suyas", page.inputValue("#deactivationReason"));
+    assertEquals(List.of("Datos del plan"), unsavedForms());
+
+    page.check("#active");
+    assertEquals(0, unsavedBadges());
+    assertFalse(page.locator("#plan-edit-unsaved").isVisible());
+    page.uncheck("#active");
+    assertEquals("Usa fotos que no son suyas", page.inputValue("#deactivationReason"));
+    assertEquals(1, unsavedBadges());
+
+    page.check("#active");
+    submitAndWaitFor(saveStop(2), "Parada actualizada.");
+    assertEquals(0, unsavedBadges(), "nothing was kept for the reload");
+    page.uncheck("#active");
+    page.fill("#deactivationReason", "Otro motivo");
+    page.check("#active");
+    leaveForTheList();
+    assertEquals(List.of(), questions);
+  }
+
   private void leaveForTheList() {
     page.locator("#plan-data a:has-text('Volver al listado')").click();
     page.waitForURL(url("/admin/plans"));
@@ -273,9 +399,11 @@ public class AdminPlansE2E extends E2eBase {
 
   /**
    * Envia un form de la edicion y espera la pagina que vuelve, con su aviso. El aviso solo no
-   * alcanza: lo dibuja un script anterior al modulo que repone lo que quedo sin guardar.
+   * alcanza: lo dibuja un script anterior al modulo que repone lo que quedo sin guardar. El de un
+   * envio anterior se saca antes, porque puede decir lo mismo.
    */
   private void submitAndWaitFor(Locator button, String toast) {
+    page.evaluate("() => document.querySelectorAll('.planit-toast').forEach(old => old.remove())");
     button.click();
     page.locator(".planit-toast", new Page.LocatorOptions().setHasText(toast)).waitFor();
     page.waitForLoadState(LoadState.DOMCONTENTLOADED);
@@ -283,6 +411,49 @@ public class AdminPlansE2E extends E2eBase {
 
   private Locator durationOfStop(int number) {
     return page.locator("form[id^='stop-'] [name=durationMinutes]").nth(number - 1);
+  }
+
+  private Locator travelOfStop(int number) {
+    return page.locator("form[id^='stop-'] [name=travelMinutesToNext]").nth(number - 1);
+  }
+
+  /** Si cada parada muestra los dos campos del traslado a la siguiente, en orden. */
+  private List<Boolean> travelShownByStop() {
+    List<Boolean> shown = new ArrayList<>();
+    for (Locator stop : page.locator("form[id^='stop-']").all()) {
+      boolean minutes = stop.locator("[name=travelMinutesToNext]").isVisible();
+      assertEquals(minutes, stop.locator("[name=transportModeToNext]").isVisible());
+      shown.add(minutes);
+    }
+    return shown;
+  }
+
+  private Locator removeStop(int number) {
+    return page.locator("form[action*='/places/'][action$='/delete'] button").nth(number - 1);
+  }
+
+  private Locator moveUp(int number) {
+    return page.locator("form[action*='move-up'] button").nth(number - 1);
+  }
+
+  /** Suma a alguien al plan de la página, por el camino de siempre: pide entrar y el admin acepta. */
+  private void joinWithANewAccount(String editPath, String first, String last, String email) {
+    String detail = editPath.replaceFirst("^/admin", "").replaceFirst("/edit$", "");
+    try (BrowserContext visitor = browser.newContext()) {
+      new Arrange(visitor).registerUser(first, last, email);
+      Page guest = visitor.newPage();
+      guest.navigate(url(detail + "/public"));
+      guest.locator("button:has-text('Solicitar participación')").click();
+      new WebPage(guest).waitForPath("/plans");
+    }
+    open(detail);
+    new PlansPage(page).openRequests();
+    page.locator("form[action*='/join-requests/'] button[value='accept']").click();
+    page.waitForLoadState(LoadState.DOMCONTENTLOADED);
+  }
+
+  private static Locator.WaitForOptions hidden() {
+    return new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN);
   }
 
   private Locator saveStop(int number) {

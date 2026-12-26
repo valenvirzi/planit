@@ -310,6 +310,34 @@ public class PlaceAdminControllerTest {
     assertThat(planPlaceRepository.findByPlanId(plan.getId()), hasSize(1));
   }
 
+  // --- I-48 ---
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void theListSaysWhichPlacesCannotBeDeletedBeforeAsking() throws Exception {
+    Place free = givenPlace("Ñandúbay libre", PlaceCategory.BAR, null);
+    Place once = givenPlace("Ñandúbay en uno", PlaceCategory.BAR, null);
+    Place twice = givenPlace("Ñandúbay en dos", PlaceCategory.BAR, null);
+    // Dos veces en el mismo plan es un solo plan.
+    givenPlanWithPlace(once, once, twice);
+    givenPlanWithPlace(twice);
+
+    String freeRow = placesList("Ñandúbay libre");
+    assertThat(freeRow, containsString("/admin/places/" + free.getId() + "/delete"));
+    assertThat(freeRow, not(containsString("no se puede eliminar")));
+
+    String onceRow = placesList("Ñandúbay en uno");
+    assertThat(onceRow, containsString("Está en 1 plan: no se puede eliminar."));
+    assertThat(onceRow, not(containsString("/admin/places/" + once.getId() + "/delete")));
+
+    String twiceRow = placesList("Ñandúbay en dos");
+    assertThat(twiceRow, containsString("Está en 2 planes: no se puede eliminar."));
+    assertThat(twiceRow, not(containsString("/admin/places/" + twice.getId() + "/delete")));
+
+    // Sin resultados no hay nada que contar.
+    assertThat(placesList("nada que coincida"), containsString("No encontramos lugares"));
+  }
+
   // --- I-12 ---
 
   @Test
@@ -672,8 +700,8 @@ public class PlaceAdminControllerTest {
     return placeService.create(request);
   }
 
-  private Plan givenPlanWithPlace(Place place) {
-    User owner = new User();
+  private Plan givenPlanWithPlace(Place... stops) {
+    User owner = userRepository.findByEmail("place-owner@test.com").orElseGet(User::new);
     owner.setEmail("place-owner@test.com");
     owner.setPassword("password123");
     owner.setRole("USER");
@@ -682,12 +710,22 @@ public class PlaceAdminControllerTest {
     plan.setName("Itinerary that blocks the delete");
     plan.setAdministrator(owner);
     planRepository.save(plan);
-    PlanPlace entry = new PlanPlace();
-    entry.setPlace(place);
-    entry.setSortOrder(1);
-    plan.addPlanPlace(entry);
+    for (Place place : stops) {
+      PlanPlace entry = new PlanPlace();
+      entry.setPlace(place);
+      entry.setSortOrder(plan.getPlanPlaces().size() + 1);
+      plan.addPlanPlace(entry);
+    }
     planRepository.save(plan);
     return plan;
+  }
+
+  private String placesList(String query) throws Exception {
+    return this.mockMvc.perform(get("/admin/places").param("q", query))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
   }
 
   @Test

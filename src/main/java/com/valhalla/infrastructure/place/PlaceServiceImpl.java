@@ -124,6 +124,12 @@ public class PlaceServiceImpl implements PlaceService {
     return place;
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, Long> planCounts(Collection<Place> places) {
+    return planPlaceRepository.countPlansByPlaceId(places.stream().map(Place::getId).toList());
+  }
+
   /**
    * Baja protegida: la FK {@code plan_places.place_id} no tiene cascada, así que borrar un lugar
    * referenciado por planes revienta contra la restricción. Se chequea antes de tocar la fila y,

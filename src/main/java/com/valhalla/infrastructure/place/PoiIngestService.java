@@ -1,6 +1,7 @@
 package com.valhalla.infrastructure.place;
 
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.LoadedArea;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
 import com.valhalla.domain.place.OsmPoi;
@@ -91,6 +92,11 @@ public class PoiIngestService {
       .map(PoiZone::getFetchedAt)
       .orElse(null);
     return new ZonePois(pois, fetchedAt);
+  }
+
+  /** Donde hay algo guardado en la ciudad, por tag: el celular abre el mapa ahi. */
+  public List<LoadedArea> loadedAreas() {
+    return mapPoiRepository.findLoadedAreas(BoundingBox.CABA);
   }
 
   /**
