@@ -17,6 +17,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
@@ -29,7 +30,13 @@ import org.hibernate.annotations.UuidGenerator;
 import org.springframework.format.annotation.DateTimeFormat;
 
 @Entity
-@Table(name = "plans")
+@Table(
+  name = "plans",
+  uniqueConstraints = @UniqueConstraint(
+    name = "uk_plans_owner_draft",
+    columnNames = { "administrator_id", "draft_id" }
+  )
+)
 // [PABM] Once columnas tras sumar `active`: la entidad mapea la tabla completa, igual que
 // PlanPlace, y bajar de 10 exigiria partir el plan en dos entidades.
 @SuppressWarnings("PMD.TooManyFields")
@@ -110,6 +117,13 @@ public class Plan {
   @ManyToOne
   @JoinColumn(name = "administrator_id")
   private User administrator;
+
+  /**
+   * [APL] El borrador del que salió, si la página lo identificó: mandarlo otra vez encuentra este
+   * plan en vez de crear uno igual.
+   */
+  @Column(name = "draft_id")
+  private UUID draftId;
 
   @Embedded
   private PlanManager planManager = new PlanManager();
@@ -284,6 +298,10 @@ public class Plan {
   public void addPlanPlace(PlanPlace planPlace) {
     planPlaces.add(planPlace);
     planPlace.setPlan(this);
+  }
+
+  public void setDraftId(UUID draftId) {
+    this.draftId = draftId;
   }
 
   public UUID getId() {

@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface PlanService {
@@ -40,6 +41,8 @@ public interface PlanService {
   record PendingJoinRequest(UUID id, UUID requesterId, String requesterName) {}
 
   Plan createPlan(Plan plan, String ownerEmail);
+  /** [APL] El plan que ya salió de un borrador de esa persona, si se había creado. */
+  Optional<Plan> getPlanFromDraft(UUID draftId, String ownerEmail);
   List<Plan> getPlansByUserEmail(String ownerEmail);
   List<Plan> getPublicPlans();
   /**

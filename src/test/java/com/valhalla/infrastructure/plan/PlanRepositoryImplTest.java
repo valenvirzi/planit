@@ -81,6 +81,21 @@ public class PlanRepositoryImplTest {
   }
 
   @Test
+  public void findByDraftId_buscaElBorradorDeEsaPersona() {
+    // given
+    UUID draftId = UUID.fromString("8f0b5a52-3c61-4c7e-9d0a-5a7f3f0f2b11");
+    Plan plan = plan(PLAN_ID);
+    when(this.jpaPlanRepositoryMock.findByDraftIdAndAdministratorEmail(draftId, "dueno@test.com"))
+      .thenReturn(Optional.of(plan));
+
+    // when
+    Optional<Plan> result = this.planRepository.findByDraftId(draftId, "dueno@test.com");
+
+    // then
+    assertThat(result.orElseThrow(), is(sameInstance(plan)));
+  }
+
+  @Test
   public void T_PLN_043_findByShortCode_delegaEnJpaPlanRepository() {
     // given
     Plan plan = plan(PLAN_ID);
