@@ -11,7 +11,7 @@
   <p th:if="${plan.budget != null and plan.budget.estimated}">
     <span class="plan-budget-muted" th:text="${isPlanAdministrator ? 'Tu presupuesto: ' : 'Presupuesto del plan: '}">Tu presupuesto: </span>
     <strong>ARS <span th:text="${#numbers.formatDecimal(plan.budget.minimum, 1, 'POINT', 0, 'COMMA')}"></span><span th:if="${plan.budget.range}"> &ndash; <span th:text="${#numbers.formatDecimal(plan.budget.maximum, 1, 'POINT', 0, 'COMMA')}"></span></span></strong>
-    <span class="plan-budget-muted"> / persona</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}" class="plan-budget-muted"> · <span th:text="${plan.budget.people}"></span> pers. = ARS <span th:text="${#numbers.formatDecimal(plan.budget.minimum * plan.budget.people, 1, 'POINT', 0, 'COMMA')}"></span></span>
+    <span class="plan-budget-muted"> / persona</span><span th:if="${plan.budget.people != null and plan.budget.people > 1}" class="plan-budget-muted"> · <span th:text="${plan.budget.people}"></span> pers. = ARS <span th:text="${#numbers.formatDecimal(plan.budget.minimum * plan.budget.people, 1, 'POINT', 0, 'COMMA')}"></span><span th:if="${plan.budget.range}"> &ndash; <span th:text="${#numbers.formatDecimal(plan.budget.maximum * plan.budget.people, 1, 'POINT', 0, 'COMMA')}"></span></span></span>
   </p>
   <p class="plan-budget-muted" th:unless="${plan.budget != null and plan.budget.estimated}">Sin estimar</p>
 
