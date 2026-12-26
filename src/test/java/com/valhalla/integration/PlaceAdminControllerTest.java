@@ -730,6 +730,58 @@ public class PlaceAdminControllerTest {
       .andExpect(content().string(not(containsString("/images/place-placeholder.svg"))));
   }
 
+  // --- I-47 ---
+
+  /** El form abierto desde el importador vuelve a la zona que se miraba, se guarde o se cancele. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldGoBackToTheImportedZoneAfterTheForm() throws Exception {
+    String zone = "-34.591490,-58.430630,16,restaurant";
+    String html =
+      this.mockMvc.perform(
+          get("/admin/places/new").param("name", "Desde el mapa").param("importView", zone)
+        )
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+    assertThat(inputValue(html, "importView"), is(zone));
+    assertThat(html, containsString("href=\"/admin/places/import?view=" + zone + "\""));
+
+    this.mockMvc.perform(savedFrom("/admin/places", zone))
+      .andExpect(redirectedUrl("/admin/places/import?view=" + zone))
+      .andExpect(flash().attribute("successToast", "Lugar creado."));
+    this.mockMvc.perform(
+        savedFrom("/admin/places/" + placeByName("Desde el mapa").getId(), zone)
+          .param("_method", "PUT")
+      )
+      .andExpect(redirectedUrl("/admin/places/import?view=" + zone));
+
+    // Un rechazo no pierde la vuelta.
+    this.mockMvc.perform(
+        post("/admin/places").with(csrf()).param("name", "").param("importView", zone)
+      )
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("/admin/places/import?view=" + zone)));
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldGoBackToTheListWhenTheZoneIsNotOne() throws Exception {
+    this.mockMvc.perform(savedFrom("/admin/places", "-34.5,-58.4,16,x&from=//otra"))
+      .andExpect(redirectedUrl("/admin/places"));
+  }
+
+  private MockHttpServletRequestBuilder savedFrom(String url, String zone) {
+    return post(url)
+      .with(csrf())
+      .param("name", "Desde el mapa")
+      .param("category", "BAR")
+      .param("latitude", LATITUDE)
+      .param("longitude", LONGITUDE)
+      .param("importView", zone);
+  }
+
   private Place placeByName(String name) {
     return placeRepository
       .findByNameContainingIgnoreCase(name)

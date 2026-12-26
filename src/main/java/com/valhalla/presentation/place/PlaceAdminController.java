@@ -79,6 +79,12 @@ public class PlaceAdminController {
     return ListReturn.valid(from);
   }
 
+  /** La zona del importador desde la que se abrio el form, para volver a ella; {@code null} si no. */
+  @ModelAttribute(ImportView.PARAM)
+  String importView(@RequestParam(name = ImportView.PARAM, required = false) String view) {
+    return ImportView.page(view) == null ? null : view;
+  }
+
   /** Los filtros se leen de forma tolerante: uno desconocido no filtra. */
   @GetMapping
   public ModelAndView listPlaces(
@@ -117,13 +123,14 @@ public class PlaceAdminController {
   @PostMapping
   public ModelAndView createPlace(
     @Valid @ModelAttribute(ATTR_PLACE_FORM) EditPlaceRequest placeForm,
-    BindingResult bindingResult
+    BindingResult bindingResult,
+    @RequestParam(name = ImportView.PARAM, required = false) String importView
   ) {
     if (bindingResult.hasErrors()) {
       return renderFormWithError(placeForm, false);
     }
     placeService.create(placeForm);
-    return confirmed(REDIRECT_PLACES, "Lugar creado.");
+    return confirmed(afterSaving(importView), "Lugar creado.");
   }
 
   @GetMapping("/{id}/edit")
@@ -154,13 +161,14 @@ public class PlaceAdminController {
   public ModelAndView updatePlace(
     @PathVariable UUID id,
     @Valid @ModelAttribute(ATTR_PLACE_FORM) EditPlaceRequest placeForm,
-    BindingResult bindingResult
+    BindingResult bindingResult,
+    @RequestParam(name = ImportView.PARAM, required = false) String importView
   ) {
     if (bindingResult.hasErrors()) {
       return renderFormWithError(placeForm, true, id);
     }
     placeService.update(id, placeForm);
-    return confirmed(ListReturn.to(REDIRECT_PLACES), "Lugar actualizado.");
+    return confirmed(afterSaving(importView), "Lugar actualizado.");
   }
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
@@ -173,6 +181,12 @@ public class PlaceAdminController {
       redirectAttributes.addFlashAttribute(ATTR_ERROR, ERROR_PLACE_IN_USE);
     }
     return new ModelAndView(ListReturn.to(REDIRECT_PLACES));
+  }
+
+  /** De vuelta a la zona del importador si se vino de ahi; si no, al listado. */
+  private static String afterSaving(String importView) {
+    String page = ImportView.page(importView);
+    return page == null ? ListReturn.to(REDIRECT_PLACES) : "redirect:" + page;
   }
 
   /**

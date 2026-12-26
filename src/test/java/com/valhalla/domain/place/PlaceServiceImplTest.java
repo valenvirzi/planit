@@ -222,6 +222,29 @@ public class PlaceServiceImplTest {
   }
 
   @Test
+  public void shouldLeaveAnExistingPlaceUntouchedWhenOnlyNewOnesAreWanted() {
+    Place existing = place("Editado a mano", PlaceCategory.BAR);
+    existing.setExternalId("osm:node/1");
+    when(placeRepositoryMock.findByExternalId("osm:node/1")).thenReturn(Optional.of(existing));
+
+    Optional<Place> result = placeService.createIfNew(requestWith("De OSM", "osm:node/1"));
+
+    assertThat(result.isPresent(), is(false));
+    assertThat(existing.getName(), is(equalTo("Editado a mano")));
+    verify(placeRepositoryMock, never()).save(any());
+  }
+
+  @Test
+  public void shouldCreateThePlaceWhenItsIdentityIsNew() {
+    when(placeRepositoryMock.findByExternalId("osm:node/2")).thenReturn(Optional.empty());
+
+    Place created = placeService.createIfNew(requestWith("De OSM", "osm:node/2")).orElseThrow();
+
+    assertThat(created.getExternalId(), is(equalTo("osm:node/2")));
+    verify(placeRepositoryMock).save(created);
+  }
+
+  @Test
   public void shouldKeepTheExternalIdWhenAnUpdateDoesNotBringOne() {
     Place existing = place("Importado", PlaceCategory.BAR);
     existing.setId(OTHER_PLACE_ID);

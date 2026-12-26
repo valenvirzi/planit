@@ -104,6 +104,13 @@ public class PlaceServiceImpl implements PlaceService {
   }
 
   @Override
+  public Optional<Place> createIfNew(EditPlaceRequest request) {
+    return existingFor(request.getExternalId()).isPresent()
+      ? Optional.empty()
+      : Optional.of(create(request));
+  }
+
+  @Override
   public Place update(UUID id, EditPlaceRequest request) {
     Place place = placeRepository.findById(id).orElseThrow(PlaceNotFoundException::new);
     applyRequest(place, request);

@@ -1,5 +1,6 @@
 package com.valhalla.domain.place;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface MapPoiRepository {
@@ -9,6 +10,9 @@ public interface MapPoiRepository {
    * una decision de la capa que lee.
    */
   List<MapPoi> findInBox(String tagKey, String tagValue, BoundingBox box);
+
+  /** Los guardados con esas claves, tambien sin mirar el estado; una desconocida no aparece. */
+  List<MapPoi> findBySourceKeys(Collection<String> sourceKeys);
 
   void saveAll(List<MapPoi> pois);
 }

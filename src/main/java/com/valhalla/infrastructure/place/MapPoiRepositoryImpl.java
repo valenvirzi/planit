@@ -3,6 +3,7 @@ package com.valhalla.infrastructure.place;
 import com.valhalla.domain.place.BoundingBox;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -27,6 +28,11 @@ public class MapPoiRepositoryImpl implements MapPoiRepository {
       box.north(),
       box.east()
     );
+  }
+
+  @Override
+  public List<MapPoi> findBySourceKeys(Collection<String> sourceKeys) {
+    return jpaMapPoiRepository.findBySourceKeyIn(sourceKeys);
   }
 
   @Override
