@@ -11,7 +11,9 @@ import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.PlanSettings;
 import java.security.Principal;
-import java.time.LocalDate;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -22,13 +24,20 @@ import org.springframework.web.servlet.ModelAndView;
 
 public class PlaceControllerTest {
 
+  /** Las diez de la noche del 11 en Buenos Aires, que en UTC ya es el 12. */
+  private static final Clock LATE_AT_NIGHT = Clock.fixed(
+    Instant.parse("2026-11-12T01:00:00Z"),
+    ZoneOffset.UTC
+  );
+
   private PlaceController controller;
 
   @BeforeEach
   public void init() {
     // [PSHARE] El controller gano PlaceService y PlanService para la ficha /places/{id}; el
     // listado de /explore no los toca, asi que mocks alcanzan para esta unit test.
-    controller = new PlaceController(mock(PlaceService.class), mock(PlanService.class));
+    controller =
+      new PlaceController(mock(PlaceService.class), mock(PlanService.class), LATE_AT_NIGHT);
   }
 
   @Test
@@ -55,7 +64,7 @@ public class PlaceControllerTest {
     ModelAndView result = controller.listPlaces(null);
 
     assertThat(result.getModel().get("defaultPlanSettings"), is(instanceOf(PlanSettings.class)));
-    assertThat(result.getModel().get("today"), is(equalTo(LocalDate.now().toString())));
+    assertThat(result.getModel().get("today"), is(equalTo("2026-11-11")));
     assertThat(result.getModel().get("isLogged"), is(equalTo(false)));
   }
 

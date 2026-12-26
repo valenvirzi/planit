@@ -28,9 +28,26 @@
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-      <h1 class="min-w-0 basis-full break-words text-2xl font-semibold text-gray-900 sm:flex-1 sm:basis-80"
-        th:text="${place.name}">Lugar</h1>
+    <h1 class="break-words text-2xl font-semibold text-gray-900" th:text="${place.name}">Lugar</h1>
+
+    <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600"
+      th:with="directionsUrl=${@directions.url(place.name, place.address, place.latitude, place.longitude)}">
+      <span class="place-category-label font-semibold" th:style="${@categoryLabels.colorStyle(place.category)}"
+        th:text="${@categoryLabels.of(place.category)}">Categoría</span>
+      <span th:if="${place.address}" th:text="${place.address}">Dirección</span>
+      <!-- [PSHARE-005] El mismo destino que en un plan y en /explore (Directions). -->
+      <a th:if="${directionsUrl != null}" th:href="${directionsUrl}"
+        target="_blank" rel="noopener"
+        class="link link--alone inline-block py-1 font-medium">Cómo llegar</a>
+    </p>
+
+    <!-- El proximo paso. Sumar a un plan sigue en /explore, con este lugar abierto y el selector de
+         plan a mano; sin sesion pasa antes por el login (o el registro), que vuelve ahi. -->
+    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" th:with="explorePlace=${'/explore?place=' + place.id}">
+      <a th:href="${isLogged} ? @{${explorePlace}} : @{/auth/login(redirect=${explorePlace})}" class="btn-app">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
+        Sumar a un plan
+      </a>
       <!-- [PSHARE-003] Compartir: reusa share-plan.js tal cual los planes, con la URL de esta
            ficha en data-share-url. El script la absolutiza contra el meta public-base-url. -->
       <button type="button" data-share-plan
@@ -40,20 +57,8 @@
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
         Compartir
       </button>
+      <a th:href="@{/explore}" class="btn-link">Ver más lugares</a>
     </div>
-
-    <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
-      <span class="place-category-label font-semibold" th:style="${@categoryLabels.colorStyle(place.category)}"
-        th:text="${@categoryLabels.of(place.category)}">Categoría</span>
-      <span th:if="${place.address}" th:text="${place.address}">Dirección</span>
-      <!-- [PSHARE-005] Como llegar a Google Maps con las COORDENADAS del lugar
-           (destination=lat,lng), el mismo estilo de link que las paradas de un plan. Sin
-           coordenadas no hay link, igual que en el panel lateral de /explore. -->
-      <a th:if="${place.latitude != null and place.longitude != null}"
-        th:href="|https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}|"
-        target="_blank" rel="noopener"
-        class="link inline-block py-1 font-medium">Cómo llegar</a>
-    </p>
 
     <!-- La foto del lugar, la misma que declara og:image (con la marca de agua del dataset
          como fallback la pagina no la pinta: el meta sigue yendo a la de marca). Si el origen

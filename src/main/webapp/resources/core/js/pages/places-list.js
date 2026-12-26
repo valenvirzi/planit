@@ -10,6 +10,7 @@ import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
 import { normalizeName } from '../lib/map-picker.js';
+import { readableHours } from '../lib/opening-hours.js';
 import {
   effectiveMinutes,
   formatClock,
@@ -71,6 +72,9 @@ createApp({
     let openedFromDetail = false;
     let initialPlanData = '';
     let submittingPlan = false;
+    /* El alta ya salió: hasta que llega la página nueva no se manda otra (guide-js R9). */
+    const creatingPlan = ref(false);
+    window.addEventListener('pageshow', () => { creatingPlan.value = false; });
     // El alta que rechazó el servidor: qué se mandó y qué hay que corregir.
     const rejectedDraft = window.PLAN_DRAFT_SEED;
     const draftError = ref('');
@@ -175,15 +179,14 @@ createApp({
     };
 
     const focusPlace = async (place) => {
-      const marker = markersByPlaceId.get(place.id);
-      if (!map || !marker) return;
+      if (!map || !place.latitude || !place.longitude) return;
 
       // The details aside is rendered after the reactive update.
       await nextTick();
       map.stop();
       // Instant: a second animated setView issued mid-zoom-animation is superseded by
       // the first one's target, so rapid card clicks would land on the wrong marker.
-      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: false });
+      map.setView([place.latitude, place.longitude], Math.max(map.getZoom(), 16), { animate: false });
       // Entre md y xl el detalle reemplaza a Planes sobre la izquierda; desde xl conviven.
       let offsetX = 0;
       if (window.innerWidth >= 1280) {
@@ -192,7 +195,8 @@ createApp({
         offsetX = overlayWidth('place-details-aside') / 2;
       }
       if (offsetX) map.panBy([-offsetX, 0], { animate: false });
-      marker.openPopup();
+      // Un lugar que los filtros dejan afuera no tiene pin.
+      markersByPlaceId.get(place.id)?.openPopup();
     };
 
     const detailCoversPlans = ref(DETAIL_COVERS_PLANS.matches);
@@ -221,6 +225,30 @@ createApp({
       openDetails(place, event?.currentTarget);
       focusPlace(place);
     };
+
+    /* La URL puede traer un lugar (?place=, lo arma su ficha): se abre como si se lo hubiera
+       elegido acá. Al cerrarlo el foco va a su pin, que está a la vista en todos los anchos. */
+    const linkedPlaceId = () => new URLSearchParams(window.location.search).get('place');
+
+    const openLinkedPlace = () => {
+      const id = linkedPlaceId();
+      if (!id || rejectedDraft || placesStatus.value !== 'ready') return;
+      const place = places.value.find(candidate => candidate.id === id);
+      if (!place) {
+        setError('No encontramos ese lugar. Puede que ya no esté en PlanIt.');
+        return;
+      }
+      openDetails(place, markersByPlaceId.get(place.id)?.getElement());
+      focusPlace(place);
+    };
+
+    // Con otro lugar a la vista, o ninguno, la URL deja de nombrarlo: recargar muestra lo mismo.
+    watch(selectedPlace, (place) => {
+      if (!linkedPlaceId() || place?.id === linkedPlaceId()) return;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('place');
+      window.history.replaceState(window.history.state, '', url);
+    });
 
     const filteredPlans = computed(() => {
       const query = plansQuery.value.trim().toLowerCase();
@@ -654,20 +682,24 @@ createApp({
       if (planStep.value < 3) {
         event.preventDefault();
         nextPlanStep();
-      } else if (draftPlaces.value.length === 0) {
+      } else if (draftPlaces.value.length === 0 || creatingPlan.value) {
         event.preventDefault();
       } else {
         submittingPlan = true;
+        creatingPlan.value = true;
       }
     };
 
     const closeDetails = async () => {
+      const place = selectedPlace.value;
       selectedPlace.value = null;
       if (map) map.closePopup();
       const trigger = detailTrigger;
       detailTrigger = null;
       await nextTick();
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      // Los pines se redibujan con cada filtro: si el que abrió el panel ya no está, vale el nuevo.
+      const target = trigger?.isConnected ? trigger : markersByPlaceId.get(place?.id)?.getElement();
+      target?.focus({ preventScroll: true });
     };
 
     /* Leaflet parses a String popup as HTML, and the place name comes from the admin ABM
@@ -680,14 +712,14 @@ createApp({
       // direccion de texto (no la coordenada) para no mandar a otra calle, con el
       // nombre delante para desambiguar.
       el('br'),
-      directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' }),
+      directionsLink(place, { class: 'link link--alone mt-1 inline-block py-1 font-medium' }),
       // [PSHARE-004] Ver ficha: desde el popup del mapa se llega a la pagina compartible
       // /places/{id} del lugar, sin salir del listado (el href es relativo a la raiz).
       el('br'),
       el('a', {
         href: '/places/' + place.id,
         text: 'Ver ficha',
-        class: 'link inline-block py-1 font-medium'
+        class: 'link link--alone inline-block py-1 font-medium'
       })
     ]);
 
@@ -880,6 +912,7 @@ createApp({
       // [ITI] Dibujo inicial del overlay del borrador (vacío al arrancar: es un no-op).
       drawDraftOverlay();
       if (rejectedDraft && showCreatePlan.value) await restoreDraftStops();
+      openLinkedPlace();
 
     });
 
@@ -917,6 +950,7 @@ createApp({
       websiteLabel,
       telHref,
       directionsUrl,
+      readableHours,
       clearFilters,
       applyFilters,
       focusPlace,
@@ -930,6 +964,7 @@ createApp({
       planPanel,
       draftError,
       planForm,
+      creatingPlan,
       planSteps,
       createPlanButton,
       createFromDetailButton,

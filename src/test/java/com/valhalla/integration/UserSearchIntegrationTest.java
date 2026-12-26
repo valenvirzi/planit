@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -114,6 +115,37 @@ public class UserSearchIntegrationTest {
     this.mockMvc.perform(get("/users").param("q", "rosa").with(user(VIEWER_EMAIL)))
       .andExpect(status().isOk())
       .andExpect(content().string(not(containsString("Rosa Seguidora"))));
+  }
+
+  /** Con foto también va la inicial: es lo que queda si la foto no carga. */
+  @Test
+  public void anAvatarKeepsTheInitialUnderneath() throws Exception {
+    User jose = this.userRepository.findById(this.joseId).orElseThrow();
+    jose.setAvatarUrl("https://fotos.example/jose.png");
+    this.userRepository.save(jose);
+    User viewer = this.userRepository.findById(this.viewerId).orElseThrow();
+    viewer.setAvatarUrl("https://fotos.example/rosa.png");
+    this.userRepository.save(viewer);
+
+    String html =
+      this.mockMvc.perform(get("/users").param("q", "jose alvarez").with(user(VIEWER_EMAIL)))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    for (String[] avatar : new String[][] { { "J", "jose" }, { "S", "rosa" } }) {
+      assertThat(
+        html.replaceAll("\\s+", " "),
+        matchesPattern(
+          ".*<span>" +
+          avatar[0] +
+          "</span> <img src=\"https://fotos.example/" +
+          avatar[1] +
+          ".png\" alt=\"\" onerror=\"this.remove\\(\\)\".*"
+        )
+      );
+    }
   }
 
   @Test

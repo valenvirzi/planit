@@ -28,13 +28,15 @@
   <!-- Variante AUTENTICADA -->
   <div sec:authorize="isAuthenticated()">
     <div class="flex items-center gap-3 border-b border-gray-100 bg-gray-50 px-4 py-3">
-      <span th:unless="${userAvatarUrl != null}"
-        class="navbar-avatar inline-flex h-9 w-9 items-center justify-center rounded-full bg-secondary font-serif font-bold text-black"
-        th:text="${userInitial}" aria-hidden="true">U</span>
       <!-- El avatar del perfil no "vive" dentro del botón: el trigger muestra la imagen y el modal la repite en su header (mismo
-           userAvatarUrl, resuelto por CurrentUserControllerAdvice). src directo: URLs ajenas no pasan por @{...}. -->
-      <img th:if="${userAvatarUrl != null}" th:src="${userAvatarUrl}" alt=""
-        class="h-9 w-9 rounded-full object-cover" />
+           userAvatarUrl, resuelto por CurrentUserControllerAdvice). src directo: URLs ajenas no pasan por @{...}.
+           La inicial va siempre debajo: si la foto no responde se borra y queda ella, como en la barra. -->
+      <span class="navbar-avatar relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif font-bold text-black"
+        aria-hidden="true">
+        <span th:text="${userInitial}">U</span>
+        <img th:if="${userAvatarUrl != null}" th:src="${userAvatarUrl}" alt=""
+          onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
+      </span>
       <div class="min-w-0">
         <span class="block truncate font-medium text-gray-900" th:text="${userDisplayName}">Nombre</span>
       </div>
@@ -123,7 +125,7 @@
       </li>
 
       <li>
-        <a th:href="@{/profile}" id="menu-view-profile"
+        <a th:href="@{/profile}" id="menu-view-profile" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" aria-hidden="true">

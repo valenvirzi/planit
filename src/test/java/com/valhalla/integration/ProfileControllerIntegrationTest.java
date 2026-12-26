@@ -781,6 +781,14 @@ public class ProfileControllerIntegrationTest {
       )
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/profile/" + selfId));
+    // Las llaves son parte de la dirección, no una variable.
+    this.mockMvc.perform(
+        post("/profile/theme")
+          .with(csrf())
+          .param("theme", "dark")
+          .param("redirect", "/for-you?q={feria}")
+      )
+      .andExpect(redirectedUrl("/for-you?q=%7Bferia%7D"));
 
     assertThat(
       userRepository.findById(selfId).orElseThrow().getThemePreference(),

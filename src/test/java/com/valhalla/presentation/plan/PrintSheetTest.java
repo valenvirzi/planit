@@ -1,6 +1,7 @@
 package com.valhalla.presentation.plan;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -13,6 +14,7 @@ import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -176,6 +178,29 @@ public class PrintSheetTest {
     PrintSheet sheet = PrintSheet.of(plan());
 
     assertThat(sheet.days(), hasSize(0));
+  }
+
+  /** Las notas son lo unico que cambia entre las dos hojas. */
+  @Test
+  public void onlyTheSheetWithNotesCarriesThem() {
+    Plan plan = plan();
+    for (String note : new String[] {
+      "  Llevar abrigo\nPiso 2  ",
+      null,
+      " ",
+      "Costo estimado: $0",
+    }) {
+      PlanPlace visit = stop(place("Uno", PlaceCategory.BAR), DAY_ONE, "09:00", 60);
+      visit.setDescription(note);
+      plan.addPlanPlace(visit);
+    }
+
+    assertThat(notes(PrintSheet.withNotes(plan)), contains("Llevar abrigo\nPiso 2", "", "", ""));
+    assertThat(notes(PrintSheet.of(plan)), contains("", "", "", ""));
+  }
+
+  private static List<String> notes(PrintSheet sheet) {
+    return sheet.days().get(0).stops().stream().map(PrintSheet.Stop::note).toList();
   }
 
   private static Plan plan() {

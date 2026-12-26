@@ -133,6 +133,18 @@ public class PrintItineraryE2E extends E2eBase {
       assertSheetIsUpToDate(previous);
       assertThat(page.locator(".stop-remove").first()).isEnabled();
     }
+    for (String note : new String[] { "Reservar a nombre de Ada & Grace <3\nPiso 2", "" }) {
+      List<String> previous = printedSheet(page);
+      Locator field = page.locator(".visit-editor textarea[id^='visit-note']");
+      page.waitForResponse(
+        response -> "PUT".equals(response.request().method()),
+        () -> {
+          field.fill(note);
+          field.blur();
+        }
+      );
+      assertSheetIsUpToDate(previous);
+    }
     page.keyboard().press("Escape");
 
     for (int left = 2; left >= 0; left--) {
@@ -166,7 +178,7 @@ public class PrintItineraryE2E extends E2eBase {
     return from
       .locator(
         "[data-print-sheet] :is(.print-day-heading, .print-stop-number, .print-stop-title, " +
-        ".print-stop-schedule, .print-stop-address, .print-stop-leg)"
+        ".print-stop-schedule, .print-stop-address, .print-stop-note, .print-stop-leg)"
       )
       .allTextContents()
       .stream()

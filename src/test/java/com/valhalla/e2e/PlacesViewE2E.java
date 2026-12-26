@@ -7,7 +7,11 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
+import com.microsoft.playwright.APIResponse;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
@@ -126,6 +130,31 @@ public class PlacesViewE2E extends E2eBase {
       matchesPattern(".*google\\.com/maps/dir/\\?api=1&destination=([^&\\s]|%[0-9A-F]{2})+.*")
     );
     assertThat(page.url(), equalTo(placesUrl()));
+  }
+
+  /** los horarios de OSM se leen en palabras. */
+  @Test
+  void shouldShowTheOpeningHoursInWords() {
+    page.route(
+      "**/api/places",
+      route -> {
+        APIResponse response = route.fetch();
+        JsonArray places = JsonParser.parseString(response.text()).getAsJsonArray();
+        places.forEach(place ->
+          place
+            .getAsJsonObject()
+            .addProperty("openingHours", "Mo-Th,Su 06:00-02:00; Fr,Sa 08:00-24:00")
+        );
+        route.fulfill(new Route.FulfillOptions().setResponse(response).setBody(places.toString()));
+      }
+    );
+    page.reload();
+    waitForPlaceCount(TOTAL_PLACES);
+    clickCard("MALBA");
+    waitForSelectedPlace("MALBA");
+
+    assertThat(detailsPanel().innerText(), containsString("Lun a jue y dom 06:00 a 02:00"));
+    assertThat(detailsPanel().innerText(), not(containsString("Mo-Th")));
   }
 
   @Test

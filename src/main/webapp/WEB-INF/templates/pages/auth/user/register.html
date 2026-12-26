@@ -13,7 +13,7 @@
       <p th:if="${errorMessage}" id="register-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">
         <th:block th:text="${errorMessage}">Ese correo ya está registrado.</th:block>
         <a th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
-          class="link">Iniciá sesión con ese correo</a>
+          class="link link--alone">Iniciá sesión con ese correo</a>
       </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
@@ -71,7 +71,7 @@
       <p class="mt-6 text-sm text-gray-600">
         ¿Ya tenés cuenta? <a
           th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
-          class="link">Iniciá sesión acá</a>
+          class="link link--alone">Iniciá sesión acá</a>
       </p>
     </div>
 

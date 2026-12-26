@@ -2,7 +2,9 @@ package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -126,8 +128,58 @@ public class PlaceShareIntegrationTest {
     assertThat(html, containsString(PLAN_NAME));
     assertThat(html, containsString("href=\"/plans/" + plan.getId() + "/public\""));
 
-    // [PSHARE-005] Como llegar a Google Maps con las coordenadas del lugar.
-    assertThat(html, containsString("destination=-34.5895,-58.4095"));
+    // [PSHARE-005] Como llegar a Google Maps con el nombre y la direccion, como en el resto de la
+    // app: en el catalogo la coordenada puede no coincidir con la direccion.
+    assertThat(html, containsString("destination=Cafe%20de%20Prueba%20Av.%20Siempreviva%20742\""));
+  }
+
+  @Test
+  public void aPlaceWithoutAddressIsReachedByItsCoordinates() throws Exception {
+    EditPlaceRequest request = placeRequest("Reserva");
+    request.setLatitude(-34.6);
+    request.setLongitude(-58.35);
+
+    String html = html("/places/" + placeService.create(request).getId());
+
+    assertThat(html, containsString("destination=-34.6%2C-58.35\""));
+  }
+
+  @Test
+  public void aPlaceWithoutAddressNorCoordinatesHasNoDirections() throws Exception {
+    String html = html("/places/" + placeService.create(placeRequest("Algun lado")).getId());
+
+    assertThat(html, not(containsString("google.com/maps")));
+    assertThat(html, not(containsString("Cómo llegar")));
+  }
+
+  // --- El proximo paso desde la ficha ---
+
+  @Test
+  public void aGuestAddsThePlaceToAPlanAfterSigningIn() throws Exception {
+    Place place = givenPlaceWithPhotoAndCoordinates();
+
+    String html = html("/places/" + place.getId());
+
+    assertThat(
+      html,
+      containsString("href=\"/auth/login?redirect=/explore?place%3D" + place.getId() + "\"")
+    );
+    assertThat(html, containsString("href=\"/explore\""));
+  }
+
+  @Test
+  public void someoneSignedInAddsThePlaceToAPlanFromTheMap() throws Exception {
+    Place place = givenPlaceWithPhotoAndCoordinates();
+
+    String html =
+      this.mockMvc.perform(get("/places/" + place.getId()).with(user("alguien@test.com")))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+
+    assertThat(html, containsString("href=\"/explore?place=" + place.getId() + "\""));
+    assertThat(html, not(containsString("/auth/login")));
   }
 
   // --- T-PSHARE-002: 404 para un lugar inexistente ---
@@ -136,7 +188,8 @@ public class PlaceShareIntegrationTest {
   public void unknownPlaceAnswers404InsteadOfARedirect() throws Exception {
     this.mockMvc.perform(get("/places/" + MISSING_PLACE_ID))
       .andExpect(status().isNotFound())
-      .andExpect(view().name("pages/error"));
+      .andExpect(view().name("pages/error"))
+      .andExpect(content().string(containsString("No encontramos este lugar</h1>")));
   }
 
   /**
@@ -199,6 +252,14 @@ public class PlaceShareIntegrationTest {
   }
 
   // --- helpers ---
+
+  private String html(String url) throws Exception {
+    return this.mockMvc.perform(get(url))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
 
   private EditPlaceRequest placeRequest(String name) {
     EditPlaceRequest request = new EditPlaceRequest();

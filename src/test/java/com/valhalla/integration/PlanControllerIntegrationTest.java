@@ -1784,6 +1784,15 @@ public class PlanControllerIntegrationTest {
     // ancla), no el texto suelto: el popup del mapa arma su link en el script, asi que
     // "maps/dir/" aparece como literal de JS aunque no haya parada con direccion.
     assertThat(html, not(containsString("href=\"https://www.google.com/maps/dir")));
+
+    // y con la coordenada cargada, el link va a ese punto
+    sinDireccion.setLatitude(-34.6037);
+    sinDireccion.setLongitude(-58.3816);
+    this.placeRepository.save(sinDireccion);
+    this.mockMvc.perform(get("/plans/" + planId + "/public"))
+      .andExpect(
+        content().string(containsString("maps/dir/?api=1&amp;destination=-34.6037%2C-58.3816\""))
+      );
   }
 
   @Test

@@ -57,7 +57,7 @@ function renderMap() {
       // [MAPS] Como llegar desde el popup, igual que en el detalle y en explore. Usa la
       // direccion de texto (no la coordenada) y el nombre delante para desambiguar.
       el('br'),
-      directionsLink(stop, { class: 'link mt-1 inline-block py-1 font-medium' })
+      directionsLink(stop, { class: 'link link--alone mt-1 inline-block py-1 font-medium' })
     ]);
     buildMarker(stop, { badge }).addTo(map).bindPopup(popup);
     bounds.push([stop.latitude, stop.longitude]);

@@ -20,7 +20,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-01 | El mapa carga centrado en Buenos Aires con tiles de OpenStreetMap |
 | AC-02 | Todos los lugares se muestran como markers en el mapa |
 | AC-03 | Cada marker tiene un color segun su categoria |
-| AC-04 | Al hacer click en un marker se muestra un popup con nombre y categoria **sin link**, y los detalles del lugar (nombre, categoria, direccion, descripcion, imagen) se muestran en el panel lateral de `/places` sin navegar |
+| AC-04 | Al hacer click en un marker se muestra un popup con nombre, categoria y los links "Cómo llegar" y "Ver ficha", y los detalles del lugar (nombre, categoria, direccion, horarios, descripcion, imagen) se muestran en el panel lateral de `/explore` sin navegar. Los horarios se leen en palabras ("Lun a vie 08:00 a 20:00"); un formato que no se reconoce se muestra tal cual |
 | AC-05 | La sidebar muestra las cards de lugares sincronizadas con el mapa |
 | AC-06 | Filtrar por categoria actualiza los markers y la sidebar |
 | AC-07 | Buscar por nombre, dirección o categoría (sin distinguir acentos ni mayúsculas, todas las palabras) filtra los markers y la sidebar |
@@ -31,6 +31,9 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-14 | GET /places retorna la vista con la lista de lugares |
 | AC-15 | El detalle de un lugar recibe el foco en su titulo al abrirse, desde una card o un marker, con mouse o teclado. Escape o la cruz lo cierran y devuelven el foco a donde estaba. Con el menu, un dialogo o el wizard abiertos, Escape cierra solo esa capa; si el detalle tapa al wizard, cierra el detalle |
 | AC-16 | Los botones de zoom y el credito de OpenStreetMap quedan a la vista: encima de la barra de pestañas en celular y sin paneles que los tapen. Entre 768 y 1279px el detalle ocupa el lugar del panel Planes; desde 1280px va a la derecha. "Crear un plan" desde el detalle deja a la vista el formulario con el foco en el nombre: debajo de 1280px cierra el detalle, y en celular pasa a la pestaña Planes |
+| AC-17 | La ficha publica `/places/{id}` tiene nombre, categoria, direccion, foto, descripcion, mapa y los planes publicos que vienen con ese lugar. Su accion principal es "Sumar a un plan"; "Compartir" y "Ver más lugares" (a `/explore`) la acompañan. Un id que no existe responde 404 con "No encontramos este lugar" |
+| AC-18 | "Sumar a un plan" abre `/explore?place={id}` con el detalle de ese lugar ya abierto, el foco en su titulo y el selector de plan a mano (05-APL-FE AC-01), en celular y en desktop. Sin sesion pasa por el login, o por el registro, y vuelve ahi. Cerrar el detalle lleva el foco a su pin y saca `place` de la URL; Atras vuelve a la ficha. Un id que no existe deja el explorador como siempre y avisa "No encontramos ese lugar. Puede que ya no esté en PlanIt." |
+| AC-19 | "Cómo llegar" abre Google Maps con el mismo destino en la ficha, el explorador, el detalle del plan y la vista publica: nombre y direccion. Sin direccion usa las coordenadas; sin ninguna de las dos no hay link |
 
 ## Escenarios de Test
 
@@ -41,6 +44,12 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | U-01 | `listPlaces()` sin argumentos retorna la vista de explorar | AC-14 |
 | U-02 | `listPlaces()` no pone `places` ni `categories` en el modelo: el listado lo pide el JS a `/api/places` | AC-14 |
 | U-03 | `listPlaces()` arma `defaultPlanSettings` y `today` para el panel de alta de plan | AC-14 |
+
+### Tests Unitarios (`presentation/place/DirectionsTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-11 | El destino es nombre y direccion, con comillas, `&` y `#` escapados; sin direccion, las coordenadas; sin nada, ninguno | AC-19 |
 
 ### Tests Unitarios (`domain/place/PlaceServiceImplTest.java`)
 
@@ -59,6 +68,14 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | I-01 | `GET /places` retorna 200, la vista y ningun catalogo en el modelo | AC-14 |
 | I-02 | `GET /places?category=RESTAURANT` retorna 200: el filtro por categoria es del cliente | AC-06 |
 | I-03 | `GET /places?search=Don` retorna 200: la busqueda por nombre es del cliente | AC-07 |
+
+### Tests de Integracion (`integration/PlaceShareIntegrationTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-12 | La ficha linkea a Google Maps con nombre y direccion, con coordenadas si no hay direccion, y sin link si no hay ninguna | AC-19 |
+| I-13 | "Sumar a un plan" va a `/explore?place={id}` con sesion y al login con esa vuelta sin ella | AC-17, AC-18 |
+| I-14 | Un lugar que no existe responde 404 con su titulo | AC-17 |
 
 ### Tests de Integracion (`integration/PlaceRestControllerTest.java`)
 
@@ -81,27 +98,27 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `PlacesViewE2E` | Ir a /places, verificar mapa y markers, filtrar por categoria | AC-01, AC-02, AC-03, AC-06 |
-| E-02 | `PlacesViewE2E.shouldShowDetailsFromMarkerWithoutLeavingPlacesPage` | Click en marker: popup sin links, panel lateral con los detalles, la URL no cambia | AC-04 |
+| E-02 | `PlacesViewE2E.shouldShowDetailsFromMarkerWithoutLeavingPlacesPage` | Click en marker: popup con sus dos links, panel lateral con los detalles, la URL no cambia | AC-04 |
 | E-03 | `PlacesViewE2E.shouldCenterSelectedCardAndShowClosablePlaceDetails` | Click en card: el mapa centra y el panel muestra imagen, direccion y descripcion | AC-04, AC-08 |
 | E-04 | `PlacesViewE2E.theDetailTakesTheFocusAndEscapeClosesOnlyTheTopLayer` | Con teclado: abrir desde una card y desde un marker, Escape con el menu abierto y sin el, foco de vuelta | AC-15 |
 | E-05 | `PlanPickerE2E.E05_createFromTheDetailShowsTheFormWhenBothShareTheColumn` | Sin planes, "Crear un plan" desde el detalle a 1024 y a 390: el detalle se cierra y el campo del nombre queda a la vista con el foco | AC-16 |
+| E-06 | `PlaceShareE2E.addingThePlaceSurvivesTheRegistrationAndOpensItInExplore` | En un telefono y sin cuenta: ficha, "Sumar a un plan", registro y el lugar abierto en `/explore` | AC-18 |
+| E-07 | `PlaceShareE2E.theOpenedPlaceClosesIntoItsPinAndGoesBackToTheSheet` | Con sesion: se agrega al plan, Escape lleva el foco al pin y limpia la URL, Atras vuelve a la ficha | AC-18 |
+| E-08 | `PlaceShareE2E.anUnknownPlaceLeavesTheExplorerUsable` | Un id que no existe y uno que no es un id: aviso y explorador entero | AC-18 |
+| E-09 | `PlacesViewE2E.shouldShowTheOpeningHoursInWords` | Los horarios guardados con el formato de OpenStreetMap se leen en palabras | AC-04 |
 
 ## Notas / decisiones de diseño
 
-- **La ficha de lugar es un panel lateral, no una pagina.** No existe
-  `pages/places/detail.html` ni ruta `/places/{id}`: `PlaceController` solo tiene
-  `@GetMapping` en `/places`. Los detalles se muestran en un
-  `<aside aria-label="Detalle de ...">` dentro de la misma pagina, con nombre, categoria,
-  direccion, descripcion e imagen. El popup del marker muestra nombre y categoria y **no**
-  lleva ningun link, a proposito: el unico `<a>` que Leaflet mete en el popup es su boton de
-  cerrar, y la URL no cambia nunca.
-- **Por que asi**: el mapa es la pantalla de exploracion. Mandar al usuario a otra pagina para
-  ver un lugar pierde el contexto (filtro aplicado, posicion del mapa, scroll de la sidebar) y
-  obliga a volver. El panel mantiene las tres sincronizadas.
-- **Cubierto por tests**: `PlacesViewE2E.shouldShowDetailsFromMarkerWithoutLeavingPlacesPage`
-  asserta `.leaflet-popup-content a == 0` y que la URL sigue siendo `/places`;
-  `shouldCenterSelectedCardAndShowClosablePlaceDetails` asserta el contenido del panel y que se
-  puede cerrar con `button[aria-label='Cerrar el detalle']`.
+- **En `/explore` el lugar se lee en un panel lateral, no en otra pagina.** Los detalles van en un
+  `<aside aria-label="Detalle de ...">` dentro de la misma pagina: el mapa es la pantalla de
+  exploracion, y salir de ella pierde el filtro, la posicion del mapa y el scroll de la sidebar.
+- **La ficha `/places/{id}` es para compartir.** Se abre sin sesion desde un link y su siguiente
+  paso es volver al explorador con ese lugar abierto (AC-18): el selector de plan vive en un solo
+  lado.
+- **El destino de "Cómo llegar" sale del texto y no de la coordenada**, que en el catalogo puede
+  estar corrida; el nombre desambigua direcciones vagas ("Palermo"). La regla esta una vez por
+  lenguaje: `Directions` en las plantillas del servidor y `directionsUrl` (`lib/places-map.js`) en
+  el navegador.
 - **Trello**: el check `PLC-010` de la card PLC figura COMPLETE por un archivo que no existe.
   Queda obsoleto — el trabajo real es el panel lateral, no un template de detalle.
 - **El servidor no filtra ni lista**: `PlaceController.listPlaces` no consulta el catalogo. Arma

@@ -65,12 +65,13 @@
           <li th:each="result : ${results}" data-user-result
             th:attr="data-user-id=${result.id}"
             class="panel flex flex-wrap items-center gap-3 p-4 sm:gap-4">
-            <img th:if="${!#strings.isEmpty(result.avatarUrl)}" th:src="${result.avatarUrl}" alt=""
-              class="h-12 w-12 shrink-0 rounded-full object-cover" />
-            <span th:if="${#strings.isEmpty(result.avatarUrl)}"
-              class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-lg font-bold text-black"
-              th:text="${#strings.isEmpty(result.name) ? 'U' : #strings.toUpperCase(#strings.substring(result.name, 0, 1))}"
-              aria-hidden="true">U</span>
+            <!-- La inicial va siempre: si la foto no responde se borra y queda ella. -->
+            <span class="relative inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-lg font-bold text-black"
+              aria-hidden="true">
+              <span th:text="${#strings.isEmpty(result.name) ? 'U' : #strings.toUpperCase(#strings.substring(result.name, 0, 1))}">U</span>
+              <img th:if="${!#strings.isEmpty(result.avatarUrl)}" th:src="${result.avatarUrl}" alt=""
+                onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
+            </span>
 
             <div class="min-w-16 flex-1">
               <a th:href="@{/profile/{id}(id=${result.id})}"

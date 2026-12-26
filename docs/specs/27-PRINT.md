@@ -8,8 +8,8 @@
 Que quien armó un plan pueda imprimir el itinerario o guardarlo como PDF desde el navegador, para
 llevarlo a la salida sin depender del celular ni de la conexión. La hoja impresa es una vista
 propia: no es una captura del tablero. Muestra la cabecera del plan (nombre, fecha, hora de
-inicio, visibilidad, autor y código corto), el recorrido agrupado por día —con horario, nombre,
-categoría, dirección y duración de cada parada— y el tramo de traslado entre paradas consecutivas
+inicio, visibilidad, presupuesto estimado, autor y código corto), el recorrido agrupado por día —con horario, nombre,
+categoría, dirección, duración y nota de cada parada— y el tramo de traslado entre paradas consecutivas
 (minutos y modo). El pie lleva la URL pública del plan y el código corto para volver desde el papel.
 
 La impresión está disponible en el **detalle del dueño** (`/plans/{id}`) y en la **vista pública**
@@ -35,11 +35,13 @@ imprimir.
 | AC-04 | La hoja imprime una **cabecera del plan** con nombre, fecha (`dd/MM/yyyy`), hora de inicio (`HH:mm`), visibilidad (`Público`/`Privado`) y autor. El detalle agrega el código corto; la vista pública no lo imprime porque PVP AC-04 prohíbe exponerlo en su HTML (ver decisiones). La cabecera comparte estilos en las dos vistas |
 | AC-05 | El itinerario impreso se **agrupa por día** con un encabezado `Día N · dd/mm` por jornada, en el orden del itinerario. Cada parada imprime horario (`HH:mm – HH:mm`), nombre, categoría en español, dirección y duración (`45 min`, `1 h 30 min`) |
 | AC-06 | Entre paradas consecutivas **del mismo día** se imprime el tramo de traslado: minutos y modo (`a pie`, `en bici`, `en colectivo`, `en auto`). Los minutos salen de `travelMinutesToNext` cuando está fijado a mano; si no, de la estimación de [SCH] (`PlanScheduleCalculator.travelMinutes`). La última parada de cada día no lleva tramo |
-| AC-07 | Control de cortes: cada parada lleva `break-inside: avoid`, el encabezado de día `break-after: avoid` y cada jornada intenta mantenerse entera (`break-inside: avoid-page`), de modo que un día que no entra arranca en una página nueva en vez de partir una parada al medio |
+| AC-07 | Control de cortes: cada parada lleva `break-inside: avoid`, el encabezado de día `break-after: avoid` y cada jornada desde la segunda intenta mantenerse entera (`break-inside: avoid-page`), de modo que un día que no entra arranca en una página nueva. El primer día empieza siempre debajo de la cabecera y, si no entra, sigue en la hoja siguiente entre dos paradas. Un nombre, una dirección o una nota sin espacios se cortan antes de salirse de la hoja |
 | AC-08 | El pie de la hoja imprime la **URL pública absoluta** del plan (`/plans/{id}/public`, con el origen de `siteOrigin`: `PUBLIC_BASE_URL`/`APP_BASE_URL` o el de la request). El código corto se imprime solo en la hoja del detalle del dueño, por la misma restricción de PVP AC-04 |
 | AC-09 | Sin paradas, la hoja imprime la cabecera y el texto `Este plan todavía no tiene lugares.` |
 | AC-10 | `pwsh -File scripts/gate.ps1 all` en verde |
-| AC-11 | La hoja del detalle sigue lo guardado sin recargar: después de reordenar, agregar o quitar una parada, o de cambiar su día, hora, duración o traslado, dice lo mismo que la que arma el servidor al abrir el plan. Vale para el botón Imprimir, Ctrl+P y el menú del navegador |
+| AC-11 | La hoja del detalle sigue lo guardado sin recargar: después de reordenar, agregar o quitar una parada, o de cambiar su día, hora, duración, traslado o nota, dice lo mismo que la que arma el servidor al abrir el plan. Vale para el botón Imprimir, Ctrl+P y el menú del navegador |
+| AC-12 | La hoja del detalle imprime la nota de cada visita debajo de la dirección, con sus saltos de línea; una parada sin nota no deja hueco. La hoja de la vista pública va **sin notas**: ni impresas ni en el HTML de la hoja |
+| AC-13 | Con presupuesto cargado, la cabecera suma un renglón `Presupuesto estimado` con las palabras de la vista pública: `$10.000 a $25.000 por persona · para 4 personas: $40.000 a $100.000`. Un importe único va sin rango; para una persona, o sin cantidad, va solo el importe por persona. Sin importes no hay renglón. Es el mismo en las dos hojas |
 
 ## Decisiones / aclaraciones
 
@@ -52,6 +54,11 @@ imprimir.
   cuentas (`lib/plan-schedule.js`), cuando cambian las paradas. No espera a `beforeprint` ni
   consulta al servidor en ese momento: el navegador no espera una respuesta para abrir el diálogo.
   Lo que se edita en "Configuración del plan" recarga la página y ya trae la hoja nueva.
+- **Las notas se imprimen solo desde el detalle.** Son indicaciones para quienes van ("tocar timbre
+  en el 2B") y el papel circula más que la pantalla. `PrintSheet.of` arma la hoja sin notas y
+  `PrintSheet.withNotes`, la del detalle: la vista pública no recibe el dato en su hoja.
+- **El presupuesto va una sola vez, en la cabecera.** Es del plan entero, no de una parada. La
+  aclaración del presupuesto y el costo estimado del recorrido quedan en pantalla.
 - **"Exportar PDF" no es una librería.** El botón abre el diálogo del navegador, que ya ofrece
   "Guardar como PDF" en todas las plataformas. Agregar un generador de PDF en el servidor sería otra
   tarjeta y otro costo.
@@ -95,6 +102,7 @@ imprimir.
 | U-PRINT-07 | La última parada de cada día no lleva tramo, aunque haya una parada en el día siguiente | AC-06 |
 | U-PRINT-08 | Un plan sin paradas devuelve una hoja sin días | AC-09 |
 | U-PRINT-09 | Sin modo en la parada ni en el plan, el tramo asume caminar | AC-06 |
+| U-PRINT-10 | La hoja con notas lleva la de cada visita, recortada y vacía si no hay; la otra no lleva ninguna | AC-12 |
 
 ### Tests de Integración (`integration/PrintSheetIntegrationTest.java`)
 
@@ -104,6 +112,9 @@ imprimir.
 | I-PRINT-02 | La vista pública renderiza el botón Imprimir y la misma hoja, con la URL pública en el pie y sin el código corto (PVP AC-04) | AC-01, AC-04, AC-08 |
 | I-PRINT-03 | `/plans` y `/for-you` no renderizan el botón Imprimir | AC-01 |
 | I-PRINT-04 | Sin paradas la hoja muestra el estado vacío y conserva la cabecera | AC-09 |
+| I-PRINT-05 | El detalle imprime la nota escapada, solo en la parada que la tiene | AC-12 |
+| I-PRINT-06 | La hoja de la vista pública no contiene la nota en ninguna parte | AC-12 |
+| I-PRINT-07 | Un renglón de presupuesto igual en las dos hojas: rango para un grupo, importe único para una persona, cero, y ninguno sin importes | AC-13 |
 
 ### E2E (`e2e/PrintItineraryE2E.java`)
 
@@ -112,7 +123,7 @@ imprimir.
 | E-PRINT-01 | Con `media print` emulada, navbar, mapa y botones no se renderizan; el nombre del plan y la primera parada sí | AC-02 |
 | E-PRINT-02 | Un plan de más de un día imprime un encabezado por día y el orden coincide con el itinerario | AC-05 |
 | E-PRINT-03 | Con tema oscuro activo, el texto impreso es negro sobre blanco | AC-03 |
-| E-PRINT-04 | Reordenar, agregar, cambiar duración, hora y día, y quitar todas las paradas: después de cada paso, y sin recargar, la hoja es la misma que arma el servidor para quien abre el plan | AC-09, AC-11 |
+| E-PRINT-04 | Reordenar, agregar, cambiar duración, hora, día y nota, y quitar todas las paradas: después de cada paso, y sin recargar, la hoja es la misma que arma el servidor para quien abre el plan | AC-09, AC-11, AC-12 |
 
 ## Archivos a crear/modificar
 
@@ -126,6 +137,6 @@ imprimir.
 | `templates/pages/plans/detail.html` | Actualizar (botón Imprimir + hoja de impresión) |
 | `templates/pages/plans/public.html` | Actualizar (botón Imprimir + hoja de impresión) |
 | `resources/css/brand.css` | Actualizar (`@media print` y estilos de la hoja) |
-| `test/.../PrintSheetTest.java` | Crear (U-PRINT-01..08) |
-| `test/.../PrintSheetIntegrationTest.java` | Crear (I-PRINT-01..04) |
+| `test/.../PrintSheetTest.java` | Crear (U-PRINT-01..10) |
+| `test/.../PrintSheetIntegrationTest.java` | Crear (I-PRINT-01..07) |
 | `test/.../PrintItineraryE2E.java` | Crear (E-PRINT-01..04) |

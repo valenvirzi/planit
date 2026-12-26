@@ -4,8 +4,10 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.WaitUntilState;
 import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,8 @@ public class PlaceShareE2E extends E2eBase {
    * PlacesViewE2E), con direccion y coordenadas, asi que el popup siempre tiene contenido.
    */
   private static final String FIRST_PLACE_NAME = "El Sanjuanino";
+
+  private static final String OTHER_PLACE_NAME = "MALBA";
 
   private String baseUrl;
 
@@ -136,6 +140,78 @@ public class PlaceShareE2E extends E2eBase {
     assertThat(panelLink.count(), is(equalTo(1)));
     assertThat(panelLink.textContent(), is(equalTo("Ver ficha")));
     assertThat(panelLink.getAttribute("href"), is(equalTo(SHEET_PATH + placeId)));
+  }
+
+  // --- [PSHARE] sumar el lugar a un plan ---
+
+  /** T-PSHARE-007: sin cuenta y desde un celular, registrarse vuelve al lugar que se miraba. */
+  @Test
+  void addingThePlaceSurvivesTheRegistrationAndOpensItInExplore() {
+    String placeId = placeIdNamed(OTHER_PLACE_NAME);
+    newContext(
+      new Browser.NewContextOptions().setViewportSize(390, 844).setIsMobile(true).setHasTouch(true)
+    );
+    open(SHEET_PATH + placeId);
+    page.click("main a:has-text('Sumar a un plan')");
+    page.click("main a:has-text('Registrate acá')");
+    page.fill("#firstName", "Tina");
+    page.fill("#lastName", "Prueba");
+    page.fill("#email", "tina.suma@test.com");
+    page.fill("#password", "password123");
+    page.fill("#confirmPassword", "password123");
+    page.click("#btn-register");
+
+    assertThePanelShows(OTHER_PLACE_NAME);
+    PlaywrightAssertions
+      .assertThat(page.locator("#place-details-aside"))
+      .containsText("Crear un plan");
+  }
+
+  /** T-PSHARE-008: con sesion abre directo, y cerrar y volver funcionan como siempre. */
+  @Test
+  void theOpenedPlaceClosesIntoItsPinAndGoesBackToTheSheet() {
+    String placeId = placeIdNamed(OTHER_PLACE_NAME);
+    arrange().signInAsAdmin();
+    arrange().createPlan(PlanDraft.named("Plan que recibe el lugar"));
+    open(SHEET_PATH + placeId);
+    page.click("main a:has-text('Sumar a un plan')");
+
+    assertThePanelShows(OTHER_PLACE_NAME);
+    assertThat(page.url(), is(equalTo(baseUrl + "/explore?place=" + placeId)));
+    page.click("#place-details-aside button:has-text('Agregar al plan')");
+    PlaywrightAssertions
+      .assertThat(page.locator("#place-details-aside [role='status']"))
+      .containsText("Plan que recibe el lugar");
+
+    page.keyboard().press("Escape");
+    page.waitForFunction(
+      "name => document.activeElement.getAttribute('aria-label')?.startsWith(name + ',')",
+      OTHER_PLACE_NAME
+    );
+    assertThat(page.url(), is(equalTo(baseUrl + "/explore")));
+
+    page.goBack();
+    page.waitForURL(baseUrl + SHEET_PATH + placeId);
+  }
+
+  /** T-PSHARE-009: un id que no existe, o que no es un id, deja el explorador entero y lo dice. */
+  @Test
+  void anUnknownPlaceLeavesTheExplorerUsable() {
+    for (String id : new String[] { "01900000-0000-7000-8000-000000000000", "%3Cb%3Enada" }) {
+      open("/explore?place=" + id);
+      PlaywrightAssertions
+        .assertThat(page.locator("[role='alert']:visible"))
+        .containsText("No encontramos ese lugar.");
+      assertThat(page.locator("#place-details-aside").count(), is(0));
+    }
+    page.locator("#explore-app > aside article").first().click();
+    page.waitForSelector("#place-details-aside");
+  }
+
+  private void assertThePanelShows(String name) {
+    Locator title = page.locator("#place-details-aside h2");
+    PlaywrightAssertions.assertThat(title).hasText(name);
+    PlaywrightAssertions.assertThat(title).isFocused();
   }
 
   // --- helpers ---

@@ -149,7 +149,9 @@ public class ProfileController {
   ) {
     followService.unfollow(sessionUser(authentication).getId(), id);
     return new ModelAndView(
-      LoginRedirects.isSafeInternalPath(returnTo) ? "redirect:" + returnTo : REDIRECT_PROFILE + id
+      LoginRedirects.isSafeInternalPath(returnTo)
+        ? LoginRedirects.viewOf(returnTo)
+        : REDIRECT_PROFILE + id
     );
   }
 
@@ -240,7 +242,7 @@ public class ProfileController {
     String target = LoginRedirects.isSafeInternalPath(redirect)
       ? redirect
       : LoginRedirects.landingFor(authentication);
-    return "redirect:" + target;
+    return LoginRedirects.viewOf(target);
   }
 
   /** Usuario en sesion. En autenticado real el principal es {@code UserDetails} y su nombre es

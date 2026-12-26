@@ -333,7 +333,8 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 - **Neutro** (`.btn-app--neutral`): Papel con Borde Accionable y texto Etiqueta, para compartir, imprimir o limpiar filtros. En hover pasa a Papel Interior.
 - **Link** (`.btn-link`): Azul de Ruta, 500 y subrayado visible también en reposo. Mide 44px de alto.
 - **Destructivo** (`.btn-app--danger`): texto rojo con borde rojo claro. No usa relleno pleno.
-- **Sobre una portada** (`.cover-action`): círculo de 36px con solo el ícono. El estado guardado sale de `aria-pressed`.
+- **Link suelto** (`.link .link--alone`): el que va solo en su renglón o cierra una frase corta ("Registrate acá", "Cómo llegar"). Con el dedo ocupa 44px de alto; con mouse, el del texto. Dentro de un párrafo va `.link` sola.
+- **Sobre una portada** (`.cover-action`): círculo de 36px con solo el ícono, 44px con el dedo. El estado guardado sale de `aria-pressed`.
 - **Deshabilitado:** opacidad entre 50% y 60%, con el envío bloqueado también en el código.
 
 ### Chips
@@ -362,7 +363,7 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 - **Barra:** Tinta de Barra en ambos temas. A la izquierda, logo y "PlanIt" en Azul Señal. A la derecha, links blancos al 90% en 500, de 44px de alto.
 - **Sección vigente:** texto Azul Señal y subrayado de 2px permanente, señalada con `aria-current`.
 - **Con sesión:** suma buscador de personas, campana con contador rojo, avatar y cambio de tema. Debajo de 1024px esos destinos pasan al menú y el contador, al botón que lo abre; en la variante de admin, debajo de 768px. El menú le suma a un admin el paso entre el sitio y el panel.
-- **Barra angosta sin sesión:** una sola fila desde 320px. Debajo de 360px la marca deja solo el logo y los dos links quedan.
+- **Barra angosta sin sesión:** una sola fila desde 320px. Si el nombre no entra al lado de los links, la marca deja solo el logo; los dos links quedan.
 - **Pestañas del feed** (`.pill`): píldoras. La activa va en Azul de Ruta y la inactiva en Papel.
 
 ### Fila de parada
@@ -401,7 +402,7 @@ No hay deriva conocida: ningún uso vigente contradice este documento.
 - **Do** definir las tarjetas con un borde de 1px y reservar la sombra para lo que flota, reacciona o se arrastra.
 - **Do** dejar que el foco lo dibuje la regla global de `brand.css` (2px, #6681fc, separado 2px). No se apaga con `outline-none` sin reponerlo.
 - **Do** partir de las piezas compartidas (`.btn-app`, `.field`, `.panel`, `.badge-app`, `.notice`, `.plan-card`, `.table-app`) antes de repetir utilidades.
-- **Do** mantener 44px de alto mínimo en los controles de navegación y las acciones principales.
+- **Do** mantener 44px de alto mínimo en los controles de navegación y las acciones principales y, con pantalla táctil, en los links sueltos y el zoom del mapa.
 - **Do** resolver el tema oscuro con los tokens `--dark-*` y comprobar AA en los dos temas.
 
 ### Don't:

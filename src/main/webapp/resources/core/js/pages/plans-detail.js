@@ -117,13 +117,21 @@ const costLabel = (value) => {
 
 const hasCoordinates = (place) => place.latitude != null && place.longitude != null;
 
+/* Dónde terminan los botones de zoom, desde el borde izquierdo del mapa: con el dedo miden 44px y
+   no 30 (brand.css, `pointer: coarse`). */
+const ZOOM_EDGE = window.matchMedia('(pointer: coarse)').matches ? 58 : 44;
+
 /* El encuadre del mapa. El margen de arriba a la izquierda esquiva los botones de zoom y el
    acercamiento tiene tope: con una sola parada, o varias en la misma cuadra, no hay área que
    ajustar y el mapa se iba al detalle de la calle. Sin paradas se ve la ciudad, no el catálogo:
    un lugar cargado lejos no tiene que alejar el mapa de nadie. */
-const FRAME = { paddingTopLeft: [60, 44], paddingBottomRight: [44, 44], maxZoom: 16, animate: false };
+const FRAME = { paddingTopLeft: [ZOOM_EDGE + 16, 44], paddingBottomRight: [44, 44], maxZoom: 16, animate: false };
 /* El globo entra en el mapa de un teléfono de 320px al lado de los botones de zoom, que van encima. */
-const POPUP = { maxWidth: 190, autoPanPaddingTopLeft: [52, 20], autoPanPaddingBottomRight: [8, 8] };
+const POPUP = {
+    maxWidth: 234 - ZOOM_EDGE,
+    autoPanPaddingTopLeft: [ZOOM_EDGE + 8, 20],
+    autoPanPaddingBottomRight: [8, 8]
+};
 const CITY_CENTER = [-34.59, -58.40];
 const CITY_ZOOM = 12;
 
@@ -721,7 +729,7 @@ createApp({
                 // la coordenada, que el dataset trae desfasada), con el nombre delante para
                 // desambiguar; mismo criterio que el resto.
                 el('br'),
-                directionsLink(place, { class: 'link mt-1 inline-block py-1 font-medium' }),
+                directionsLink(place, { class: 'link link--alone mt-1 inline-block py-1 font-medium' }),
                 action
             ]);
             /* Los pines que no son del plan quedan fuera del recorrido del teclado: hay uno por cada

@@ -23,8 +23,8 @@
            admin cargue un duplicado, y el link lleva al que existe. -->
       <div th:if="${savedPlaceId}" id="place-already-saved" class="mb-6 notice">
         <p>Este punto ya está guardado en el catálogo.</p>
-        <a th:href="@{/admin/places/{id}/edit(id=${savedPlaceId})}"
-          class="link mt-1 inline-block font-medium">
+        <a th:href="@{/admin/places/{id}/edit(id=${savedPlaceId},importView=${importView})}"
+          class="link link--alone mt-1 inline-block font-medium">
           Ver el lugar guardado
         </a>
       </div>

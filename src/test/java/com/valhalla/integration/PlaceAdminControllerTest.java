@@ -765,6 +765,22 @@ public class PlaceAdminControllerTest {
       .andExpect(content().string(containsString("/admin/places/import?view=" + zone)));
   }
 
+  /** Lo mismo desde el aviso de "ya guardado": abrir ese lugar no pierde la zona. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void theLinkToTheSavedPlaceKeepsTheImportedZone() throws Exception {
+    String zone = "-34.591490,-58.430630,16,restaurant";
+    Place saved = givenSavedPoi("Cafe Importado", "osm:node/9001");
+
+    this.mockMvc.perform(
+        get("/admin/places/new").param("externalId", "osm:node/9001").param("importView", zone)
+      )
+      .andExpect(
+        content()
+          .string(containsString("/admin/places/" + saved.getId() + "/edit?importView=" + zone))
+      );
+  }
+
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldGoBackToTheListWhenTheZoneIsNotOne() throws Exception {

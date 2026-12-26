@@ -46,21 +46,27 @@ export const categoryIconHtml = (category, size = 16) =>
 /**
  * A Google Maps directions URL built from the place's ADDRESS text, not its coordinate:
  * the imported dataset carries the two out of step, and the coordinate sends drivers to
- * the wrong street. The name goes in front so vague addresses ("Palermo") resolve.
+ * the wrong street. The name goes in front so vague addresses ("Palermo") resolve. A place
+ * without an address goes to its coordinates, and one without either has no URL: ''.
+ * The server-rendered twin is `Directions.java`; change both.
  */
-export const directionsUrl = (place) =>
-  'https://www.google.com/maps/dir/?api=1&destination=' +
-  encodeURIComponent(((place.name || '') + ' ' + (place.address || '')).trim());
+export const directionsUrl = (place) => {
+  const address = (place.address || '').trim();
+  const located = place.latitude != null && place.longitude != null;
+  if (!address && !located) return '';
+  const destination = address
+    ? ((place.name || '') + ' ' + address).trim()
+    : place.latitude + ',' + place.longitude;
+  return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(destination);
+};
 
 /** The "Cómo llegar" link the three popups share. `props` overrides the classes. */
-export const directionsLink = (place, props = {}) =>
-  el('a', {
-    href: directionsUrl(place),
-    target: '_blank',
-    rel: 'noopener',
-    text: 'Cómo llegar',
-    ...props
-  });
+export const directionsLink = (place, props = {}) => {
+  const href = directionsUrl(place);
+  return href
+    ? el('a', { href, target: '_blank', rel: 'noopener', text: 'Cómo llegar', ...props })
+    : null;
+};
 
 /**
  * A marker at the place's coordinates, carrying `options.badge` as its icon, NOT added to

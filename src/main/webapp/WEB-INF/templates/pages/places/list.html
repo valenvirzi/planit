@@ -288,38 +288,38 @@
             </div>
             <p v-if="selectedPlace.address" class="text-sm text-gray-600">{{ selectedPlace.address }}</p>
             <!-- Datos que hoy solo cargan el importador y el ABM: se muestran si existen. -->
-            <!-- [MAPS] El dl tambien abre solo por coordenadas: es el unico dato que puede
-                 traer un lugar sin horarios, telefono ni web. -->
-            <dl v-if="selectedPlace.openingHours || selectedPlace.phone || selectedPlace.website || (selectedPlace.latitude && selectedPlace.longitude)"
+            <!-- [MAPS] El dl tambien abre solo por "Cómo llegar": es lo unico que puede ofrecer un
+                 lugar sin horarios, telefono ni web. -->
+            <dl v-if="selectedPlace.openingHours || selectedPlace.phone || selectedPlace.website || directionsUrl(selectedPlace)"
               class="flex flex-col gap-2 border-t border-gray-100 pt-4 text-sm text-gray-700">
               <div v-if="selectedPlace.openingHours" class="flex gap-2">
                 <span class="mt-0.5 shrink-0 text-gray-600" v-html="lucideIcon('Clock')"></span>
                 <div>
                   <dt class="sr-only">Horarios</dt>
-                  <dd class="whitespace-pre-line">{{ selectedPlace.openingHours }}</dd>
+                  <dd class="whitespace-pre-line">{{ readableHours(selectedPlace.openingHours) }}</dd>
                 </div>
               </div>
-              <div v-if="selectedPlace.phone" class="flex gap-2">
-                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Phone')"></span>
+              <div v-if="selectedPlace.phone" class="flex items-center gap-2">
+                <span class="shrink-0 text-gray-600" v-html="lucideIcon('Phone')"></span>
                 <div>
                   <dt class="sr-only">Teléfono</dt>
                   <dd>
                     <a :href="telHref(selectedPlace.phone)"
-                      class="link inline-block py-1">
+                      class="link link--alone inline-block py-1">
                       {{ selectedPlace.phone }}
                     </a>
                   </dd>
                 </div>
               </div>
               <!-- v-if por href: una web que no se puede abrir no se muestra como link roto. -->
-              <div v-if="websiteHref(selectedPlace.website)" class="flex gap-2">
-                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Globe')"></span>
+              <div v-if="websiteHref(selectedPlace.website)" class="flex items-center gap-2">
+                <span class="shrink-0 text-gray-600" v-html="lucideIcon('Globe')"></span>
                 <div class="min-w-0">
                   <dt class="sr-only">Sitio web</dt>
                   <dd>
                     <a :href="websiteHref(selectedPlace.website)" target="_blank"
                       rel="noopener noreferrer"
-                      class="link block truncate py-1">
+                      class="link link--alone block truncate py-1">
                       {{ websiteLabel(selectedPlace.website) }}
                     </a>
                   </dd>
@@ -328,15 +328,16 @@
               <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCION del lugar,
                    la misma que se muestra arriba. El dataset trae direccion y coordenada que no
                    coinciden, asi que el link sigue el texto para no mandar a otra calle. El
-                   nombre desambigua direcciones vagas (ej. "Palermo"). -->
-              <div v-if="selectedPlace.address" class="flex gap-2">
-                <span class="mt-1.5 shrink-0 text-gray-600" v-html="lucideIcon('Navigation')"></span>
+                   nombre desambigua direcciones vagas (ej. "Palermo"). Sin direccion va a la
+                   coordenada. -->
+              <div v-if="directionsUrl(selectedPlace)" class="flex items-center gap-2">
+                <span class="shrink-0 text-gray-600" v-html="lucideIcon('Navigation')"></span>
                 <div class="min-w-0">
                   <dt class="sr-only">Cómo llegar</dt>
                   <dd>
                     <a :href="directionsUrl(selectedPlace)"
                       target="_blank" rel="noopener noreferrer"
-                      class="link inline-block py-1">Cómo llegar</a>
+                      class="link link--alone inline-block py-1">Cómo llegar</a>
                   </dd>
                 </div>
               </div>
@@ -349,7 +350,7 @@
                  planes publicos que lo incluyen. Fuera del <dl> para que aparezca
                  aunque el lugar no tenga horarios, telefono, web ni coordenadas. -->
             <a :href="'/places/' + selectedPlace.id"
-              class="link self-start py-1 text-sm font-medium">Ver ficha</a>
+              class="link link--alone self-start py-1 text-sm font-medium">Ver ficha</a>
           </div>
           <!-- [APL] Picker de plan inline en el panel de detalle: select + boton, sin
                modal (AC3). Queda fijo al pie del panel para que no se corte en celular. -->
@@ -720,7 +721,7 @@
                     Atrás
                   </button>
                   <button v-if="planStep === 2" type="button" @click="nextPlanStep" :disabled="draftPlaces.length === 0" class="btn-app">Siguiente</button>
-                  <button v-if="planStep === 3" type="submit" :disabled="draftPlaces.length === 0"
+                  <button v-if="planStep === 3" type="submit" :disabled="draftPlaces.length === 0 || creatingPlan"
                     class="btn-app">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M5 12h14" />

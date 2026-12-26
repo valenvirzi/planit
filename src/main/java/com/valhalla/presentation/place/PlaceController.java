@@ -2,9 +2,10 @@ package com.valhalla.presentation.place;
 
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceService;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import java.security.Principal;
-import java.time.LocalDate;
+import java.time.Clock;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,15 +31,19 @@ public class PlaceController {
   private static final String VIEW_LIST = "pages/places/list";
   private static final String VIEW_DETAIL = "pages/places/detail";
   private static final String VIEW_ERROR = "pages/error";
-  private static final String ERROR_NOT_FOUND = "No encontramos ese lugar.";
+  private static final String NOT_FOUND_TITLE = "No encontramos este lugar";
+  private static final String NOT_FOUND = "El lugar ya no existe o el link está incompleto.";
+  private static final String ATTR_IS_LOGGED = "isLogged";
 
   private final PlaceService placeService;
   private final PlanService planService;
+  private final Clock clock;
 
   @Autowired
-  public PlaceController(PlaceService placeService, PlanService planService) {
+  public PlaceController(PlaceService placeService, PlanService planService, Clock clock) {
     this.placeService = placeService;
     this.planService = planService;
+    this.clock = clock;
   }
 
   @GetMapping("/explore")
@@ -46,18 +51,14 @@ public class PlaceController {
     Map<String, Object> model = new ModelMap();
     model.put("defaultPlanSettings", new com.valhalla.domain.plan.PlanSettings());
     // [WEA] El selector de fecha del plan no acepta días ya pasados.
-    model.put("today", LocalDate.now().toString());
+    model.put("today", PlanDiscovery.today(clock).toString());
     model.put("ogTitle", "Explorar lugares en Buenos Aires");
     model.put("ogDescription", "Descubrí lugares y armá tu plan perfecto con PlanIt.");
     model.put("ogUrl", "/explore");
     // [APL] Sesión para el picker del panel de detalle: /api/plans devuelve [] tanto en
     // anónimo como en un usuario sin planes, así que por el fetch solo el frontend no sabe
-    // si debe ocultar el bloque o ofrecer crear un primer plan. Defensivo como el
-    // CurrentUserControllerAdvice: token anónimo cuenta como sin sesión.
-    model.put(
-      "isLogged",
-      principal != null && !(principal instanceof AnonymousAuthenticationToken)
-    );
+    // si debe ocultar el bloque o ofrecer crear un primer plan.
+    model.put(ATTR_IS_LOGGED, isLogged(principal));
     return new ModelAndView(VIEW_LIST, model);
   }
 
@@ -67,7 +68,7 @@ public class PlaceController {
    * (el handler de PlaceNotFoundException vive en PlaceAdminController y sigue siendo 500 alla).
    */
   @GetMapping("/places/{id}")
-  public ModelAndView showPlace(@PathVariable UUID id) {
+  public ModelAndView showPlace(@PathVariable UUID id, Principal principal) {
     Optional<Place> found = placeService.getPlaceById(id);
     if (found.isEmpty()) {
       return notFound();
@@ -77,6 +78,7 @@ public class PlaceController {
     model.put("place", place);
     // [PSHARE-001] Los planes PUBLICOS que incluyen el lugar, listados en la ficha.
     model.put("publicPlans", planService.getPublicPlansByPlaceId(place.getId()));
+    model.put(ATTR_IS_LOGGED, isLogged(principal));
     addShareMeta(model, place);
     return new ModelAndView(VIEW_DETAIL, model);
   }
@@ -113,8 +115,17 @@ public class PlaceController {
       .orElse(null);
   }
 
+  /** Defensivo como el CurrentUserControllerAdvice: el token anónimo cuenta como sin sesión. */
+  private static boolean isLogged(Principal principal) {
+    return principal != null && !(principal instanceof AnonymousAuthenticationToken);
+  }
+
   /** El 404 de la ficha: un id inexistente no es un error del servidor. */
   private static ModelAndView notFound() {
-    return new ModelAndView(VIEW_ERROR, Map.of("error", ERROR_NOT_FOUND), HttpStatus.NOT_FOUND);
+    return new ModelAndView(
+      VIEW_ERROR,
+      Map.of("errorTitle", NOT_FOUND_TITLE, "error", NOT_FOUND),
+      HttpStatus.NOT_FOUND
+    );
   }
 }

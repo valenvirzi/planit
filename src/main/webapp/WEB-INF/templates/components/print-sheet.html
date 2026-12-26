@@ -23,6 +23,14 @@
           <span class="print-meta-label">Visibilidad</span>
           <span class="print-meta-value" th:text="${plan.isPublic} ? 'Público' : 'Privado'">Privado</span>
         </li>
+        <!-- El mismo importe y las mismas palabras que la vista pública (plan-budget :: estimate). -->
+        <li th:if="${plan.budget != null and plan.budget.estimated}" th:with="budget=${plan.budget}">
+          <span class="print-meta-label">Presupuesto estimado</span>
+          <span class="print-meta-value"><th:block
+              th:text="${'$' + #numbers.formatDecimal(budget.minimum, 1, 'POINT', 0, 'COMMA') + (budget.range ? ' a $' + #numbers.formatDecimal(budget.maximum, 1, 'POINT', 0, 'COMMA') : '')}">$10.000 a $25.000</th:block> por persona<th:block
+              th:if="${budget.people != null and budget.people > 1}"
+              th:text="${' · para ' + budget.people + ' personas: $' + #numbers.formatDecimal(budget.minimum * budget.people, 1, 'POINT', 0, 'COMMA') + (budget.range ? ' a $' + #numbers.formatDecimal(budget.maximum * budget.people, 1, 'POINT', 0, 'COMMA') : '')}"> · para 4 personas: $40.000 a $100.000</th:block></span>
+        </li>
         <li th:if="${!#strings.isEmpty(administratorName)}">
           <span class="print-meta-label">Creado por</span>
           <span class="print-meta-value" th:text="${administratorName}">Grace Hopper</span>
@@ -55,6 +63,9 @@
             </p>
             <p class="print-stop-address" th:if="${!#strings.isEmpty(stop.address)}"
               th:text="${stop.address}">Av. Siempre Viva 742</p>
+            <!-- Solo en la hoja del detalle: la de la vista pública llega sin notas. -->
+            <p class="print-stop-note" th:if="${!#strings.isEmpty(stop.note)}"
+              th:text="${stop.note}">Reservado a nombre de Ada</p>
           </div>
           <p class="print-stop-leg" th:if="${!#strings.isEmpty(stop.leg)}"
             th:text="${'→ ' + stop.leg}">→ 15 min a pie</p>
