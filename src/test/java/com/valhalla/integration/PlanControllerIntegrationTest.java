@@ -1252,6 +1252,83 @@ public class PlanControllerIntegrationTest {
 
   @Test
   @WithMockUser(username = OWNER_EMAIL)
+  public void I24_postPlansId_cambiarLaFechaCorreLasParadasFijadasYLoDice() throws Exception {
+    // given: una calculada y dos fijadas en dias distintos, la segunda antes de la primera jornada
+    UUID planId = planIdOf(
+      createPlanWith(givenMuseum(), givenMuseum(), givenMuseum()).getResponse().getRedirectedUrl()
+    );
+    List<PlanPlace> stops = this.planRepository.findById(planId).orElseThrow().getPlanPlaces();
+    pin(stops.get(1), EVENT_DATE.plusDays(1), LocalTime.of(15, 30));
+    pin(stops.get(2), EVENT_DATE.minusDays(1), LocalTime.of(9, 0));
+
+    // when: 13/06 -> 20/06
+    saveDate(planId, "2026-06-20")
+      .andExpect(
+        flash()
+          .attribute(
+            "successToast",
+            "Cambios guardados. Las 2 paradas con horario fijo se corrieron 7 días: ahora van del" +
+            " 19/06 al 21/06."
+          )
+      );
+
+    // then
+    assertThat(
+      scheduleOf(planId),
+      is(equalTo(List.of("2026-06-20T10:00", "2026-06-21T15:30", "2026-06-19T09:00")))
+    );
+    PlanPlace moved = this.planRepository.findById(planId).orElseThrow().getPlanPlaces().get(1);
+    assertThat(moved.isTimePinned(), is(true));
+    assertThat(moved.getDurationMinutes(), is(MUSEUM_DURATION_MINUTES));
+    assertThat(moved.getDescription(), is(equalTo("Con reserva")));
+
+    // when: guardar otra cosa no mueve nada
+    saveDate(planId, "2026-06-20")
+      .andExpect(flash().attribute("successToast", "Cambios guardados."));
+
+    // when: volver a la fecha del principio deja todo como estaba
+    saveDate(planId, "2026-06-13");
+    assertThat(
+      scheduleOf(planId),
+      is(equalTo(List.of("2026-06-13T10:00", "2026-06-14T15:30", "2026-06-12T09:00")))
+    );
+  }
+
+  private void pin(PlanPlace stop, LocalDate day, LocalTime hour) {
+    stop.setVisitDate(day);
+    stop.setVisitTime(hour);
+    stop.setTimePinned(true);
+    stop.setDescription("Con reserva");
+  }
+
+  private org.springframework.test.web.servlet.ResultActions saveDate(UUID planId, String date)
+    throws Exception {
+    this.entityManager.flush();
+    this.entityManager.clear();
+    return this.mockMvc.perform(
+        post("/plans/" + planId)
+          .with(csrf())
+          .param("name", PLAN_NAME)
+          .param("eventDate", date)
+          .param("eventTime", "10:00")
+      )
+      .andExpect(redirectedUrl("/plans/" + planId));
+  }
+
+  /** Dia y hora de cada parada tal como quedaron en la base. */
+  private List<String> scheduleOf(UUID planId) {
+    this.entityManager.flush();
+    this.entityManager.clear();
+    return this.planRepository.findById(planId)
+      .orElseThrow()
+      .getPlanPlaces()
+      .stream()
+      .map(stop -> stop.getVisitDate().atTime(stop.getVisitTime()).toString())
+      .toList();
+  }
+
+  @Test
+  @WithMockUser(username = OWNER_EMAIL)
   public void T_PLN_075_postPlans_conNombreVacioRedirigeAExploreYNoCreaNada() throws Exception {
     // when: sin formulario standalone, un POST inválido vuelve a la vista de creación (/explore)
     this.mockMvc.perform(post("/plans").with(csrf()).param("name", ""))

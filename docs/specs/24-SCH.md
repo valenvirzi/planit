@@ -234,7 +234,7 @@ Día 2 · dom 25/10
 | AC-10 | El plan tiene un modo de transporte por defecto y cada tramo puede sobrescribirlo |
 | AC-11 | El traslado se estima por distancia y modo, se rotula como estimación y queda entre 5 y 90 minutos; un valor fijo cargado por el usuario se usa tal cual con piso de 1 minuto |
 | AC-12 | El orden del itinerario es el orden de las paradas; las horas lo siguen y crear un plan ya no reordena por hora |
-| AC-13 | Cambiar la fecha del plan corre el Día 1 y recalcula todas las fechas derivadas |
+| AC-13 | Cambiar la fecha del plan corre el Día 1 y recalcula todas las fechas derivadas. Las paradas con día fijado se corren los mismos días, en el mismo guardado y sin perder hora, orden, duración ni nota, y la confirmación lo dice: "Las 2 paradas con horario fijo pasaron al 13/02.", o cuántos días se corrieron si ocupan varios. Volver a la fecha anterior deja todo como estaba. Si el plan no tenía fecha, o se cambia otro dato, no se corre nada (#71) |
 | AC-14 | El resumen del plan muestra la hora de inicio real; un plan creado sin ella muestra "Sin hora" |
 | AC-15 | Un editor puede editar duración, fecha y hora de una parada igual que el dueño |
 | AC-16 | El ABM de lugares permite editar la duración típica del lugar |
@@ -283,6 +283,8 @@ Día 2 · dom 25/10
 | U-33 | `PlanPlaceServiceImplTest`: la nota se guarda, en blanco se borra y sin enviarla queda la que estaba | AC-29 |
 | U-34 | `PlanPlaceServiceImplTest`: restaurar una parada la devuelve a su posición con todo lo que tenía, corre las siguientes, ajusta una posición que ya no existe y rechaza sin escribir | AC-30 |
 | U-35 | `PlaceCostEstimatorTest`: el tramo sin modo propio cuesta lo del modo del plan | AC-27 |
+| U-36 | `PlanTest` y `PlanServiceImplTest`: las paradas fijadas se corren lo mismo que el plan, hacia adelante y hacia atrás; sin fecha antes o después, o sin cambiarla, quedan donde estaban | AC-13 |
+| U-37 | `PlanDateMoveNoticeTest`: el aviso para una parada, varias el mismo día, varias en distintos días y con cambio de año | AC-13 |
 
 ### Tests de Integracion (`integration/PlanControllerIntegrationTest.java`)
 
@@ -307,6 +309,7 @@ Día 2 · dom 25/10
 | I-20 | `PlanPlaceRestControllerTest`: una nota de 255 caracteres se guarda, una de 256 responde 400 con el motivo | AC-29 |
 | I-21 | `PlanPlaceRestControllerTest` y `PlanPlaceSecurityTest`: `POST /restore` devuelve la parada entera a su lugar, con datos inválidos no escribe y en un plan ajeno responde 404 | AC-30 |
 | I-22 | El detalle muestra el modo del plan y quien no edita no recibe el botón de la hora ni el editor | AC-15, AC-27 |
+| I-24 | `POST /plans/{id}` con otra fecha corre las paradas fijadas y lo dice; volver a la fecha anterior las restaura. Lo mismo desde el panel (`PlanAdminControllerIntegrationTest`) | AC-13 |
 
 ### Tests de Integracion (`infrastructure/plan/PlanScheduleBackfillTest.java`)
 
@@ -327,6 +330,7 @@ Día 2 · dom 25/10
 | E-04 | `PlanPlaceDetailE2E.anImpossibleVisitDurationIsExplainedAndNotSaved` | Cargar -20, 3000, 4 y 1441: el campo explica el límite, conserva lo escrito y nada viaja al servidor; 47 se guarda | AC-05 |
 | E-05 | `PlanSavingE2E` (ficha y nombre) | Con las respuestas retenidas: editar dos campos seguidos, que falle el primero, abrir y reabrir la ficha, dos "Ver más" seguidos, una consulta que llega tarde o falla, una nota rechazada, guardar con la sesión vencida y cambiar el nombre; todo lo confirmado queda guardado y nunca hay dos escrituras a la vez | AC-26 |
 | E-06 | `PlanStopsE2E` | Tramos iguales a los de la hoja impresa y costo con el modo del plan; hora y día que rompen el orden; nota y modo del tramo; vaciar día y hora en los dos órdenes; deshacer una y varias bajas, con teclado y con una falla; 320px | AC-06, AC-27 a AC-30 |
+| E-07 | `PlanStopsE2E.cambiarLaFechaDelPlanCorreLasParadasFijadas` | Fijar una parada, cambiar la fecha desde la configuración: el aviso, la fila y la vista pública dicen el día nuevo; volver atrás la restaura | AC-13 |
 
 ## Plan de entrega
 

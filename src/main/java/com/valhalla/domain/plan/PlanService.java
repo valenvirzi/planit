@@ -117,7 +117,15 @@ public interface PlanService {
    * @throws com.valhalla.domain.exception.PlanPastException si el plan ya pasó y todavía no es parte
    */
   Plan joinPlan(String shortCode, String userEmail);
-  Plan updatePlan(UUID id, Plan changes, String ownerEmail);
+  /**
+   * Guarda los datos del plan y recalcula su horario. Con otra fecha, las paradas de horario fijo se
+   * corren la misma cantidad de dias.
+   *
+   * @return lo que se corrio, para contarlo
+   */
+  PlanDateMove updatePlan(UUID id, Plan changes, String ownerEmail);
+  /** Hace publico un plan que quien pide puede editar, sin tocar otro dato. */
+  void publishPlan(UUID id, String userEmail);
   void updatePlanName(UUID id, String name, String ownerEmail);
   void deleteOwnedPlan(UUID id, String ownerEmail);
   /** [CLO] Copia propia y editable de un plan accesible: nuevo dueÃ±o, nuevo shortCode. */
@@ -136,7 +144,7 @@ public interface PlanService {
   ResultPage<Plan> search(String query, Boolean isPublic, Boolean active, int page, int size);
   Plan getAnyPlan(UUID id);
   Plan createAdminPlan(Plan plan);
-  Plan updateAnyPlan(UUID id, Plan changes);
+  PlanDateMove updateAnyPlan(UUID id, Plan changes);
   void deleteAnyPlan(UUID id);
   void togglePlanActive(UUID id, boolean active);
   void changeParticipantRoleAny(UUID id, String participantEmail, String role);

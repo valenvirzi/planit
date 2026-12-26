@@ -12,6 +12,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -237,6 +238,35 @@ public class PlanAdminControllerIntegrationTest {
     assertThat(stored.getEventDate(), is(equalTo(LocalDate.of(2026, 12, 5))));
     // AC-21: el update del admin no pisa la ventana del dia guardada.
     assertThat(stored.getDayEndTime(), is(equalTo(LocalTime.of(22, 0))));
+  }
+
+  /** Desde el admin las paradas fijadas se corren igual que desde el detalle. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void updatingTheDateMovesThePinnedStopsAndSaysSo() throws Exception {
+    Plan plan = givenPlanItPlan("Con parada fijada");
+    plan.setEventDate(LocalDate.of(2026, 12, 5));
+    planRepository.save(plan);
+    PlanPlace stop = planPlaceService.addPlaceToPlan(plan.getId(), anyPlaceId(0), APP_EMAIL);
+    stop.setVisitDate(LocalDate.of(2026, 12, 6));
+    stop.setVisitTime(LocalTime.of(15, 0));
+    stop.setTimePinned(true);
+
+    this.mockMvc.perform(
+        post("/admin/plans/{id}", plan.getId())
+          .with(csrf())
+          .param("name", "Con parada fijada")
+          .param("eventDate", "2026-12-12")
+          .param("eventTime", "10:00")
+      )
+      .andExpect(
+        flash()
+          .attribute("successToast", "Plan actualizado. La parada con horario fijo pasó al 13/12.")
+      );
+
+    PlanPlace moved = planService.getAnyPlan(plan.getId()).getPlanPlaces().get(0);
+    assertThat(moved.getVisitDate(), is(equalTo(LocalDate.of(2026, 12, 13))));
+    assertThat(moved.getVisitTime(), is(equalTo(LocalTime.of(15, 0))));
   }
 
   // --- I-07 ---

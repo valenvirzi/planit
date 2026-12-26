@@ -300,6 +300,44 @@ public class PlanStopsE2E extends E2eBase {
     assertNotEquals(0, dialog().locator(".schedule-conflict").count());
   }
 
+  /** [SCH] AC-13: lo fijado a mano se corre con el plan, y volver a la fecha de antes lo restaura. */
+  @Test
+  void cambiarLaFechaDelPlanCorreLasParadasFijadas() {
+    openStop(1);
+    saving(() -> commit("visit-time", "15:00"));
+    page.keyboard().press("Escape");
+    openStop(2);
+    saving(() -> commit("visit-date", isoDateIn(31)));
+    page.keyboard().press("Escape");
+    List<String> hours = page.locator(".stop-time").allInnerTexts();
+
+    moveThePlanTo(isoDateIn(37));
+    assertThat(page.locator(".planit-toast"))
+      .containsText("Cambios guardados. Las 2 paradas con horario fijo se corrieron 7 días");
+    assertThat(page.locator(".itinerary-day h3").first()).containsText(dayMonth(37));
+    assertThat(page.locator(".itinerary-day h3").last()).containsText(dayMonth(38));
+    assertThat(page.locator(".schedule-conflict")).hasCount(0);
+    assertEquals(hours, page.locator(".stop-time").allInnerTexts());
+
+    moveThePlanTo(this.planDate);
+    assertThat(page.locator(".itinerary-day h3").first()).containsText(dayMonth(30));
+    assertThat(page.locator(".itinerary-day h3").last()).containsText(dayMonth(31));
+    assertEquals(hours, page.locator(".stop-time").allInnerTexts());
+  }
+
+  private void moveThePlanTo(String isoDate) {
+    page.locator("[data-dialog='plan-config-dialog']").first().click();
+    page.locator("#eventDate").fill(isoDate);
+    page.waitForNavigation(() -> page.locator("#config-datos button[type='submit']").click());
+    awaitStyles();
+    assertThat(page.locator(".place-item")).hasCount(3);
+    assertThat(page.locator("#eventDate")).hasValue(isoDate);
+  }
+
+  private static String dayMonth(int daysAhead) {
+    return dateLabel(isoDateIn(daysAhead)).substring(0, 5);
+  }
+
   private Locator dialog() {
     return page.locator("dialog[aria-labelledby='place-detail-title']");
   }

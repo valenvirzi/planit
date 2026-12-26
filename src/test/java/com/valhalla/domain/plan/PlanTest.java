@@ -11,6 +11,7 @@ import com.valhalla.domain.user.User;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -285,6 +286,54 @@ public class PlanTest {
     // then
     assertThat(this.plan.getDayEndTime(), is(equalTo(LocalTime.of(20, 0))));
     assertThat(this.plan.getTransportMode(), is(TransportMode.BIKE));
+  }
+
+  @Test
+  void otraFechaCorreLasParadasFijadasLosMismosDiasYConservaLaHora() {
+    // given: la hora sola se fijo sin dia, y la ultima cae antes de la fecha del plan
+    PlanPlace sameDay = pinnedStop(LocalDate.of(2026, 1, 1), LocalTime.of(15, 0));
+    PlanPlace onlyTime = pinnedStop(null, LocalTime.of(18, 0));
+    PlanPlace before = pinnedStop(LocalDate.of(2025, 12, 30), LocalTime.of(9, 0));
+    PlanPlace derived = pinnedStop(LocalDate.of(2026, 1, 2), LocalTime.of(10, 0));
+    derived.setTimePinned(false);
+
+    PlanDateMove move = this.plan.updateFrom(dated(LocalDate.of(2026, 3, 1)));
+
+    // then: 59 dias, sin contar la calculada en lo que se avisa
+    assertThat(
+      move,
+      is(new PlanDateMove(59, List.of(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 2, 27))))
+    );
+    assertThat(sameDay.getVisitDate(), is(LocalDate.of(2026, 3, 1)));
+    assertThat(sameDay.getVisitTime(), is(LocalTime.of(15, 0)));
+    assertThat(onlyTime.getVisitDate(), is(nullValue()));
+    assertThat(before.getVisitDate(), is(LocalDate.of(2026, 2, 27)));
+    assertThat(derived.getVisitDate(), is(LocalDate.of(2026, 3, 2)));
+  }
+
+  @Test
+  void sinFechaAntesODespuesNoSeInventaUnaMudanza() {
+    PlanPlace stop = pinnedStop(LocalDate.of(2026, 1, 3), LocalTime.of(15, 0));
+
+    assertThat(this.plan.updateFrom(dated(null)), is(PlanDateMove.NONE));
+    assertThat(this.plan.updateFrom(dated(LocalDate.of(2026, 5, 1))), is(PlanDateMove.NONE));
+    assertThat(this.plan.updateFrom(dated(LocalDate.of(2026, 5, 1))), is(PlanDateMove.NONE));
+    assertThat(stop.getVisitDate(), is(LocalDate.of(2026, 1, 3)));
+  }
+
+  private static Plan dated(LocalDate date) {
+    Plan changes = new Plan();
+    changes.setEventDate(date);
+    return changes;
+  }
+
+  private PlanPlace pinnedStop(LocalDate date, LocalTime time) {
+    PlanPlace stop = new PlanPlace();
+    stop.setVisitDate(date);
+    stop.setVisitTime(time);
+    stop.setTimePinned(true);
+    this.plan.addPlanPlace(stop);
+    return stop;
   }
 
   @Test

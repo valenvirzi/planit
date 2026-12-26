@@ -1155,10 +1155,10 @@ public class PlanServiceImplTest {
     changes.setAdministrator(owner(OTHER_OWNER_ID, OTHER_EMAIL));
 
     // when
-    Plan updated = this.planService.updatePlan(PLAN_ID, changes, OWNER_EMAIL);
+    this.planService.updatePlan(PLAN_ID, changes, OWNER_EMAIL);
 
     // then
-    assertThat(updated, is(sameInstance(existing)));
+    Plan updated = existing;
     assertThat(updated.getName(), is(equalTo("Nombre nuevo")));
     assertThat(updated.getDescription(), is(equalTo("Descripcion nueva")));
     assertThat(updated.getEventDate(), is(equalTo(LocalDate.of(2026, 12, 31))));
@@ -1521,6 +1521,29 @@ public class PlanServiceImplTest {
 
     // then: no hay re-notificacion, el evento es la publicacion (AC-03)
     verify(this.notificationServiceMock, times(1)).notifyNewPlan(any(), any(), any());
+  }
+
+  @Test
+  public void publishPlan_loPublicaSinTocarOtroDatoYAvisaUnaSolaVez() {
+    // given
+    User owner = owner(OWNER_ID, OWNER_EMAIL);
+    Plan existing = ownedPlan(PLAN_ID, owner);
+    existing.setName("Escapada");
+    existing.setDescription("Llevar abrigo");
+    existing.setEventDate(LocalDate.of(2026, 12, 31));
+    existing.setIsPublic(false);
+    when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(existing));
+    when(this.planRepositoryMock.save(existing)).thenReturn(existing);
+
+    // when: dos veces, como con un doble toque
+    this.planService.publishPlan(PLAN_ID, OWNER_EMAIL);
+    this.planService.publishPlan(PLAN_ID, OWNER_EMAIL);
+
+    // then
+    assertThat(existing.getIsPublic(), is(true));
+    assertThat(existing.getDescription(), is(equalTo("Llevar abrigo")));
+    assertThat(existing.getEventDate(), is(equalTo(LocalDate.of(2026, 12, 31))));
+    verify(this.notificationServiceMock, times(1)).notifyNewPlan(owner, PLAN_ID, "Escapada");
   }
 
   @Test

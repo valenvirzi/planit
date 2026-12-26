@@ -164,8 +164,9 @@ public class PlanServiceImplAdminTest {
     changes.setDescription("Nueva descripcion");
     changes.setDayEndTime(LocalTime.of(10, 0));
 
-    Plan updated = planService.updateAnyPlan(PLAN_ID, changes);
+    planService.updateAnyPlan(PLAN_ID, changes);
 
+    Plan updated = stored;
     assertThat(updated.getName(), is(equalTo("Editado")));
     assertThat(updated.getDescription(), is(equalTo("Nueva descripcion")));
     // Un update del admin no pisa la ventana del dia guardada (AC-21).
@@ -180,8 +181,9 @@ public class PlanServiceImplAdminTest {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(stored));
     when(planRepositoryMock.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-    Plan updated = planService.updateAnyPlan(PLAN_ID, newPlan("Editado"));
+    planService.updateAnyPlan(PLAN_ID, newPlan("Editado"));
 
+    Plan updated = stored;
     assertThat(updated.getAdministrator().getEmail(), is(equalTo(OWNER_EMAIL)));
     assertThat(updated.getShortCode(), is(equalTo("ABCD1234")));
   }
