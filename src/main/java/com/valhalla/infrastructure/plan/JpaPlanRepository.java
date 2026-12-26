@@ -54,6 +54,7 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   Optional<Plan> findForUpdate(@Param("id") UUID id);
 
   Optional<Plan> findByShortCode(String shortCode);
+  Optional<Plan> findByDraftIdAndAdministratorEmail(UUID draftId, String administratorEmail);
   boolean existsByShortCode(String shortCode);
 
   /**

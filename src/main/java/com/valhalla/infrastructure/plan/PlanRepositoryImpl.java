@@ -69,6 +69,11 @@ public class PlanRepositoryImpl implements PlanRepository {
   }
 
   @Override
+  public Optional<Plan> findByDraftId(UUID draftId, String administratorEmail) {
+    return jpaPlanRepository.findByDraftIdAndAdministratorEmail(draftId, administratorEmail);
+  }
+
+  @Override
   public List<Plan> findByIsPublicTrue() {
     return jpaPlanRepository.findByIsPublicTrue();
   }

@@ -171,6 +171,7 @@ graph LR
 | PUT | `/api/plans/{planId}/places/{id}` | PlanPlaceRestController |
 | DELETE | `/api/plans/{planId}/places/{id}` | PlanPlaceRestController |
 | POST | `/api/plans/{planId}/places/reorder` | PlanPlaceRestController |
+| POST | `/api/plans` | PlanRestController |
 | POST | `/api/plans/{id}/publish` | PlanRestController |
 
 ### Public Routes (no login)
