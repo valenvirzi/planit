@@ -86,7 +86,7 @@ Los datos salen de los seeders (`.\scripts\gate.ps1 seed`, ver `docs/setup.md`).
    *"El plan se puede imprimir o guardar en PDF."*
 6. **Opcional, si sobra tiempo (20 s)**: en el feed (**Planes públicos**) está
    **Sorprendeme**: con una fecha de hoy o posterior arma un plan privado con paradas
-   variadas, y en su detalle aparece **Otra sugerencia** para regenerarlo. No es
+   variadas, y en su detalle **Otra sugerencia** le cambia las paradas por otras. No es
    obligatorio y no toca a "Finde en Palermo".
 
 **Traspaso:** *"Te paso a Colaborar, que muestra cómo trabajamos en equipo."*

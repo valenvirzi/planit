@@ -173,6 +173,11 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | AC-23 | Mis planes muestra los próximos por fecha y hora, después los que no tienen fecha y al final los pasados, plegados, con su cantidad y del más reciente al más viejo. Un plan de varios días es pasado cuando termina su último día. Si solo hay pasados, avisa que no hay próximos; si no hay pasados, el grupo no aparece |
 | AC-24 | Cuando hay invitaciones pendientes, Mis planes las muestra antes que la lista, en el mismo orden en pantalla, con teclado y con lector de pantalla |
 | AC-25 | Mis planes lleva a Mi calendario y a Sorprendeme desde el encabezado, también a 320px de ancho. La tarjeta de un plan ajeno nombra a quien lo organiza, nunca con su correo |
+| AC-26 | Un plan armado con Sorprendeme sigue siendo un plan sorpresa aunque se cambien sus notas, sus importes o sus paradas: quien lo edita conserva el lápiz del nombre, "Otra sugerencia" y la cantidad de personas. Escribir una nota no convierte un plan común en sorpresa |
+| AC-27 | "Otra sugerencia" cambia las paradas del mismo plan por otras de su estilo que entren en el presupuesto de ahora, sin repetir ninguna de las que estaban y hasta tres. Todo lo demás queda igual: nombre, fecha, traslado, presupuesto, visibilidad y participantes. Si hay menos lugares distintos quedan menos paradas; si no hay ninguno, no cambia nada. La página dice qué pasó y el foco queda en el recorrido o, si no cambió, en el aviso junto al botón |
+| AC-28 | "Otra sugerencia" pregunta antes solo si alguna parada tiene una nota, un horario fijado, una duración o un traslado cargado a mano. Si se cargó después de abrir la página, el servidor no cambia nada y lo avisa. Pedirla varias veces a la vez no mezcla paradas |
+| AC-29 | "Otra sugerencia" es solo de quien puede editar el plan, y solo de un plan sorpresa; para el resto responde como si el plan no existiera, y a quien fue baneado, como el resto del plan |
+| AC-30 | Sorprendeme no acepta una fecha anterior a hoy, y "hoy" es el de Buenos Aires |
 
 ## Escenarios de Test
 
@@ -196,6 +201,16 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | U-21 | Los próximos van por fecha y hora, propios y ajenos juntos; los pasados, al revés | AC-23 |
 | U-22 | Un plan de varios días sigue entre los próximos hasta su último día; uno sin fecha tiene su grupo | AC-23 |
 | U-23 | Solo la tarjeta de un plan ajeno nombra a quien organiza, sin mostrar el correo | AC-25 |
+
+### Tests Unitarios (plan sorpresa)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| U-24 | `SurpriseStyleTest`: el formato viejo de las notas se reconoce entero; cualquier otra nota es de una persona. Un estilo desconocido vale mixto | AC-26 |
+| U-25 | `SurpriseStopsTest`: las paradas son del estilo, varían de categoría, son hasta tres y nunca pasan el presupuesto; sin presupuesto no hay tope | AC-27 |
+| U-26 | `PlanPlaceEditsTest`: qué cuenta como cargado a mano en una parada | AC-28 |
+| U-27 | `PlanTest`: un plan viejo conserva su estilo al cambiar las notas y lo pasa a su campo al guardarse | AC-26 |
+| U-28 | `SurprisePlanControllerTest`: el plan nace con su estilo y sin notas; cerca de medianoche "hoy" es el de Buenos Aires | AC-26, AC-30 |
 
 ### Tests Unitarios (`infrastructure/plan/PlanServiceImplTest.java`)
 
@@ -243,6 +258,16 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | I-22 | El encabezado lleva al calendario y a Sorprendeme; el plan ajeno dice quién organiza y no ofrece eliminar | AC-25 |
 | I-23 | La cantidad de consultas de `/plans` y `/plans/calendar` no crece con la cantidad de planes | AC-01 |
 
+### Tests de Integracion (`integration/SurprisePlanIntegrationTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-24 | Un plan con el formato viejo sigue siendo sorpresa y ese texto no sale en el detalle, la vista pública, Mis planes ni la API; editar notas e importes no le saca nada; una nota parecida no convierte un plan común | AC-26 |
+| I-25 | "Otra sugerencia" cambia las paradas sin crear otro plan ni tocar el resto; con un solo lugar distinto, con ninguno, con presupuesto cero, sin presupuesto, sin paradas y con fecha pasada | AC-27 |
+| I-26 | Con una nota cargada no cambia nada hasta que se acepta perderla | AC-28 |
+| I-27 | Participante, persona baneada, tercero, sin sesión, sin CSRF y plan común quedan afuera; el editor puede | AC-29 |
+| I-28 | La copia de un plan sorpresa, viejo o nuevo, también lo es | AC-26 |
+
 ### Tests de Integracion (`infrastructure/PlanRepositoryTest.java`)
 
 | # | Test | AC que cubre |
@@ -260,6 +285,7 @@ de "Crear plan" hay links a "Mi calendario" y a "Sorprendeme".
 | E-05 | `PlansViewE2E` | Los pasados están plegados y se abren con Enter. A 320px la invitación está antes que la lista, se acepta, y el link al calendario funciona | AC-23, AC-24, AC-25 |
 | E-02 | `PlanParticipantsE2E` | El dueño cambia el rol; el editor no ve el control ni el correo y el rol se mantiene. Una invitación fallida conserva lo escrito, una pendiente se cancela y salir de un plan pregunta antes | AC-14, AC-15, AC-18, AC-19, AC-20 |
 | E-03 | `PlanDetailConfigurationE2E` | El dueño cambia datos y permisos desde `#configuracion` sin salir del detalle; un nombre en blanco no cierra el diálogo ni pierde los otros cambios; cambiar de pestaña con cambios sin guardar pregunta antes | AC-03, AC-12, AC-16 |
+| E-06 | `SurprisePlanE2E` | Con el teclado, "Otra sugerencia" cambia las paradas y deja el foco en el recorrido; con una nota cargada pregunta y se puede cancelar; sin otros lugares lo dice junto al botón; tres pedidos a la vez dejan un solo recorrido | AC-27, AC-28 |
 | E-04 | `PlanBanE2E` | Banear y eliminar preguntan antes, con mouse y desde un teléfono; Escape y Cancelar no cambian nada | AC-17 |
 
 ## Referencia de Implementacion
@@ -800,8 +826,10 @@ File: `src/main/webapp/WEB-INF/templates/pages/plans/detail.html`
 - Los importes son opcionales en conjunto, no negativos, con hasta dos decimales y un maximo de 9.999.999.999,99; el limite superior debe ser mayor o igual al inferior.
 - Importes iguales se muestran como monto unico. Cero es una estimacion gratuita; dos importes vacios significan "Sin estimar" en el detalle y permiten conservar una aclaracion.
 - Un error conserva el formulario y no modifica el presupuesto guardado. Los demas formularios del plan no sobrescriben el presupuesto.
-- Al clonar un plan accesible se copia su presupuesto. Los snapshots previos de Guardados no incluyen presupuesto.
+- La cantidad de personas la carga Sorprendeme: el formulario de presupuesto no la pide y guardarlo la conserva.
+- Al clonar un plan accesible se copia su presupuesto, con la cantidad de personas. Los snapshots previos de Guardados no incluyen presupuesto.
 - Persistencia: columnas nullable `budget_min`, `budget_max` (decimal 12,2) y `budget_notes` (varchar 500) en `plans`. El `hbm2ddl.auto=update` existente las incorpora al iniciar sin resetear datos; planes previos quedan sin estimar.
+- El estilo de un plan sorpresa se guarda en `surprise_style` (varchar 20, nullable) y es lo que lo hace sorpresa. Los planes anteriores a esa columna lo tienen escrito en `budget_notes` con un formato exacto, que solo conoce `SurpriseStyle`: se leen como planes sorpresa sin notas y pasan a la columna la proxima vez que se guardan.
 
 ### Escenarios de test del presupuesto
 
