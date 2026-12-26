@@ -90,13 +90,15 @@ public interface PlanService {
     boolean canCancel
   ) {}
 
+  // Para quien la recibe: de quién es la dice el nombre, nunca el correo. inviterId es null si ese
+  // perfil no abre.
   record PendingInvitation(
     UUID id,
     UUID planId,
     String planName,
     boolean isPublic,
     String inviterName,
-    String inviterEmail,
+    UUID inviterId,
     String role,
     LocalDate eventDate,
     LocalTime eventTime

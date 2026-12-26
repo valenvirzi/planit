@@ -740,6 +740,30 @@ public class PlanServiceImplTest {
     assertNothingWasMutated();
   }
 
+  /** 11-PROF AC-26: el perfil de una cuenta desactivada no abre, así que no hay a dónde linkear. */
+  @Test
+  public void getPendingInvitations_traeElPerfilDeQuienInvitaSoloSiAbre() {
+    Plan plan = invitationPlan(false);
+    User inviter = plan.getAdministrator();
+    plan
+      .getInvitations()
+      .add(new PlanInvitation(plan, owner(INVITED_ID, UNKNOWN_EMAIL), inviter, "guest"));
+    when(this.planRepositoryMock.findByInvitationsRecipientEmail(UNKNOWN_EMAIL))
+      .thenReturn(List.of(plan));
+
+    inviter.setActive(true);
+    assertThat(
+      this.planService.getPendingInvitations(UNKNOWN_EMAIL).getFirst().inviterId(),
+      is(inviter.getId())
+    );
+
+    inviter.setActive(false);
+    assertThat(
+      this.planService.getPendingInvitations(UNKNOWN_EMAIL).getFirst().inviterId(),
+      is(nullValue())
+    );
+  }
+
   @Test
   public void getPendingInvitations_dePlanPrivadoMarcaIsPublicEnFalso() {
     // given

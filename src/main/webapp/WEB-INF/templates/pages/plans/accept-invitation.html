@@ -7,7 +7,7 @@
        está disponible, sin ningún dato del plan (PlanService.getInvitation). -->
   <section class="panel p-6 sm:p-8">
     <h1 class="text-2xl font-semibold text-gray-900 wrap-anywhere"
-      th:with="inviter=${#strings.isEmpty(invitation.inviterName) ? invitation.inviterEmail : invitation.inviterName}"
+      th:with="inviter=${#strings.isEmpty(invitation.inviterName) ? 'Alguien' : invitation.inviterName}"
       th:text="|${inviter} te invita a “${invitation.planName}”|">Lucía te invita a “Noche de cine”</h1>
     <dl class="mt-5 space-y-4">
       <div th:if="${invitation.eventDate != null}">
