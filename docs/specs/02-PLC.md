@@ -34,6 +34,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-17 | La ficha publica `/places/{id}` tiene nombre, categoria, direccion, foto, descripcion, mapa y los planes publicos que vienen con ese lugar. Su accion principal es "Sumar a un plan"; "Compartir" y "Ver más lugares" (a `/explore`) la acompañan. Un id que no existe responde 404 con "No encontramos este lugar" |
 | AC-18 | "Sumar a un plan" abre `/explore?place={id}` con el detalle de ese lugar ya abierto, el foco en su titulo y el selector de plan a mano (05-APL-FE AC-01), en celular y en desktop. Sin sesion pasa por el login, o por el registro, y vuelve ahi. Cerrar el detalle lleva el foco a su pin y saca `place` de la URL; Atras vuelve a la ficha. Un id que no existe deja el explorador como siempre y avisa "No encontramos ese lugar. Puede que ya no esté en PlanIt." |
 | AC-19 | "Cómo llegar" abre Google Maps con el mismo destino en la ficha, el explorador, el detalle del plan y la vista publica: nombre y direccion. Sin direccion usa las coordenadas; sin ninguna de las dos no hay link |
+| AC-20 | `/explore?create` abre la creacion de un plan apenas carga: el formulario a la vista, en celular en la pestaña Planes, y el foco en el nombre (en pantallas tactiles, en el paso). Es el destino de "Crear plan" en el feed, en su estado vacio, en "Mis planes" y, sin sesion, en el panel Planes. Sin sesion pasa por el login, o por el registro, y vuelve ahi. Recargar conserva el formulario, con la pregunta de siempre si hay algo cargado; cerrarlo saca `create` de la URL y Atras vuelve a la pagina anterior. Con `place` el lugar se muestra al lado desde 1280px, sin tomar el foco; debajo de ese ancho, o si no existe, solo se ve el formulario. `/explore` sin `create` no cambia |
 
 ## Escenarios de Test
 
@@ -44,6 +45,9 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | U-01 | `listPlaces()` sin argumentos retorna la vista de explorar | AC-14 |
 | U-02 | `listPlaces()` no pone `places` ni `categories` en el modelo: el listado lo pide el JS a `/api/places` | AC-14 |
 | U-03 | `listPlaces()` arma `defaultPlanSettings` y `today` para el panel de alta de plan | AC-14 |
+| U-12 | `createPlan()` con sesion devuelve la vista de explorar | AC-20 |
+| U-13 | `createPlan()` sin sesion redirige al login con la vuelta a `/explore?create` | AC-20 |
+| U-14 | `createPlan()` conserva `place` en la vuelta solo si es un id | AC-20 |
 
 ### Tests Unitarios (`presentation/place/DirectionsTest.java`)
 
@@ -76,6 +80,8 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | I-12 | La ficha linkea a Google Maps con nombre y direccion, con coordenadas si no hay direccion, y sin link si no hay ninguna | AC-19 |
 | I-13 | "Sumar a un plan" va a `/explore?place={id}` con sesion y al login con esa vuelta sin ella | AC-17, AC-18 |
 | I-14 | Un lugar que no existe responde 404 con su titulo | AC-17 |
+| I-15 | `GET /explore?create` sin sesion redirige al login con la vuelta; con sesion, y con un `place` cualquiera, responde 200 | AC-20 |
+| I-16 | Sin sesion, "Crear plan" del panel Planes linkea al login con la vuelta a la creacion | AC-20 |
 
 ### Tests de Integracion (`integration/PlaceRestControllerTest.java`)
 
@@ -106,6 +112,10 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | E-07 | `PlaceShareE2E.theOpenedPlaceClosesIntoItsPinAndGoesBackToTheSheet` | Con sesion: se agrega al plan, Escape lleva el foco al pin y limpia la URL, Atras vuelve a la ficha | AC-18 |
 | E-08 | `PlaceShareE2E.anUnknownPlaceLeavesTheExplorerUsable` | Un id que no existe y uno que no es un id: aviso y explorador entero | AC-18 |
 | E-09 | `PlacesViewE2E.shouldShowTheOpeningHoursInWords` | Los horarios guardados con el formato de OpenStreetMap se leen en palabras | AC-04 |
+| E-10 | `CreatePlanLinkE2E.fromTheFeedTheFormTakesTheFocusAndCancelStaysInExplore` | Del feed con teclado al nombre del plan; cancelar limpia la URL y Atras vuelve al feed | AC-20 |
+| E-11 | `CreatePlanLinkE2E.reloadingKeepsTheFormAndAsksBeforeLosingTheDraft` | Recargar con algo cargado pregunta; sin nada vuelve a mostrar el formulario | AC-20 |
+| E-12 | `CreatePlanLinkE2E.aNewAccountLandsOnTheFormOnAPhone` | En un telefono de 320px y sin cuenta: feed, registro y el formulario a la vista | AC-20 |
+| E-13 | `CreatePlanLinkE2E.aPlaceInTheUrlNeverTakesTheFocusFromTheForm` | Con un lugar, con uno que no existe y a 1024px | AC-20 |
 
 ## Notas / decisiones de diseño
 
@@ -115,8 +125,12 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 - **La ficha `/places/{id}` es para compartir.** Se abre sin sesion desde un link y su siguiente
   paso es volver al explorador con ese lugar abierto (AC-18): el selector de plan vive en un solo
   lado.
-- **El destino de "Cómo llegar" sale del texto y no de la coordenada**, que en el catalogo puede
-  estar corrida; el nombre desambigua direcciones vagas ("Palermo"). La regla esta una vez por
+- **`?create` vive en la URL solo mientras el formulario esta abierto** (AC-20): recargar lo vuelve
+  a mostrar y cerrarlo deja `/explore`. Es el unico parametro que pide sesion, porque crear la pide.
+  Al cargar en una pantalla tactil el foco va al paso y no al campo, para no abrir el teclado sobre
+  una pagina que todavia no se leyo; es la regla de `autofocus` del layout.
+- **El destino de "Cómo llegar" sale del texto y no de la coordenada**, que en un
+  lugar cargado a mano puede estar corrida; el nombre desambigua direcciones vagas. La regla esta una vez por
   lenguaje: `Directions` en las plantillas del servidor y `directionsUrl` (`lib/places-map.js`) en
   el navegador.
 - **Trello**: el check `PLC-010` de la card PLC figura COMPLETE por un archivo que no existe.
@@ -448,25 +462,25 @@ public class PlaceDataSeeder implements ApplicationListener<ContextRefreshedEven
         if (seeded || placeRepository.count() > 0) return;
         seeded = true;
         savePlace("El Sanjuanino", "Classic porteno empanadas and northern food",
-            "RESTAURANT", "Av. del Libertador 1234", -34.5895, -58.4095);
+            "RESTAURANT", "Posadas 1515", -34.58727, -58.38739);
         savePlace("La Viruta", "Tango milonga and dance school in Palermo",
-            "NIGHTLIFE", "Armenia 1366", -34.6025, -58.4185);
+            "NIGHTLIFE", "Armenia 1366", -34.59163, -58.43087);
         savePlace("MALBA", "Museum of Latin American Art of Buenos Aires",
-            "MUSEUM", "Av. Figueroa Alcorta 3415", -34.5833, -58.3928);
+            "MUSEUM", "Av. Figueroa Alcorta 3415", -34.57688, -58.40339);
         savePlace("Plaza Serrano", "Plaza with artisan market on Sundays",
-            "SHOPPING", "Plaza Cortazar, Palermo", -34.5818, -58.4187);
+            "SHOPPING", "Serrano y Honduras, Palermo", -34.58876, -58.43017);
         savePlace("Cafe Tortoni", "Oldest cafe in Buenos Aires (1858)",
-            "CAFE", "Av. de Mayo 825", -34.6083, -58.3722);
+            "CAFE", "Av. de Mayo 825", -34.60869, -58.37811);
         savePlace("Parque Tres de Febrero", "Large park with lakes and green areas",
-            "PARK", "Palermo", -34.5747, -58.4103);
+            "PARK", "Av. Iraola y Av. Pedro Montt, Palermo", -34.57292, -58.4157);
         savePlace("El Ateneo Grand Splendid", "Bookstore in a former theater",
-            "CULTURE", "Av. Santa Fe 1860", -34.5967, -58.3817);
+            "CULTURE", "Av. Santa Fe 1860", -34.59598, -58.39426);
         savePlace("Cerveceria General San Martin", "Craft brewery with live shows",
-            "BAR", "Av. Corrientes 1475", -34.6033, -58.3817);
+            "BAR", "Av. Corrientes 1475", -34.60395, -58.38755);
         savePlace("Planetario Galileo Galilei", "Planetarium in Parque Tres de Febrero",
-            "CULTURE", "Av. Sarmiento s/n", -34.5725, -58.4172);
+            "CULTURE", "Av. Sarmiento y Belisario Roldán", -34.56965, -58.41172);
         savePlace("Parrilla Don Julio", "Internationally award-winning grill",
-            "RESTAURANT", "Guatemala 4699", -34.5892, -58.4262);
+            "RESTAURANT", "Guatemala 4699", -34.58632, -58.42433);
         LOGGER.info("Place seed data loaded");
     }
 

@@ -1,12 +1,14 @@
 package com.valhalla.infrastructure;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,6 +34,7 @@ import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
 import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -256,6 +259,48 @@ public class DemoShowcaseSeederTest {
     );
   }
 
+  /**
+   * U-50: con las ubicaciones del catalogo, "Finde en Palermo" recorre Palermo sin ir y volver
+   * (del museo al parque, del parque a la plaza) y deja El Sanjuanino para el dia siguiente: la
+   * demo muestra asi un itinerario de dos dias.
+   */
+  @Test
+  public void elFindeRecorreElCatalogoEnOrdenYCierraAlDiaSiguiente() {
+    // given
+    givenEnabledSeederWithGhosts();
+    List<Place> catalogue = seededCatalogue();
+    when(this.placeRepositoryMock.findAll()).thenReturn(catalogue);
+
+    // when
+    this.seeder.onApplicationEvent(null);
+
+    // then
+    Plan weekend = savedPlan(MARKER);
+    assertThat(
+      weekend
+        .getPlanPlaces()
+        .stream()
+        .map(stop -> stop.getPlace().getName() + " " + stop.getVisitTime())
+        .toList(),
+      contains(
+        "MALBA 15:00",
+        "Planetario Galileo Galilei 16:35",
+        "Parque Tres de Febrero 18:10",
+        "Plaza Serrano 19:20",
+        "La Viruta 20:25",
+        "El Sanjuanino 15:00"
+      )
+    );
+    assertThat(
+      weekend
+        .getPlanPlaces()
+        .stream()
+        .map(stop -> ChronoUnit.DAYS.between(weekend.getEventDate(), stop.getVisitDate()))
+        .toList(),
+      contains(0L, 0L, 0L, 0L, 0L, 1L)
+    );
+  }
+
   @Test
   public void usaLosServiciosRealesParaRolesSolicitudesBaneosEInvitaciones() {
     // given
@@ -384,6 +429,16 @@ public class DemoShowcaseSeederTest {
       places.add(place);
     }
     return places;
+  }
+
+  /** Los lugares tal como los deja PlaceDataSeeder en una base vacia. */
+  private static List<Place> seededCatalogue() {
+    PlaceRepository empty = mock(PlaceRepository.class);
+    new PlaceDataSeeder(empty).ensureSeeded();
+    ArgumentCaptor<Place> places = ArgumentCaptor.forClass(Place.class);
+    verify(empty, atLeastOnce()).save(places.capture());
+    places.getAllValues().forEach(place -> place.setId(UUID.randomUUID()));
+    return places.getAllValues();
   }
 
   private User userWith(String email) {

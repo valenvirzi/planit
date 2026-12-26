@@ -19,7 +19,7 @@
             </p>
           </div>
           <!-- Como en un muro: si nada de lo que hay te interesa, armás el tuyo desde cero.
-               La creacion vive en el modal de /explore. -->
+               La creacion vive en /explore: ?create la abre directamente. -->
           <div class="flex flex-wrap gap-2">
           <!-- [SURPRISE] Atajo del feed: preguntas mínimas y plan privado generado. Es una accion y
                no un alcance del feed, por eso va junto a "Crear plan" y no entre las pestañas. -->
@@ -29,7 +29,7 @@
             </svg>
             Sorprendeme
           </a>
-          <a th:href="@{/explore}"
+          <a th:href="@{/explore?create}"
             class="btn-app">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
@@ -184,7 +184,7 @@
         <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
           class="panel px-6 py-10 text-center">
           <p class="mb-4 text-lg text-gray-700">Todavía no hay planes públicos.</p>
-          <a th:href="@{/explore}"
+          <a th:href="@{/explore?create}"
             class="btn-app">
             Sé el primero en crear uno
           </a>

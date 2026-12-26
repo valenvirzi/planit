@@ -76,6 +76,10 @@ public class DemoInteractionSeeder implements ApplicationListener<ContextRefresh
     "Nos juntamos a charlar de todo un poco, sin apuro y sin itinerario fijo. ";
   private static final String LONG_DESCRIPTION = LONG_SENTENCE.repeat(20);
 
+  /** Los dos lugares propios de esta muestra, para ver la foto que carga y la que no. */
+  static final String BAR_IDEAL = "Bar Ideal";
+  static final String CONFITERIA_DEL_MOLINO = "Confiteria del Molino";
+
   /** Plan demo: nace publico porque el shortCode es el marcador y el guardado exige publico. */
   private record DemoPlan(
     String shortCode,
@@ -321,8 +325,12 @@ public class DemoInteractionSeeder implements ApplicationListener<ContextRefresh
     this.planRepository.save(newPlan(EMPTY_LAYOUT, ghosts.get(CAMILA)));
 
     Plan past = newPlan(PAST_LAYOUT, ghosts.get(TOMAS));
-    addStop(past, savePlace("Bar Ideal", GOOD_IMAGE_URL), 1);
-    addStop(past, savePlace("Confiteria del Molino", BROKEN_IMAGE_URL), 2);
+    addStop(past, savePlace(BAR_IDEAL, PlaceDataSeeder.BAR_IDEAL, GOOD_IMAGE_URL), 1);
+    addStop(
+      past,
+      savePlace(CONFITERIA_DEL_MOLINO, PlaceDataSeeder.CONFITERIA_DEL_MOLINO, BROKEN_IMAGE_URL),
+      2
+    );
     this.planRepository.save(past);
   }
 
@@ -351,14 +359,12 @@ public class DemoInteractionSeeder implements ApplicationListener<ContextRefresh
     plan.addPlanPlace(stop);
   }
 
-  private Place savePlace(String name, String imageUrl) {
+  private Place savePlace(String name, PlaceDataSeeder.Location location, String imageUrl) {
     Place place = new Place();
     place.setName(name);
     place.setDescription("Parada del recorrido demo, con foto cargada.");
     place.setCategory(PlaceCategory.BAR);
-    place.setAddress("Buenos Aires");
-    place.setLatitude(-34.6037);
-    place.setLongitude(-58.3816);
+    location.applyTo(place);
     place.setImageUrl(imageUrl);
     this.placeRepository.save(place);
     return place;

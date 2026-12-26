@@ -412,10 +412,10 @@
           <input v-model="plansQuery" type="search" placeholder="Buscar planes públicos"
             aria-label="Buscar planes públicos"
             class="field field--sm" />
-          <!-- [APL/T12] Sin sesión el "+" no abre el wizard: manda al login conservando a
-               dónde volver (mismo patrón que el CTA anónimo de la vista pública, T_PVP_007).
+          <!-- [APL/T12] Sin sesión el "+" no abre el wizard: manda al login y vuelve
+               con la creación abierta (mismo patrón que el CTA anónimo de la vista pública, T_PVP_007).
                Con sesión sigue abriendo la creación. th:if es server-side (guide-js R3). -->
-          <a th:if="${!isLogged}" th:href="@{/auth/login?redirect=/explore}"
+          <a th:if="${!isLogged}" th:href="@{/auth/login(redirect='/explore?create')}"
             class="btn-app btn-app--sm">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />

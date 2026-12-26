@@ -45,16 +45,16 @@ public class PlanItShowcaseSeeder implements ApplicationListener<ContextRefreshe
 
   private static final String PLAN_NAME = "Agenda PlanIt: clásicos porteños";
   private static final String PLAN_DESCRIPTION =
-    "La agenda que armamos desde PlanIt: café con historia, una librería que era un teatro, " +
-    "una vuelta por el centro y una parrilla para cerrar la tarde.";
+    "La agenda que armamos desde PlanIt: café con historia, una vuelta por el centro, " +
+    "una librería que era un teatro y una parrilla para cerrar la tarde.";
   private static final int DAYS_FROM_NOW = 10;
   private static final String START_HOUR = "11:00";
   private static final String DAY_END = "23:00";
 
   private static final List<String> STOPS = List.of(
     "Cafe Tortoni",
-    "El Ateneo Grand Splendid",
     "Obelisco de Buenos Aires",
+    "El Ateneo Grand Splendid",
     "Parrilla Don Julio"
   );
 
