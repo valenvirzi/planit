@@ -14,21 +14,22 @@ colors:
   text-meta: "oklch(55.1% 0.027 264.364)"
   border: "#adb5bd"
   border-interactive: "#7c848c"
-  star: "#f59e0b"
+  star: "#cb6e06"
+  star-hover: "#a35200"
   danger: "oklch(50.5% 0.213 27.518)"
   danger-surface: "oklch(93.6% 0.032 17.717)"
   success: "oklch(52.7% 0.154 150.069)"
   success-surface: "oklch(96.2% 0.044 156.743)"
   category-restaurant: "#e74c3c"
   category-bar: "#9b59b6"
-  category-cafe: "#e67e22"
+  category-cafe: "#d96d0c"
   category-museum: "#3498db"
-  category-park: "#2ecc71"
-  category-shopping: "#f39c12"
-  category-nightlife: "#1abc9c"
+  category-park: "#1f8c50"
+  category-shopping: "#9f7700"
+  category-nightlife: "#0fa294"
   category-culture: "#34495e"
   category-sport: "#e91e63"
-  category-other: "#95a5a6"
+  category-other: "#6f8588"
   dark-page: "#030712"
   dark-surface: "#111827"
   dark-card: "#1f2937"
@@ -39,6 +40,8 @@ colors:
   dark-text-faint: "#9ca3af"
   dark-link: "#60a5fa"
   dark-danger: "#f87171"
+  dark-star: "#f59e0b"
+  dark-star-hover: "#fcd34d"
 typography:
   display:
     fontFamily: "Bree Serif, Georgia, Times New Roman, serif"
@@ -218,16 +221,16 @@ Neutros fríos y un azul profundo que marca la acción; diez colores de categor�
 
 ### Estados y datos
 
-- **Ámbar de Estrella** (#f59e0b): solo calificaciones.
+- **Ámbar de Estrella** (#cb6e06, `--star`): solo calificaciones. Mide 3.64:1 sobre blanco y 3.31:1 sobre Mesa; con el mouse encima baja a #a35200. La estrella llena es sólida y la vacía es un contorno en Borde Accionable (`--star-empty`): se distinguen por la forma y no solo por el color.
 - **Peligro** (`red-700` sobre `red-100`) y **Éxito** (`green-700` sobre `green-100`): avisos y badges de estado.
 
 ### Categorías
 
-Un color por valor de `PlaceCategory`: Restaurante #e74c3c, Bar #9b59b6, Café #e67e22, Museo #3498db, Parque #2ecc71, Compras #f39c12, Noche #1abc9c, Cultura #34495e, Deporte #e91e63 y Otros #95a5a6. Se usan en pines del mapa, el canto izquierdo de la ficha de lugar y su etiqueta. El JS los lee desde el token con `categoryColor()`.
+Un color por valor de `PlaceCategory`: Restaurante #e74c3c, Bar #9b59b6, Café #d96d0c, Museo #3498db, Parque #1f8c50, Compras #9f7700, Noche #0fa294, Cultura #34495e, Deporte #e91e63 y Otros #6f8588. El ícono blanco mide al menos 3:1 sobre todos; un color nuevo tiene que cumplirlo y separarse de los otros nueve. Se usan en pines del mapa, el canto izquierdo de la ficha de lugar y su etiqueta. El JS los lee desde el token con `categoryColor()`.
 
 ### Tema oscuro
 
-La página baja a #030712, las secciones a #111827 y las tarjetas suben a #1f2937, con controles en #374151. El texto va de #f9fafb a #9ca3af. Los links usan #60a5fa, porque el Azul de Ruta mide 1.81:1 sobre la tarjeta oscura; `.text-primary` ya hace ese cambio solo. Los anillos de selección pasan a Azul Señal y los textos de peligro a #fca5a5. La marca y las categorías no cambian de valor; la etiqueta de categoría (`.place-category-label`) mezcla su color con el texto en los dos temas, 55% en claro y 45% en oscuro, porque ocho de los diez colores puros no llegan a 4.5:1 como letra.
+La página baja a #030712, las secciones a #111827 y las tarjetas suben a #1f2937, con controles en #374151. El texto va de #f9fafb a #9ca3af. Los links usan #60a5fa, porque el Azul de Ruta mide 1.81:1 sobre la tarjeta oscura; `.text-primary` ya hace ese cambio solo. Los anillos de selección pasan a Azul Señal y los textos de peligro a #fca5a5. La estrella vuelve al ámbar claro (#f59e0b, #fcd34d con el mouse encima) y la vacía queda en #9ca3af, más apagada que la llena. La marca y las categorías no cambian de valor; la etiqueta de categoría (`.place-category-label`) mezcla su color con el texto en los dos temas, 55% en claro y 45% en oscuro, porque ocho de los diez colores puros no llegan a 4.5:1 como letra.
 
 ### Named Rules
 
@@ -374,7 +377,7 @@ Quien puede editar ve una manija de seis puntos. Al arrastrar, la fila se levant
 
 ### Ficha de lugar y pines
 
-En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su categoría y foto a la derecha. El pin es un círculo de 32px con borde blanco, el color de la categoría y su ícono en blanco. En el recorrido de un plan, el pin lleva el número de la parada en Tinta de Barra sobre blanco, con el color de la categoría como anillo.
+En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su categoría y foto a la derecha. En tema oscuro, un filtro oscurece solo los azulejos del mapa y la línea del recorrido pasa a #60a5fa; pines, popups y crédito no cambian. El pin es un círculo de 32px con borde blanco, el color de la categoría y su ícono en blanco. En el recorrido de un plan, el pin lleva el número de la parada en Tinta de Barra sobre blanco, con el color de la categoría como anillo.
 
 ### Aviso temporal
 

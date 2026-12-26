@@ -12,14 +12,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * [17-DIS] El modo oscuro no puede dejar texto invisible: los controles nativos y las etiquetas
- * de categoria tienen que conservar contraste sobre las superficies oscuras.
+ * [17-DIS] El modo oscuro no puede dejar texto invisible: los controles nativos, las etiquetas
+ * de categoria y los iconos de los pines tienen que conservar contraste sobre las superficies oscuras.
  */
 public class ExploreDarkContrastE2E extends E2eBase {
 
   /**
-   * Recorre los textos que se pintan con color propio (etiquetas de categoria y opciones de los
-   * selects) y devuelve los que no llegan a AA. Tambien verifica que el navegador reciba
+   * Recorre los textos que se pintan con color propio (etiquetas de categoria, opciones de los
+   * selects e iconos de los pines) y devuelve los que no llegan a AA. Tambien verifica que el navegador reciba
    * {@code color-scheme: dark}, que es lo que pinta el popup nativo del select en oscuro.
    */
   private static final String AUDIT =
@@ -72,6 +72,22 @@ public class ExploreDarkContrastE2E extends E2eBase {
         if (value < 4.5) {
           failures.push('categoria ' + label.textContent.trim() + ': ' + value.toFixed(2));
         }
+      }
+
+      const pins = Array.from(document.querySelectorAll('.custom-marker [data-category]'));
+      if (pins.length < 10) failures.push('pines: ' + pins.length);
+      for (const pin of pins) {
+        const style = getComputedStyle(pin);
+        const value = ratio(parse(style.color), parse(style.backgroundColor));
+        if (value < 3) failures.push('pin ' + pin.dataset.category + ': ' + value.toFixed(2));
+      }
+
+      // El mapa se oscurece en los azulejos y en ninguna otra capa.
+      const filterOf = (selector) => getComputedStyle(document.querySelector(selector)).filter;
+      if (filterOf('.leaflet-tile-pane') === 'none') failures.push('el mapa sigue claro');
+      for (const pane of ['.leaflet-map-pane', '.leaflet-marker-pane', '.leaflet-popup-pane',
+        '.leaflet-overlay-pane', '.leaflet-control-container']) {
+        if (filterOf(pane) !== 'none') failures.push('filtro en ' + pane);
       }
 
       const options = Array.from(document.querySelectorAll('option'));
