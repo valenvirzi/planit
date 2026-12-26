@@ -335,7 +335,7 @@ public class UserAuthViewE2E extends E2eBase {
 
     thenTheHeadingIs("La página quedó vieja");
     page.click(BACK_LINK);
-    page.waitForSelector("#btn-register");
+    thenWhatWasTypedIsBack();
     assertThat(page.inputValue("#firstName"), is(FIRST_NAME));
     assertThat(page.inputValue("#lastName"), is("Pérez \"Ñandú\""));
     assertThat(page.inputValue("#email"), is(EMAIL));
@@ -356,7 +356,7 @@ public class UserAuthViewE2E extends E2eBase {
     page.click(BACK_LINK);
     page.waitForSelector("#btn-login");
     whenSigningInOnTheOpenPage(EMAIL, PASSWORD);
-    page.waitForSelector("#profile-form");
+    thenWhatWasTypedIsBack();
     assertThat(page.inputValue("#firstName"), is("Ana María"));
 
     // Lo mismo, pero en esta pestaña entra otra cuenta: lo de Ana no es suyo.
@@ -365,7 +365,9 @@ public class UserAuthViewE2E extends E2eBase {
     page.click(BACK_LINK);
     page.waitForSelector("#btn-login");
     whenSigningInOnTheOpenPage(OTHER_EMAIL, PASSWORD);
-    page.waitForSelector("#profile-form");
+    // Vuelve al perfil de Ana, que para esta cuenta es la vista pública.
+    page.waitForSelector("main h1:has-text('Ana Perez')");
+    open("/profile");
     assertThat(page.inputValue("#firstName"), is("Otra"));
   }
 
@@ -407,6 +409,10 @@ public class UserAuthViewE2E extends E2eBase {
     page.fill("#email", email);
     page.fill("#password", password);
     page.click("#btn-login");
+  }
+
+  private void thenWhatWasTypedIsBack() {
+    page.waitForSelector(".planit-toast:has-text('Recuperamos lo que habías escrito')");
   }
 
   private void thenTheHeadingIs(String heading) {
