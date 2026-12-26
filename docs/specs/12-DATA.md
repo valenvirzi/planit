@@ -172,7 +172,7 @@ sin dependencias de red en ningun test.
 | I-40 | Una coordenada fuera de rango, no numérica o vacía, en el alta o en la edición, re-renderiza el form con un solo error en ese campo, conserva lo escrito y no persiste | AC-16 |
 | I-41 | Los límites exactos, la coma decimal y los espacios alrededor se aceptan | AC-16 |
 | I-42 | La edición de un lugar guardado sin ubicación lo avisa; el alta no | AC-16 |
-| I-47 | El form abierto con `importView` vuelve a esa zona del importador al guardar y al cancelar; un valor con otra forma vuelve al listado | AC-05 |
+| I-47 | El form abierto con `importView` vuelve a esa zona del importador al guardar y al cancelar, también si se sigue el link al lugar ya guardado; un valor con otra forma vuelve al listado | AC-05 |
 
 ### Tests de Integracion (`infrastructure/place/PlaceRepositoryTest.java`)
 

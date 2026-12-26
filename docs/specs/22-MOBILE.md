@@ -40,7 +40,10 @@ escritorio.
   `overflow-y-auto`), con **cruz de cierre**; el detalle de un lugar aparece como **card
   superpuesta centrada** (márgenes a los costados, esquinas redondeadas, scroll interno),
   no edge-to-edge.
-- **AC-06:** el target de la hamburguesa cumple **≥44×44 px** (umbrales Apple/Google de touch).
+- **AC-06:** el target de la hamburguesa cumple **≥44×44 px** (umbrales Apple/Google de touch). Con
+  pantalla táctil (`pointer: coarse`) también lo cumplen los links que van solos ("Registrate
+  acá", "¿Olvidaste tu contraseña?", "Cómo llegar"), el zoom de los mapas y los botones de una
+  portada. Con mouse no cambian.
 - **AC-07:** los filtros viven dentro del panel de la pestaña Places (≤60 vh, scrolleable) y el
   mapa conserva siempre su franja visible detrás; sin tab activo, el mapa queda limpio.
 - **AC-08:** **cero JS nuevo**: se reutiliza `data-menu-toggle`; las ediciones mínimas a JS
@@ -89,12 +92,15 @@ al medir boxes.
   atrás; con Tab, la entrada enfocada entra sola en la vista (AC-09).
 - **T-MOB-011 — la barra en una fila:** de 320 a 1280 px, sin sesión, con sesión y en admin, la
   barra mide lo que publica `--nav-h` y no hay scroll horizontal (AC-01).
+- **T-MOB-012 — lo que se toca suelto:** a 320 y 390 px con pantalla táctil, los links de login y
+  registro, "Cómo llegar", el zoom del mapa y compartir de una portada miden ≥44 px sin sumar
+  scroll horizontal; en desktop conservan su tamaño (AC-06).
 
 ## Notas / decisiones de diseño
 
-- **Barra anónima angosta.** Debajo de 384 px se achican los huecos y debajo de 360 px la marca
-  muestra solo el logo ("PlanIt" queda como nombre accesible): "Planes públicos" e "Iniciar sesión"
-  se conservan los dos.
+- **Barra anónima angosta.** Debajo de 384 px se achican los huecos. No hay un ancho fijo para la
+  marca: si el nombre no entra al lado de los links queda recortado y se ve solo el logo ("PlanIt"
+  sigue como nombre accesible). "Planes públicos" e "Iniciar sesión" se conservan los dos.
 - **Hamburguesa solo autenticada.** El navbar anónimo no la tiene: un E2E
   de PPV pinea que el navbar anónimo **no** tiene `#navbar-menu-btn`, y sumarle la hamburguesa
   rompía ese contrato sin ganancia real. En desktop el navbar anónimo muestra todo en una fila.
@@ -106,8 +112,10 @@ al medir boxes.
   form `POST /profile/theme`; la hamburguesa gana `ml-auto` para que el par [hamburguesa][toggle]
   quede pegado al canto derecho y el bloque autenticado de desktop gana `md:ml-auto` para no
   centrarse con el tercer hijo. El anónimo no tiene control de tema: sigue al sistema.
-- **Touch targets:** ≥44 px solo en la hamburguesa (AC-06 literal de la card); el resto de los
-  controles quedó en el estándar actual (~36 px) — desviación asumida.
+- **Touch targets:** la regla es una clase, `.link--alone`, más el zoom de Leaflet y
+  `.cover-action`, todo dentro de `@media (pointer: coarse)` en `brand.css`. Un link en medio de un
+  párrafo no la lleva. Los botones compactos de filas y tarjetas (`--sm`) siguen en 36 px —
+  desviación asumida.
 - **Padding inferior de la fila de links en mobile.** El nav no declara padding vertical: con
   `flex-wrap`, la última fila (links anónimos, `w-full`) tocaba el canto inferior y los pills
   azules quedaban pegados al borde con la sección siguiente, en todas las vistas. La fila gana

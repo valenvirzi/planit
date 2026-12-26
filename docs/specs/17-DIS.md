@@ -43,11 +43,11 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 
 | # | Criterio |
 |---|----------|
-| AC-01 | Los cards de lugar del landing (itinerario del hero "Un sábado en Recoleta") usan el mismo componente visual que las cards de lugar dentro de la app (`/plans/{id}`, `.itinerary-stop`): mismos border/radius/padding/tipografía y colores, tomados de los mismos tokens |
+| AC-01 | Los cards de lugar del landing (itinerario del hero "Un sábado por Buenos Aires") usan el mismo componente visual que las cards de lugar dentro de la app (`/plans/{id}`, `.itinerary-stop`): mismos border/radius/padding/tipografía y colores, tomados de los mismos tokens |
 | AC-02 | Todos los botones CTA del sitio comparten un único estilo (padding, font weight, radius, colores, hover/active/focus), declarado una sola vez. Casos punta: el "Crear mi plan gratis" del hero del landing con el de la sección final del landing, y los botones del navbar |
 | AC-03 | Cada card de Preguntas Frecuentes del landing muestra un indicador visual de que el contenido es abrible (ícono bien visible y estado abierto marcado), y el indicador funciona también sin JavaScript |
 | AC-04 | Las cards de la sección "Un plan que se arma una vez y no se vuelve a discutir" del landing muestran sus íconos (clock, link, map-pin, calendar): ningún círculo de ícono queda vacío |
-| AC-05 | El tag "Público" de la sección "Un sábado en Recoleta" del hero del landing renderiza su ícono |
+| AC-05 | El tag "Público" de la sección "Un sábado por Buenos Aires" del hero del landing renderiza su ícono |
 | AC-06 | El navbar superior queda fijo durante el scroll (sticky) en landing y app, sin tapar contenido ni perder accesibilidad (el skip-link sigue siendo alcanzable al navegar con teclado) |
 | AC-07 | La letra P del logo (`resources/images/logo.svg`) se traza con una tipografía cercana a la usada en el resto del sitio (la serif de `brand.css` o la sans de la app), de modo que el logo no se lea como tipografía ajena. *Revertido en revisión: se implementó (re-trace con Bree Serif) y en la revisión final la usuaria prefirió el vector original, así que el logo vuelve al anterior* |
 | AC-08 | En la página de edición de un plan (`/plans/{id}`), el título del plan y los botones de acción (Eliminar plan / Salir del plan / Clonar plan) comparten la misma fila: título a la izquierda, botones a la derecha, con separación visible entre botones |

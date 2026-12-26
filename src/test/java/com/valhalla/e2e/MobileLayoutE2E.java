@@ -8,13 +8,17 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.WebPage;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -529,6 +533,69 @@ public class MobileLayoutE2E extends E2eBase {
 
     page.locator(".itinerary-panel").scrollIntoViewIfNeeded();
     page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/detail-mobile-320.png")));
+  }
+
+  /** T-MOB-012: con el dedo, lo que va suelto mide 44px; con mouse, lo de siempre. */
+  @Test
+  void T_MOB_012_losLinksSueltosYElZoomSeTocanBien() {
+    arrange().signInAsAdmin();
+    String planId = arrange().createPlan(PlanDraft.named("Plan tactil").published());
+    open("/for-you");
+    String placeId = String.valueOf(
+      page.evaluate("() => fetch('/api/places').then(r => r.json()).then(places => places[0].id)")
+    );
+    Map<String, List<String>> controls = Map.of(
+      "/auth/login",
+      List.of("a:text('Registrate acá')", "a:text('¿Olvidaste tu contraseña?')"),
+      "/auth/register",
+      List.of("a:text('Iniciá sesión acá')"),
+      "/places/" + placeId,
+      List.of("a:text('Cómo llegar')", ".leaflet-control-zoom-in", ".leaflet-control-zoom-out"),
+      "/plans/" + planId + "/public",
+      List.of("a:has-text('Cómo llegar')", ".leaflet-control-zoom-in"),
+      "/explore",
+      List.of(".leaflet-control-zoom-in"),
+      "/for-you",
+      List.of(".cover-action")
+    );
+
+    for (int width : new int[] { 320, PHONE_W }) {
+      newContext(
+        new Browser.NewContextOptions()
+          .setViewportSize(width, PHONE_H)
+          .setIsMobile(true)
+          .setHasTouch(true)
+      );
+      controls.forEach((path, selectors) -> {
+        open(path);
+        awaitStyles();
+        for (String selector : selectors) {
+          BoundingBox box = boxOf(selector);
+          assertThat(path + " " + selector + " de alto", box.height, is(greaterThan(43.9)));
+          assertThat(path + " " + selector + " de ancho", box.width, is(greaterThan(43.9)));
+        }
+        assertNoSideScroll(path + " a " + width);
+      });
+    }
+
+    newContext(new Browser.NewContextOptions().setViewportSize(DESKTOP_W, DESKTOP_H));
+    controls.forEach((path, selectors) -> {
+      open(path);
+      awaitStyles();
+      for (String selector : selectors) {
+        assertThat(
+          path + " " + selector + " con mouse",
+          boxOf(selector).height,
+          is(lessThan(37.0))
+        );
+      }
+    });
+  }
+
+  private BoundingBox boxOf(String selector) {
+    Locator control = page.locator("main").locator(selector).first();
+    control.waitFor();
+    return control.boundingBox();
   }
 
   private void assertNoSideScroll(String where) {

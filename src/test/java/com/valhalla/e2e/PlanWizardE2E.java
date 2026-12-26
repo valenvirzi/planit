@@ -462,6 +462,24 @@ public class PlanWizardE2E extends E2eBase {
     assertThat(wizard().locator("li")).hasCount(2);
   }
 
+  @Test
+  void E19_unDobleEnvioCreaUnSoloPlan() {
+    loadDraft();
+    plans.clickNextStep();
+    // Una respuesta sin contenido deja al navegador en la misma página, con el formulario a la vista.
+    page.route("**/plans", route -> route.fulfill(new Route.FulfillOptions().setStatus(204)));
+    page.evaluate(
+      "() => { window.stopped = [];" +
+      " addEventListener('submit', event => window.stopped.push(event.defaultPrevented)); }"
+    );
+    page.waitForResponse("**/plans", () -> plans.clickCreate());
+
+    assertThat(page.locator("#plans-aside button:has-text('Crear plan')")).isDisabled();
+    // Enter en un campo envía el formulario aunque el botón esté apagado.
+    page.evaluate("() => document.querySelector('#plan-name').form.requestSubmit()");
+    assertEquals(List.of(false, true), page.evaluate("() => window.stopped"));
+  }
+
   private void openWizardOnPhone() {
     newContext(
       new Browser.NewContextOptions()
