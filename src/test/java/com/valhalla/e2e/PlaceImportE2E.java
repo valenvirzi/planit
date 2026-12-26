@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThan;
 
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.PlaceFormPage;
 import com.valhalla.e2e.views.PlaceImportPage;
 import java.util.ArrayList;
@@ -448,6 +449,33 @@ public class PlaceImportE2E extends E2eBase {
     assertThat("se puede reintentar", view.createChosenLabel(), is("Crear 1 lugar"));
     assertThat(view.isChosen(PARRILLA), is(true));
     assertThat(view.savedBadgeCount(), is(0));
+  }
+
+  /**
+   * Al reintentar, el error desaparece y el link al form sube hasta donde estaba el botón: el segundo
+   * toque de un doble click no abre el form.
+   */
+  @Test
+  void shouldNotOpenTheFormWhileThePlaceIsBeingCreated() {
+    arrange().signInAsAdmin();
+    stubStored(ENVELOPE_LOADED);
+    List<Route> held = new ArrayList<>();
+    page.route("**/admin/places/import/places", held::add);
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.selectPoi(PARRILLA);
+    view.waitForPreview();
+    view.clickCreateFromPreview();
+    page.waitForCondition(() -> !held.isEmpty());
+
+    BoundingBox link = page.locator("#poi-edit").boundingBox();
+    page.mouse().click(link.x + link.width / 2, link.y + link.height / 2);
+    held.get(0).fulfill(new Route.FulfillOptions().setStatus(500).setBody("{}"));
+
+    page.waitForSelector("#poi-preview [role='alert']:has-text('No se pudo crear el lugar')");
+    assertThat(page.url(), containsString("/admin/places/import"));
   }
 
   /** Mover el mapa conserva lo elegido que sigue en la zona y avisa de lo que se fue. */

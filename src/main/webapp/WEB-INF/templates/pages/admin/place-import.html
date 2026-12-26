@@ -233,8 +233,10 @@
               class="btn-app mt-3 w-full">
               {{ creating ? 'Creando…' : 'Crear lugar' }}
             </button>
+            <!-- Al reintentar, el error se va y este link sube hasta donde estaba el botón: mientras se
+                 crea no recibe el segundo toque de un doble click. -->
             <a :href="formUrl(selectedPoi)" id="poi-edit" class="btn-app mt-2 w-full"
-              :class="{ 'btn-app--neutral': !needsForm(selectedPoi) }">
+              :class="{ 'btn-app--neutral': !needsForm(selectedPoi), 'pointer-events-none opacity-60': creating }">
               {{ needsForm(selectedPoi) ? 'Abrir el formulario' : 'Editar antes de crear' }}
             </a>
           </template>
