@@ -31,8 +31,11 @@ import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
 import com.valhalla.domain.user.User;
 import com.valhalla.presentation.shared.AdminList;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,6 +67,12 @@ public class PlanAdminControllerTest {
   private static final UUID PLACE_C = UUID.fromString("0192f0a1-0000-7000-8000-00000000004d");
   private static final String APP_EMAIL = "app@planit.com";
 
+  /** Las diez y media de la noche del 4 de julio en Buenos Aires; en UTC ya es 5. */
+  private static final Clock LATE_NIGHT = Clock.fixed(
+    Instant.parse("2026-07-05T01:30:00Z"),
+    ZoneOffset.UTC
+  );
+
   private PlanService planServiceMock;
   private PlanPlaceService planPlaceServiceMock;
   private PlanAdminController controller;
@@ -72,7 +81,7 @@ public class PlanAdminControllerTest {
   public void setUp() {
     this.planServiceMock = mock(PlanService.class);
     this.planPlaceServiceMock = mock(PlanPlaceService.class);
-    this.controller = new PlanAdminController(planServiceMock, planPlaceServiceMock);
+    this.controller = new PlanAdminController(planServiceMock, planPlaceServiceMock, LATE_NIGHT);
     // Sin request activo confirmed() no puede dejar toast: se monta uno con flash de salida.
     MockHttpServletRequest request = new MockHttpServletRequest();
     request.setAttribute(DispatcherServlet.OUTPUT_FLASH_MAP_ATTRIBUTE, new FlashMap());
@@ -104,6 +113,13 @@ public class PlanAdminControllerTest {
       view.getModel().get("participantCounts"),
       is(equalTo(Map.of(PLAN_ID, 2L, PLACE_A, 0L)))
     );
+  }
+
+  @Test
+  public void aNewPlanCanStartTodayInBuenosAires() {
+    ModelAndView view = controller.showNewPlanForm();
+
+    assertThat(view.getModel().get("today"), is(equalTo(LocalDate.of(2026, 7, 4))));
   }
 
   @Test

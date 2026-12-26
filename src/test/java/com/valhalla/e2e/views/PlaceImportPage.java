@@ -3,6 +3,7 @@ package com.valhalla.e2e.views;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
+import java.util.List;
 
 /**
  * Page object for {@code /admin/places/import}: la lista de POIs, los markers del mapa y el mensaje
@@ -18,10 +19,14 @@ public class PlaceImportPage extends WebPage {
     page.navigate(baseUrl() + "/admin/places/import");
   }
 
-  /** Espera a que la lista tenga exactamente {@code count} POIs: el fetch resuelve despues del load. */
+  /**
+   * Espera a que la lista tenga exactamente {@code count} POIs: el fetch resuelve despues del load.
+   * Antes de que Vue monte, la plantilla cruda ya tiene un {@code li}: esa no cuenta.
+   */
   public void waitForPois(int count) {
     page.waitForFunction(
-      "(n) => document.querySelectorAll('#place-import-app > aside ul li').length === n",
+      "(n) => !document.querySelector('#place-import-app[v-cloak]') &&" +
+      " document.querySelectorAll('#place-import-app > aside ul li').length === n",
       count
     );
   }
@@ -83,9 +88,118 @@ public class PlaceImportPage extends WebPage {
     return this.getElementText("#place-import-app > aside p[aria-live='polite']").trim();
   }
 
-  /** Un POI sin coordenadas no se dibuja, asi que el total puede ser menor que el de la lista. */
+  /**
+   * Los puntos sueltos del mapa. Un POI sin coordenadas no se dibuja y los que caen juntos se
+   * agrupan, asi que el total puede ser menor que el de la lista.
+   */
   public int markerCount() {
     return page.locator("#map path.leaflet-interactive").count();
+  }
+
+  /** La cantidad que muestra cada grupo de puntos. */
+  public List<String> groupLabels() {
+    return page.locator("#map .poi-group").allInnerTexts();
+  }
+
+  public void clickFirstGroup() {
+    page.locator("#map .poi-group").first().click();
+  }
+
+  public void waitForMarkers(int count) {
+    page.waitForFunction(
+      "(n) => document.querySelectorAll('#map path.leaflet-interactive').length === n",
+      count
+    );
+  }
+
+  /** El elegido esta en el mapa con su aro, y ni el panel, ni un grupo, ni el borde lo tapan. */
+  public void waitForRingInSight() {
+    page.waitForFunction(
+      "() => {" +
+      " const ring = document.querySelector('#map .poi-ring')?.getBoundingClientRect();" +
+      " const panel = document.querySelector('#poi-preview')?.getBoundingClientRect();" +
+      " const map = document.querySelector('#map').getBoundingClientRect();" +
+      " if (!ring || !panel) return false;" +
+      " const covered = ring.left < panel.right && ring.right > panel.left &&" +
+      "   ring.top < panel.bottom && ring.bottom > panel.top;" +
+      " const top = document.elementFromPoint(" +
+      "   (ring.left + ring.right) / 2, (ring.top + ring.bottom) / 2);" +
+      " return top?.classList.contains('poi-dot') && !covered && ring.left >= map.left && ring.right <= map.right &&" +
+      "   ring.top >= map.top && ring.bottom <= map.bottom;" +
+      "}"
+    );
+  }
+
+  public int moves() {
+    return moveCount();
+  }
+
+  public void waitForMoveAfter(int before) {
+    page.waitForFunction("(n) => Number(document.querySelector('#map').dataset.moves) > n", before);
+  }
+
+  /** Marca la fila de un punto para crearlo junto con otros. */
+  public void choose(String name) {
+    page.getByLabel("Elegir " + name).check();
+  }
+
+  public boolean isChosen(String name) {
+    return page.getByLabel("Elegir " + name).isChecked();
+  }
+
+  public void chooseAll() {
+    page.locator("#poi-select-all").check();
+  }
+
+  public String createChosenLabel() {
+    return this.getElementText("#poi-create-chosen").trim();
+  }
+
+  public void clickCreateChosen() {
+    this.clickElement("#poi-create-chosen");
+  }
+
+  public void doubleClickCreateChosen() {
+    page.locator("#poi-create-chosen").dblclick();
+  }
+
+  public String waitForCreateResult() {
+    page.waitForSelector("#import-result");
+    return this.getElementText("#import-result").trim();
+  }
+
+  /** El aviso de los elegidos que ya no estan en la lista. */
+  public String waitForSelectionNote() {
+    page.waitForSelector("#poi-selection-note");
+    return this.getElementText("#poi-selection-note").trim();
+  }
+
+  public void waitForSavedLink() {
+    page.waitForSelector("#poi-saved-link");
+  }
+
+  public void clickSavedLink() {
+    this.clickElement("#poi-saved-link");
+  }
+
+  /** Lo que tiene el foco: su id, o su texto si no tiene. */
+  public String focusedElement() {
+    return page
+      .evaluate("() => document.activeElement.id || document.activeElement.textContent.trim()")
+      .toString();
+  }
+
+  /** Las pestañas del celular: "list" o "map". */
+  public void openTab(String tab) {
+    this.clickElement("#tab-" + tab);
+  }
+
+  public boolean isListVisible() {
+    return page.locator("#import-tag").isVisible();
+  }
+
+  public boolean isMapVisible() {
+    return page.locator("#map").isVisible();
   }
 
   public boolean hasError() {
@@ -165,6 +279,10 @@ public class PlaceImportPage extends WebPage {
 
   public void clickCreateFromPreview() {
     this.clickElement("#poi-create");
+  }
+
+  public void clickEditBeforeCreating() {
+    this.clickElement("#poi-edit");
   }
 
   /** Href del link al lugar ya guardado, tal como lo escribio la vista. */

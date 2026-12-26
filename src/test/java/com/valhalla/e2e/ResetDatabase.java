@@ -48,6 +48,8 @@ public class ResetDatabase {
       // [12-DATA] places no se borra: PlaceDataSeeder solo corre una vez por JVM, y el server
       // arranca antes que cualquier test, asi que un DELETE aca dejaria la base de E2E sin
       // dataset para siempre. El ABM E2E limpia el lugar que crea (E-06); el seed queda intacto.
+      // Lo creado desde el importador si: tiene identidad de OSM, y el dataset no.
+      "DELETE FROM places WHERE external_id IS NOT NULL",
       "DELETE FROM plans",
       // [POI] Lo guardado desde Overpass: el importador lo pinta desde aca, asi que un residuo de
       // otro test cambiaria la lista que el E2E espera. No hay FK: el orden es libre.

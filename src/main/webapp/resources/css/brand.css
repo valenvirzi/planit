@@ -1585,6 +1585,28 @@ html[data-theme="dark"] .leaflet-popup-tip {
 
 html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
 
+/* --- Puntos del importador ---------------------------------------------------
+ * El azulejo es claro en los dos temas: acá no hay variante oscura. El punto lleva el color de su
+ * categoría; el grupo, la cantidad en blanco sobre tinta; el elegido, un aro azul con borde blanco. */
+.poi-dot { stroke: var(--white); }
+.poi-ring { stroke: var(--primary); }
+.poi-ring-edge { stroke: var(--white); }
+
+.leaflet-marker-icon.poi-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--black);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  color: var(--white);
+  font-family: var(--typeface-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Pines de un plan (detalle y vista pública) -------------------------------
  * El color entra por --category-color, que pone el JS con categoryColor(): son los mismos
  * tokens que /explore, no una segunda paleta. El lugar suelto lleva su ícono blanco sobre el

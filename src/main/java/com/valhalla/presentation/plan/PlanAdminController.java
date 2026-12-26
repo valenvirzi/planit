@@ -5,6 +5,7 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.plan.Plan;
+import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.PlanSettings;
@@ -16,6 +17,7 @@ import com.valhalla.domain.user.User;
 import com.valhalla.presentation.shared.AdminList;
 import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -109,11 +111,17 @@ public class PlanAdminController {
 
   private final PlanService planService;
   private final PlanPlaceService planPlaceService;
+  private final Clock clock;
 
   @Autowired
-  public PlanAdminController(PlanService planService, PlanPlaceService planPlaceService) {
+  public PlanAdminController(
+    PlanService planService,
+    PlanPlaceService planPlaceService,
+    Clock clock
+  ) {
     this.planService = planService;
     this.planPlaceService = planPlaceService;
+    this.clock = clock;
   }
 
   /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
@@ -442,13 +450,13 @@ public class PlanAdminController {
     return minutes;
   }
 
-  private static Map<String, Object> newFormModel(EditPlanRequest form, String error) {
+  private Map<String, Object> newFormModel(EditPlanRequest form, String error) {
     Map<String, Object> model = new ModelMap();
     model.put(ATTR_PLAN_FORM, form);
     model.put(ATTR_IS_EDIT, false);
     model.put(ATTR_TRANSPORT_LABELS, TRANSPORT_LABELS);
     model.put(ATTR_DEFAULT_SETTINGS, new PlanSettings());
-    model.put(ATTR_TODAY, LocalDate.now());
+    model.put(ATTR_TODAY, PlanDiscovery.today(this.clock));
     model.put(ATTR_ERROR, error);
     return model;
   }

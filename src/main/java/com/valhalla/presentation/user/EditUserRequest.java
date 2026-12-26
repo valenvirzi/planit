@@ -2,7 +2,7 @@ package com.valhalla.presentation.user;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 public class EditUserRequest {
 
@@ -16,8 +16,9 @@ public class EditUserRequest {
   @Email(message = "El correo no es válido")
   private String email;
 
+  // El vacío ya lo avisa @NotBlank: esta regla lo deja pasar para no repetir el mensaje.
   @NotBlank(message = "El rol es obligatorio")
-  @Size(min = 2, message = "El rol debe tener al menos 2 caracteres")
+  @Pattern(regexp = "\\s*|.{2,}", message = "El rol debe tener al menos 2 caracteres")
   private String role;
 
   public EditUserRequest() {}

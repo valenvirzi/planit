@@ -316,6 +316,8 @@ src/main/webapp/resources/core/js/
   lib/places-map.js        buildMarker(), directionsLink(), categoryIcon*() [shipped]
   lib/map-labels.js        rótulos de zoom de Leaflet en castellano       [shipped]
   lib/map-gestures.js      letOneFingerScroll(): un dedo desplaza la página, dos mueven el mapa [shipped]
+  lib/map-picker.js        los mapas de lugares del panel: createMap(), createPoiLayer() con sus grupos, normalizeName() [shipped]
+  lib/opening-hours.js     readableHours(): los horarios de OSM en castellano, solo para mostrar [shipped]
   lib/category-colors.js   categoryColor(): token de color por categoría  [shipped]
   lib/category-labels.js   categoryLabel(): nombre en castellano de la categoría [shipped]
   lib/plan-schedule.js     preview del horario: espeja la calculadora del servidor; también los tramos y los conflictos del detalle [shipped]

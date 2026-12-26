@@ -34,6 +34,7 @@
         method="POST">
         <input th:if="${isEdit}" type="hidden" name="_method" value="PUT" />
         <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
+        <input type="hidden" name="importView" th:if="${importView}" th:value="${importView}" />
         <!-- Identidad del POI de origen (osm:<tipo>/<id>): el POST la reenvia para no duplicar el lugar. -->
         <input type="hidden" name="externalId" th:value="${placeForm.externalId}" />
 
@@ -149,7 +150,7 @@
             <span v-if="loading">Guardando…</span>
             <span v-else><span v-pre th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</span></span>
           </button>
-          <a th:href="@{/admin/places} + ${from == null ? '' : '?' + from}"
+          <a th:href="${importView != null} ? @{/admin/places/import(view=${importView})} : @{/admin/places} + ${from == null ? '' : '?' + from}"
             class="btn-app btn-app--neutral flex-1">
             Cancelar
           </a>

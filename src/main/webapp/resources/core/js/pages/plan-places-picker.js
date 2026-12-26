@@ -23,6 +23,7 @@ import {
   normalizeName,
   orDash
 } from '../lib/map-picker.js';
+import { readableHours } from '../lib/opening-hours.js';
 
 const { createApp, ref, computed, watch, nextTick, onMounted } = Vue;
 
@@ -199,6 +200,7 @@ createApp({
       addForm,
       categoryColor,
       coordinatesOf,
+      readableHours,
       orDash
     };
   }

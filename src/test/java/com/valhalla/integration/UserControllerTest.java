@@ -4,6 +4,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -398,7 +399,8 @@ public class UserControllerTest {
       .andExpect(content().string(containsString("El nombre es obligatorio")))
       .andExpect(content().string(containsString("El apellido es obligatorio")))
       .andExpect(content().string(containsString("El correo es obligatorio")))
-      .andExpect(content().string(containsString("El rol es obligatorio")));
+      .andExpect(content().string(containsString("El rol es obligatorio")))
+      .andExpect(content().string(not(containsString("El rol debe tener al menos 2 caracteres"))));
   }
 
   @Test
