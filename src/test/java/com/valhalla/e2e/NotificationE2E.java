@@ -119,6 +119,8 @@ public class NotificationE2E extends E2eBase {
     // --- borrar una fila deja el grupo abierto, con su nombre nuevo y el foco en la siguiente ---
     Locator deleteMember = page.locator("[data-testid=\"notification-group-member-delete\"]");
     deleteMember.first().press("Enter");
+    assertThat(page.locator("#confirm-dialog")).containsText("¿Eliminar esta notificación?");
+    new WebPage(page).acceptConfirmation();
     assertThat(members).hasCount(2);
     assertThat(group).containsText("Ana y Luis");
     assertThat(members.first()).isVisible();
@@ -209,6 +211,7 @@ public class NotificationE2E extends E2eBase {
     );
 
     page.locator("[data-testid=\"notification-group-member-delete\"]").first().click();
+    new WebPage(page).acceptConfirmation();
     page.locator("[data-testid=\"notification-group-delete\"]").click();
     assertThat(page.locator("#confirm-dialog")).isVisible();
     page.waitForResponse(
@@ -219,6 +222,29 @@ public class NotificationE2E extends E2eBase {
     new WebPage(page).acceptConfirmation();
 
     assertThat(page.locator("#notifications-empty")).isVisible();
+  }
+
+  /** Una sola pregunta como un grupo: dice cual es, y cancelar no borra ni pierde el foco. */
+  @Test
+  void E07_borrarUnaSolaPreguntaCualEsYSePuedeCancelar() {
+    followTheAdmin("Ana");
+    open("/notifications");
+    markDocument();
+    Locator row = page.locator("[data-testid=\"notification\"]");
+    Locator delete = page.locator(".btn-delete-notification");
+
+    delete.press("Enter");
+    assertThat(page.locator("#confirm-dialog")).containsText("¿Eliminar esta notificación?");
+    assertThat(page.locator("#confirm-dialog")).containsText("Ana Seguidora te empezó a seguir.");
+    page.keyboard().press("Escape");
+    assertThat(delete).isFocused();
+    assertThat(row).hasCount(1);
+
+    delete.click();
+    new WebPage(page).acceptConfirmation();
+    assertThat(page.locator("#notifications-empty")).isVisible();
+    assertThat(row).hasCount(0);
+    assertSameDocument();
   }
 
   /** El admin publica un plan, cada persona nueva lo sigue y la pagina queda con su sesion. */

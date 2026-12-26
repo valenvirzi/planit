@@ -135,7 +135,7 @@ quedan como card separada.
 | AC-15 | Pedir unirse a un plan privado (solicitud o short code) crea "X solicitó unirse a tu plan Y" para el dueño, con link a la seccion Solicitudes del plan; repetir la solicitud no duplica |
 | AC-16 | Aceptar o rechazar una solicitud crea "X aprobó/rechazó tu solicitud para el plan Y" para el solicitante: aceptada abre el plan, rechazada abre el landing publico (donde puede volver a solicitar) |
 | AC-17 | La fila no leida se distingue de la leida (tinte + punto) y el tinte tiene su pareja oscura: ninguna fila queda con texto claro sobre fondo claro |
-| AC-18 | Cada fila tiene un tachito: `POST /notifications/{id}/delete` (con CSRF) saca la fila propia de la bandeja y conserva la pagina; una fila ajena o inexistente es el mismo no-op silencioso de AC-09. Con JavaScript no recarga |
+| AC-18 | Cada fila tiene un tachito: `POST /notifications/{id}/delete` (con CSRF) saca la fila propia de la bandeja y conserva la pagina; una fila ajena o inexistente es el mismo no-op silencioso de AC-09. Antes pregunta y dice cual se borra, igual que el tachito de un grupo (NGRP-007), porque no se recupera. Con JavaScript no recarga; sin JavaScript borra sin preguntar |
 | AC-19 | Expulsar a un participante crea una notificación para esa persona con el nombre del plan, pero sin `relatedPlanId` ni enlace al plan |
 | AC-20 | Banear a un participante crea una notificación para esa persona con el nombre del plan, pero sin `relatedPlanId` ni enlace al plan |
 | AC-21 | Promover o degradar a un participante crea una notificación con enlace al plan; repetir el rol actual no crea otra |
@@ -153,7 +153,7 @@ quedan como card separada.
 | NGRP-003 | Abrir un grupo marca como leídas todas sus filas y mantiene el grupo desplegado, sin recargar ni mover el foco |
 | NGRP-004 | El badge y la paginación cuentan filas, no grupos |
 | NGRP-005 | Solo se agrupan seguidores, participantes y planes de usuarios seguidos; invitaciones, solicitudes, avisos de acceso y de estado de un plan quedan individuales |
-| NGRP-006 | Cada fila dentro del grupo conserva su borrado individual |
+| NGRP-006 | Cada fila dentro del grupo conserva su borrado individual, que pregunta como el de una fila suelta (AC-18) |
 | NGRP-007 | El grupo entero se elimina con un tachito como el de las filas, cuyo nombre accesible dice cuantas notificaciones y de que grupo; antes pregunta (`components/confirm-dialog.html`) |
 
 ## Escenarios de Test
@@ -273,6 +273,7 @@ quedan como card separada.
 | I-21 | `POST /api/notifications/read` y `/read-all` contestan los contadores y no tocan filas ajenas | AC-06, AC-09 |
 | I-22 | `DELETE /api/notifications` y `/read` contestan los contadores y no tocan filas ajenas | AC-18, AC-09 |
 | I-23 | La API exige sesion y CSRF | AC-08 |
+| I-24 | El tachito de una fila, suelta o dentro de un grupo, lleva su pregunta | AC-18, NGRP-006 |
 
 Los avisos de un plan desactivado, en la bandeja de cada quien: `DeactivatedPlanNoticeTest`
 (25-PABM, I-20 a I-25), AC-25.
@@ -287,6 +288,7 @@ Los avisos de un plan desactivado, en la bandeja de cada quien: `DeactivatedPlan
 | E-04 | `NotificationE2E` | Sin JavaScript se marca un grupo y se borra una fila con los forms | AC-06, AC-18, NGRP-003 |
 | E-05 | `NotificationE2E` | Un nombre de plan sin espacios no ensancha la bandeja en 320px | AC-24 |
 | E-06 | `NotificationE2E` | Confirmar el borrado de un grupo mientras termina otro borrado no se pierde | AC-18, NGRP-007 |
+| E-07 | `NotificationE2E` | Borrar una sola pregunta y dice cual es; Escape no la borra y devuelve el foco al tachito; al confirmar se va sin recargar | AC-18 |
 | T-NGRP-006 | Gate: `pwsh -File scripts/gate.ps1 all` en verde | Todos |
 
 ## Referencia de Implementacion

@@ -47,6 +47,8 @@ public class NotificationIntegrationTest {
 
   private static final String RECIPIENT_EMAIL = "notif.recipient@test.com";
   private static final String ACTOR_EMAIL = "notif.actor@test.com";
+  private static final String ASKS_BEFORE_DELETING_ONE =
+    "data-confirm-title=\"¿Eliminar esta notificación?\"";
 
   @Autowired
   private WebApplicationContext wac;
@@ -575,6 +577,17 @@ public class NotificationIntegrationTest {
     assertThat(html, containsString("id=\"confirm-dialog\""));
     // Sin JavaScript abrir el grupo no avisa a nadie: el form trae su propio boton.
     assertThat(html, containsString("Marcar leídas</button></noscript>"));
+  }
+
+  /** Borrar una sola pregunta igual que borrar un grupo: el aviso no se recupera. */
+  @Test
+  public void I24_borrarUnaSolaTambienPregunta() throws Exception {
+    follow("notif.one@test.com", "Ana", "A");
+    assertThat(countOccurrences(listHtml(), ASKS_BEFORE_DELETING_ONE), is(1));
+
+    // Con otra parecida se agrupan: pregunta el grupo y pregunta cada una de sus filas.
+    follow("notif.two@test.com", "Luis", "B");
+    assertThat(countOccurrences(listHtml(), ASKS_BEFORE_DELETING_ONE), is(2));
   }
 
   @Test

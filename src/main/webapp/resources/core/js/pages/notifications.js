@@ -1,6 +1,8 @@
 /**
  * [NOTIF] La bandeja sin recargar: marcar, abrir un grupo, borrar y cambiar de página.
  *
+ * Borrar pregunta antes, una fila o un grupo: no hay forma de traer de vuelta lo borrado.
+ *
  * Cada form de la bandeja lleva `data-in-place` con su acción y sin JavaScript postea como
  * cualquier form. Marcar toca solo la fila; borrar pide de nuevo el fragmento de la página, porque
  * entra una fila de la siguiente y un grupo puede cambiar de nombre o dejar de serlo.
@@ -144,6 +146,15 @@ async function perform(form) {
     }
   });
 }
+
+/* La pregunta por una fila dice cuál: el mismo texto que se lee en ella, un renglón por oración. */
+function describeRow({ target: form }) {
+  const row = form.closest('[data-notification-id]');
+  if (!row || !form.dataset.confirmTitle) return;
+  const lines = row.querySelector('p').innerText.trim().split(/\s*\n\s*/);
+  form.dataset.confirmMessage = lines.map((line) => line.replace(/\.?$/, '.')).join(' ');
+}
+section.addEventListener('submit', describeRow, true);
 
 function onSubmit(event) {
   const form = event.target;
