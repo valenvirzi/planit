@@ -74,6 +74,9 @@ const zoneFromUrl = () => {
   return { center: [lat, lng], zoom, query };
 };
 
+/* La falta de conexión (0) y la sesión vencida (401) se explican solas; `failure` es para lo demás. */
+const messageFor = (error, failure) => ([0, 401].includes(error.status) ? error.message : failure);
+
 const plural = (count, one, many) => (count === 1 ? one : count + ' ' + many);
 const placesLabel = (count) => plural(count, '1 lugar', 'lugares');
 
@@ -376,8 +379,9 @@ createApp({
         return results;
       } catch (createFailure) {
         console.error(createFailure);
+        /* El 400 de este pedido ya viene escrito para el admin. */
         const { status, message } = createFailure;
-        createError.value = { from, text: status === 401 || status === 400 ? message : failure };
+        createError.value = { from, text: status === 400 ? message : messageFor(createFailure, failure) };
         return null;
       } finally {
         creating.value = false;
@@ -476,7 +480,7 @@ createApp({
         if (current !== pending || loadError.name === 'AbortError') return;
         console.error(loadError);
         note.value = '';
-        error.value = loadError.status === 401 ? loadError.message : failure;
+        error.value = messageFor(loadError, failure);
       } finally {
         if (current === pending) {
           loading.value = false;

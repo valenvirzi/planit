@@ -244,6 +244,19 @@ public class PlaceServiceImplTest {
     verify(placeRepositoryMock).save(created);
   }
 
+  /** Lo que otro pedido guarde después de la búsqueda no se pisa: decide la identidad única. */
+  @Test
+  public void shouldLookForTheIdentityOnlyOnceWhenOnlyNewOnesAreWanted() {
+    Place other = place("De otro pedido", PlaceCategory.BAR);
+    when(placeRepositoryMock.findByExternalId("osm:node/2"))
+      .thenReturn(Optional.empty(), Optional.of(other));
+
+    Place created = placeService.createIfNew(requestWith("De OSM", "osm:node/2")).orElseThrow();
+
+    assertThat(created == other, is(false));
+    assertThat(other.getName(), is(equalTo("De otro pedido")));
+  }
+
   @Test
   public void shouldKeepTheExternalIdWhenAnUpdateDoesNotBringOne() {
     Place existing = place("Importado", PlaceCategory.BAR);

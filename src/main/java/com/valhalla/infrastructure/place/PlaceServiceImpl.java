@@ -105,9 +105,15 @@ public class PlaceServiceImpl implements PlaceService {
 
   @Override
   public Optional<Place> createIfNew(EditPlaceRequest request) {
-    return existingFor(request.getExternalId()).isPresent()
-      ? Optional.empty()
-      : Optional.of(create(request));
+    if (existingFor(request.getExternalId()).isPresent()) {
+      return Optional.empty();
+    }
+    // No pasa por create(): volvería a buscar, y si otro pedido lo guardó en el medio pisaría su
+    // lugar en vez de chocar con la identidad única.
+    Place place = new Place();
+    applyRequest(place, request);
+    placeRepository.save(place);
+    return Optional.of(place);
   }
 
   @Override

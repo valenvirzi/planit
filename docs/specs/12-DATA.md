@@ -121,7 +121,7 @@ sin dependencias de red en ningun test.
 | U-33 | `savedPlaceIds` descarta identidades `null` o en blanco: sin claves utiles no toca la base | AC-14 |
 | U-34 | `savedPlaceIds` mapea cada identidad guardada a su `id` y omite las que no son ningun lugar | AC-14 |
 | U-43 | `createIfNew` con una identidad ya guardada devuelve vacío y no toca ese lugar | AC-18 |
-| U-44 | `createIfNew` con una identidad nueva crea el lugar | AC-18 |
+| U-44 | `createIfNew` con una identidad nueva crea el lugar, y no pisa el que otro pedido haya guardado en el medio | AC-18 |
 
 ### Tests Unitarios (`presentation/place/PoiCatalogTest.java`)
 
