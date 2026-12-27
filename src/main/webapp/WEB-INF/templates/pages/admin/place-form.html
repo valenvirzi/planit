@@ -82,7 +82,7 @@
 
         <!-- type="text": el control numerico descarta la coma decimal segun el idioma del navegador, y
              el teclado decimal de iOS no tiene el signo menos que llevan todas las de Buenos Aires. -->
-        <div class="mt-4 flex gap-4">
+        <div class="mt-4 flex gap-4 max-[20rem]:flex-col">
           <div class="min-w-0 flex-1">
             <label for="latitude" class="field-label">Latitud</label>
             <input v-model="latitude" id="latitude" name="latitude" type="text" autocomplete="off"
@@ -131,7 +131,7 @@
           </p>
         </div>
 
-        <div class="mt-4 flex gap-4">
+        <div class="mt-4 flex gap-4 max-[20rem]:flex-col">
           <div class="min-w-0 flex-1">
             <label for="phone" class="field-label">Teléfono</label>
             <input v-model="phone" id="phone" name="phone" type="tel"
@@ -144,7 +144,7 @@
           </div>
         </div>
 
-        <div class="mt-6 flex gap-3">
+        <div class="mt-6 flex flex-wrap gap-3">
           <button type="submit" id="btn-create" :disabled="loading"
             class="btn-app flex-1">
             <span v-if="loading">Guardando…</span>

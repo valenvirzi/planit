@@ -16,7 +16,7 @@
         <input th:if="${isEdit}" type="hidden" name="_method" value="PUT" />
         <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
 
-        <div class="flex gap-4">
+        <div class="flex gap-4 max-[20rem]:flex-col">
           <div class="min-w-0 flex-1">
             <label for="firstName" class="field-label">Nombre</label>
             <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error'" th:field="*{firstName}" autocomplete="off" required autofocus
@@ -53,7 +53,7 @@
             class="mt-1 block text-sm text-red-600"></span>
         </div>
 
-        <div class="mt-6 flex gap-3">
+        <div class="mt-6 flex flex-wrap gap-3">
           <button type="submit" id="btn-create" class="btn-app flex-1"
             th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</button>
           <a th:href="@{/admin/users} + ${from == null ? '' : '?' + from}"

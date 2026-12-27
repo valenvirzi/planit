@@ -22,7 +22,7 @@
           <label for="user-search" class="sr-only">Buscar por nombre o apellido</label>
           <input id="user-search" name="q" type="search" th:value="${q}"
             placeholder="Nombre o apellido" autocomplete="off" autofocus
-            class="field min-w-0 flex-1" />
+            class="field min-w-0 flex-1 max-[20rem]:basis-32" />
           <button type="submit"
             class="btn-app">
             Buscar
@@ -75,7 +75,7 @@
 
             <div class="min-w-16 flex-1">
               <a th:href="@{/profile/{id}(id=${result.id})}"
-                class="block truncate py-0.5 text-base font-semibold text-gray-900 hover:underline"
+                class="block truncate py-0.5 text-base font-semibold text-gray-900 hover:underline max-[20rem]:whitespace-normal max-[20rem]:break-words"
                 th:text="${#strings.isEmpty(result.name) ? 'Usuario' : result.name}">Nombre</a>
               <p class="text-sm text-gray-600">
                 <span th:text="${result.publicPlanCount}">0</span>

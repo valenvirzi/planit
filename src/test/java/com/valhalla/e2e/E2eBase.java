@@ -44,7 +44,7 @@ abstract class E2eBase {
    * registered Playwright turns the HTTP cache off, and every page then downloads and compiles its
    * scripts again. A test that needs a tile to load stubs it on its own page.
    */
-  private static final String BLOCKED_HOSTS =
+  static final String BLOCKED_HOSTS =
     "--host-resolver-rules=MAP *.tile.openstreetmap.org ~NOTFOUND";
 
   static Browser browser;

@@ -4,10 +4,11 @@
      puede invocar un fragmento de Thymeleaf. El chrome (borde, radius, padding, superficie,
      hover solo si es link) vive en .place-card; adentro cada lado compone su contenido.
      La escala es de lectura, no de letra chica: esta card es la unica prueba de producto del
-     hero, y con text-xs se perdia al lado de un h1 de 60px. -->
-<li th:fragment="place-card(stop)" class="place-card">
+     hero, y con text-xs se perdia al lado de un h1 de 60px. Con la letra del navegador muy grande el
+     nombre baja a su propio renglon, debajo de la hora y la categoria. -->
+<li th:fragment="place-card(stop)" class="place-card max-[20rem]:flex-wrap">
   <span class="font-mono text-base font-semibold text-primary" th:text="${stop.time}">10:00</span>
-  <span class="min-w-0 flex-1">
+  <span class="min-w-0 flex-1 max-[20rem]:order-last max-[20rem]:basis-full">
     <span class="block text-base font-semibold text-gray-900" th:text="${stop.place}">
       Cafe Tortoni
     </span>

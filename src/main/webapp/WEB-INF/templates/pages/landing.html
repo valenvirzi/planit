@@ -139,14 +139,14 @@
 
       <!-- ============================== HERO ============================== -->
       <section class="landing-section--lg bg-white px-4" aria-labelledby="hero-title">
-        <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+        <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
 
           <div>
             <!-- Sin <br>: text-balance reparte el titular en las líneas que necesite a lo ancho
                  de la columna. Antes era un acertijo de 66 caracteres que no nombraba ni el
                  producto ni la ciudad: "Buenos Aires" recién aparecía al 69% de la página. -->
             <h1 id="hero-title"
-              class="hero-title max-w-[18ch] font-serif text-4xl font-bold leading-tight text-balance sm:text-5xl lg:text-6xl">
+              class="hero-title max-w-[18ch] font-serif text-4xl font-bold leading-tight text-balance max-[15rem]:text-2xl sm:text-5xl lg:text-6xl">
               Armá el itinerario de tu día en Buenos Aires y compartilo con un link
             </h1>
 
@@ -203,8 +203,8 @@
                muestra dos paradas (brand.css): la tercera empujaba el CTA fuera del fold. -->
           <figure class="rounded-2xl border border-gray-200 bg-white p-3">
             <div class="rounded-lg bg-gray-50 p-3">
-              <div class="flex items-center justify-between gap-3">
-                <p class="font-serif text-2xl text-gray-900" th:text="${heroPlanTitle} ?: 'Un sábado por Buenos Aires'">
+              <div class="flex items-center justify-between gap-3 max-[20rem]:flex-wrap">
+                <p class="font-serif text-2xl text-gray-900 max-[15rem]:text-lg" th:text="${heroPlanTitle} ?: 'Un sábado por Buenos Aires'">
                   Un sábado por Buenos Aires
                 </p>
                 <!-- El chip de estado no puede vestirse con el relleno sólido del CTA: arriba del
@@ -522,7 +522,7 @@
       <section class="landing-section--lg bg-gray-100 px-4" aria-labelledby="cta-title">
         <div class="mx-auto max-w-3xl text-center">
           <h2 id="cta-title"
-            class="font-serif text-4xl font-bold leading-tight text-gray-900 text-balance sm:text-5xl">
+            class="font-serif text-4xl font-bold leading-tight text-gray-900 text-balance max-[15rem]:text-2xl sm:text-5xl">
             El próximo plan que compartís lo armás de una vez.
           </h2>
           <div class="mt-8">

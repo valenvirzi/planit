@@ -16,7 +16,7 @@
            en el disco y la foto encima: si la URL no responde, la foto se oculta y queda la
            inicial (AC-31). Se oculta en lugar de borrarse, para poder probar otra. -->
       <div class="panel p-6 sm:p-8">
-        <div class="flex items-center gap-4"
+        <div class="flex items-center gap-4 max-[20rem]:flex-wrap"
           th:with="avatar=${#fields.hasErrors('${profileForm.avatarUrl}') ? null : profileForm.avatarUrl}">
           <span role="img" aria-label="Tu avatar"
             class="navbar-avatar relative inline-flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-2xl font-bold text-black">
@@ -25,9 +25,9 @@
               th:attr="hidden=${#strings.isEmpty(avatar)}" onerror="this.hidden = true"
               class="absolute inset-0 h-full w-full object-cover" />
           </span>
-          <div>
+          <div class="min-w-0 max-[20rem]:flex-1 max-[20rem]:basis-32">
             <h1 class="text-2xl font-semibold text-gray-900">Mi perfil</h1>
-            <p class="text-sm text-gray-600" th:text="${owner.email}">email</p>
+            <p class="break-words text-sm text-gray-600" th:text="${owner.email}">email</p>
             <p class="text-xs text-gray-600" th:text="${owner.role == 'ADMIN' ? 'Administrador' : 'Usuario'}">rol</p>
           </div>
         </div>
@@ -91,7 +91,7 @@
           guardarlo y clonarlo cuando quieras.
         </p>
 
-        <div th:if="${!bookmarks.isEmpty()}" class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div th:if="${!bookmarks.isEmpty()}" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <article th:each="bookmark : ${bookmarks}"
             class="plan-card">
             <img th:src="${bookmark.cover}" th:alt="${bookmark.name}" loading="lazy"
@@ -256,7 +256,7 @@
         <!-- [FOLLOW] AC-05: las mismas dos listas que la vista publica, con los datos del usuario
              en sesion. Solo nombre, avatar y link al perfil (AC-12). Una cuenta desactivada no
              tiene perfil que abrir: queda sin link, marcada y con la salida al lado (AC-19). -->
-        <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidores</h3>
             <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-1">
@@ -270,7 +270,7 @@
                     <img th:if="${follower.avatarUrl != null}" th:src="${follower.avatarUrl}" alt=""
                       onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
-                  <span
+                  <span class="min-w-0 break-words"
                     th:text="${((follower.firstName == null ? '' : follower.firstName) + ' ' + (follower.lastName == null ? '' : follower.lastName)).trim()}">Nombre</span>
                 </a>
               </li>
@@ -287,8 +287,8 @@
                 th:with="name=${((seguido.firstName == null ? '' : seguido.firstName) + ' ' + (seguido.lastName == null ? '' : seguido.lastName)).trim()}"
                 class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <a th:href="${seguido.active} ? @{/profile/{id}(id=${seguido.id})} : null"
-                  th:classappend="${seguido.active} ? 'link' : 'min-w-0 flex-1 basis-40 text-gray-600'"
-                  class="flex min-h-11 items-center gap-2 text-sm">
+                  th:classappend="${seguido.active} ? 'link' : 'flex-1 basis-40 text-gray-600'"
+                  class="flex min-h-11 min-w-0 items-center gap-2 text-sm">
                   <span class="navbar-avatar relative inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-sm font-bold text-black"
                     aria-hidden="true">
                     <span
