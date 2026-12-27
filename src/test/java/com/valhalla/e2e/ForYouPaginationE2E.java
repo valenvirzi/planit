@@ -112,7 +112,15 @@ public class ForYouPaginationE2E extends E2eBase {
     page.onRequestFailed(request -> {
       if (request.url().contains("partial")) cancelled.add(request.url());
     });
-    page.route(PARTIAL, held::add);
+    // Se retiene solo el primero. Sacar la ruta antes de elegir el filtro lo soltaria, y podria
+    // terminar en vez de cancelarse.
+    page.route(
+      PARTIAL,
+      route -> {
+        if (held.isEmpty()) held.add(route);
+        else route.resume();
+      }
+    );
     Locator cards = page.locator("main article");
     Locator loadMore = page.locator("[data-load-more]");
     Locator sort = page.locator("select[name='sort']");
@@ -120,7 +128,6 @@ public class ForYouPaginationE2E extends E2eBase {
     loadMore.click();
     assertThat(loadMore).hasText("Cargando…");
     page.waitForCondition(() -> held.size() == 1);
-    page.unroute(PARTIAL);
 
     sort.focus();
     sort.selectOption("name");
