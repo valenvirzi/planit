@@ -466,13 +466,11 @@
 
   <span hidden data-toast th:if="${successToast}" th:text="${successToast}"></span>
 
-  <!-- [A11Y] El skip link va acá, no dentro de <main>: el layout inserta el contenido después
-       del navbar, así que adentro de la página llegaba como cuarto tab stop (primero los tres
-       links del nav) y no salteaba nada. Cada destino existe en una sola vista: #contenido en la
-       landing y el recorrido en el detalle del plan, la única con participantEmails en el modelo.
-       En cualquier otra sería un ancla muerta. z-60: la barra es sticky con z-50 y va después. -->
-  <a th:if="${currentPath == '/' or participantEmails != null}"
-    th:href="${participantEmails != null ? '#itinerary-heading' : '#contenido'}"
+  <!-- [A11Y] La primera parada del teclado, en todas las páginas: saltea la barra y deja el foco justo
+       antes del contenido (#contenido, más abajo). Va acá y no dentro de <main> porque el layout
+       inserta el contenido después de la barra. El detalle del plan, el único con participantEmails
+       en el modelo, lleva directo al recorrido. z-60: la barra es sticky con z-50 y va después. -->
+  <a th:href="${participantEmails != null ? '#itinerary-heading' : '#contenido'}"
     class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-60 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-base focus:font-semibold focus:text-primary focus-ring">
     <th:block th:text="${participantEmails != null ? 'Ir a tu recorrido' : 'Saltar al contenido'}">Saltar al contenido</th:block>
   </a>
@@ -499,6 +497,10 @@
       </button>
     </div>
   </div>
+
+  <!-- [A11Y] Destino del skip link: vacío y justo antes del contenido, así el Tab siguiente cae en su primer
+       control y ninguna página tiene que ponerlo. No ocupa lugar ni es una parada más. -->
+  <div id="contenido" tabindex="-1" class="outline-none!"></div>
 
   <th:block th:replace="${content}"></th:block>
 
