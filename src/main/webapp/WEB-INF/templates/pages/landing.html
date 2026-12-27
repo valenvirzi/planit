@@ -12,8 +12,7 @@
       · Una sola acción arriba (crear la cuenta). El resto de enlaces son texto, no botones.
       · Todo el contenido sale del modelo: el estado de sesión decide el CTA y el itinerario del
         hero viene de LandingController. No hay datos de negocio escritos en el HTML.
-      · Los iconos salen de la librería vendorizada (resources/core/js/lucide.min.js), la misma
-        que usa /explore, para no sumar dependencias ni CDN.
+      · Los iconos son SVG inline escritos en el HTML: no hay CDN ni script de por medio.
       · Las animaciones de entrada usan IntersectionObserver, nunca un listener de scroll.
   -->
   <main id="landing" class="flex-1">
@@ -131,11 +130,6 @@
       html[data-theme="dark"].reveal-ready .tagline-word {
         color: var(--white);
       }
-
-      /* Los iconos de Lucide heredan el color y el grosor del texto. */
-      [data-lucide] {
-        stroke-width: 1.5;
-      }
     </style>
 
     <!-- El skip link que apunta a este ancla vive en layouts/base, justo después del <body> y
@@ -203,7 +197,7 @@
           </div>
 
           <!-- Visual del hero: la pantalla real del detalle de un plan. Los lugares salen del
-               modelo (LandingController) y los íconos de la librería vendorizada. Sin h-full: el
+               modelo (LandingController) y los íconos van inline en el HTML. Sin h-full: el
                panel interno envuelve su contenido y la figura estirada dejaba ~200px de tarjeta
                vacía debajo del itinerario. Sin order-*: el orden de fuentes ya es el correcto, el
                copy primero y el mock después, así en mobile el primer viewport abre con titular y
@@ -220,7 +214,13 @@
                      nada. El relleno sólido es solo de .btn-cta. -->
                 <span
                   class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-sm font-semibold text-primary">
-                  <i data-lucide="users" class="h-3.5 w-3.5" aria-hidden="true"></i>
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <circle cx="9" cy="7" r="4" />
+                  </svg>
                   Público
                 </span>
               </div>
@@ -317,7 +317,11 @@
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="clock" class="h-5 w-5" aria-hidden="true"></i>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
               </span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Cada parada con su hora</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
@@ -329,7 +333,11 @@
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="copy" class="h-5 w-5" aria-hidden="true"></i>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
               </span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Partí de un plan o del mapa</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
@@ -341,7 +349,12 @@
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="printer" class="h-5 w-5" aria-hidden="true"></i>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+                  <rect x="6" y="14" width="12" height="8" rx="1" />
+                </svg>
               </span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Listo para llevar en papel</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
@@ -353,7 +366,11 @@
             <article data-reveal class="py-5 sm:py-0">
               <span
                 class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <i data-lucide="lock" class="h-5 w-5" aria-hidden="true"></i>
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
               </span>
               <h3 class="mt-4 text-lg font-semibold text-gray-900">Vos decidís quién edita</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
@@ -553,19 +570,6 @@
       <p class="text-xs text-gray-600">Proyecto del Taller Web I</p>
     </div>
   </footer>
-
-  <!-- Librería de iconos vendorizada, la misma que usa /explore: sin CDN y sin dependencia de
-       red en el E2E. Va antes de cualquier script que la consuma. -->
-  <script th:src="@{/js/lucide.min.js}"></script>
-
-  <script>
-    /* Los data-lucide se dibujan acá, antes y aparte del reveal [DIS]: el IIFE de animación
-       sale temprano por return con prefers-reduced-motion, y los íconos se quedaban vacíos
-       (AC-04 y AC-05). createIcons no depende del observer ni de la clase reveal-ready. */
-    if (window.lucide && lucide.createIcons) {
-      lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
-    }
-  </script>
 
   <script>
     /* Sin JavaScript la página se ve entera: los estados iniciales (blur, opacidad 0) solo se
