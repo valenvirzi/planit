@@ -31,13 +31,18 @@ public final class BookmarkCards {
     model.put("lastDay", bookmark.lastDay() == null ? null : bookmark.lastDay().toString());
     model.put("placeCount", bookmark.placeCount());
     model.put("administratorId", bookmark.administratorId());
-    model.put("administratorName", bookmark.administratorName());
+    model.put("administratorName", authorOf(bookmark.administratorName()));
     model.put("cover", PlanCovers.coverFor(bookmark.planId(), bookmark.categories()));
     model.put("openable", bookmark.openable());
     model.put("publicPlan", bookmark.publicPlan());
     model.put("badge", badgeOf(bookmark.status()));
     model.put("unavailableTooltip", bookmark.openable() ? null : UNAVAILABLE_TOOLTIP);
     return model;
+  }
+
+  /** Una cuenta sin nombre se muestra como "Alguien"; sin autor, la card no lo menciona. */
+  private static String authorOf(String name) {
+    return name != null && name.isBlank() ? "Alguien" : name;
   }
 
   /** Etiqueta visible del estado; un plan accesible no lleva badge. */

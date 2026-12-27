@@ -12,10 +12,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Dev-only live reload companion. Exposes a "signature" that changes whenever a
  * template changes or the application restarts, so the browser knows when to
- * reload itself. It is active only in development: the templates directory the
- * {@code jetty:run} setup serves in place exists at the repo root, while in the
- * packaged WAR (Docker) that path does not exist. When inactive the endpoint
- * answers 404 and no interceptor exposes the token, so pages render it disabled.
+ * reload itself. It is active only in development ({@code BaseWebConfig.isLiveReload}).
+ * When inactive the endpoint answers 404 and no interceptor exposes the token, so
+ * pages render it disabled.
  */
 @RestController
 public class DevReloadController {
@@ -28,12 +27,8 @@ public class DevReloadController {
   private final String bootId;
   private final boolean enabled;
 
-  public DevReloadController() {
-    this(
-      DEV_TEMPLATES_DIR,
-      DEV_JS_DIR,
-      Files.exists(DEV_TEMPLATES_DIR) && Files.exists(DEV_JS_DIR)
-    );
+  public DevReloadController(boolean enabled) {
+    this(DEV_TEMPLATES_DIR, DEV_JS_DIR, enabled);
   }
 
   DevReloadController(Path templatesDir, Path jsDir, boolean enabled) {

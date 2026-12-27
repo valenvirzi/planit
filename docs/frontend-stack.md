@@ -67,9 +67,13 @@ use Vue. Never make Vue the platform , Thymeleaf is the foundation.
 
 ## 3. Vue.js , client-side interactivity
 
-Vue (`resources/core/js/vue.global.prod.js`, loaded in `layouts/base.html`)
-handles interactive forms and reactive UI. Each page mounts its own Vue app
-independently, using Thymeleaf to render initial HTML and Vue to enhance it.
+Vue (`resources/core/js/vue.global.prod.js`) handles interactive forms and reactive UI. Each page
+mounts its own Vue app independently, using Thymeleaf to render initial HTML and Vue to enhance it.
+The layout does not load it: a page that mounts an app asks for it inside its `<main>`, before the
+script or module that reads the `Vue` global. When only modules read it, the tag carries `defer`, as
+those of Leaflet and Lucide do: deferred scripts still run in order and before the modules, and the
+page is shown without waiting for them. An inline script needs the tag without `defer`.
+`PageScriptsTest` fails when a page uses Vue without loading it, or loads it without using it.
 
 ### Conventions used in this project
 
@@ -85,6 +89,7 @@ reactive UI. The server handles all business logic:
   </form>
 </div>
 
+<script th:src="@{/js/vue.global.prod.js}"></script>
 <script>
   const { createApp, ref } = Vue;
 
@@ -120,7 +125,7 @@ feedback during submission , no round-trip flicker. The handler checks the flag 
 `:disabled` alone does not stop a submit fired by Enter.
 
 **Each page is independent.** Every template mounts its own Vue app. Pages
-without interactivity don't mount Vue at all. Vue is optional per page.
+without interactivity don't load Vue at all. Vue is optional per page.
 
 ### When to use Vue vs plain JS vs Thymeleaf
 
@@ -147,6 +152,34 @@ reloads the page. **Templates and vendored JS reload live; Java changes still
 require a `mvn clean jetty:run` restart.** The controller is inert in the
 Docker WAR (it detects it is not running from a source checkout).
 
+### Static assets outside live reload
+
+With live reload, scripts and stylesheets keep their plain address (`/js/lib/api.js`) and are
+revalidated on every load (`Cache-Control: no-cache`), and templates are read again on every request.
+
+Anywhere else, `BaseWebConfig` puts a version in the path (`/js/<version>/lib/api.js`), the browser
+keeps the file for a year without asking again, and the template cache is on.
+
+- There is one version for everything under `/js` and `/css`, computed at startup from the files
+  (`AssetVersion`): it changes when one of them changes, not on every restart.
+- Templates write `@{/js/...}` and get the version for free. The relative `import` of a module and
+  the relative `url()` of a stylesheet carry it, because it is part of the path. **Never write
+  `/js/...` by hand**: the same module would load twice, each copy with its own state
+  (`PageScriptsTest` checks it).
+- A version that is not the current one answers 404, which is not cached. The plain address still
+  works and is revalidated.
+- Images and `manifest.json` have no version: avatar and cover addresses are stored in the database
+  and posted in forms.
+
+To see the app this way from a checkout, turn live reload off with `-Dlive.reload=false` (or the
+environment variable `LIVE_RELOAD=false`):
+
+```shell
+mvn jetty:run -Pdev "-Dlive.reload=false"
+```
+
+The version is computed at startup, so an edited file needs a restart in this mode.
+
 ## 5. Testing the stack
 
 - **Unit tests** (`presentation`): Mockito , controllers use simple redirects,
@@ -157,7 +190,7 @@ Docker WAR (it detects it is not running from a source checkout).
   `mvn test -Dtest=LoginViewE2E` runs them and requires PostgreSQL + the app up
   (`docker compose up -d`).
 
-## 6. Vendored scripts (pinned versions)
+## 6. Vendored assets (pinned versions)
 
 | File                                        | Source                                   | Size      |
 | :------------------------------------------ | :--------------------------------------- | :-------- |
@@ -165,6 +198,16 @@ Docker WAR (it detects it is not running from a source checkout).
 | `resources/core/js/vue.global.prod.js`      | Vue.js 3.5.13 (jsdelivr)                 | ~158 KB   |
 | `resources/core/js/leaflet.js`              | Leaflet 1.9.4 (unpkg)                    | ~147 KB   |
 | `resources/css/leaflet.css`                 | Leaflet 1.9.4 (unpkg)                    | ~15 KB, plus `resources/css/images/` for its relative `url()` targets |
+| `resources/css/fonts/josefin-sans-*.woff2`  | Josefin Sans v34, variable 400-700 (Google Fonts) | 28 KB latin, 21 KB latin-ext |
+| `resources/css/fonts/bree-serif-*.woff2`    | Bree Serif v18 (Google Fonts)            | 10 KB latin, 7 KB latin-ext |
+
+The two font families are declared in `resources/css/fonts.css` and licensed under the SIL OFL 1.1
+(`resources/css/fonts/*-OFL.txt`). `latin-ext` is a file of its own with its `unicode-range`: the
+browser downloads it only for a name that needs it. There is no italic: the only slanted text is in
+the printed sheet, which uses the system font. The layout preloads the body font and nothing else.
+To upgrade, open the `css2` address of Google Fonts for `Bree+Serif` and
+`Josefin+Sans:wght@400..700` in a current browser, download the files it lists and copy their
+`unicode-range`.
 
 Font Awesome was dropped in favour of the vendored Lucide
 (`resources/core/js/lucide.min.js`): a whole webfont for 16 glyphs, when the icon

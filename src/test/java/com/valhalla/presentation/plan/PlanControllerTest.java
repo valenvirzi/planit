@@ -732,8 +732,8 @@ public class PlanControllerTest {
   }
 
   @Test
-  public void T_PVP_013_showPublicPlan_administradorSinNombreUsaElEmail() {
-    // given: sin nombre de visualización el "Creado por" nunca queda en blanco (14-PPV)
+  public void T_PVP_013_showPublicPlan_administradorSinNombreNoFirmaLaVistaPrevia() {
+    // given: el nombre viaja vacío; la vista pública lo escribe "Alguien" (13-PVP AC-03)
     Plan plan = plan(PLAN_ID, "Viaje publico");
     User admin = new User();
     admin.setEmail("admin@test.com");
@@ -747,7 +747,12 @@ public class PlanControllerTest {
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
 
     // then
-    assertThat(view.getModel().get("administratorName"), is(equalTo("admin@test.com")));
+    assertThat(view.getModel().get("administratorName"), is(equalTo("")));
+    assertThat(view.getModel().get("ogTitle"), is(equalTo("Viaje publico")));
+    assertThat(
+      view.getModel().get("ogDescription"),
+      is(equalTo("Un plan para descubrir en PlanIt."))
+    );
   }
 
   // --- GET /for-you [PPV] (el feed vive en ForYouControllerTest) ---

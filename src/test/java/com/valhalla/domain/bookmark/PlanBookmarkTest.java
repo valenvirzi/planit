@@ -100,14 +100,27 @@ public class PlanBookmarkTest {
   }
 
   @Test
-  public void T_MARK_entity_displayNameOf_caeAlEmailCuandoNoHayNombre() {
-    assertThat(PlanBookmark.displayNameOf(user("solo@test.com", null, null)), is("solo@test.com"));
-    assertThat(PlanBookmark.displayNameOf(user("solo@test.com", "Ada", null)), is("Ada"));
-    assertThat(PlanBookmark.displayNameOf(user("solo@test.com", null, "Lovelace")), is("Lovelace"));
-    assertThat(
-      PlanBookmark.displayNameOf(user("solo@test.com", "Ada", "Lovelace")),
-      is("Ada Lovelace")
-    );
+  public void T_MARK_entity_snapshotOf_deUnAutorSinNombreLoGuardaVacio() {
+    Plan plan = new Plan();
+    plan.setAdministrator(user("solo@test.com", " ", null));
+
+    PlanBookmark bookmark = PlanBookmark.snapshotOf(plan, user("duenio@test.com", null, null));
+
+    assertThat(bookmark.getHeader().getAdministratorName(), is(""));
+  }
+
+  @Test
+  public void T_MARK_entity_elNombreDelAutorNuncaEsUnCorreo() {
+    PlanBookmarkHeader header = new PlanBookmarkHeader();
+
+    for (String stored : List.of("solo@test.com", " solo@test.com ", "\"a b\"@test.com")) {
+      header.setAdministratorName(stored);
+      assertThat(stored, header.getAdministratorName(), is(""));
+    }
+    for (String stored : List.of("Ada Lovelace", "Ada @ casa", "Ada @lovelace")) {
+      header.setAdministratorName(stored);
+      assertThat(header.getAdministratorName(), is(stored));
+    }
   }
 
   @Test

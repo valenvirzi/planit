@@ -95,7 +95,26 @@ public class BookmarkCardsTest {
     assertThat(card.get("lastDay"), is(nullValue()));
   }
 
+  /** Con autor pero sin nombre dice "Alguien"; sin autor, la card no lo menciona. */
+  @Test
+  public void anAuthorWithoutANameReadsAlguien() {
+    BookmarkStatus status = BookmarkStatus.AVAILABLE;
+
+    assertThat(
+      BookmarkCards.card(entry(status, true, "")).get("administratorName"),
+      is(equalTo("Alguien"))
+    );
+    assertThat(
+      BookmarkCards.card(entry(status, true, null)).get("administratorName"),
+      is(nullValue())
+    );
+  }
+
   private static BookmarkEntry entry(BookmarkStatus status, boolean publicPlan) {
+    return entry(status, publicPlan, "Ada Lovelace");
+  }
+
+  private static BookmarkEntry entry(BookmarkStatus status, boolean publicPlan, String author) {
     return new BookmarkEntry(
       BOOKMARK_ID,
       PLAN_ID,
@@ -107,7 +126,7 @@ public class BookmarkCardsTest {
       3,
       List.of(PlaceCategory.BAR, PlaceCategory.BAR, PlaceCategory.PARK),
       ADMIN_ID,
-      "Ada Lovelace",
+      author,
       status,
       publicPlan
     );

@@ -10,7 +10,7 @@
  *   elegido.
  *
  * Los datos salen de /api/places (el catalogo que ya usa /explore); el recorte por zona es local.
- * `Vue` es global del layout. El mapa y la busqueda sin acentos viven en lib/map-picker.js.
+ * `Vue` es global del script que la página carga antes. El mapa y la busqueda sin acentos viven en lib/map-picker.js.
  */
 import { apiFetch } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';

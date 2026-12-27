@@ -108,6 +108,14 @@ app writes to its log (`docker compose logs app`). That happens only when both c
 Any other combination logs the warning above, without the link. A mail that fails to go out is also
 logged without the link or the address.
 
+## Live reload
+
+`mvn jetty:run` from a checkout, Docker included, reads templates, scripts and stylesheets from the
+source tree and reloads the page when one changes. The packaged WAR does not: its scripts and
+stylesheets carry a version and are cached for a year. `-Dlive.reload=false`, or
+`LIVE_RELOAD=false` in the environment, runs a checkout like the WAR. It is only for checking that
+mode; see [frontend-stack.md](frontend-stack.md#static-assets-outside-live-reload).
+
 ## Response compression
 
 HTML, CSS, JavaScript, JSON, XML and SVG leave the server gzipped when the browser accepts it.
@@ -117,7 +125,7 @@ and the packaged WAR in a standalone Jetty 12 (EE10). Editing it takes a restart
 
 - Images are already compressed and go out untouched. So do responses under 1 KB and, because Jetty
   compresses only successful responses, redirects and error pages.
-- `/css/**`, `/js/**` and the SVGs ignore `Range` and always answer whole (`WholeTextFilter`): a
+- Stylesheets, scripts and SVGs ignore `Range` and always answer whole (`WholeTextFilter`): a
   range counts bytes of the uncompressed file and cannot be combined with a compressed copy.
 - Compressing pages that carry the CSRF token relies on Spring Security's default, which masks the
   token again on every response. Keep that default (`ResponseCompressionE2E` checks it).

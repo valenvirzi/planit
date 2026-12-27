@@ -9,9 +9,9 @@ import org.thymeleaf.spring6.templateresolver.SpringResourceTemplateResolver;
 public class SpringWebTestConfig extends BaseWebConfig {
 
   /**
-   * Production leaves the template cache off so an edit shows up on refresh. Nothing edits a
-   * template while the suite runs, and parsing the layout again on every request was a good part
-   * of its time.
+   * Live reload, which is on in a checkout, leaves the template cache off so an edit shows up on
+   * refresh. Nothing edits a template while the suite runs, and parsing the layout again on every
+   * request was a good part of its time.
    */
   @Bean
   @Override

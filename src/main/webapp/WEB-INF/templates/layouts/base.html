@@ -151,16 +151,12 @@
 
   <link rel="icon" th:href="@{/images/favicon.svg}" type="image/svg+xml">
 
-  <!-- Webfonts from Google Fonts: the sans that body wears, and the serif the design tokens
-       expose as --font-serif. media="all" (and not the old media="print" onload trick): the
-       onload script never runs without JavaScript, and then the webfonts never loaded at all.
-       display=swap still covers FOIT without it: the text paints with the fallback and swaps
-       when the font arrives. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Josefin+Sans:ital,wght@0,300..700;1,300..700&display=swap">
-   
+  <!-- La letra del texto se pide de entrada: el navegador recién la descubre cuando hay texto para
+       medir, y así llega antes de que se levante el escudo y nada se reacomoda a la vista. La serif
+       es de los títulos de marca y se baja cuando hace falta. crossorigin: sin él, una fuente se
+       baja dos veces. -->
+  <link rel="preload" th:href="@{/css/fonts/josefin-sans-latin.woff2}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" th:href="@{/css/fonts.css}">
 
   <!-- Design tokens: brand colors, category colors and the font family live in
        resources/css/brand.css, declared once and inherited by every page through
@@ -300,10 +296,6 @@
        cubre también el primer cuadro. -->
   <script>
     document.documentElement.classList.add("awaiting-styles");
-    /* El navegador pide la webfont recién cuando hay texto para medir, o sea con el body. Pedirla
-       acá la baja a la par de los scripts: llega antes de que se levante el escudo y el texto no
-       se reacomoda a la vista al cambiar de fuente. */
-    if (document.fonts) document.fonts.load('1rem "Josefin Sans"').catch(function () { /* queda la del sistema */ });
   </script>
   <style>
     html.awaiting-styles {
@@ -360,24 +352,17 @@
       display: none !important;
     }
   </style>
-  <!-- [G1/G3] Sin JavaScript no hay nada que levante el escudo ni que dibuje los iconos de
-       lucide: el escudo se anula y los <i data-lucide> se ocultan en vez de quedar como ocho
-       huecos vacios. Un <noscript><style> es el unico CSS que llega en ese escenario. -->
+  <!-- [G1] Sin JavaScript no hay nada que levante el escudo: se anula. -->
   <noscript>
     <style>
       html {
         visibility: visible;
-      }
-
-      [data-lucide] {
-        display: none;
       }
     </style>
   </noscript>
   <!-- fetchpriority: la página se muestra cuando este script termina, y un script con defer baja
        con prioridad mínima, detrás de los del body y las imágenes. -->
   <script id="tailwind-compiler" th:src="@{/js/tailwind-browser.js}" fetchpriority="high" defer></script>
-  <script th:src="@{/js/vue.global.prod.js}"></script>
   <script th:src="@{/js/toasts.js}" defer></script>
   <script defer>
     (function () {
@@ -520,6 +505,8 @@
   <!-- [MARK] Toggle de Guardados: intercepta el submit de las vistas server-rendered y usa la API
        sin recargar. Tambien concentra la confirmacion al quitar (incluido el POST nativo de la
        card del perfil). Sin JS el form sigue funcionando. -->
+  <link rel="modulepreload" th:href="@{/js/lib/api.js}">
+  <link rel="modulepreload" th:href="@{/js/lib/plan-draft.js}">
   <script type="module" th:src="@{/js/bookmark-toggle.js}"></script>
 
   <!-- [AUT] Va en todas: la página que sigue a un envío es la que dice si lo escrito se guardó. -->

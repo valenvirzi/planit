@@ -39,14 +39,13 @@ abstract class E2eBase {
   private static final Path ARTIFACT_DIR = Path.of("target", "e2e-artifacts");
 
   /**
-   * Hosts the pages link to and the suite must not depend on: web fonts and map tiles. They fail to
-   * resolve inside the browser, so nothing leaves the machine. Not {@code context.route}: while a
-   * route is registered Playwright turns the HTTP cache off, and every page then downloads and
-   * compiles its scripts again. A test that needs a tile to load stubs it on its own page.
+   * The host the pages link to and the suite must not depend on: the map tiles. It fails to resolve
+   * inside the browser, so nothing leaves the machine. Not {@code context.route}: while a route is
+   * registered Playwright turns the HTTP cache off, and every page then downloads and compiles its
+   * scripts again. A test that needs a tile to load stubs it on its own page.
    */
   private static final String BLOCKED_HOSTS =
-    "--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP fonts.gstatic.com ~NOTFOUND," +
-    " MAP *.tile.openstreetmap.org ~NOTFOUND";
+    "--host-resolver-rules=MAP *.tile.openstreetmap.org ~NOTFOUND";
 
   static Browser browser;
 

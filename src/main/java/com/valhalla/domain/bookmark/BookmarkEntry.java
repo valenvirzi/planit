@@ -23,7 +23,7 @@ import java.util.UUID;
  * @param placeCount cantidad de lugares del itinerario
  * @param categories categoria de cada parada, de donde sale la portada
  * @param administratorId id del autor del plan
- * @param administratorName nombre visible del autor
+ * @param administratorName nombre del autor: vacio si la cuenta no tiene, {@code null} sin autor
  * @param status estado del guardado
  * @param publicPlan si el plan es publico (card hacia la vista publica o la privada)
  */

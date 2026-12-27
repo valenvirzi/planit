@@ -156,7 +156,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
         .map(stop -> stop.getPlace().getCategory())
         .toList(),
       plan.getAuthorProfileId(),
-      author == null ? null : PlanBookmark.displayNameOf(author),
+      author == null ? null : author.getFullName(),
       BookmarkStatus.AVAILABLE,
       plan.getIsPublic()
     );

@@ -1258,10 +1258,11 @@
 
     <script th:if="${canShare}" th:src="@{/js/share-plan.js}" defer></script>
     <!-- Leaflet vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
-    <script th:src="@{/js/leaflet.js}"></script>
-    <!-- Lucide vendorizado: un script clasico se ejecuta antes que el type="module" de abajo,
-         asi window.lucide ya existe cuando el modulo arma sus iconos. -->
-    <script th:src="@{/js/lucide.min.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
+    <script th:src="@{/js/vue.global.prod.js}" defer></script>
+    <!-- Lucide vendorizado: con defer corre antes que el type="module" de abajo, asi window.lucide ya
+         existe cuando el modulo arma sus iconos, y la pagina se muestra sin esperarlo. -->
+    <script th:src="@{/js/lucide.min.js}" defer></script>
 
     <!-- [STD] Red de seguridad para las cards. Cada disparador lleva data-dialog y cada X
          data-close-dialog; este listener nativo los resuelve. El modulo JS se cachea aparte de
@@ -1321,6 +1322,21 @@
         editable: /*[[${canEditPlan}]]*/ false
       };
     </script>
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/kept-drafts.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-picker.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/places-map.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-budget.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-schedule.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/print-sheet.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/private-share.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/read-more.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/save-failure.js}">
     <script type="module" th:src="@{/js/pages/plans-detail.js}"></script>
 
     <!-- [PRINT] Hoja imprimible: hermano de #plan-app, no hijo, asi Vue no la toca y en pantalla

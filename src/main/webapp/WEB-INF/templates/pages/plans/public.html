@@ -241,12 +241,13 @@
             <span th:if="${plan.active}" class="badge-app badge-app--info">Plan público</span>
             <!-- [PABM] AC-25: solo quien es parte del plan llega hasta acá con el plan desactivado. -->
             <span th:unless="${plan.active}" class="badge-app badge-app--warn">Desactivado por PlanIt</span>
-            <span th:if="${!#strings.isEmpty(administratorName)}">
+            <span th:if="${plan.administrator != null}"
+              th:with="author=${#strings.isEmpty(administratorName) ? 'Alguien' : administratorName}">
               Creado por:
               <!-- [PROF] AC-22/PROF-014: el autor del plan linkea a su perfil publico, si abre. -->
               <a th:if="${administratorId != null}" th:href="@{/profile/{id}(id=${administratorId})}" class="link link--alone inline-block py-1 font-medium"
-                th:text="${administratorName}"></a>
-              <span th:unless="${administratorId != null}" class="font-medium text-gray-900" th:text="${administratorName}"></span>
+                th:text="${author}"></a>
+              <span th:unless="${administratorId != null}" class="font-medium text-gray-900" th:text="${author}"></span>
             </span>
             <span
               th:text="${participantCount == 1} ? '1 participante' : ${participantCount + ' participantes'}">4 participantes</span>
@@ -377,7 +378,7 @@
     <!-- Leaflet va adentro de <main> como en detail.html: el layout(base :: layout) solo
          copia <main>, cualquier tag hermano se descarta. Vendorizado (1.9.4 fija), mismo
          motivo que la hoja de estilos. -->
-    <script th:src="@{/js/leaflet.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
 
     <!-- Los stops los serializa Thymeleaf; el modulo solo los consume. `th:inline` es la forma
          literal aceptada (docs/guide-js.md R3): es un grafo de objetos, no un string. Los
@@ -388,6 +389,18 @@
         planDate: /*[[${plan.eventDate == null ? null : plan.eventDate.toString()}]]*/ null
       };
     </script>
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/places-map.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-budget.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-schedule.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/print-sheet.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/read-more.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/submit-once.js}">
     <script type="module" th:src="@{/js/pages/plans-public.js}"></script>
     <script th:src="@{/js/share-plan.js}"></script>
 

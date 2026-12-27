@@ -36,6 +36,25 @@ public class UserProfileTest {
     assertThat(user.getLastName(), is("Lovelace"));
   }
 
+  /** El nombre con el que se muestra a una persona; sin ninguno queda vacío. */
+  @Test
+  public void theFullNameJoinsWhatTheAccountHas() {
+    assertThat(fullName("Ada", "Lovelace"), is("Ada Lovelace"));
+    assertThat(fullName(" Ada ", " Lovelace "), is("Ada Lovelace"));
+    assertThat(fullName("Ada", null), is("Ada"));
+    assertThat(fullName("Ada", "  "), is("Ada"));
+    assertThat(fullName(null, "Lovelace"), is("Lovelace"));
+    assertThat(fullName("  ", "Lovelace"), is("Lovelace"));
+    assertThat(fullName(null, null), is(""));
+    assertThat(fullName("  ", "  "), is(""));
+  }
+
+  private String fullName(String firstName, String lastName) {
+    user.setFirstName(firstName);
+    user.setLastName(lastName);
+    return user.getFullName();
+  }
+
   // --- U-02 ---
 
   @Test

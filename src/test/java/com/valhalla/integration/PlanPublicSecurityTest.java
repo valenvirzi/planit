@@ -3,6 +3,7 @@ package com.valhalla.integration;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
@@ -273,6 +275,51 @@ public class PlanPublicSecurityTest {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Participante PVP")));
     }
+  }
+
+  /**
+   * S-10 (AC-03): una cuenta sin nombre se muestra como "Alguien", con el link a su perfil. La vista
+   * previa del link y la hoja impresa no nombran a nadie, y su correo no sale en ninguna vista.
+   */
+  @Test
+  public void PVP_S10_unAutorSinNombreSeMuestraComoAlguien() throws Exception {
+    User owner = this.userRepository.findByEmail(OWNER_EMAIL).orElseThrow();
+    owner.setFirstName(" ");
+    owner.setLastName(null);
+    owner.activate();
+    this.userRepository.save(owner);
+
+    String html = bodyOf(get("/plans/" + this.publicPlanId + "/public"));
+
+    assertThat(
+      html,
+      matchesPattern(
+        "(?s).*Creado por:\\s*<!--[^>]*-->\\s*<a [^>]*href=\"/profile/" +
+        owner.getId() +
+        "\"[^>]*>Alguien</a>.*"
+      )
+    );
+    assertThat(html, containsString("property=\"og:title\" content=\"" + PUBLIC_PLAN_NAME + "\""));
+    assertThat(html, not(containsString("<span class=\"print-meta-label\">Creado por</span>")));
+
+    List<String> others = List.of(
+      html,
+      bodyOf(get("/for-you").with(user(VISITOR_EMAIL))),
+      bodyOf(get("/api/plans/public")),
+      bodyOf(get("/profile/" + owner.getId())),
+      bodyOf(get("/plans/" + this.publicPlanId).with(user(PARTICIPANT_EMAIL)))
+    );
+    for (String body : others) {
+      assertThat(body, not(containsString(OWNER_EMAIL)));
+    }
+  }
+
+  private String bodyOf(MockHttpServletRequestBuilder request) throws Exception {
+    return this.mockMvc.perform(request)
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
   }
 
   // ============================================================

@@ -1,8 +1,11 @@
 package com.valhalla.config;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.MessageSource;
@@ -17,9 +20,15 @@ import org.springframework.http.CacheControl;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.resource.FixedVersionStrategy;
+import org.springframework.web.servlet.resource.ResourceUrlProvider;
+import org.springframework.web.servlet.resource.VersionResourceResolver;
+import org.thymeleaf.context.IExpressionContext;
 import org.thymeleaf.extras.springsecurity6.dialect.SpringSecurityDialect;
+import org.thymeleaf.linkbuilder.StandardLinkBuilder;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.spring6.dialect.SpringStandardDialect;
 import org.thymeleaf.spring6.templateresolver.SpringResourceTemplateResolver;
@@ -45,9 +54,13 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
 
   // Dev-only live reload: active when `mvn jetty:run` serves the templates in
   // place (the directory exists at the repo root). In the packaged WAR (Docker)
-  // that path does not exist and the endpoint answers 404 instead.
-  private static boolean isLiveReload() {
-    return Files.exists(Path.of("src/main/webapp/WEB-INF/templates"));
+  // that path does not exist and the endpoint answers 404 instead. `live.reload=false`
+  // turns it off from a checkout too, to see the app as the WAR serves it (docs/setup.md).
+  private boolean isLiveReload() {
+    return (
+      Files.exists(Path.of("src/main/webapp/WEB-INF/templates")) &&
+      !"false".equalsIgnoreCase(applicationContext.getEnvironment().getProperty("live.reload"))
+    );
   }
 
   @Override
@@ -57,14 +70,19 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
     // (openParticipants/openRequests) quedaban sin handler y los botones "Ver" no hacían nada.
     // no-cache no desactiva la caché: obliga a revalidar y el 304 mantiene la descarga barata.
     CacheControl noCache = CacheControl.noCache();
-    registry
+    ResourceHandlerRegistration css = registry
       .addResourceHandler("/css/**")
       .addResourceLocations("/resources/css/")
       .setCacheControl(noCache);
-    registry
+    ResourceHandlerRegistration js = registry
       .addResourceHandler("/js/**")
       .addResourceLocations("/resources/core/js/")
       .setCacheControl(noCache);
+    if (!isLiveReload()) {
+      addVersionedAssets(registry, css, js);
+    }
+    // Las imágenes no llevan versión: sus direcciones se guardan en la base (avatares, portadas),
+    // viajan en forms y las leen los scrapers.
     registry
       .addResourceHandler("/images/**")
       .addResourceLocations("/resources/images/")
@@ -77,6 +95,72 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
       .addResourceHandler("/manifest.json")
       .addResourceLocations("/resources/")
       .setCacheControl(noCache);
+  }
+
+  /**
+   * Fuera del live reload los scripts y las hojas de estilo llevan una versión en la ruta
+   * ({@code /js/<versión>/lib/api.js}) y el navegador los guarda por un año sin volver a preguntar.
+   * El bug de arriba no puede volver: un template nuevo nombra direcciones nuevas. La versión va en
+   * la ruta y no en un {@code ?v=} para que los {@code import} y los {@code url()} relativos la
+   * arrastren.
+   *
+   * <p>Los templates siguen escribiendo {@code @{/js/...}}: la versión la pone
+   * {@link #versionedLinks()}. Una versión que no es la de ahora no tiene archivo y responde 404,
+   * que no se guarda.
+   */
+  private void addVersionedAssets(
+    ResourceHandlerRegistry registry,
+    ResourceHandlerRegistration css,
+    ResourceHandlerRegistration js
+  ) {
+    String version = assetVersion();
+    css.resourceChain(true).addResolver(versionResolver(version));
+    js.resourceChain(true).addResolver(versionResolver(version));
+
+    CacheControl forAYear = CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable();
+    registry
+      .addResourceHandler("/css/%s/**".formatted(version))
+      .addResourceLocations("/resources/css/")
+      .setCacheControl(forAYear);
+    registry
+      .addResourceHandler("/js/%s/**".formatted(version))
+      .addResourceLocations("/resources/core/js/")
+      .setCacheControl(forAYear);
+  }
+
+  /**
+   * Le pregunta a Spring la dirección de cada {@code @{...}} de los templates; las que no son de un
+   * estático con versión quedan como están. Va en Thymeleaf y no en el
+   * {@code ResourceUrlEncodingFilter} porque ese filtro no ve las páginas de error: unas las dibuja
+   * Spring Security y a otras no las atiende ningún handler.
+   */
+  private StandardLinkBuilder versionedLinks() {
+    return new StandardLinkBuilder() {
+      @Override
+      protected String processLink(IExpressionContext context, String link) {
+        String versioned = applicationContext
+          .getBean(ResourceUrlProvider.class)
+          .getForLookupPath(link);
+        return super.processLink(context, versioned == null ? link : versioned);
+      }
+    };
+  }
+
+  private String assetVersion() {
+    try {
+      return AssetVersion.of(
+        applicationContext,
+        "/resources/css/**/*.*",
+        "/resources/core/js/**/*.*"
+      );
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  private static VersionResourceResolver versionResolver(String version) {
+    return new VersionResourceResolver()
+      .addVersionStrategy(new FixedVersionStrategy(version), "/**");
   }
 
   /**
@@ -162,7 +246,7 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
   // MVC WAR. MyServletInitializer registers the filter with the servlet container instead.
   @Bean
   public DevReloadController devReloadController() {
-    return new DevReloadController();
+    return new DevReloadController(isLiveReload());
   }
 
   // https://www.thymeleaf.org/doc/tutorials/3.0/thymeleafspring.html
@@ -177,9 +261,9 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
     templateResolver.setSuffix(".html");
     // HTML is the default value, added here for the sake of clarity.
     templateResolver.setTemplateMode(TemplateMode.HTML);
-    // Template cache is off so template edits appear on refresh (F5) without
-    // restarting the server. This is the dev-friendly default for a taller.
-    templateResolver.setCacheable(false);
+    // With live reload the template cache is off, so an edit appears on refresh (F5) without
+    // restarting the server. Anywhere else a template never changes while the app runs.
+    templateResolver.setCacheable(!isLiveReload());
     // Thymeleaf reads templates as ISO-8859-1 by default: without this, any
     // non-ASCII byte in a template comment or text would render double-encoded.
     templateResolver.setCharacterEncoding("UTF-8");
@@ -204,6 +288,9 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
     templateEngine.setDialect(springStandardDialect);
     templateEngine.setTemplateResolver(templateResolver());
     templateEngine.setEnableSpringELCompiler(true);
+    if (!isLiveReload()) {
+      templateEngine.setLinkBuilder(versionedLinks());
+    }
     templateEngine.addDialect("sec", new SpringSecurityDialect());
     return templateEngine;
   }

@@ -27,6 +27,7 @@ Tests live under `src/test/java/com/valhalla/` and mirror the main source layout
 src/test/java/com/valhalla/
 ├── config/                         # Test-specific Spring configs
 │   ├── JpaTestConfig.java
+│   ├── AssetVersionTest.java        # The version in the address of scripts and stylesheets
 │   └── DevReloadControllerTest.java # Dev/prod switch of the live-reload endpoint
 ├── e2e/                            # Playwright E2E tests (real browser)
 │   ├── E2eBase.java                # Shared Playwright lifecycle
@@ -277,8 +278,8 @@ themselves have their own tests: `LoginViewE2E`, `UserAuthViewE2E` and `PlansVie
 does not leave the page anywhere, so the test navigates with `open(path)` before looking at it.
 
 `E2eBase` launches Chromium once per JVM. Isolation comes from the browser context, which is new
-in every test, and from `ResetDatabase`. Google Fonts and the OpenStreetMap tiles are blocked by
-host: a test that needs a loaded tile serves its own with `page.route`.
+in every test, and from `ResetDatabase`. The OpenStreetMap tiles are blocked by host: a test that
+needs a loaded tile serves its own with `page.route`.
 
 ### What to test
 

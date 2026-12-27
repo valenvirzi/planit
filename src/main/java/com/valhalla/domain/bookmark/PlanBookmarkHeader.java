@@ -5,6 +5,7 @@ import jakarta.persistence.Embeddable;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * [MARK] Encabezado congelado del plan al momento de guardarlo.
@@ -14,6 +15,8 @@ import java.util.UUID;
  */
 @Embeddable
 public class PlanBookmarkHeader {
+
+  private static final Pattern EMAIL = Pattern.compile("\\s*(\\S+|\".+\")@\\S+\\s*");
 
   @Column(name = "plan_name", nullable = false)
   private String name;
@@ -84,8 +87,13 @@ public class PlanBookmarkHeader {
     this.administratorId = administratorId;
   }
 
+  /**
+   * El nombre del autor al guardar: vacío si no tenía, {@code null} si el plan no tenía autor. Un
+   * correo no es un nombre, así que cuenta como no tenerlo.
+   */
   public String getAdministratorName() {
-    return administratorName;
+    boolean isEmail = administratorName != null && EMAIL.matcher(administratorName).matches();
+    return isEmail ? "" : administratorName;
   }
 
   public void setAdministratorName(String administratorName) {

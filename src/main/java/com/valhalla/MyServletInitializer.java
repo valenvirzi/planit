@@ -75,7 +75,10 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
       .addMappingForUrlPatterns(EnumSet.allOf(DispatcherType.class), false);
   }
 
-  /** Las rutas de texto de {@code BaseWebConfig.addResourceHandlers}; el resto no lo atraviesa. */
+  /**
+   * Los archivos de texto de {@code BaseWebConfig.addResourceHandlers}, por extensión: las fuentes y
+   * las imágenes comparten carpeta con las hojas de estilo y no lo atraviesan.
+   */
   private void registerWholeTextFilter(ServletContext servletContext) {
     if (servletContext.getFilterRegistration(WHOLE_TEXT_FILTER) != null) {
       return;
@@ -85,8 +88,8 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
       .addMappingForUrlPatterns(
         EnumSet.of(DispatcherType.REQUEST),
         true,
-        "/css/*",
-        "/js/*",
+        "*.css",
+        "*.js",
         "*.svg",
         "/manifest.json"
       );

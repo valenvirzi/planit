@@ -180,6 +180,7 @@
         <button type="button" id="private-share-accept" autofocus class="btn-app">Copiar igual</button>
       </div>
     </dialog>
+  <link rel="modulepreload" th:href="@{/js/lib/submit-once.js}">
   <script type="module" th:src="@{/js/pages/plans-list.js}"></script>
   <!-- defer: corre después del módulo de arriba. Antes, un clic temprano compartiría sin avisar. -->
   <script th:src="@{/js/share-plan.js}" defer></script>

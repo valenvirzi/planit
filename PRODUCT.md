@@ -61,7 +61,7 @@ Buenos Aires primero, otras ciudades después. Expandirse es una intención, no 
 
 **Restricciones técnicas**
 
-- Sin paso de build ni Node: Thymeleaf renderiza en el servidor, Tailwind compila en el browser y Vue suma interactividad. Las librerías están vendorizadas; Google Fonts es la única excepción remota. Ver `docs/frontend-stack.md` y `docs/guide-js.md`.
+- Sin paso de build ni Node: Thymeleaf renderiza en el servidor, Tailwind compila en el browser y Vue suma interactividad. Las librerías y las fuentes están vendorizadas. Ver `docs/frontend-stack.md` y `docs/guide-js.md`.
 - La lógica de negocio vive en Java. El frontend renderiza.
 - Sin JavaScript no hay hoja de utilidades de Tailwind, así que la página pierde su estilo.
 
