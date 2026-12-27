@@ -117,8 +117,7 @@ public class ForYouPaginationE2E extends E2eBase {
     page.route(
       PARTIAL,
       route -> {
-        if (held.isEmpty()) held.add(route);
-        else route.resume();
+        if (held.isEmpty()) held.add(route); else route.resume();
       }
     );
     Locator cards = page.locator("main article");
