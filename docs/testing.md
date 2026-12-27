@@ -277,8 +277,8 @@ themselves have their own tests: `LoginViewE2E`, `UserAuthViewE2E` and `PlansVie
 does not leave the page anywhere, so the test navigates with `open(path)` before looking at it.
 
 `E2eBase` launches Chromium once per JVM. Isolation comes from the browser context, which is new
-in every test, and from `ResetDatabase`. Google Fonts and the OpenStreetMap tiles are blocked by
-host: a test that needs a loaded tile serves its own with `page.route`.
+in every test, and from `ResetDatabase`. The OpenStreetMap tiles are blocked by host: a test that
+needs a loaded tile serves its own with `page.route`.
 
 ### What to test
 

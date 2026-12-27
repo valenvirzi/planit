@@ -51,7 +51,7 @@ tokens sin levantar Spring.
 | U-01 | `navbarCarriesNoInstitutionOrRepoName` | AC-01, AC-02 |
 | U-02 | `baseHeadDeclaresTheFavicon` | AC-05 |
 | U-03 | `baseHeadDeclaresAFontAppliedToBody` | AC-06 |
-| U-04 | `theWebfontsLoadWithSwapAndPreconnect` / `theTypefacesKeepASystemFallbackBehindTheWebfont` | AC-06 |
+| U-04 | `theWebfontsAreServedByTheAppWithSwap` / `noPageAsksGoogleForItsFonts` / `theTypefacesKeepASystemFallbackBehindTheWebfont` | AC-06 |
 | U-05 | `basePaletteAndTypefacesAreDeclaredOnce` / `theThemeLayerOnlyPointsAtTheStylesheetTokens` | AC-07 |
 | U-06 | `categoryColorsLiveInOneTokenPerCategory` / `everyCategoryTokenIsDeclaredOnce` | AC-03 |
 | U-07 | `categoryTokensKeepTheHexTheE2EAsserts` | AC-04 |
@@ -89,8 +89,8 @@ tokens sin levantar Spring.
 | E-06 | `shouldPublishTheSharePreviewWithAbsoluteUrls` | `og:image` / `twitter:image` absolutas y el PNG descargable | AC-09, AC-10 |
 | E-07 | — | *borrado*: el barrido de títulos ya lo hace I-04 (`BrandingPagesTest`) sobre el mismo HTML | AC-02 → I-04 |
 
-E-03 y E-04 además fallan si la webfont no llegó: la serif del wordmark tiene que ser la de Google
-Fonts, no el respaldo del sistema.
+E-03 y E-04 además fallan si la webfont no llegó: la serif del wordmark tiene que ser la de la
+marca, no el respaldo del sistema.
 
 ## Notas / decisiones de diseño
 
@@ -110,9 +110,11 @@ Fonts, no el respaldo del sistema.
   y no se remapean en el `@theme`. Declarar una rampa neutra propia obligaría a migrar los `gray-*`
   de todas las vistas para no dejar dos fuentes de gris: es un cambio de otro tamaño. La decisión y
   su motivo están escritos en `brand.css` y espejados en el comentario del `@theme`.
-- **Inter + Playfair Display, servidas por Google Fonts.** `display=swap` no es opcional: sin él el
-  texto queda invisible hasta que llega la fuente, encima del escudo anti-flash de `base :: head`.
-  La pila de sistema queda detrás en ambos tokens para que la página se lea igual sin red.
+- **Josefin Sans + Bree Serif, servidas por la app.** Los archivos están en `resources/css/fonts/`,
+  con su licencia, y los declara `resources/css/fonts.css`: ninguna página le pide nada a Google.
+  `font-display: swap` no es opcional: sin él el texto queda invisible hasta que llega la fuente,
+  encima del escudo anti-flash de `base :: head`. La pila de sistema queda detrás en ambos tokens
+  para que la página se lea igual mientras tanto.
 - **Lucide vendorizado, como Vue y Tailwind.** Los íconos de categoría no pueden venir de un CDN: el
   E2E necesita la red estable y el repo ya no depende de un tercero para sus librerías.
   `categoryIcon()` usa `lucide.createElement(...)` y no `createIcons()`, porque los íconos viven en
@@ -275,6 +277,7 @@ un color de marca: por eso es el único hex suelto de la vista y está comentado
 | Archivo | Accion |
 |---------|--------|
 | `resources/css/brand.css` | Crear (fuente única de tokens) |
+| `resources/css/fonts.css` + `resources/css/fonts/` | Crear (las dos familias, vendorizadas) |
 | `resources/images/favicon.svg` | Crear |
 | `resources/images/apple-touch-icon.png` | Crear |
 | `resources/images/og-image.png` | Crear |
@@ -287,7 +290,7 @@ un color de marca: por eso es el único hex suelto de la vista y está comentado
 | `templates/pages/landing.html` | Actualizar (serif en el `h1` del hero) |
 | `templates/pages/places/list.html` | Actualizar (color de categoría desde el token, íconos de Lucide, sin hex sueltos ni mapa duplicado) |
 | `templates/pages/auth/user/{login,register,forgot-password,recovered}.html` | Actualizar (sufijo `- Valhalla` → `- PlanIt`) |
-| `test/java/com/valhalla/presentation/brand/BrandTokensTest.java` | Crear (20 tests) |
+| `test/java/com/valhalla/presentation/brand/BrandTokensTest.java` | Crear (23 tests) |
 | `test/java/com/valhalla/integration/BrandingPagesTest.java` | Crear (11 tests) |
 | `test/java/com/valhalla/e2e/BrandingViewE2E.java` | Crear (7 tests) |
 | `test/java/com/valhalla/e2e/views/WebPage.java` | Actualizar (helper `getTitle()`) |

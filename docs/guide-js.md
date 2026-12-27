@@ -291,10 +291,8 @@ Every one of them is local now: Leaflet's script and stylesheet,
 Lucide, Vue and the Tailwind browser build. Font Awesome was not vendored --
 `plans/detail` draws its 16 glyphs with the Lucide library every other page already uses.
 
-The one accepted exception is Google Fonts, because `brand.css` declares a local fallback
-family and the link loads non-blocking (`media="print"` swapped to `all` by `onload`): a slow
-or unreachable `fonts.googleapis.com` changes the typeface and never postpones the scripts.
-The E2E suite stubs the request and does not depend on the network.
+There are no exceptions. The web fonts live in `resources/css/fonts/` and `fonts.css` declares
+them with `font-display: swap`: while one is on its way, the text reads in the system font.
 
 Gate: **JS07**.
 
@@ -415,7 +413,7 @@ being cheap enough to trust. It walks `resources/core/js` recursively, so a modu
 | **JS04** | FAIL | `alert(` outside comments |
 | **JS05** | FAIL | `innerHTML` assigned anything but a literal |
 | **JS06** | INFO | an inline `<script>` over 20 lines |
-| **JS07** | FAIL | a `<script src>` or stylesheet `<link>` on an `http(s)://` origin, Google Fonts excepted |
+| **JS07** | FAIL | a `<script src>` or stylesheet `<link>` on an `http(s)://` origin |
 
 INFO rules never fail the gate, with or without `-Strict`: they mark structure to fix when
 the file is open anyway, not defects. A FAIL rule, on the other hand, is a red build --

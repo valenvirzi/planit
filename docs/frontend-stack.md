@@ -160,7 +160,7 @@ Docker WAR (it detects it is not running from a source checkout).
   `mvn test -Dtest=LoginViewE2E` runs them and requires PostgreSQL + the app up
   (`docker compose up -d`).
 
-## 6. Vendored scripts (pinned versions)
+## 6. Vendored assets (pinned versions)
 
 | File                                        | Source                                   | Size      |
 | :------------------------------------------ | :--------------------------------------- | :-------- |
@@ -168,6 +168,16 @@ Docker WAR (it detects it is not running from a source checkout).
 | `resources/core/js/vue.global.prod.js`      | Vue.js 3.5.13 (jsdelivr)                 | ~158 KB   |
 | `resources/core/js/leaflet.js`              | Leaflet 1.9.4 (unpkg)                    | ~147 KB   |
 | `resources/css/leaflet.css`                 | Leaflet 1.9.4 (unpkg)                    | ~15 KB, plus `resources/css/images/` for its relative `url()` targets |
+| `resources/css/fonts/josefin-sans-*.woff2`  | Josefin Sans v34, variable 400-700 (Google Fonts) | 28 KB latin, 21 KB latin-ext |
+| `resources/css/fonts/bree-serif-*.woff2`    | Bree Serif v18 (Google Fonts)            | 10 KB latin, 7 KB latin-ext |
+
+The two font families are declared in `resources/css/fonts.css` and licensed under the SIL OFL 1.1
+(`resources/css/fonts/*-OFL.txt`). `latin-ext` is a file of its own with its `unicode-range`: the
+browser downloads it only for a name that needs it. There is no italic: the only slanted text is in
+the printed sheet, which uses the system font. The layout preloads the body font and nothing else.
+To upgrade, open the `css2` address of Google Fonts for `Bree+Serif` and
+`Josefin+Sans:wght@400..700` in a current browser, download the files it lists and copy their
+`unicode-range`.
 
 Font Awesome was dropped in favour of the vendored Lucide
 (`resources/core/js/lucide.min.js`): a whole webfont for 16 glyphs, when the icon

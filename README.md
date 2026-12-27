@@ -64,7 +64,7 @@ src/main/webapp/
 └── resources/
     ├── core/js/            # vendored, no build step: tailwind-browser.js, vue.global.prod.js,
     │                       # lucide.min.js, leaflet.js
-    ├── css/                # brand.css (tokens and shared pieces), vendored leaflet.css
+    ├── css/                # brand.css (tokens and shared pieces), fonts.css + css/fonts/, vendored leaflet.css
     │                       # (+ css/images/ for leaflet's relative url() targets)
     └── images/             # place-placeholder.svg
 ```

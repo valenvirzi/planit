@@ -117,7 +117,7 @@ and the packaged WAR in a standalone Jetty 12 (EE10). Editing it takes a restart
 
 - Images are already compressed and go out untouched. So do responses under 1 KB and, because Jetty
   compresses only successful responses, redirects and error pages.
-- `/css/**`, `/js/**` and the SVGs ignore `Range` and always answer whole (`WholeTextFilter`): a
+- Stylesheets, scripts and SVGs ignore `Range` and always answer whole (`WholeTextFilter`): a
   range counts bytes of the uncompressed file and cannot be combined with a compressed copy.
 - Compressing pages that carry the CSRF token relies on Spring Security's default, which masks the
   token again on every response. Keep that default (`ResponseCompressionE2E` checks it).

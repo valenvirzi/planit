@@ -14,11 +14,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,6 +41,7 @@ public class BrandTokensTest {
     "css",
     "brand.css"
   );
+  private static final Path FONTS = TOKENS.resolveSibling("fonts.css");
   private static final Path NAVBAR = TEMPLATES.resolve("components/navbar.html");
   private static final Path PLACES = TEMPLATES.resolve("pages/places/list.html");
   /** The same view's JavaScript, extracted in phase 3 of docs/guide-js.md. */
@@ -165,56 +168,65 @@ public class BrandTokensTest {
     assertThat(tokens, containsString("font-family: var(--typeface-sans)"));
   }
 
-  // Las webfonts entran por <link> en el head, con display=swap. El parámetro no es
-  // cosmético: sin él el texto queda invisible hasta que la fuente llega, y encima
-  // el reveal shield de base.html ya espera a que Tailwind compile. El link NO se
-  // esconde detrás de media="print" + onload: ese truco depende de un onload que sin
-  // JavaScript nunca corre, y la página se quedaba sin tipografía. media="all" con
-  // display=swap cubre el FOIT sin ese camino, así que el <link> no declara media ni
-  // onload. Se mira el tag, no el archivo: el comentario de al lado nombra el truco
-  // viejo justamente para explicar por qué se fue.
+  // Las webfonts las sirve la app. swap no es cosmético: sin él el texto queda invisible hasta que
+  // la fuente llega. La del cuerpo se precarga, y es la misma que declara la hoja: si no
+  // coincidieran, el navegador bajaría las dos.
   @Test
-  void theWebfontsLoadWithSwapAndPreconnect() throws IOException {
+  void theWebfontsAreServedByTheAppWithSwap() throws IOException {
     String base = read(BASE);
+    String fonts = read(FONTS);
 
+    assertThat(base, containsString("<link rel=\"stylesheet\" th:href=\"@{/css/fonts.css}\">"));
+    assertThat("una sola precarga", occurrences(base, "as=\"font\""), is(1));
     assertThat(
-      "las webfonts se piden desde el head compartido",
       base,
-      containsString("fonts.googleapis.com/css2")
+      containsString(
+        "<link rel=\"preload\" th:href=\"@{/css/fonts/josefin-sans-latin.woff2}\" as=\"font\"" +
+        " type=\"font/woff2\" crossorigin>"
+      )
     );
-    assertThat("Josefin Sans y Bree Serif", base, containsString("family=Josefin+Sans"));
-    assertThat("Josefin Sans y Bree Serif", base, containsString("family=Bree+Serif"));
-    assertThat("display=swap evita el texto invisible", base, containsString("display=swap"));
 
-    Matcher webfonts = Pattern
-      .compile("<link rel=\"stylesheet\"[^>]*fonts\\.googleapis\\.com/css2[^>]*>")
-      .matcher(base);
-    assertThat("el <link> de las webfonts existe", webfonts.find(), is(true));
-    String webfontsLink = webfonts.group();
+    int faces = occurrences(fonts, "@font-face");
+    assertThat("dos familias, con latin y latin-ext cada una", faces, is(4));
     assertThat(
-      "el <link> de las webfonts no se esconde tras media=print",
-      webfontsLink,
-      not(containsString("media="))
+      "swap evita el texto invisible",
+      occurrences(fonts, "font-display: swap"),
+      is(faces)
     );
-    assertThat(
-      "el <link> de las webfonts no depende de un onload para activarse",
-      webfontsLink,
-      not(containsString("onload"))
-    );
-    assertThat(
-      "preconnect a fonts.googleapis.com",
-      base,
-      containsString("rel=\"preconnect\" href=\"https://fonts.googleapis.com\"")
-    );
-    assertThat(
-      "preconnect a fonts.gstatic.com",
-      base,
-      containsString("rel=\"preconnect\" href=\"https://fonts.gstatic.com\"")
-    );
+    assertThat("cada archivo dice su rango", occurrences(fonts, "unicode-range:"), is(faces));
+
+    Matcher file = Pattern.compile("url\\(([^)]+)\\)").matcher(fonts);
+    Set<String> files = new HashSet<>();
+    while (file.find()) {
+      files.add(file.group(1));
+      assertThat(file.group(1), Files.exists(FONTS.resolveSibling(file.group(1))), is(true));
+    }
+    assertThat(files.size(), is(faces));
+    assertThat(files.contains("fonts/josefin-sans-latin.woff2"), is(true));
+    for (String license : List.of("josefin-sans-OFL.txt", "bree-serif-OFL.txt")) {
+      assertThat(
+        read(FONTS.resolveSibling("fonts").resolve(license)),
+        containsString("SIL Open Font License")
+      );
+    }
+  }
+
+  // Nada de lo que escribe el proyecto nombra a los servidores de Google: ni la precarga ni un
+  // @import en una hoja los traerían de vuelta sin que esto falle.
+  @Test
+  void noPageAsksGoogleForItsFonts() throws IOException {
+    List<Path> sources = new ArrayList<>(List.of(TOKENS, FONTS));
+    try (Stream<Path> templates = Files.walk(TEMPLATES)) {
+      templates.filter(path -> path.toString().endsWith(".html")).forEach(sources::add);
+    }
+    for (Path source : sources) {
+      assertThat(source.toString(), read(source), not(containsString("fonts.googleapis.com")));
+      assertThat(source.toString(), read(source), not(containsString("fonts.gstatic.com")));
+    }
   }
 
   // El nombre de la webfont va primero en el token y la pila del sistema queda atrás.
-  // Si el CDN no responde, la página se ve igual: ese fallback es el punto del stack.
+  // Si la fuente no llega, la página se lee igual: ese fallback es el punto del stack.
   @Test
   void theTypefacesKeepASystemFallbackBehindTheWebfont() throws IOException {
     String tokens = read(TOKENS);

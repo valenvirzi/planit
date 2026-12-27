@@ -59,10 +59,9 @@ public class BrandingViewE2E extends E2eBase {
   }
 
   /**
-   * La serif de marca tiene que verse en pantalla, no quedar declarada y sin usar. Se mide el
-   * nombre de la webfont en el stack computado, que prueba la declaración: si la descarga
-   * fallara, el stack seguiría diciendo Bree Serif con el Georgia detrás y este assert
-   * no lo detectaría.
+   * La serif de marca tiene que verse en pantalla, no quedar declarada y sin usar. El stack computado
+   * prueba la declaración, y con la descarga caída diría lo mismo con el Georgia detrás: por eso
+   * después se mira que las dos hayan llegado, y desde la app.
    *
    * <p>Josefin Sans es la del cuerpo de texto, y llega sin que ninguna plantilla la pida: el
    * preflight de Tailwind resuelve {@code --default-font-family} a {@code --font-sans}. Ese camino
@@ -86,6 +85,16 @@ public class BrandingViewE2E extends E2eBase {
     assertThat("el h1 de la landing lleva la serif", hero, containsString("Bree Serif"));
 
     thenShouldSeeTheBodyInTheSansToken();
+
+    page.waitForFunction(
+      "() => ['Josefin Sans', 'Bree Serif'].every(family => [...document.fonts]" +
+      ".some(font => font.family.includes(family) && font.status === 'loaded'))"
+    );
+    Object elsewhere = page.evaluate(
+      "() => performance.getEntriesByType('resource').map(entry => entry.name)" +
+      ".filter(name => !name.startsWith(location.origin)).join(' ')"
+    );
+    assertThat("la portada no le pide nada a otro sitio", elsewhere, equalTo(""));
   }
 
   /**

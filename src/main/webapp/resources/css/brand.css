@@ -47,8 +47,8 @@
   --category-sport: #e91e63;
   --category-other: #6f8588;
 
-  /* Tipografía. Los nombres de Google Fonts van primero y la pila del sistema queda
-     como respaldo: si fonts.googleapis.com no responde, la página se ve igual. */
+  /* Tipografía. Las dos familias están en fonts.css; la pila del sistema queda como respaldo
+     mientras llegan. */
   --typeface-sans: "Josefin Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --typeface-serif: "Bree Serif", Georgia, "Times New Roman", serif;
 

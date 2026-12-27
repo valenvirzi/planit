@@ -225,7 +225,9 @@ src/main/webapp/resources/
 │       ├── place-import.js          importador OSM
 │       └── plans-public.js          mapa público de solo lectura
 ├── css/
-    └── brand.css
+│   ├── brand.css
+│   ├── fonts.css                declara las dos familias de la marca
+│   └── fonts/                   sus archivos woff2 y sus licencias
 └── images/
     └── place-placeholder.svg
 ```
@@ -243,6 +245,8 @@ mapa —`places/list`, `plans/detail`, `admin/place-import` y `plans/public`— 
 en manos de un origen remoto porque `divIcon({ html: elemento })` depende del contrato de 1.9,
 y un CDN caído dejaba el mapa muerto. El CSS arrastra `resources/css/images/` por sus `url()`
 relativos.
+
+**Las fuentes también son locales** (`resources/css/fonts/`): ninguna página le pide nada a Google.
 
 No existe `js/map.js`, `js/places.js`, `js/plan-builder.js` ni `js/share-view.js`: la lógica de
 Leaflet vive en los módulos de `resources/core/js/pages/` (`places-list.js`,

@@ -117,11 +117,7 @@ function Test-JsLine {
 # remote origin. Matched as whole tags, not lines, because these tags are routinely split
 # across lines -- `layouts/base.html` puts `rel="stylesheet"` and `href` on separate lines,
 # which a line scan reads as two harmless lines and passes.
-#
-# Google Fonts is the one deliberate exception: brand.css declares a local fallback family,
-# and the link loads non-blocking (media="print" + onload swap), so a slow or unreachable
-# fonts.googleapis.com changes the typeface and nothing else, while an unreachable Leaflet
-# or Bootstrap leaves a dead map or an unstyled page.
+# No exceptions: the web fonts are vendored too (resources/css/fonts).
 function Add-RemoteAssetFindings {
     param($File, $Raw)
 
@@ -134,7 +130,6 @@ function Add-RemoteAssetFindings {
     foreach ($tag in [regex]::Matches($Raw, '(?is)<link\b[^>]*>')) {
         if ($tag.Value -notmatch 'stylesheet') { continue }
         if ($tag.Value -notmatch '\bhref\s*=\s*[''"]https?://') { continue }
-        if ($tag.Value -match 'fonts\.googleapis\.com') { continue }
         $number = ($Raw.Substring(0, $tag.Index) -split "`n").Count
         Add-Finding 'JS07' $File $number 'remote stylesheet; vendor it under /css'
     }

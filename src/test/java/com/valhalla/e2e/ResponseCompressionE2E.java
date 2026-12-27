@@ -79,6 +79,7 @@ public class ResponseCompressionE2E extends E2eBase {
     String planId = arrange().createPlan(PlanDraft.named("Plan con portada").published());
     List<String> paths = List.of(
       "/images/og-image.png",
+      "/css/fonts/josefin-sans-latin.woff2",
       "/plans/" + planId + "/og-image",
       "/manifest.json"
     );
