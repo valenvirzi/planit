@@ -2,9 +2,12 @@ package com.valhalla.e2e;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.UserFormPage;
 import com.valhalla.e2e.views.UsersPage;
+import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +38,26 @@ public class VueServerTextE2E extends E2eBase {
   }
 
   @Test
+  void aNameWithBracesIsTextInTheButtonsThatAnswerItsRequest() {
+    String planId = arrange().createPlan(PlanDraft.named("Encuentro privado"));
+    try (BrowserContext visitor = browser.newContext()) {
+      new Arrange(visitor).registerUser(CODE, "Peralta", "llaves.pet@unlam.edu.ar");
+      Page visitorPage = visitor.newPage();
+      visitorPage.navigate(WebPage.serverUrl() + "/plans/" + planId + "/public");
+      visitorPage.locator("button:has-text('Solicitar participación')").click();
+      new WebPage(visitorPage).waitForPath("/plans");
+    }
+
+    open("/plans/" + planId + "#join-requests-heading");
+
+    Locator request = page.locator("#join-requests-dialog form");
+    assertThat(request.locator("[value='accept']"))
+      .hasAccessibleName("Aceptar a " + CODE + " Peralta");
+    assertThat(request.locator("[value='reject']"))
+      .hasAccessibleName("Rechazar a " + CODE + " Peralta");
+  }
+
+  @Test
   void aUserNameWithBracesIsTextInTheAdminTableAndDeletingAsksFirst() {
     UsersPage users = new UsersPage(page);
     String email = "llaves@unlam.edu.ar";
@@ -47,10 +70,7 @@ public class VueServerTextE2E extends E2eBase {
     form.selectRole("USER");
     form.clickCreate();
 
-    Locator row = page.locator(
-      "tbody tr",
-      new com.microsoft.playwright.Page.LocatorOptions().setHasText(email)
-    );
+    Locator row = page.locator("tbody tr", new Page.LocatorOptions().setHasText(email));
     assertThat(row.locator("td").first()).hasText(CODE + " Llaves");
 
     // Cancelar la confirmación no borra nada: Playwright descarta el diálogo si nadie lo acepta.

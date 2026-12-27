@@ -199,6 +199,27 @@ public class AdminPlansE2E extends E2eBase {
     assertTrue(page.getByLabel("Traslado a la siguiente").first().isVisible());
     assertTrue(page.getByLabel("Minutos de traslado").first().isVisible());
     assertEquals("255", page.getByLabel("Nota (opcional)").first().getAttribute("maxlength"));
+
+    // Con otra parada, cada botón y cada campo siguen diciendo de cuál son.
+    page.fill("#plan-places-picker input[type=search]", "MALBA");
+    page.waitForCondition(() -> matches.count() == 1);
+    matches.first().click();
+    page.click("#plan-places-add");
+    for (String stop : List.of("Parrilla Don Julio", "MALBA")) {
+      for (String name : List.of(
+        "Subir ",
+        "Bajar ",
+        "Quitar ",
+        "Nota (opcional) de ",
+        "Traslado a la siguiente desde ",
+        "Minutos de traslado desde "
+      )) {
+        page
+          .locator("#plan-draft-list")
+          .getByLabel(name + stop, new Locator.GetByLabelOptions().setExact(true))
+          .waitFor();
+      }
+    }
   }
 
   /** AC-01: la busqueda llega hasta la edicion y vuelve de ella. */

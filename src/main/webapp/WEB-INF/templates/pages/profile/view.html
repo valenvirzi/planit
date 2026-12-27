@@ -58,10 +58,10 @@
                  HTML invalido); sin sesion el fragmento no se monta (AC-05). -->
             <div class="absolute right-3 top-3 z-10 flex items-center gap-2">
               <button type="button" data-share-plan
-                th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}, aria-label='Compartir plan', title='Compartir plan'"
+                th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}, aria-label=|Compartir ${plan.name}|"
+                title="Compartir plan"
                 class="cover-action">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-                <span class="sr-only">Compartir plan</span>
               </button>
               <div th:if="${canBookmark}">
                 <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${plan.bookmarked}, ${currentUrl}, ${plan.bookmarkCount})}"></div>

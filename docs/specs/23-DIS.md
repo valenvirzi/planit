@@ -34,10 +34,11 @@ Sin backend, sin DB y sin JavaScript nuevo: los iconos se dibujan server-side.
 |---|----------|
 | AC-01 | Cada acción del inventario (Crear, Buscar, Unirse, Clonar, Abrir/Ver, Quitar/Eliminar, Configuración, Aceptar/Rechazar, Guardar) lleva un icono SVG inline del set Lucide, con `stroke="currentColor"`, `aria-hidden="true"` y tamaño fijo (`h-4 w-4`) |
 | AC-02 | El set es outline por defecto y filled solo para estado activo (el toggle de Guardados, que ya existía): un solo glyph por acción, `stroke-width="2"` en todo el set |
-| AC-03 | Los botones con texto conservan el texto como nombre accesible (el icono va `aria-hidden`); los botones de solo icono mantienen `aria-label` + `title` + `sr-only` (Guardados, hamburguesa, tema) |
+| AC-03 | Los botones con texto conservan el texto como nombre accesible (el icono va `aria-hidden`); los botones de solo icono mantienen `aria-label` + `title` (Guardados, hamburguesa, tema) |
 | AC-04 | "Por {autor}" del feed `/for-you` renderiza en una sola línea, con el nombre truncado accesiblemente (`title` con el nombre completo); para que el link del autor pueda existir, el link de la card pasa a ser un overlay (HTML inválido: `<a>` anidado dentro de `<a>`); el mismo fix de una línea aplica al bloque de Guardados del perfil, que comparte payload |
 | AC-05 | Cero JS nuevo: ningún archivo de la card agrega runtime de Lucide; los iconos viajan en el HTML server-side |
 | AC-06 | La puerta completa queda verde (`pwsh -File scripts/gate.ps1 all`) |
+| AC-07 | Un control que se repite por parada, plan o persona dice en su nombre accesible sobre qué actúa, con el texto visible adelante: "Arrastrar para reordenar MALBA", "Ver más de MALBA", "Cómo llegar a MALBA", "Quitar MALBA", "Subir MALBA", "Compartir Finde en Palermo", "Clonar plan Finde en Palermo", "Aceptar a Lucía Peralta" ("esta persona" si la cuenta no tiene nombre). El tooltip (`title`) queda corto. El nombre lo escribió otra persona: se muestra tal cual, también con HTML o llaves dobles |
 
 ## Escenarios de Test
 
@@ -74,6 +75,16 @@ markup declara, no sobre lo que un controller devuelve.
 El cierre de la card es el gate completo en verde con los counts escritos en el item
 (`pwsh -File scripts/gate.ps1 all`, unit+integration y E2E).
 
+### Nombres que dicen sobre qué actúan (AC-07)
+
+| Test | Qué cubre |
+|------|-----------|
+| `PlanPlaceDetailE2E.everyStopButtonNamesItsStop` | La manija, "Ver más" y "Cómo llegar" de cada parada |
+| `PlanWizardE2E.E22_losControlesDeCadaParadaLaNombran` | Los botones y los campos de cada parada en el alta de `/explore`, con un nombre con HTML y llaves dobles |
+| `AdminPlansE2E.E07_theWizardNamesEveryStopFieldAndSaysWhenEveryMatchIsAdded` | Lo mismo en el alta del admin |
+| `PlanControllerIntegrationTest.everyJoinRequestButtonNamesThePersonItAnswers` y `VueServerTextE2E.aNameWithBracesIsTextInTheButtonsThatAnswerItsRequest` | "Aceptar" y "Rechazar", también con una cuenta sin nombre |
+| `PlanControllerIntegrationTest.feedCardButtonsNameTheirPlan` | "Compartir" y "Clonar plan" de las tarjetas del feed, con sesión y sin ella |
+
 ## Notas / decisiones de diseño
 
 - **SVG inline, no `createIcons()`.** La casa ya dibuja sus iconos de acción como SVG inline
@@ -96,8 +107,9 @@ El cierre de la card es el gate completo en verde con los counts escritos en el 
   los controles de solo icono ya tenían su medida y no se tocan.
 - **El nombre accesible lo pone el texto.** Un botón "Eliminar plan" no necesita `aria-label`:
   el texto ya es el nombre accesible y el svg va `aria-hidden`. Los de solo icono (Guardados,
-  hamburguesa, tema) sí llevan `aria-label` + `title` + `sr-only`; ese contrato existía y
-  AC-03 lo vuelve explícito para el set entero.
+  hamburguesa, tema) sí llevan `aria-label` + `title`; ese contrato existía y AC-03 lo vuelve
+  explícito para el set entero. También lo lleva el que se repite en una lista, porque ahí el
+  texto solo no alcanza para saber cuál es (AC-07).
 - **"Por {autor}" es un flex, no un wrap.** El `<p>` pasa a fila (`flex items-baseline gap-1`),
   "Por" no encoge (`shrink-0`) y el link trunca (`truncate` = ellipsis + nowrap). El `title` del
   link lleva el nombre completo: hover para mouse y texto completo en el DOM (la elipsis es

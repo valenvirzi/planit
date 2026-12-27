@@ -513,10 +513,9 @@
                      montado por Vue comparte igual que los server-rendered. -->
                 <button type="button" data-share-plan
                   :data-share-url="'/plans/' + plan.id + '/public'"
-                  aria-label="Compartir plan" title="Compartir plan"
+                  :aria-label="'Compartir ' + plan.name" title="Compartir plan"
                   class="cover-action">
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-                  <span class="sr-only">Compartir plan</span>
                 </button>
                 <button type="button" sec:authorize="isAuthenticated()"
                   @click.stop.prevent="toggleBookmark(plan)"
@@ -703,7 +702,7 @@
                             <div class="flex items-start gap-2">
                               <span class="stop-number">{{ stop.order }}</span>
                               <span class="min-w-0 flex-1 break-words py-1.5 text-sm font-medium text-gray-900">{{ stop.item.place.name }}</span>
-                              <button type="button" @click="removeDraft(stop.index)" aria-label="Quitar lugar"
+                              <button type="button" @click="removeDraft(stop.index)" :aria-label="'Quitar ' + stop.item.place.name"
                                 class="btn-app btn-app--quiet btn-app--icon btn-app--sm -mr-1 -mt-0.5 shrink-0">
                                 <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -716,14 +715,14 @@
                                 {{ categoryLabel(stop.item.place.category) }} · <span class="whitespace-nowrap">{{ stop.timeRange }}</span> · <span class="whitespace-nowrap">{{ stop.duration }}</span></p>
                               <div class="-mr-1 flex shrink-0">
                                 <button type="button" @click="moveDraft(stop.index, -1, $event)" :disabled="stop.index === 0"
-                                  aria-label="Mover arriba" class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
+                                  :aria-label="'Subir ' + stop.item.place.name" class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
                                   <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 19V5M5 12l7-7 7 7" />
                                   </svg>
                                 </button>
                                 <button type="button" @click="moveDraft(stop.index, 1, $event)"
-                                  :disabled="stop.index === draftPlaces.length - 1" aria-label="Mover abajo"
+                                  :disabled="stop.index === draftPlaces.length - 1" :aria-label="'Bajar ' + stop.item.place.name"
                                   class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
                                   <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -734,7 +733,7 @@
                             </div>
                             <input type="text" v-model="stop.item.description"
                               :name="'places[' + stop.index + '].description'" placeholder="Nota (opcional)" maxlength="255"
-                              aria-label="Nota"
+                              :aria-label="'Nota de ' + stop.item.place.name"
                               class="field field--sm mt-2" />
                           </div>
                           <!-- [SCH] El tramo es UNA linea: selector de modo + input de minutos,
@@ -743,7 +742,7 @@
                           <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 border-l-2 border-dashed border-gray-300 py-1 pl-4">
                             <select v-model="stop.item.transportModeToNext"
                               :name="'places[' + stop.index + '].transportModeToNext'"
-                              aria-label="Cómo van a la siguiente"
+                              :aria-label="'Cómo van a la siguiente desde ' + stop.item.place.name"
                               class="field field--sm w-auto!">
                               <option value="">Según el plan</option>
                               <option v-for="(label, mode) in transportLabels" :key="mode" :value="mode">{{ label }}</option>
@@ -754,7 +753,7 @@
                             <input type="number" min="1" v-model="stop.item.travelMinutesToNext"
                               :name="'places[' + stop.index + '].travelMinutesToNext'"
                               :placeholder="stop.leg.minutes + ' min'"
-                              aria-label="Traslado a la siguiente (min)"
+                              :aria-label="'Traslado a la siguiente (min) desde ' + stop.item.place.name"
                               class="field field--sm w-24!" />
                           </div>
                         </li>

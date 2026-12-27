@@ -340,7 +340,7 @@ public class PlanDraftKeptE2E extends E2eBase {
   }
 
   private Locator note() {
-    return wizard().locator("input[aria-label='Nota']").first();
+    return wizard().locator("input[aria-label^='Nota de ']").first();
   }
 
   private void clickInWizard(String text) {
