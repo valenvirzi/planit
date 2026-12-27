@@ -37,7 +37,8 @@ import {
     categoryIconHtml,
     categoryIconNode,
     directionsLink,
-    directionsUrl
+    directionsUrl,
+    stopName
 } from '../lib/places-map.js';
 import { markPrintOverlaps, renderPrintSheet } from '../lib/print-sheet.js';
 import { usePrivateShare } from '../lib/private-share.js';
@@ -927,15 +928,13 @@ createApp({
             /* Los pines que no son del plan quedan fuera del recorrido del teclado: hay uno por cada
                lugar del catálogo, y para agregarlos con teclado está el buscador. */
             const marker = buildMarker(place, {
-                badge, shift, popupAnchor: [shift, 0], focusable: stopNumber !== null
+                name: stopNumber ? stopName(stopNumber, place) : place.name,
+                badge,
+                shift,
+                popupAnchor: [shift, 0],
+                focusable: stopNumber !== null
             }).addTo(layer).bindPopup(popup, MAP_POPUP);
-            if (stopNumber === null) {
-                marker.getElement()?.setAttribute('title', place.name);
-                return;
-            }
-            // Leaflet hace del pin un botón enfocable, pero sin nombre.
-            marker.getElement()?.setAttribute('aria-label', 'Parada ' + stopNumber + ': ' + place.name);
-            marker.setZIndexOffset(500 + stopNumber);
+            if (stopNumber) marker.setZIndexOffset(500 + stopNumber);
         };
 
         /** Las paradas en el orden que se ve (el del drag, si hay uno) y la línea que las une. */
