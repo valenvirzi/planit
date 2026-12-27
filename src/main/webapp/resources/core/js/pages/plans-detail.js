@@ -1801,8 +1801,9 @@ createApp({
             openFromTheServer();
             recoverConfig();
             recoverDrafts();
-            // El recorrido viene con la página: el mapa no espera al catálogo.
-            initMap();
+            // El recorrido viene con la página: el mapa no espera al catálogo. Va en su propia tarea:
+            // crearlo junto con el resto dejaba la página trabada más tiempo en un celular lento.
+            window.setTimeout(initMap);
             watchItineraryEnd();
             syncEstimatedCost();
 
