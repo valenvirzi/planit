@@ -111,7 +111,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | AC-02 | Mientras se arrastra, la lista reacomoda en vivo con animación y la parada arrastrada se destaca; suelta y queda |
 | AC-03 | Los horarios derivados de todas las paradas se recalculan en vivo durante el arrastre cuando `autoSchedule` está activo |
 | AC-04 | Con `autoSchedule` desactivado, reordenar no cambia horarios ni en preview ni tras soltar |
-| AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y lo dice en la parada movida, con "Reintentar", hasta el próximo cambio (#81). Si se cortó la respuesta, el orden que queda es el que tiene el servidor |
+| AC-05 | Al soltar, el orden persiste con `POST /api/plans/{id}/places/reorder`; un fallo revierte el orden optimista y lo dice en la parada movida, con "Reintentar", hasta el próximo cambio (#81). Si se cortó la respuesta, el orden que queda es el que tiene el servidor. Si la parada movida ya no está, no hay nada que reintentar: se ve el recorrido de ahora, con el aviso de AC-16 |
 | AC-06 | Una parada con horario fijado conserva su hora en el preview y las siguientes se recalculan desde ese pin |
 | AC-07 | El resumen del header se previsualiza en vivo durante el arrastre y queda confirmado por el servidor tras soltar |
 | AC-08 | Mientras se arrastra, los números de los pines y la ruta siguen el orden de la lista sin mover el encuadre; si el cambio se cancela o no se guarda, vuelven al anterior |
@@ -141,6 +141,7 @@ preview      = scheduleStops(planDate, eventTime, dayEndTime, transportMode, dis
 | E-02 | `PlanReorderE2E` (teclado) | Foco en la manija, Enter levanta, ↓ mueve, Enter suelta: el orden persiste | AC-09 |
 | E-03 | `PlanReorderE2E` (táctil) | Drag táctil desde el borde del área de la manija (44×44 px) en viewport móvil: reordena y la página no scrollea durante el drag | AC-10 |
 | E-04 | `PlanReorderE2E` (pin) | Plan con una parada fijada: al reordenar, el pin conserva su hora y las siguientes salen desde ahí | AC-06 |
+| E-04b | `PlanReorderE2E` (parada que ya no está) | El orden no se guarda y otra persona quitó la parada movida: queda el recorrido de ahora con su aviso, sin "Reintentar", y ninguna otra parada se mueve | AC-05, AC-16 |
 | E-05 | `PlanSavingE2E` (lista) | Con las respuestas retenidas: la lista se bloquea y se desbloquea, un reorden rechazado dos veces vuelve atrás y se reintenta, una respuesta perdida deja el orden del servidor, una baja que falla se dice en la parada, un refresco fallido conserva el orden, quitar una parada con otra levantada, elegir el lugar siguiente mientras se agrega el anterior | AC-05, AC-13, AC-14 |
 | E-06 | `PlanStopsE2E.elArrastreMuestraElDiaFijadoDeUnaParada` | Levantar una parada con otra fijada tres días después: los días del preview son los guardados | AC-06 |
 | E-07 | `PlanSavingE2E.salirConUnCambioSinGuardarPreguntaAntes` | Ir a otra página con un cambio en viaje o que falló pregunta; con todo guardado, no | AC-15 |
