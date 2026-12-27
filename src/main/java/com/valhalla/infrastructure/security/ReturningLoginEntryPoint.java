@@ -4,10 +4,19 @@ import com.valhalla.presentation.shared.LoginRedirects;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.net.URI;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.context.support.WebApplicationContextUtils;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.pattern.PathPattern;
 
 /**
  * Manda al login con la página pedida en {@code redirect}, el mismo parámetro que arman los links de
@@ -68,8 +77,9 @@ public class ReturningLoginEntryPoint extends LoginUrlAuthenticationEntryPoint {
   }
 
   /**
-   * La página desde la que se mandó un form, según el navegador, o null si no la dijo, si es de otro
-   * sitio o si no es una ruta interna segura.
+   * La página desde la que se mandó un form, según el navegador, o null si no se la puede volver a
+   * abrir: no la dijo, es de otro sitio, no es una ruta interna segura, o es la dirección de un form
+   * que volvió con errores y no abre sola.
    */
   static String pageBefore(HttpServletRequest request) {
     String referer = request.getHeader(HttpHeaders.REFERER);
@@ -88,6 +98,43 @@ public class ReturningLoginEntryPoint extends LoginUrlAuthenticationEntryPoint {
     }
     path = path.substring(request.getContextPath().length());
     String page = uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
-    return LoginRedirects.isSafeInternalPath(page) ? page : null;
+    boolean opens =
+      LoginRedirects.isSafeInternalPath(page) && answersToGet(request, path).orElse(false);
+    return opens ? page : null;
+  }
+
+  /** Si en la dirección pedida hay un controller, pero solo para recibir forms: con GET no abre. */
+  static boolean onlyTakesForms(HttpServletRequest request) {
+    return !answersToGet(request, pathOf(request)).orElse(true);
+  }
+
+  /**
+   * Si la ruta se abre con GET, o vacío si no la atiende ningún controller. Decide el patrón más
+   * específico: {@code /plans/join} solo recibe forms aunque también entre en {@code /plans/{id}}.
+   *
+   * <p>Las rutas se buscan recién con cada pedido: la cadena de seguridad se arma antes que Spring MVC.
+   */
+  private static Optional<Boolean> answersToGet(HttpServletRequest request, String path) {
+    PathContainer parsed = PathContainer.parsePath(path);
+    Map<PathPattern, Boolean> matching = new TreeMap<>();
+    WebApplicationContextUtils
+      .findWebApplicationContext(request.getServletContext())
+      .getBeanProvider(RequestMappingHandlerMapping.class)
+      .stream()
+      .flatMap(mapping -> mapping.getHandlerMethods().keySet().stream())
+      .filter(route -> route.getPathPatternsCondition() != null)
+      .forEach(route -> {
+        for (PathPattern pattern : route.getPathPatternsCondition().getPatterns()) {
+          if (pattern.matches(parsed)) {
+            matching.merge(pattern, answersGet(route), Boolean::logicalOr);
+          }
+        }
+      });
+    return matching.values().stream().findFirst();
+  }
+
+  private static boolean answersGet(RequestMappingInfo route) {
+    var methods = route.getMethodsCondition().getMethods();
+    return methods.isEmpty() || methods.contains(RequestMethod.GET);
   }
 }

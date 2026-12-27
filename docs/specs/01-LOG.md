@@ -29,7 +29,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | AC-10 | El header muestra link de login cuando no hay sesión |
 | AC-11 | POST sin token CSRF devuelve 403 Forbidden |
 | AC-12 | Endpoints /api/** no requieren CSRF |
-| AC-13 | Una cuenta puede tener la sesión abierta en varios dispositivos a la vez, sin límite: entrar en uno no cierra los demás. Todas quedan registradas, así se pueden cerrar desde afuera (AC-19). En el navegador que la perdió, lo público se sigue abriendo como invitado (13-PVP, AC-21) y lo protegido va al login, que explica una vez que la sesión se cerró y después vuelve a esa página, también si lo que se hizo fue enviar un form |
+| AC-13 | Una cuenta puede tener la sesión abierta en varios dispositivos a la vez, sin límite: entrar en uno no cierra los demás. Todas quedan registradas, así se pueden cerrar desde afuera (AC-19). En el navegador que la perdió, lo público se sigue abriendo como invitado (13-PVP, AC-21) y lo protegido va al login, que explica una vez que la sesión se cerró y después vuelve a esa página, también si lo que se hizo fue enviar un form. Si esa dirección solo recibe forms (la de un form que volvió con errores), el login no la guarda para volver |
 | AC-14 | En `/admin/users`, rotar una contraseña y eliminar una cuenta piden confirmación: dice a quién (nombre y correo) y qué cambia, y "Cancelar" tiene el foco |
 | AC-15 | `/admin/users` busca por "nombre apellido" o correo sin distinguir acentos ni mayúsculas, filtra por rol y estado, dice cuántos hay y muestra 25 por página. Editar, activar, desactivar, rotar la contraseña y eliminar vuelven a la misma página de resultados |
 | AC-16 | Crear, editar, activar, desactivar y eliminar un usuario lo confirman con un aviso. La contraseña generada, al crear o al rotar, dice de quién es ("Contraseña nueva de {correo}") y se muestra una sola vez; nunca viaja en la URL. Un usuario que no existe vuelve al listado con "No encontramos ese usuario." |
@@ -79,6 +79,7 @@ El sistema gestiona autenticación y registro de usuarios con Spring Security. L
 | I-27 | `aFormSentFromAClosedSessionGoesToItsLogin`: también en `/admin` (`ReturnAfterLoginTest`) | AC-13 |
 | I-33 | `aFormSentFromAClosedSessionComesBackToItsPage`: a la página del form, no a la dirección del `POST` (`ReturnAfterLoginTest`) | AC-13 |
 | I-34 | `aScriptDoesNotUseUpTheExplanation`: el pedido de un script no gasta el aviso del login (`ReturnAfterLoginTest`) | AC-13 |
+| I-43 | `aFormSentFromAnAddressThatOnlyTakesFormsDoesNotComeBackToIt`, `aClosedSessionDoesNotRepeatAnAddressThatOnlyTakesForms`, `aClosedSessionStillRepeatsWhatNoControllerServes` (`ReturnAfterLoginTest`) | AC-13 |
 
 ### Sesiones de una cuenta (`integration/AccountSessionsTest.java`)
 
@@ -160,7 +161,8 @@ Los textos según cuántos planes públicos tiene la cuenta: `presentation/user/
   `maximumSessions(-1)`: sin límite, pero declarado, porque es lo que anota cada sesión en el
   `SessionRegistry`. El `HttpSessionEventPublisher` (registrado en `MyServletInitializer`) saca del
   registro las que terminan. Qué ve una sesión cerrada desde afuera lo decide
-  `ClosedSessionStrategy`; el aviso viaja por la sesión nueva (`ClosedSession`), no por la URL.
+  `ClosedSessionStrategy`; el aviso viaja por la sesión nueva (`ClosedSession`), no por la URL. Si
+  una dirección se puede abrir lo dice `ReturningLoginEntryPoint`, también para `StalePageHandler`.
 - **AC-19**: `UserSessions` busca las sesiones por correo. El principal incluye el hash de la
   contraseña, así que después de cambiarla la sesión que quedó abierta sigue registrada con el
   anterior; buscando por igualdad no se la encontraría.
