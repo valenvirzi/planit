@@ -64,6 +64,7 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 | AC-17 | El editor de la parada (24-SCH AC-29) se muestra a quien puede editar el plan (administrador o editor), antes que los bloques de datos, y no aparece para el resto |
 | AC-18 | El diálogo del detalle declara `aria-labelledby` apuntando a su título, recibe el foco al abrirse y se cierra con Escape |
 | AC-19 | En modo oscuro los textos que se pintan con color propio conservan contraste AA (≥ 4.5:1): el popup nativo de los `<select>` no sale blanco con texto claro y las etiquetas de categoría de `/explore` se aclaran lo justo para leerse sin perder la identidad de la categoría. *Agregado 2026-11-11 desde un bug reportado en la revisión visual*. El ícono blanco de los pines mide al menos 3:1 sobre las diez categorías en los dos temas, y en oscuro el mapa se oscurece con un filtro que alcanza solo a los azulejos: pines, recorrido, popups y crédito no cambian, y al imprimir no se aplica. *Agregado 2026-12-26 (#60)* |
+| AC-20 | El foco de los botones de un aviso flotante ("Deshacer" y la cruz) lleva el anillo del sitio, entero dentro del aviso y a 3:1 o más de su fondo en los dos temas |
 
 > **Actualización 2026-10-28 — 25-STD:** AC-09 y V-09 quedan **supersedidos**, y con ellos la
 > decisión de "Notas / decisiones de diseño" que decía *"Los tiles del resumen no se tocan
@@ -119,6 +120,9 @@ visita y abre el detalle):
 - `showsTheStopDetailsAsAStructuredFichaAndClosesWithEscape` → AC-16, AC-17 y AC-18: chip de
   categoría, un icono por `dt`, los valores de la ficha, el editor de fecha/hora visible para el
   administrador del arrange, el foco dentro del diálogo al abrir y el cierre con Escape.
+
+`ThemeModeE2E.theFocusRingReadsOnANoticeInBothThemes` → AC-20: con "Deshacer" y con la cruz, en claro y
+en oscuro, el anillo se dibuja, contrasta con el fondo del aviso y no queda cortado.
 
 La suite E2E existente (`e2e/`), en particular la del landing (`LandingPage`), debe seguir en
 verde sin cambios: los templates que los page objects ya tocan no cambian selects ni textos de los

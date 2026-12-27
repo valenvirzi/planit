@@ -35,6 +35,34 @@ public class ThemeModeE2E extends E2eBase {
   private static final String DARK_BODY = "rgb(3, 7, 18)";
   private static final String LIGHT_TEXT = "rgb(249, 250, 251)";
 
+  /** Lo que le falta al anillo del botón con foco: dibujarse, contrastar y entrar entero en su aviso. */
+  private static final String RING_FAILURES =
+    """
+    () => {
+      const luminance = (color) => {
+        const [r, g, b] = color.match(/[\\d.]+/g).slice(0, 3).map((channel) => {
+          const value = channel / 255;
+          return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const button = document.activeElement;
+      const notice = button.closest('.planit-toast');
+      const ring = getComputedStyle(button);
+      const surface = getComputedStyle(notice).backgroundColor;
+      const [dark, light] = [ring.outlineColor, surface].map(luminance).sort((a, b) => a - b);
+      const reach = parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth);
+      const box = button.getBoundingClientRect();
+      const frame = notice.getBoundingClientRect();
+      const failures = [];
+      if (ring.outlineStyle !== 'solid') failures.push('sin anillo');
+      if ((light + 0.05) / (dark + 0.05) < 3) failures.push(ring.outlineColor + ' sobre ' + surface);
+      if (box.left - reach < frame.left || box.right + reach > frame.right
+        || box.top - reach < frame.top || box.bottom + reach > frame.bottom) failures.push('cortado');
+      return failures;
+    }
+    """;
+
   @Test
   void theThemeToggleRepaintsThePageAndTheChoiceSurvivesAReload() {
     // El toggle existe solo con sesion: el anonimo no tiene control de tema. La sesion del seed
@@ -233,6 +261,27 @@ public class ThemeModeE2E extends E2eBase {
 
     page.goBack();
     page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+  }
+
+  /** [DIS] AC-20: el foco va a "Deshacer" después de quitar algo con el teclado: ahí tiene que verse. */
+  @Test
+  void theFocusRingReadsOnANoticeInBothThemes() {
+    open("/for-you");
+    awaitStyles();
+    page.evaluate("() => window.planitToast('Quitaste una parada.', { label: 'Deshacer' })");
+    // El anillo es para el teclado: sin una tecla antes, :focus-visible no se prende.
+    page.keyboard().press("Tab");
+    for (String theme : new String[] { "light", "dark" }) {
+      page.evaluate("theme => { document.documentElement.dataset.theme = theme; }", theme);
+      for (String button : new String[] { ".planit-toast-action", "[aria-label='Cerrar aviso']" }) {
+        page.locator(".planit-toast " + button).focus();
+        assertThat(
+          button + " en " + theme,
+          (List<?>) page.evaluate(RING_FAILURES),
+          is(List.of())
+        );
+      }
+    }
   }
 
   @Test
