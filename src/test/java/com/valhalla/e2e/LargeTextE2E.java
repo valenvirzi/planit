@@ -9,7 +9,9 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThanOrEqualTo;
 
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,12 +34,26 @@ public class LargeTextE2E extends E2eBase {
   private static final String OUT_OF_SIGHT =
     """
     () => [...document.querySelectorAll('body > nav *, main *')]
-      .filter(node => node.childElementCount === 0 && node.textContent.trim() !== ''
+      .filter(node => node.childElementCount === 0
+        && (node.textContent.trim() !== '' || node.matches('button, input, select, textarea'))
         && node.checkVisibility({ visibilityProperty: true })
-        && !node.closest('.sr-only, svg, .follow-label, .truncate, script, style, option'))
-      .filter(node => node.getBoundingClientRect().right > window.innerWidth + 1)
-      .map(node => node.textContent.trim().slice(0, 30))
+        && !node.closest('.sr-only, svg, .follow-label, .truncate, script, style, option, [inert]')
+        && !node.closest('.leaflet-container'))
+      .filter(node => {
+        const text = document.createRange();
+        text.selectNodeContents(node);
+        const { right } = (node.closest('dialog, .place-card') ?? document.documentElement)
+          .getBoundingClientRect();
+        return Math.max(node.getBoundingClientRect().right, text.getBoundingClientRect().right)
+          > Math.min(right, window.innerWidth) + 1;
+      })
+      .map(node => (node.textContent.trim() || node.getAttribute('aria-label') || node.id).slice(0, 30))
     """;
+
+  private static final int[] PHONES = { 320, 390 };
+  private static final String FIRST_NAME = "Maximilianoalejandrobartolome";
+  private static final String LAST_NAME = "Etchegoyenberrizbeitia";
+  private static final String PLAN_NAME = "Superrecorridogastronomicoporpalermoviejo";
 
   @AfterAll
   static void closeBrowsers() {
@@ -52,7 +68,7 @@ public class LargeTextE2E extends E2eBase {
     assertFits(fontSize, "/", "/for-you", "/auth/login", "/auth/register", "/no-existe");
 
     arrange().signInAsAdmin();
-    arrange().createPlan(PlanDraft.named("Superrecorridogastronomicoporpalermoviejo").published());
+    arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
     assertFits(
       fontSize,
       "/",
@@ -72,6 +88,118 @@ public class LargeTextE2E extends E2eBase {
       "/admin/places/import",
       "/admin/plans",
       "/admin/plans/new"
+    );
+  }
+
+  /** El plan, su vista pública y el perfil de quien lo armó, con nombres de una sola palabra larga. */
+  @ParameterizedTest
+  @ValueSource(ints = { 16, 20, 24, 32 })
+  void thePlanAndItsDialogsFit(int fontSize) {
+    readWithFontOf(fontSize);
+    arrange().registerUser(FIRST_NAME, LAST_NAME, "nombre-largo@test.com");
+    String planId = arrange().createPlan(PlanDraft.named(PLAN_NAME).withStops(3).published());
+    String detail = "/plans/" + planId;
+    open(detail + "/public");
+    String profile = page
+      .locator("main a[href*='/profile/']")
+      .first()
+      .getAttribute("href")
+      .replaceAll(".*(/profile/[0-9a-f-]{36}).*", "$1");
+    Browser reader = context.browser();
+    BrowserContext owner = context;
+
+    context = reader.newContext();
+    page = context.newPage();
+    assertFits(fontSize, detail + "/public", profile);
+    arrange().signInAsAdmin();
+    assertFits(fontSize, detail + "/public?intent=join", profile, detail + "/public");
+    page.locator("[data-plan-actions] button:has-text('Unirme al plan')").click();
+    page.waitForSelector(".stop-title");
+    assertFits(fontSize, detail);
+
+    context = owner;
+    page = context.newPage();
+    assertFits(fontSize, detail + "/public", detail);
+    page.waitForSelector(".stop-title");
+    assertDialogFits(fontSize, "#participants-dialog", "[data-dialog='participants-dialog']");
+    page.locator("#participants-dialog button:has-text('Invitar a alguien')").click();
+    assertFitsHere("invitar con letra de " + fontSize);
+    closeDialog();
+    assertDialogFits(fontSize, "#plan-config-dialog", "[data-dialog='plan-config-dialog']");
+    for (String tab : new String[] { "presupuesto", "roles" }) {
+      page.locator("#tab-config-" + tab).click();
+      assertFitsHere("la configuración, " + tab + ", con letra de " + fontSize);
+    }
+    closeDialog();
+    assertDialogFits(fontSize, "dialog[aria-labelledby='place-detail-title']", ".stop-title");
+    closeDialog();
+    assertDialogFits(fontSize, "#confirm-dialog", "button:has-text('Eliminar plan')");
+  }
+
+  /** Los paneles de Explorar y los pasos del alta: cada uno se lee entero en su ancho. */
+  @ParameterizedTest
+  @ValueSource(ints = { 16, 20, 24, 32 })
+  void exploringAndCreatingAPlanFit(int fontSize) {
+    readWithFontOf(fontSize);
+    arrange().registerUser("Otra", "Persona", "otra-persona@test.com");
+    arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
+    context.clearCookies();
+    arrange().signInAsAdmin();
+    page.setViewportSize(PHONES[0], PHONE_HEIGHT);
+    open("/explore");
+    awaitStyles();
+    page.locator("label:has(#tab-plans)").click();
+    page.locator("#plans-aside li").first().waitFor();
+    assertFitsHere("los planes con letra de " + fontSize);
+    page.locator("label:has(#tab-places)").click();
+    Locator place = page.locator("#explore-app > aside article").first();
+    place.waitFor();
+    assertFitsHere("los lugares con letra de " + fontSize);
+    assertThat(
+      "el nombre de un lugar no se parte letra por letra",
+      place.locator("h3").boundingBox().width,
+      greaterThan(100.0)
+    );
+    place.locator("button:has-text('Ver detalle')").click();
+    page.locator("#place-details-aside").waitFor();
+    assertFitsHere("la ficha con letra de " + fontSize);
+
+    open("/explore?create");
+    awaitStyles();
+    page.fill("#plan-name", PLAN_NAME);
+    page.fill("#plan-date", isoDateIn(30));
+    assertFitsHere("el primer paso con letra de " + fontSize);
+    page.locator("#plans-aside button:text-is('Siguiente')").click();
+    page.locator("#plans-aside button:has-text('Agregar lugares')").click();
+    for (int stop = 0; stop < 2; stop++) {
+      page.locator("[data-add-to-plan]").nth(stop).click();
+    }
+    page.locator("button:has-text('Volver al plan')").click();
+    page.locator("#plans-aside ol li").nth(1).waitFor();
+    assertFitsHere("las paradas con letra de " + fontSize);
+    page.locator("#plans-aside button:text-is('Siguiente')").click();
+    page.locator("#plans-aside summary").click();
+    assertFitsHere("los permisos con letra de " + fontSize);
+  }
+
+  /**
+   * Con la letra al doble, una pantalla de 1280px se arma como un teléfono: los topes de la página
+   * tienen que cambiar en el mismo ancho que los de Tailwind.
+   */
+  @Test
+  void thePlanFormStaysOnTheScreenOnAWideOne() {
+    readWithFontOf(32);
+    arrange().signInAsAdmin();
+    page.setViewportSize(1280, PHONE_HEIGHT);
+    open("/explore?create");
+    awaitStyles();
+    page.locator("#plan-name").waitFor();
+    awaitLayout();
+    double bar = page.locator("body > nav").boundingBox().height;
+    assertThat(
+      "el formulario empieza debajo de la barra",
+      page.locator("#plans-aside").boundingBox().y,
+      greaterThanOrEqualTo(bar)
     );
   }
 
@@ -109,18 +237,34 @@ public class LargeTextE2E extends E2eBase {
     for (String path : paths) {
       open(path);
       awaitStyles();
-      for (int width : new int[] { 320, 390 }) {
-        page.setViewportSize(width, PHONE_HEIGHT);
-        awaitLayout();
-        String where = path + " a " + width + "px con letra de " + fontSize;
-        assertThat(
-          where,
-          ((Number) page.evaluate("() => document.documentElement.scrollWidth")).intValue(),
-          lessThanOrEqualTo(width)
-        );
-        assertThat(where, (List<?>) page.evaluate(OUT_OF_SIGHT), is(empty()));
-      }
+      assertFitsHere(path + " con letra de " + fontSize);
     }
+  }
+
+  /** Lo que está abierto en la página, diálogo o panel incluidos, en los dos anchos. */
+  private void assertFitsHere(String what) {
+    for (int width : PHONES) {
+      page.setViewportSize(width, PHONE_HEIGHT);
+      awaitLayout();
+      String where = what + " a " + width + "px";
+      assertThat(
+        where,
+        ((Number) page.evaluate("() => document.documentElement.scrollWidth")).intValue(),
+        lessThanOrEqualTo(width)
+      );
+      assertThat(where, (List<?>) page.evaluate(OUT_OF_SIGHT), is(empty()));
+    }
+  }
+
+  private void assertDialogFits(int fontSize, String dialog, String opener) {
+    page.locator(opener).first().click();
+    page.locator(dialog + "[open]").waitFor();
+    assertFitsHere(dialog + " con letra de " + fontSize);
+  }
+
+  private void closeDialog() {
+    page.keyboard().press("Escape");
+    page.waitForFunction("() => document.querySelector('dialog[open]') === null");
   }
 
   /** Otro navegador: el tamaño de letra es de su configuración y no se cambia con uno abierto. */
