@@ -37,6 +37,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-20 | `/explore?create` abre la creacion de un plan apenas carga: el formulario a la vista, en celular en la pestaña Planes, y el foco en el nombre (en pantallas tactiles, en el paso). Es el destino de "Crear plan" en el feed, en su estado vacio, en "Mis planes" y, sin sesion, en el panel Planes. Sin sesion pasa por el login, o por el registro, y vuelve ahi. Recargar conserva el formulario y lo que se habia cargado (05-APL-FE, AC-18); cerrarlo saca `create` de la URL y Atras vuelve a la pagina anterior. Con `place` el lugar se muestra al lado desde 1280px, sin tomar el foco; debajo de ese ancho, o si no existe, solo se ve el formulario. `/explore` sin `create` no cambia |
 | AC-21 | En todo mapa del sitio el pin de un lugar se llama como el lugar, Enter y Espacio abren su globo, y Escape lo cierra y deja el foco en el pin. Si el globo se cierra con el foco adentro, el foco tambien vuelve al pin. Los textos propios de Leaflet estan en español |
 | AC-22 | En la ficha, con pantalla tactil, un dedo sobre el mapa desplaza la pagina y dos lo mueven; un texto debajo lo dice. Con mouse no cambia nada |
+| AC-24 | Sin JavaScript, `/explore` muestra su titulo, dice "El mapa necesita JavaScript." y linkea a "Ver planes públicos" (`/for-you`). Con JavaScript no cambia nada: hay un solo `h1` |
 | AC-23 | Sobre cualquier parte del mapa, en claro y en oscuro y sin recargar al cambiar de tema, el credito llega a 4.5:1 y el foco de pines, zoom, cruz del globo, links del credito y mapa a 3:1 |
 
 ## Escenarios de Test
@@ -121,6 +122,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | E-13 | `CreatePlanLinkE2E.aPlaceInTheUrlNeverTakesTheFocusFromTheForm` | Con un lugar, con uno que no existe y a 1024px | AC-20 |
 | E-14 | `PlaceShareE2E.thePinIsNamedAndItsPopupWorksWithTheKeyboard` | El pin de la ficha por su nombre: Enter, Espacio (tambien despues de arrastrar el mapa), Escape y la cruz del globo, con el foco de vuelta | AC-21 |
 | E-15 | `PlaceShareE2E.oneFingerOverTheMapScrollsThePageAndTwoMoveTheMap` | A 320px y con el dedo: uno desplaza la pagina, dos mueven el mapa, y el aviso a la vista | AC-22 |
+| E-17 | `PlacesViewE2E.shouldExplainItselfWithoutJavaScript` | Con JavaScript, un solo titulo y ningun aviso; sin JavaScript, el titulo, el aviso y el link que lleva al feed | AC-24 |
 | E-16 | `ExploreDarkContrastE2E.theMapCreditAndTheFocusRingReadInBothThemes` | Credito y anillo de foco contra agua, tierra y parques, cambiando el tema sin recargar | AC-23 |
 
 ## Notas / decisiones de diseño

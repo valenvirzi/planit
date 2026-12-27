@@ -183,6 +183,15 @@
          de 1.9, asi que la version no puede quedar en manos de un origen remoto. -->
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
 
+    <!-- Sin JavaScript no hay mapa ni lista, y #explore-app queda tapado por v-cloak. Tailwind tampoco
+         compila: acá van solo clases de brand.css. -->
+    <noscript>
+      <div class="notice">
+        <h1>Explorar lugares</h1>
+        <p>El mapa necesita JavaScript. <a th:href="@{/for-you}" class="link link--alone">Ver planes públicos</a></p>
+      </div>
+    </noscript>
+
     <!-- [MOBILE] El mapa ocupa toda el area y Lugares/Planes se despliegan como pestañas desde la
          barra de abajo: dos radios sr-only (uno dentro de cada label) y cada panel se controla
          con group-has-[#id:checked] sobre este #explore-app. Sin JS: ni el Vue ni los scripts se tocan
