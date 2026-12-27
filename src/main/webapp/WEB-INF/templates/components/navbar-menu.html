@@ -58,41 +58,49 @@
          y el usuario sigue viendo los links de siempre en la barra. [F1/F2] Mismos labels en
          español que la barra: cada uno nombra su destino.
          [NAV] El corte sigue al de la barra: lg con sesión de usuario, md en la variante
-         admin, así entre 768 y 1023px el menú no pierde los destinos que la barra esconde. -->
+         admin, así entre 768 y 1023px el menú no pierde los destinos que la barra esconde.
+         Cada destino marca su sección con aria-current="page" igual que su link de la barra,
+         y el marcado no depende solo del color: pinta negrita y subrayado. -->
     <ul class="border-b border-gray-100 py-1" th:classappend="${showAdminNav} ? 'md:hidden' : 'lg:hidden'">
       <li th:if="${showAdminNav}">
         <a th:href="@{/admin/users}" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          th:attr="aria-current=${navSection == 'admin-users'} ? 'page' : null"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
           Usuarios
         </a>
       </li>
       <li th:if="${showAdminNav}">
         <a th:href="@{/admin/places}" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          th:attr="aria-current=${navSection == 'admin-places'} ? 'page' : null"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
           Lugares
         </a>
       </li>
       <li th:if="${showAdminNav}">
         <a th:href="@{/admin/plans}" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          th:attr="aria-current=${navSection == 'admin-plans'} ? 'page' : null"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
           Planes
         </a>
       </li>
       <li th:unless="${showAdminNav}">
         <a th:href="@{/for-you}" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
           Planes públicos
         </a>
       </li>
       <li th:unless="${showAdminNav}">
         <a th:href="@{/explore}" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          th:attr="aria-current=${navSection == 'explore'} ? 'page' : null"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
           Explorar lugares
         </a>
       </li>
       <li th:unless="${showAdminNav}">
         <a th:href="@{/plans}" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          th:attr="aria-current=${navSection == 'plans'} ? 'page' : null"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
           Mis planes
         </a>
       </li>
