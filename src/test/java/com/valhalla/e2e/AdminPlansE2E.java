@@ -201,11 +201,12 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals("255", page.getByLabel("Nota (opcional)").first().getAttribute("maxlength"));
 
     // Con otra parada, cada botón y cada campo siguen diciendo de cuál son.
-    page.fill("#plan-places-picker input[type=search]", "MALBA");
-    page.waitForCondition(() -> matches.count() == 1);
+    page.fill("#plan-places-picker input[type=search]", "");
+    matches.first().waitFor();
+    String another = matches.first().locator("span").first().innerText();
     matches.first().click();
     page.click("#plan-places-add");
-    for (String stop : List.of("Parrilla Don Julio", "MALBA")) {
+    for (String stop : List.of("Parrilla Don Julio", another)) {
       for (String name : List.of(
         "Subir ",
         "Bajar ",

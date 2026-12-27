@@ -70,7 +70,10 @@ public class VueServerTextE2E extends E2eBase {
     form.selectRole("USER");
     form.clickCreate();
 
-    Locator row = page.locator("tbody tr", new Page.LocatorOptions().setHasText(email));
+    Locator row = page.locator(
+      "tbody tr",
+      new com.microsoft.playwright.Page.LocatorOptions().setHasText(email)
+    );
     assertThat(row.locator("td").first()).hasText(CODE + " Llaves");
 
     // Cancelar la confirmación no borra nada: Playwright descarta el diálogo si nadie lo acepta.

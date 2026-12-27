@@ -72,15 +72,17 @@ public class PlacesViewE2E extends E2eBase {
   @Test
   void shouldExplainItselfWithoutJavaScript() {
     title();
-    assertThat(page.getByText("El mapa necesita JavaScript.").count(), is(0));
 
     newContext(new Browser.NewContextOptions().setJavaScriptEnabled(false));
     open("/explore");
 
     assertThat(title().isVisible(), is(true));
     assertThat(title().textContent(), is("Explorar lugares"));
-    assertThat(page.getByText("El mapa necesita JavaScript.").isVisible(), is(true));
-    page.locator("main").getByText("Ver planes públicos").click();
+    // Por CSS: los selectores de texto de Playwright no miran adentro de un noscript.
+    Locator notice = page.locator("main noscript p");
+    assertThat(notice.isVisible(), is(true));
+    assertThat(notice.textContent(), is("El mapa necesita JavaScript. Ver planes públicos"));
+    notice.locator("a").click();
     new WebPage(page).waitForPath("/for-you");
   }
 
