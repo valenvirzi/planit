@@ -80,7 +80,9 @@
  * hubiera dos fuentes de gris, y eso es un cambio de otro tamaño. Si algún día se
  * migra, --gray pasa a ser el nombre del token de la rampa, no un sexto color. */
 
+/* El preflight de Tailwind no declara color de texto: lo que va sin clase text-* hereda el de acá. */
 body {
+  color: var(--black);
   font-family: var(--typeface-sans);
 }
 
@@ -162,13 +164,9 @@ html[data-theme="dark"] {
   --dark-danger-text: #fca5a5;
   --dark-info-text: #93c5fd;
   --dark-danger-surface: #7f1d1d;
-
-  /* Color por defecto del texto. El preflight de Tailwind no declara ninguno, así que
-     todo lo sin clase text-* hereda el negro del navegador: en claro está bien, en
-     oscuro hay que darlo vuelta desde acá. Las utilidades explícitas siguen ganando
-     (son su propia declaración). */
-  color: var(--dark-text);
 }
+
+html[data-theme="dark"] body { color: var(--dark-text); }
 
 /* --- Superficies --- */
 html[data-theme="dark"] .bg-white { background-color: var(--dark-card); }
@@ -723,15 +721,15 @@ html[data-theme="dark"] .notification-row--unread {
 
 html[data-theme="dark"] .notification-dot { background-color: var(--secondary); }
 .planit-toasts { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 10000; display: grid; gap: .75rem; width: min(26rem, calc(100vw - 3rem)); pointer-events: none; }
-.planit-toast { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--primary); border-left-width: 4px; border-radius: .75rem; background: var(--white); color: var(--black); box-shadow: 0 8px 30px #0003; pointer-events: auto; overflow-wrap: anywhere; }
+.planit-toast { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--primary); border-radius: .75rem; background: var(--white); color: var(--black); box-shadow: 0 8px 30px #0003; pointer-events: auto; overflow-wrap: anywhere; }
 .planit-toast span { flex: 1; }
 .planit-toast { position: relative; overflow: hidden; }
 .planit-toast-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: var(--primary); transform: scaleX(0); transform-origin: left; }
 .planit-toast button { flex-shrink: 0; cursor: pointer; font-size: 1.5rem; line-height: 1; color: inherit; background: transparent; border: 0; padding: .25rem; }
 .planit-toast .planit-toast-action { padding: .5rem; font-size: 1rem; font-weight: 600; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 html[data-theme="dark"] .planit-toast .planit-toast-action { color: var(--dark-text); }
-.planit-toast button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--white); }
+
+html[data-theme="dark"] .planit-toast { border-color: var(--secondary); background: var(--black); color: var(--white); }
 
 /* --- [PRINT] Hoja imprimible del itinerario ------------------------------
    El itinerario del detalle lo pinta Vue y la vista publica lo renderiza
@@ -845,7 +843,7 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 
 /* --- Botones ----------------------------------------------------------------
  * 44px de alto por defecto (el objetivo tocable de las acciones principales); --sm baja a
- * 36px para filas, tablas y cabeceras de panel, siempre por encima de los 24px de 2.5.8. */
+ * 36px para filas, tablas y cabeceras de panel, y con el dedo vuelve a 44px. */
 .btn-app {
   display: inline-flex;
   align-items: center;
@@ -899,6 +897,11 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 
 .btn-app--icon.btn-app--sm {
   width: 2.25rem;
+}
+
+@media (pointer: coarse) {
+  .btn-app--sm { min-height: 2.75rem; }
+  .btn-app--icon.btn-app--sm { width: 2.75rem; }
 }
 
 /* Neutro: compartir, imprimir, limpiar filtros, volver. */
@@ -1036,7 +1039,8 @@ html[data-theme="dark"] .link {
  * .link--alone es el link que va solo en su renglón o cierra una frase corta ("Registrate acá"):
  * es una acción, y con el dedo mide 44px como el resto. El relleno sale del alto de la línea, así
  * también sirve con texto de dos líneas o recortado. Un link en medio de un párrafo no la lleva.
- * Con mouse nada cambia. El zoom de Leaflet sigue la misma regla, y también .cover-action. */
+ * Con mouse nada cambia. El zoom de Leaflet sigue la misma regla, y también .cover-action y
+ * .btn-app--sm. */
 @media (pointer: coarse) {
   .link--alone {
     display: inline-block;
@@ -1103,6 +1107,11 @@ html[data-theme="dark"] .link {
   .field--sm {
     font-size: 0.875rem;
   }
+}
+
+/* En la misma fila que un .btn-app--sm, crece con él. */
+@media (pointer: coarse) {
+  .field--sm:has(~ .btn-app--sm) { min-height: 2.75rem; }
 }
 
 html[data-theme="dark"] .field {
@@ -1526,9 +1535,15 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
     max-width: 100%;
     padding-inline: 0.75rem;
     text-align: center;
+    white-space: normal;
   }
 
-  .badge-app { white-space: normal; }
+  .badge-app,
+  .pill { white-space: normal; }
+
+  /* El tope del navegador para un <dialog> se mide en em: con la letra al doble, un título no entraba. */
+  .plan-modal,
+  #confirm-dialog { max-width: 92vw; }
 
   .plan-card-footer { flex-wrap: wrap; }
 
@@ -1541,7 +1556,12 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
   }
 
   main .panel.p-5,
-  main .panel.p-6 { padding: 0.75rem; }
+  main .panel.p-6,
+  #confirm-dialog { padding: 0.75rem; }
+
+  .planit-toasts { right: 0.75rem; bottom: 0.75rem; width: calc(100vw - 1.5rem); }
+  .planit-toast { flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem; }
+  .planit-toast span { flex: 1 1 100%; }
 }
 
 /* Con todavía menos lugar, los bordes ceden antes que lo que hay para leer o completar. */
@@ -1551,6 +1571,8 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
   main.p-4 { padding-inline: 0.5rem; }
 
   .field { padding-inline: 0.5rem; }
+
+  .plan-budget-icon { display: none; }
 }
 
 /* Un título de una sola palabra ("Notificaciones") entra entero. */
@@ -1673,6 +1695,8 @@ html[data-theme="dark"] .leaflet-popup-tip {
 }
 
 html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
+/* La cruz: leaflet.css la oscurece con el mouse o el foco encima, y en la tarjeta oscura se perdía. */
+html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button { color: var(--dark-text-muted); }
 
 /* El crédito va sobre un fondo entero: el de Leaflet deja pasar el 20% del mapa, y los links quedan
    por debajo de 4.5:1 encima de una calle o una vía. */

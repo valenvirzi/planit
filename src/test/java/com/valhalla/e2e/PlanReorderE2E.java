@@ -157,7 +157,8 @@ public class PlanReorderE2E extends E2eBase {
       );
     CDPSession finger = context.newCDPSession(page);
     BoundingBox handle = page.locator(".drag-handle").nth(2).boundingBox();
-    double x = handle.x + handle.width / 2;
+    // La manija mide 24px, pero el dedo la agarra en 44: el toque cae afuera del dibujo.
+    double x = handle.x - 11;
     double y = handle.y + handle.height / 2;
     assertTrue(
       page.locator("li.place-item").nth(0).boundingBox().y < 0,

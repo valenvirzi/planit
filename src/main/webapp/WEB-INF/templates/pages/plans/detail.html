@@ -28,13 +28,11 @@
             --plan-inset: #f3f4f6;
             --plan-muted: #4b5563;
             --plan-line: var(--bs-border-color);
-            color: var(--black);
         }
         html[data-theme="dark"] #plan-app {
             --plan-inset: var(--dark-surface);
             --plan-muted: var(--dark-text-muted);
             --plan-line: var(--dark-border-strong);
-            color: var(--dark-text);
         }
 
         /* ===================== Antes de Vue ===================== */
@@ -96,7 +94,7 @@
             align-items: center;
             justify-content: center;
             min-width: 36px;
-            height: 36px;
+            min-height: 36px;
             border-radius: 6px;
             color: var(--white);
             cursor: pointer;
@@ -198,19 +196,21 @@
         .drag-summary { display: flex; align-items: center; gap: 6px; font-weight: 600; }
         /* [DIS] La fila: manija, numero y tarjeta alineados arriba, a la altura del nombre. La
            linea punteada une un numero con el siguiente; --rail es el centro del circulo, que se
-           corre cuando la fila trae la manija (antes la linea pasaba por la manija). */
-        .place-item { --rail: 15px; position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
-        .place-item:has(.drag-handle) { --rail: 47px; }
+           corre cuando la fila trae la manija (antes la linea pasaba por la manija). El circulo mide
+           2rem: la linea y el tramo salen de esa medida. */
+        .place-item { --rail: calc(1rem - 1px); position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding-bottom: 12px; }
+        .place-item:has(.drag-handle) { --rail: calc(1rem + 31px); }
         .place-item:last-child { padding-bottom: 0; }
-        .place-item:not(:last-child)::before { content: ''; position: absolute; top: 45px; bottom: -5px; left: var(--rail); border-left: 2px dashed var(--plan-line); }
+        .place-item:not(:last-child)::before { content: ''; position: absolute; top: calc(2rem + 13px); bottom: -5px; left: var(--rail); border-left: 2px dashed var(--plan-line); }
         .place-item > .stop-number { margin-top: 9px; }
         .itinerary-stop { flex: 1; flex-wrap: wrap; min-width: 0; gap: 8px; padding: 12px; }
         /* El tramo va debajo de la tarjeta, alineado con ella y al lado de la línea punteada. */
-        .stop-leg { display: flex; flex: 0 0 100%; align-items: center; gap: 8px; padding-left: calc(var(--rail) + 24px); color: var(--plan-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+        .stop-leg { display: flex; flex: 0 0 100%; align-items: center; gap: 8px; padding-left: calc(var(--rail) + 1rem + 8px); color: var(--plan-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
         html[data-theme="dark"] .itinerary-stop { border-color: var(--dark-border-strong); }
         /* [REO] D-1/D-7/D-8: la manija es un botón real (enfocable y con teclado). touch-action
            none va solo en ella: el drag funciona en táctil sin robarle el scroll a la página. */
         .drag-handle {
+            position: relative;
             display: inline-flex;
             flex: 0 0 24px;
             align-items: center;
@@ -221,6 +221,11 @@
             color: var(--plan-muted);
             cursor: grab;
             touch-action: none;
+        }
+        /* Con el dedo se agarra en 44x44px, sin correr nada: el área asoma sobre el margen y el hueco
+           con el número, que no se tocan. any-pointer: también en una notebook con pantalla táctil. */
+        @media (any-pointer: coarse) {
+            .drag-handle::after { content: ''; position: absolute; inset: 0 -8px 0 -12px; }
         }
         .drag-handle:hover { background: var(--plan-inset); }
         .drag-handle:active { cursor: grabbing; }
@@ -295,10 +300,11 @@
         }
         .modal-head > :first-child { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
         .modal-head .btn-close { flex-shrink: 0; margin-right: -8px; }
-        /* Con el dedo, las acciones chicas crecen a 44px; con mouse las filas quedan densas. */
+        /* Con el dedo, lo que va al lado de un .btn-app--sm crece con él; con mouse las filas quedan
+           densas. */
         @media (pointer: coarse) {
-            #plan-app .btn-app--sm, .participant-actions .field, .stop-directions, .stop-time { min-height: 2.75rem; }
-            #plan-app .btn-app--icon.btn-app--sm { width: 2.75rem; }
+            .plan-rename, .stop-directions, .stop-time { min-height: 2.75rem; }
+            .plan-rename { min-width: 2.75rem; }
             .stop-remove { margin-right: -8px; }
         }
         /* Pestañas de la configuración: una sola sección y un solo botón Guardar a la vez. */
@@ -347,6 +353,19 @@
             .place-facts { grid-template-columns: minmax(0, 1fr); }
             .modal-head { top: -20px; margin: -20px -16px 0; padding: 20px 16px 12px; }
         }
+        /* Con la letra muy grande el número y la manija se llevaban media pantalla: la tarjeta baja a su
+           propio renglón y ocupa todo el ancho. En los diálogos cede el título, y la cruz mide lo justo
+           para el dedo. */
+        @media (width < 20rem) {
+            .plan-sheet:not(.itinerary-panel) { padding: 12px; }
+        }
+        @media (width < 15rem) {
+            .itinerary-stop { flex-basis: 100%; }
+            .place-item:not(:last-child)::before { content: none; }
+            .stop-leg { padding-left: 12px; }
+            .modal-head > :first-child { font-size: 1rem; }
+            .modal-head .btn-close.btn-app { width: 44px; min-height: 44px; }
+        }
         /* A 320px las tres acciones de la parada entran en una fila si el link cede su ícono. */
         @media (max-width: 22.5rem), (min-width: 64rem) and (max-width: 79.9375rem) {
             .stop-directions > span { display: none; }
@@ -381,7 +400,7 @@
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             </button>
             <form v-if="renaming" data-needs-app="hide" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
-                <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1">
+                <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1 max-[20rem]:basis-full">
                 <button type="submit" class="btn-app btn-app--sm btn-app--neutral">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
                 <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
             </form>
@@ -727,8 +746,8 @@
                      centrada esté cerrada. -->
                 <span v-pre hidden data-toast th:if="${participantSuccess}" th:text="${participantSuccess}"></span>
                 <span v-pre hidden data-toast th:if="${invitationSuccess}" th:text="${invitationSuccess}"></span>
-                <div class="flex items-center justify-between gap-3">
-                    <h2 id="participants-heading" class="flex items-center gap-2 text-lg font-semibold">
+                <div class="flex items-center justify-between gap-3 max-[20rem]:flex-wrap">
+                    <h2 id="participants-heading" class="flex min-w-0 items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap">
                         Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
                     </h2>
                     <button type="button" data-needs-app="room" class="btn-app btn-app--sm btn-app--neutral"
@@ -736,7 +755,7 @@
                 </div>
                 <ul th:unless="${#lists.isEmpty(participantEmails)}" class="mt-2 space-y-2 text-sm">
                     <li th:each="participant, stat : ${participants}" th:if="${stat.count lt 4}"
-                        class="flex items-center justify-between gap-2"
+                        class="flex items-center justify-between gap-2 max-[20rem]:flex-wrap"
                         th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
                         <span v-pre class="min-w-0 break-words" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre</span>
                         <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
@@ -777,7 +796,7 @@
             aria-labelledby="participants-dialog-heading" tabindex="-1"
             th:attr="data-invite-invalid=${invitationError != null and canInvite}">
         <div class="modal-head">
-            <h2 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold">
+            <h2 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap">
                 Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
             </h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar participantes"
@@ -823,7 +842,7 @@
         </p>
         <ul class="divide-y divide-gray-200" th:unless="${#lists.isEmpty(participantEmails)}">
             <li class="py-3" th:each="participant : ${participants}" th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center justify-between gap-3 max-[20rem]:flex-wrap">
                     <!-- [PROF] AC-22/PROF-014: el nombre del participante linkea a su
                          perfil publico. El email es interno: no se muestra como texto,
                          solo viaja en los inputs hidden de las acciones autorizadas. -->
@@ -839,7 +858,7 @@
                 </div>
                 <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="participant-actions mt-2 flex flex-wrap items-center gap-2"
                      th:with="person=${#strings.isEmpty(displayName) ? 'esta persona' : displayName}">
-                    <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex items-center gap-2">
+                    <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex min-w-0 flex-wrap items-center gap-2">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
                         <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + person}">
@@ -873,7 +892,7 @@
             </h3>
             <ul class="divide-y divide-gray-200">
                 <li th:each="inv : ${sentInvitations}" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                    <div class="flex min-w-0 items-center gap-2">
+                    <div class="flex min-w-0 items-center gap-2 max-[20rem]:flex-wrap">
                         <a th:href="@{/profile/{id}(id=${inv.recipientId})}" class="link min-w-0 break-words font-medium" th:text="${inv.recipientName}">Nombre</a>
                         <span class="badge badge-app" th:text="${inv.role == 'editor' ? 'Editor' : 'Participante'}">Participante</span>
                     </div>
@@ -911,7 +930,7 @@
             <!-- Una cuenta sin nombre llega como "Ver perfil", el texto de su link (PlanServiceImpl). -->
             <li th:each="request : ${joinRequests}" th:with="person=${#strings.isEmpty(request.requesterName) or request.requesterName == 'Ver perfil' ? 'esta persona' : request.requesterName}" class="flex flex-wrap items-center justify-between gap-3 py-3">
                 <a v-pre th:href="@{/profile/{id}(id=${request.requesterId})}" class="link min-w-0 break-words py-1 font-medium" th:text="${request.requesterName}">Ver perfil</a>
-                <form th:action="@{/plans/{id}/join-requests/{rid}/respond(id=${plan.id},rid=${request.id})}" method="post" class="flex gap-2">
+                <form th:action="@{/plans/{id}/join-requests/{rid}/respond(id=${plan.id},rid=${request.id})}" method="post" class="flex flex-wrap gap-2">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <button type="submit" name="action" value="accept" class="btn-app btn-app--sm" th:aria-label="${'Aceptar a ' + person}">Aceptar</button>
                     <button type="submit" name="action" value="reject" class="btn-app btn-app--sm btn-app--danger" th:aria-label="${'Rechazar a ' + person}">Rechazar</button>
@@ -977,7 +996,7 @@
                         <p v-pre th:if="${#fields.hasErrors('description')}" id="description-error" class="mt-1 text-sm text-red-600" th:errors="*{description}">La descripción admite hasta 2048 caracteres</p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="eventDate" class="field-label">Fecha</label>
                             <input type="date" th:field="*{eventDate}" class="field" required
@@ -1031,7 +1050,7 @@
                         Revis&aacute; los importes: complet&aacute; ambos o dej&aacute; ambos vac&iacute;os, con hasta dos decimales. El m&aacute;ximo debe ser mayor o igual al m&iacute;nimo. La aclaraci&oacute;n admite hasta 500 caracteres.
                     </div>
                     <div>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-2 gap-3 max-[20rem]:grid-cols-1">
                             <div>
                                 <label for="budget-min" class="field-label">Desde</label>
                                 <input id="budget-min" type="number" th:field="*{minimum}" min="0" max="9999999999.99" step="0.01" class="field tabular-nums" aria-describedby="budget-help">
@@ -1071,7 +1090,7 @@
     <dialog th:if="${canEditPlan}" id="banned-participants" ref="bannedDialog" class="plan-modal"
             aria-labelledby="banned-participants-title" tabindex="-1">
         <div class="modal-head">
-            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold">Miembros baneados
+            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap">Miembros baneados
                 <span v-pre class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
             </h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar miembros baneados"
@@ -1128,7 +1147,7 @@
                 <h3 class="font-semibold">Editar la parada</h3>
                 <p class="mb-3 text-sm text-gray-600">Los cambios se guardan solos.</p>
                 <p class="sr-only" role="status">{{ saveAnnouncement }}</p>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label class="field-label" :for="'visit-date-' + selectedStop.item.entryId">Día</label>
                         <input type="date" class="field" :id="'visit-date-' + selectedStop.item.entryId"
@@ -1155,7 +1174,7 @@
                     <p role="status" class="basis-full">{{ released?.stopKey === selectedStop.item.stopKey && !selectedStop.item.timePinned ? released.text : '' }}</p>
                     <save-failure class="basis-full text-red-600" text-id="schedule-error" :failure="failureOf('schedule')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                 </div>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
                         <label class="field-label" :for="'visit-duration-' + selectedStop.item.entryId">Duración (min)</label>
                         <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedStop.item.entryId"

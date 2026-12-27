@@ -54,7 +54,7 @@ const draftPlace = ({ id, name, category, latitude, longitude, defaultDurationMi
   ({ id, name, category, latitude, longitude, defaultDurationMinutes });
 
 /** Entre md y xl el detalle de un lugar se abre encima del panel Planes (pages/places/list.html). */
-const DETAIL_COVERS_PLANS = window.matchMedia('(min-width: 768px) and (max-width: 1279.98px)');
+const DETAIL_COVERS_PLANS = window.matchMedia('(48rem <= width < 80rem)');
 
 /** El trazo del borrador usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>

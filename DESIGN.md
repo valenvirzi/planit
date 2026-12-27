@@ -211,7 +211,7 @@ Neutros fríos y un azul profundo que marca la acción; diez colores de categor�
 
 ### Neutral
 
-- **Tinta de Barra** (#111827): la barra de navegación y los titulares.
+- **Tinta de Barra** (#111827): la barra de navegación, los titulares y todo texto sin un color propio, que lo hereda de `body`.
 - **Papel** (#ffffff): tarjetas, formularios y bandas claras.
 - **Mesa** (`gray-100`): el fondo de página, y las bandas alternas del landing.
 - **Papel Interior** (`gray-50`): el panel dentro de una tarjeta y las cabeceras de tabla.
@@ -286,7 +286,7 @@ El plan público pone el recorrido primero. Desde 1024px lleva las paradas a la 
 
 El detalle del plan es un tablero de tres columnas (ficha, mapa, recorrido) que se apila debajo de 1024px. En `/explore`, debajo de 768px, el mapa ocupa la pantalla y los paneles se abren desde pestañas inferiores.
 
-Los cortes generales son 640, 768 y 1024px. La barra mide 48px en celular y 72px desde 768px, donde además queda fija; su alto vive en `--nav-h` y todo lo que se apila debajo lo lee de ahí. Con la letra del navegador agrandada la barra envuelve y `--nav-h` publica el alto que quedó.
+Los cortes generales son 640, 768 y 1024px. La barra mide 48px en celular y 72px desde 768px, donde además queda fija; su alto vive en `--nav-h` y todo lo que se apila debajo lo lee de ahí. Con la letra del navegador agrandada la barra envuelve y `--nav-h` publica el alto que quedó. El resto cede en dos pasos, siempre en rem: debajo de 20rem los renglones envuelven y los márgenes se achican, y debajo de 15rem lo que iba al lado baja a su propio renglón. Un corte en px no acompaña a los de Tailwind.
 
 ## Elevation & Depth
 
@@ -328,7 +328,7 @@ Los íconos son de Lucide, con trazo de 2px en la app y 1.5px en el landing, y h
 Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16px adelante.
 
 - **Llamada a la acción** (`.btn-cta`): Azul de Ruta, texto blanco en 600, 8px de radio y 44px de alto mínimo. En hover oscurece a Azul de Ruta Profundo, al presionar se reduce al 98% y el foco dibuja el anillo de 2px.
-- **Acción de app** (`.btn-app`): Azul de Ruta, texto blanco en 500, 6px de radio y 44px de alto. Es la acción principal de formularios, tarjetas y listas. `--sm` la baja a 36px dentro de filas y tarjetas, `--icon` la deja cuadrada.
+- **Acción de app** (`.btn-app`): Azul de Ruta, texto blanco en 500, 6px de radio y 44px de alto. Es la acción principal de formularios, tarjetas y listas. `--sm` la baja a 36px dentro de filas y tarjetas, y con el dedo vuelve a 44px. `--icon` la deja cuadrada.
 - **Ghost** (`.btn-ghost`): contorno y texto Azul Señal sobre la barra. En hover toma un tinte del 18%.
 - **Neutro** (`.btn-app--neutral`): Papel con Borde Accionable y texto Etiqueta, para compartir, imprimir o limpiar filtros. En hover pasa a Papel Interior.
 - **Link** (`.btn-link`): Azul de Ruta, 500 y subrayado visible también en reposo. Mide 44px de alto.
@@ -353,7 +353,7 @@ Directos y sin efectos: un relleno, un texto corto y, si ayuda, un ícono de 16p
 
 ### Inputs / Fields
 
-- **Estilo** (`.field`): Papel, Borde Accionable de 1px, 6px de radio y 44px de alto (`--sm`, 36px). El rótulo (`.field-label`) va arriba, siempre visible.
+- **Estilo** (`.field`): Papel, Borde Accionable de 1px, 6px de radio y 44px de alto (`--sm`, 36px; con el dedo, 44px al lado de un `.btn-app--sm`). El rótulo (`.field-label`) va arriba, siempre visible.
 - **Foco:** el borde pasa a azul y suma el anillo de 2px.
 - **Error:** un aviso (`.notice--danger`) encima del formulario, o texto rojo debajo del campo, enlazado con `aria-describedby` y con `aria-invalid` en el campo.
 - **Interruptor de visibilidad** (`.switch`): gris apagado y Azul de Ruta encendido, con el estado escrito al lado.
@@ -382,7 +382,7 @@ En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su cat
 
 ### Aviso temporal
 
-Aparece abajo a la derecha, con borde Azul de Ruta reforzado a la izquierda, 12px de radio y una barra de 3px que muestra el tiempo restante.
+Aparece abajo a la derecha, con un borde de 1px Azul de Ruta (Azul Señal en oscuro), 12px de radio y una barra de 3px que muestra el tiempo restante. El foco de sus botones es el anillo del sitio.
 
 ### Movimiento
 
@@ -402,11 +402,12 @@ No hay deriva conocida: ningún uso vigente contradice este documento.
 - **Do** definir las tarjetas con un borde de 1px y reservar la sombra para lo que flota, reacciona o se arrastra.
 - **Do** dejar que el foco lo dibuje la regla global de `brand.css` (2px, #6681fc, separado 2px). No se apaga con `outline-none` sin reponerlo. Sobre un mapa suma una línea por fuera, Tinta de Barra en claro y blanca en oscuro: el azul solo no llega a 3:1 sobre el agua ni la tierra.
 - **Do** partir de las piezas compartidas (`.btn-app`, `.field`, `.panel`, `.badge-app`, `.notice`, `.plan-card`, `.table-app`) antes de repetir utilidades.
-- **Do** mantener 44px de alto mínimo en los controles de navegación y las acciones principales y, con pantalla táctil, en los links sueltos y el zoom del mapa.
+- **Do** mantener 44px de alto mínimo en los controles de navegación y las acciones principales y, con pantalla táctil, en todo lo que se toca: botones `--sm`, links sueltos, zoom del mapa. Si el dibujo es más chico, como la manija de una parada, crece solo el área.
 - **Do** resolver el tema oscuro con los tokens `--dark-*` y comprobar AA en los dos temas.
 
 ### Don't:
 
+- **Don't** achicar un `.btn-app--sm` con `pointer: coarse` ni darle una altura propia en una página.
 - **Don't** usar `blue-600` ni `gray-900` como acción principal, ni volver a cargar Bootstrap.
 - **Don't** poner texto blanco sobre Azul Señal (#6681fc): mide 3.44:1. Lleva Tinta de Barra.
 - **Don't** usar el Azul de Ruta como texto sobre superficies oscuras: mide 1.81:1. Ahí va #60a5fa.

@@ -566,19 +566,55 @@ public class MobileLayoutE2E extends E2eBase {
           .setIsMobile(true)
           .setHasTouch(true)
       );
-      controls.forEach((path, selectors) -> {
-        open(path);
-        awaitStyles();
-        for (String selector : selectors) {
-          BoundingBox box = boxOf(selector);
-          assertThat(path + " " + selector + " de alto", box.height, is(greaterThan(43.9)));
-          assertThat(path + " " + selector + " de ancho", box.width, is(greaterThan(43.9)));
-        }
-        assertNoSideScroll(path + " a " + width);
-      });
+      assertFingerSized(controls, width);
     }
 
     newContext(new Browser.NewContextOptions().setViewportSize(DESKTOP_W, DESKTOP_H));
+    assertMouseSized(controls);
+  }
+
+  /** T-MOB-015: los botones compactos de filas y tarjetas crecen con el dedo; con mouse, no. */
+  @Test
+  void T_MOB_015_losBotonesCompactosSeTocanBien() {
+    arrange().signInAsAdmin();
+    String planId = arrange().createPlan(PlanDraft.named("Plan compacto").published());
+    Map<String, List<String>> controls = Map.of(
+      "/plans",
+      List.of(".btn-app--sm"),
+      "/plans/" + planId,
+      List.of(".stop-actions .btn-app--sm", ".stop-remove"),
+      "/admin/plans",
+      List.of(".cell-actions .btn-app--sm")
+    );
+    assertMouseSized(controls);
+
+    newContext(
+      new Browser.NewContextOptions()
+        .setViewportSize(PHONE_W, PHONE_H)
+        .setIsMobile(true)
+        .setHasTouch(true)
+    );
+    arrange().signInAsAdmin();
+    for (int width : new int[] { 320, PHONE_W }) {
+      page.setViewportSize(width, PHONE_H);
+      assertFingerSized(controls, width);
+    }
+  }
+
+  private void assertFingerSized(Map<String, List<String>> controls, int width) {
+    controls.forEach((path, selectors) -> {
+      open(path);
+      awaitStyles();
+      for (String selector : selectors) {
+        BoundingBox box = boxOf(selector);
+        assertThat(path + " " + selector + " de alto", box.height, is(greaterThan(43.9)));
+        assertThat(path + " " + selector + " de ancho", box.width, is(greaterThan(43.9)));
+      }
+      assertNoSideScroll(path + " a " + width);
+    });
+  }
+
+  private void assertMouseSized(Map<String, List<String>> controls) {
     controls.forEach((path, selectors) -> {
       open(path);
       awaitStyles();

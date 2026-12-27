@@ -162,6 +162,12 @@ public class PlaceShareE2E extends E2eBase {
     assertThat("el mapa acompaña al mouse", pin.boundingBox().x > before + 30, is(true));
     pin.press("Space");
     PlaywrightAssertions.assertThat(popup).isVisible();
+
+    // En oscuro la cruz se lee sobre la tarjeta, también con el mouse encima.
+    page.evaluate("() => { document.documentElement.dataset.theme = 'dark'; }");
+    PlaywrightAssertions.assertThat(close).hasCSS("color", "rgb(209, 213, 219)");
+    close.hover();
+    PlaywrightAssertions.assertThat(close).hasCSS("color", "rgb(209, 213, 219)");
   }
 
   /** T-PSHARE-011: deslizar sobre el mapa mueve la página, también en el ancho más chico. */
