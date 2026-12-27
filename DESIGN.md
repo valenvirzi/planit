@@ -286,7 +286,7 @@ El plan público pone el recorrido primero. Desde 1024px lleva las paradas a la 
 
 El detalle del plan es un tablero de tres columnas (ficha, mapa, recorrido) que se apila debajo de 1024px. En `/explore`, debajo de 768px, el mapa ocupa la pantalla y los paneles se abren desde pestañas inferiores.
 
-Los cortes generales son 640, 768 y 1024px. La barra mide 48px en celular y 72px desde 768px, donde además queda fija; su alto vive en `--nav-h` y todo lo que se apila debajo lo lee de ahí. Con la letra del navegador agrandada la barra envuelve y `--nav-h` publica el alto que quedó.
+Los cortes generales son 640, 768 y 1024px. La barra mide 48px en celular y 72px desde 768px, donde además queda fija; su alto vive en `--nav-h` y todo lo que se apila debajo lo lee de ahí. Con la letra del navegador agrandada la barra envuelve y `--nav-h` publica el alto que quedó. El resto cede en dos pasos, siempre en rem: debajo de 20rem los renglones envuelven y los márgenes se achican, y debajo de 15rem lo que iba al lado baja a su propio renglón. Un corte en px no acompaña a los de Tailwind.
 
 ## Elevation & Depth
 

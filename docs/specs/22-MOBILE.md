@@ -55,10 +55,14 @@ escritorio.
 - **AC-09:** el menú del navbar nunca es más alto que la pantalla debajo de la barra: cuando sus
   entradas no entran, scrollea por dentro y todas se alcanzan con el dedo y con el teclado.
 - **AC-10:** con la letra agrandada desde la configuración del navegador (20, 24 y 32 px en lugar de
-  16) ninguna vista de la barra, la cuenta, los planes propios, la entrada, la landing y el panel
-  tiene scroll horizontal a 320 y 390 px, y ningún texto queda cortado contra el borde: los renglones
-  de botones, datos y links envuelven. La barra crece los renglones que necesita, `--nav-h` publica
-  ese alto y de ahí cuelga el menú. Con la letra de siempre nada cambia de lugar.
+  16) ninguna vista de la barra, la cuenta, los planes propios, la entrada, la landing, el panel, el
+  detalle de un plan con sus diálogos, su vista pública, el perfil de otra persona y `/explore` con sus
+  paneles y el alta tiene scroll horizontal a 320 y 390 px, y ningún texto queda cortado contra el
+  borde: los renglones de botones, datos y links envuelven, y un nombre sin espacios se parte. Donde
+  entran menos de 15 rem de ancho (24 px a 320, 32 px a 390) la tarjeta de una parada baja debajo de
+  su número, y los dos botones de la vista pública van uno sobre el otro al final de la página en vez
+  de quedar pegados abajo. La barra crece los renglones que necesita, `--nav-h` publica ese alto y de
+  ahí cuelga el menú. Con la letra de siempre nada cambia de lugar.
 
 ## Escenarios de Test
 
@@ -110,8 +114,11 @@ al medir boxes.
   `PlanWizardE2E` E20).
 - **T-MOB-014 — la letra agrandada:** en un navegador con letra de 20, 24 y 32 px, a 320 y 390 px,
   las vistas de la AC-10 no tienen scroll horizontal ni texto fuera de la pantalla; a 32 px el menú
-  cuelga de donde termina la barra, entra en la pantalla y se llega a "Cerrar sesión"
-  (`LargeTextE2E`).
+  cuelga de donde termina la barra, entra en la pantalla y se llega a "Cerrar sesión". También a
+  16 px, con nombres de una sola palabra larga: el detalle con cada uno de sus diálogos para quien lo
+  armó, el detalle de quien participa, la vista pública sin cuenta y con ella, el perfil, los paneles
+  de `/explore` y los tres pasos del alta. A 1280 px con letra de 32 el alta empieza debajo de la
+  barra (`LargeTextE2E`).
 - **T-MOB-015 — los botones compactos:** a 320 y 390 px con pantalla táctil, los `--sm` de los planes
   propios, el detalle y el panel miden ≥44 px sin sumar scroll horizontal; con mouse siguen en 36 px
   (AC-06). La manija de una parada está en 29-REO, E-03.
