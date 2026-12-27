@@ -17,13 +17,15 @@
                URL persistida no responde (una galeria fuera del contexto, un https caido) el
                onerror se borra a si mismo y queda la inicial: nunca el icono roto. -->
           <span role="img" th:attr="aria-label=${profileName}"
-            class="navbar-avatar relative inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-2xl font-bold text-black">
+            class="navbar-avatar relative inline-flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-serif text-2xl font-bold text-black">
             <span th:text="${ownerInitial}">U</span>
             <img th:if="${profileAvatarUrl != null}" th:src="${profileAvatarUrl}" alt=""
               onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
           </span>
-          <div class="flex-1">
-            <h1 class="text-2xl font-semibold text-gray-900" th:text="${profileName}">Nombre</h1>
+          <!-- max-w-full y no min-w-0: una palabra más larga que la tarjeta baja a su renglón y recién ahí
+               se parte; un nombre normal sigue al lado del avatar. -->
+          <div class="max-w-full flex-1">
+            <h1 class="break-words text-2xl font-semibold text-gray-900" th:text="${profileName}">Nombre</h1>
             <!-- [FOLLOW] AC-04: los dos contadores son los reales, no el placeholder de [PROF]. -->
             <p class="text-sm text-gray-600">
               <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
@@ -51,7 +53,7 @@
 
         <!-- [PROF] AC-15: unicamente los plans PUBLICOS del dueno (PlanFeedCards.planCard, el
              mismo payload del feed /for-you), con el link a la vista publica del plan. -->
-        <div th:if="${!profilePlans.isEmpty()}" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div th:if="${!profilePlans.isEmpty()}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <article th:each="plan : ${profilePlans}"
             class="plan-card">
             <!-- [MARK] Guardar para clonar despues. Fuera del <a> (un form dentro de un anchor es
@@ -116,7 +118,7 @@
           <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
         </p>
 
-        <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidores</h3>
             <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-1">
@@ -130,7 +132,7 @@
                     <img th:if="${follower.avatarUrl != null}" th:src="${follower.avatarUrl}" alt=""
                       onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
-                  <span
+                  <span class="min-w-0 break-words"
                     th:text="${((follower.firstName == null ? '' : follower.firstName) + ' ' + (follower.lastName == null ? '' : follower.lastName)).trim()}">Nombre</span>
                 </a>
               </li>
@@ -153,7 +155,7 @@
                     <img th:if="${seguido.avatarUrl != null}" th:src="${seguido.avatarUrl}" alt=""
                       onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
-                  <span
+                  <span class="min-w-0 break-words"
                     th:text="${((seguido.firstName == null ? '' : seguido.firstName) + ' ' + (seguido.lastName == null ? '' : seguido.lastName)).trim()}">Nombre</span>
                 </a>
               </li>

@@ -41,9 +41,10 @@
     }
 
     /* En una columna es la barra de abajo del telefono. En una pantalla muy baja (celular apaisado,
-       zoom alto) fijarla se comeria el recorrido: ahi queda al final de la pagina. Lo que recibe
+       zoom alto) fijarla se comeria el recorrido: ahi queda al final de la pagina. Tampoco con la
+       letra tan grande que los dos botones van uno sobre el otro (max-[15rem]:flex-col). Lo que recibe
        foco no puede quedar detras de la barra, y los avisos flotantes se apoyan encima. */
-    @media (min-height: 30rem) and (max-width: 63.9375rem) {
+    @media (min-height: 30rem) and (15rem <= width < 64rem) {
       .plan-actions--pinned {
         position: sticky;
         bottom: 0;
@@ -310,7 +311,7 @@
              Es lo ultimo de la pagina y, si no entra en pantalla, en una columna queda pegada al borde
              de abajo (.plan-actions--pinned): ocupa su propio lugar, asi que nunca tapa el final. Mientras
              esta el aviso de vuelta la accion elegida ya esta a mano, y la barra no se pega. -->
-        <div class="plan-actions -mx-4 mt-auto flex gap-3 border-t border-gray-200 bg-gray-100 px-4 pt-3 lg:mx-0 lg:border-t-0 lg:px-0"
+        <div class="plan-actions -mx-4 mt-auto flex gap-3 max-[15rem]:-mx-2 max-[15rem]:flex-col border-t border-gray-200 bg-gray-100 px-4 pt-3 max-[15rem]:px-2 lg:mx-0 lg:border-t-0 lg:px-0"
           data-plan-actions th:unless="${isPast and pendingIntent == 'clone'}" th:classappend="${pendingIntent == 'join' or pendingIntent == 'clone'} ? null : 'plan-actions--pinned'">
           <form th:if="${!isPast and isLogged and !isParticipant and !isPlanAdministrator and pendingIntent != 'join'}" method="post"
             th:action="@{/plans/join}" class="flex-1" data-submit-once>

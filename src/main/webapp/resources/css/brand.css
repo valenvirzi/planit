@@ -1550,7 +1550,12 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
   }
 
   main .panel.p-5,
-  main .panel.p-6 { padding: 0.75rem; }
+  main .panel.p-6,
+  #confirm-dialog { padding: 0.75rem; }
+
+  .planit-toasts { right: 0.75rem; bottom: 0.75rem; width: calc(100vw - 1.5rem); }
+  .planit-toast { flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem; }
+  .planit-toast span { flex: 1 1 100%; }
 }
 
 /* Con todavía menos lugar, los bordes ceden antes que lo que hay para leer o completar. */
@@ -1560,6 +1565,8 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
   main.p-4 { padding-inline: 0.5rem; }
 
   .field { padding-inline: 0.5rem; }
+
+  .plan-budget-icon { display: none; }
 }
 
 /* Un título de una sola palabra ("Notificaciones") entra entero. */
