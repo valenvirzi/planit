@@ -119,11 +119,11 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
 
     CacheControl forAYear = CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable();
     registry
-      .addResourceHandler("/css/" + version + "/**")
+      .addResourceHandler("/css/%s/**".formatted(version))
       .addResourceLocations("/resources/css/")
       .setCacheControl(forAYear);
     registry
-      .addResourceHandler("/js/" + version + "/**")
+      .addResourceHandler("/js/%s/**".formatted(version))
       .addResourceLocations("/resources/core/js/")
       .setCacheControl(forAYear);
   }
