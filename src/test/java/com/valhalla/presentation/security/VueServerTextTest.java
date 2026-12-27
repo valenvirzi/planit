@@ -28,7 +28,7 @@ import org.attoparser.simple.SimpleMarkupParser;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SEC] Vue compila como template el HTML que encuentra adentro de su raíz. Si ahí el servidor
+ * Vue compila como template el HTML que encuentra adentro de su raíz. Si ahí el servidor
  * imprime texto escrito por otra persona, un nombre con llaves dobles deja de ser texto y pasa a
  * ser código que corre en el navegador de quien mira la página: el escape de Thymeleaf no alcanza,
  * porque las llaves no son un carácter especial de HTML. {@code v-pre} le dice a Vue que no

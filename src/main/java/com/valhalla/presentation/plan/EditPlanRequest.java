@@ -1,10 +1,10 @@
 package com.valhalla.presentation.plan;
 
 /**
- * [PABM] Form del ABM de planes en el admin: reutiliza los campos comunes de {@link PlanRequest}
+ * Form del ABM de planes en el admin: reutiliza los campos comunes de {@link PlanRequest}
  * (nombre, fecha, hora de inicio, visibilidad) y agrega {@code active} con su motivo, porque el admin
  * es quien decide la visibilidad del plan en los listados publicos. La ventana del dia no es un
- * campo del admin (AC-21): el controller la ignora.
+ * campo del admin: el controller la ignora.
  */
 public class EditPlanRequest extends PlanRequest {
 

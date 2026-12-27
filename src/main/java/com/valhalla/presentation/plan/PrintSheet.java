@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * [PRINT] Modelo de la hoja imprimible del itinerario: los dias, las paradas de cada dia y el
+ * Modelo de la hoja imprimible del itinerario: los dias, las paradas de cada dia y el
  * tramo de traslado hacia la parada siguiente.
  *
  * <p>Se arma en Java y no reciclando el DOM del detalle: ahi el recorrido lo pinta Vue y la vista

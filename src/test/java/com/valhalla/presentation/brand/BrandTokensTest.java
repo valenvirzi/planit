@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Branding tokens (AC-01 a AC-08). These assertions read the templates as files, because the
+ * Branding tokens. These assertions read the templates as files, because the
  * guarantees are about what the markup declares, not about what a controller returns: a token that
  * nobody renders still has to exist in one place.
  */
@@ -132,7 +132,7 @@ public class BrandTokensTest {
     "--font-serif"
   );
 
-  // U-01: el navbar no dice UNLAM ni Valhalla.
+  // El navbar no dice UNLAM ni Valhalla.
   @Test
   void navbarCarriesNoInstitutionOrRepoName() throws IOException {
     String navbar = read(NAVBAR);
@@ -144,13 +144,13 @@ public class BrandTokensTest {
     assertThat(navbar, containsString("navbar-brand"));
   }
 
-  // U-02: el head compartido declara el favicon.
+  // El head compartido declara el favicon.
   @Test
   void baseHeadDeclaresTheFavicon() throws IOException {
     assertThat(read(BASE), containsString("<link rel=\"icon\""));
   }
 
-  // U-03: existe tipografia declarada y aplicada a body.
+  // Existe tipografia declarada y aplicada a body.
   @Test
   void baseHeadDeclaresAFontAppliedToBody() throws IOException {
     String base = read(BASE);
@@ -235,7 +235,7 @@ public class BrandTokensTest {
     assertThat(tokens, matchesPattern("(?s).*--typeface-serif: \"Bree Serif\", Georgia.*"));
   }
 
-  // U-06: la paleta base y las dos tipografías existen una sola vez, cada una.
+  // La paleta base y las dos tipografías existen una sola vez, cada una.
   @Test
   void basePaletteAndTypefacesAreDeclaredOnce() throws IOException {
     String tokens = read(TOKENS);
@@ -249,7 +249,7 @@ public class BrandTokensTest {
     }
   }
 
-  // U-04 (AC-03, AC-04): un token por categoria, declarado una sola vez, y ningun hex
+  // Un token por categoria, declarado una sola vez, y ningun hex
   // suelto en el lector de colores. El lector es uno solo (lib/category-colors.js): las
   // vistas lo importan en vez de repetir la tabla.
   @Test
@@ -368,7 +368,7 @@ public class BrandTokensTest {
     }
   }
 
-  // U-05 (AC-08): el titulo por defecto del head compartido es PlanIt.
+  // El titulo por defecto del head compartido es PlanIt.
   @Test
   void baseHeadDefaultsTheTitleToPlanIt() throws IOException {
     String base = read(BASE);
@@ -379,7 +379,7 @@ public class BrandTokensTest {
     assertThat(base, not(containsString("'UNLAM'")));
   }
 
-  // AC-02: ningun <title> de una vista dice Valhalla ni UNLAM.
+  // Ningun <title> de una vista dice Valhalla ni UNLAM.
   @Test
   void noViewTitleCarriesTheOldNames() throws IOException {
     List<Path> pages;
@@ -405,7 +405,7 @@ public class BrandTokensTest {
     }
   }
 
-  // AC-07: el navbar usa los tokens de marca en vez de las clases sueltas de color.
+  // El navbar usa los tokens de marca en vez de las clases sueltas de color.
   @Test
   void navbarUsesTheBrandTokens() throws IOException {
     String navbar = read(NAVBAR);
@@ -419,7 +419,7 @@ public class BrandTokensTest {
     assertThat(navbar, not(containsString("bg-blue-600")));
   }
 
-  // [NAV] La barra habla el lenguaje del landing en todas sus variantes: los destinos son links
+  // La barra habla el lenguaje del landing en todas sus variantes: los destinos son links
   // de texto (.navbar-link, una declaración en brand.css), la única acción con énfasis es el
   // ghost de registro del anónimo, y los íconos (hamburguesa, toggle) no llevan relleno.
   @Test
@@ -448,7 +448,7 @@ public class BrandTokensTest {
     assertThat(brand, containsString("scroll-padding-top: var(--nav-h)"));
   }
 
-  // AC-07: el navbar usa las utilidades que genera @theme, no la sintaxis arbitraria.
+  // El navbar usa las utilidades que genera @theme, no la sintaxis arbitraria.
   // La diferencia es visible en el atributo class del HTML renderizado, y por eso
   // esto se asserta sobre el markup final.
   @Test

@@ -19,7 +19,7 @@ if [ -d target/classes ]; then
 fi
 rm -rf target/test-classes
 
-# Start jetty in background. seed.demoPlans: [PPV] feed con usuarios/planes fantasma de demo.
+# Start jetty in background. seed.demoPlans: feed con usuarios/planes fantasma de demo.
 # maven.test.skip, not skipTests: the latter only skips execution, while the
 # dev profile never needs tests compiled at all (~16s saved per start).
 mvn jetty:run -Dmaven.test.skip=true -Pdev -Dseed.demoPlans=true &

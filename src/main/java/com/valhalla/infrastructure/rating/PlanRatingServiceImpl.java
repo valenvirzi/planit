@@ -45,7 +45,7 @@ public class PlanRatingServiceImpl implements PlanRatingService {
   /**
    * Upsert: la unique constraint (plan_id, user_id) es el guard real; el find-or-create solo
    * evita chocarla en el camino feliz. El administrador puede calificar su propio plan: la card
-   * no pone restricciones (16-CAL.md).
+   * no pone restricciones.
    */
   @Override
   @Transactional
@@ -55,7 +55,7 @@ public class PlanRatingServiceImpl implements PlanRatingService {
     }
     Plan plan = planService.getSharedPlan(planId, email);
     if (!plan.getIsPublic()) {
-      // Privado e inexistente responden igual (AC-06): el endpoint no es oraculo de ids.
+      // Privado e inexistente responden igual: el endpoint no es oraculo de ids.
       throw new PlanNotFoundException();
     }
     User user = userRepository.findByEmail(email).orElseThrow(PlanNotFoundException::new);
@@ -112,10 +112,10 @@ public class PlanRatingServiceImpl implements PlanRatingService {
   }
 
   /**
-   * [MYRAT] Lee las calificaciones del usuario y traduce cada una a la fila del perfil. La
+   * Lee las calificaciones del usuario y traduce cada una a la fila del perfil. La
    * accesibilidad replica las reglas reales del proyecto: el dueno y los participantes entran
-   * siempre; el resto solo a un plan publico, activo y sin ban ([PABM]). Un plan borrado no aparece
-   * porque [CAL] AC-12 borra sus calificaciones con el.
+   * siempre; el resto solo a un plan publico, activo y sin ban. Un plan borrado no aparece
+   * porque borrarlo borra sus calificaciones.
    */
   @Override
   @Transactional(readOnly = true)

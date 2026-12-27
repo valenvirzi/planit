@@ -16,7 +16,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 /**
- * [POI] Carga en la tabla de POIs una zona de Palermo, una categoria por tag, desde un snapshot
+ * Carga en la tabla de POIs una zona de Palermo, una categoria por tag, desde un snapshot
  * versionado en {@code place-snapshot/palermo-pois.json}. Asi el panel de importacion muestra
  * puntos en la demo sin depender de Overpass ni de un clic previo.
  *

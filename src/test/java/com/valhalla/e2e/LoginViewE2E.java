@@ -53,7 +53,7 @@ public class LoginViewE2E extends E2eBase {
     givenUserIsOnLoginPage();
     givenUserFillsLoginFormWith("juan@unlam.edu.ar", generatedPassword);
     whenUserClicksSignIn();
-    // AC-04: juan is a USER, so LoginRedirects lands him on USER_LANDING and not /admin/home.
+    // Juan is a USER, so LoginRedirects lands him on USER_LANDING and not /admin/home.
     // Waiting for /admin/home here is what left this job red in CI (P-01); waiting for "/"
     // became equally wrong when 5839988 moved the USER landing to /explore.
     thenShouldBeRedirectedToLanding();

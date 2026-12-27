@@ -5,7 +5,7 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <!-- [AUT] AC-06: lo que ve quien mandó un form desde una página vieja o con la sesión ya cerrada
+  <!-- Lo que ve quien mandó un form desde una página vieja o con la sesión ya cerrada
        (StalePageHandler). Lo escrito vuelve cuando la persona vuelve al form (js/lib/kept-form.js). -->
   <main class="flex flex-1 items-center justify-center p-4">
     <th:block th:replace="~{components/form-rejected :: mark}"></th:block>

@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * [DIS] La portada ilustrada de un plan ({@code /images/plans/cover-N.svg}): la que representa a mas
+ * La portada ilustrada de un plan ({@code /images/plans/cover-N.svg}): la que representa a mas
  * paradas de su itinerario. El id solo desempata, asi que un plan tiene la misma en el feed, en Mis
  * planes, en el perfil y en Guardados.
  *

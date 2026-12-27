@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * Las dos vistas de lugares: la lista de /explore y la ficha publica de /places/{id} [PSHARE].
+ * Las dos vistas de lugares: la lista de /explore y la ficha publica de /places/{id}.
  *
  * <p>El listado lo arma el JS contra /api/places, asi que aca solo se sirve el template; la ficha
  * si se renderiza del modelo (nombre, categoria, direccion, mapa, planes publicos que incluyen el
@@ -67,12 +67,12 @@ public class PlaceController {
   public ModelAndView listPlaces(Principal principal) {
     Map<String, Object> model = new ModelMap();
     model.put("defaultPlanSettings", new com.valhalla.domain.plan.PlanSettings());
-    // [WEA] El selector de fecha del plan no acepta días ya pasados.
+    // El selector de fecha del plan no acepta días ya pasados.
     model.put("today", PlanDiscovery.today(clock).toString());
     model.put("ogTitle", "Explorar lugares en Buenos Aires");
     model.put("ogDescription", "Descubrí lugares y armá tu plan perfecto con PlanIt.");
     model.put("ogUrl", "/explore");
-    // [APL] Sesión para el picker del panel de detalle: /api/plans devuelve [] tanto en
+    // Sesión para el picker del panel de detalle: /api/plans devuelve [] tanto en
     // anónimo como en un usuario sin planes, así que por el fetch solo el frontend no sabe
     // si debe ocultar el bloque o ofrecer crear un primer plan.
     model.put(ATTR_IS_LOGGED, isLogged(principal));
@@ -101,7 +101,7 @@ public class PlaceController {
   }
 
   /**
-   * [PSHARE-001/006] Ficha publica del lugar: la pagina que se comparte por URL. Un id que no
+   * Ficha publica del lugar: la pagina que se comparte por URL. Un id que no
    * existe responde 404 con la vista de error, sin caer en el redirect del ABM de /admin/places
    * (el handler de PlaceNotFoundException vive en PlaceAdminController y sigue siendo 500 alla).
    */
@@ -114,7 +114,7 @@ public class PlaceController {
     Place place = found.get();
     Map<String, Object> model = new ModelMap();
     model.put("place", place);
-    // [PSHARE-001] Los planes PUBLICOS que incluyen el lugar, listados en la ficha.
+    // Los planes PUBLICOS que incluyen el lugar, listados en la ficha.
     model.put("publicPlans", planService.getPublicPlansByPlaceId(place.getId()));
     model.put(ATTR_IS_LOGGED, isLogged(principal));
     addShareMeta(model, place);
@@ -122,7 +122,7 @@ public class PlaceController {
   }
 
   /**
-   * [PSHARE-002] Metas de la vista previa al compartir. La descripcion entra truncada a 200
+   * Metas de la vista previa al compartir. La descripcion entra truncada a 200
    * caracteres como en la vista publica de un plan: los scrapers cortan igual, y lo que se
    * recorta aca es el texto que se envia. Sin imagen propia, la ficha no declara og:image y el
    * preview de base.html cae en la imagen de marca.
@@ -162,7 +162,7 @@ public class PlaceController {
     return principal != null && !(principal instanceof AnonymousAuthenticationToken);
   }
 
-  /** [APL] De quién es el borrador que guarda la pestaña; null si no hay una cuenta a la que atarlo. */
+  /** De quién es el borrador que guarda la pestaña; null si no hay una cuenta a la que atarlo. */
   private UUID accountId(Principal principal) {
     if (!isLogged(principal)) {
       return null;

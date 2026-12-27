@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * [MYRAT] Modelo Thymeleaf de una fila de "Mis calificaciones".
+ * Modelo Thymeleaf de una fila de "Mis calificaciones".
  *
  * <p>Traduce el read model del dominio a lo que la vista necesita: el puntaje propio, el agregado
  * global del plan y el copy del badge. El badge es copy de presentacion, no una regla de negocio:
@@ -15,7 +15,7 @@ import java.util.Map;
  */
 public final class RatedPlanCards {
 
-  /** AC-06: el plan calificado dejo de ser accesible; la fila queda con el nombre y sin link. */
+  /** El plan calificado dejo de ser accesible; la fila queda con el nombre y sin link. */
   public static final String UNAVAILABLE_BADGE = "No disponible";
 
   private RatedPlanCards() {}

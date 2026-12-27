@@ -5,7 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 import org.junit.jupiter.api.Test;
 
-/** [USEARCH] T-USEARCH-001: normalizacion y escape del texto de busqueda de personas. */
+/** Normalizacion y escape del texto de busqueda de personas. */
 public class UserSearchTextTest {
 
   @Test

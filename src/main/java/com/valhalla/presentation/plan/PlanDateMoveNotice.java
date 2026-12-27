@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
-/** [SCH] La confirmacion de guardar un plan, con lo que se corrio por cambiarle la fecha. */
+/** La confirmacion de guardar un plan, con lo que se corrio por cambiarle la fecha. */
 final class PlanDateMoveNotice {
 
   private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("dd/MM");

@@ -14,12 +14,12 @@ public interface JpaPlanBookmarkRepository extends JpaRepository<PlanBookmark, U
 
   List<PlanBookmark> findByUserIdOrderByCreatedAtDescIdDesc(UUID userId);
 
-  /** [MARK] Flag por request para las cards: una sola query, sin N+1 por plan. */
+  /** Flag por request para las cards: una sola query, sin N+1 por plan. */
   @Query("select bookmark.planId from PlanBookmark bookmark where bookmark.user.id = :userId")
   Set<UUID> findPlanIdsByUserId(UUID userId);
 
   /**
-   * [SAVES] Conteo global por plan para las cards. Agrupa en persistencia y solo devuelve los
+   * Conteo global por plan para las cards. Agrupa en persistencia y solo devuelve los
    * planes que tienen al menos un guardado; el cero lo completa la presentacion.
    */
   @Query(
@@ -39,6 +39,6 @@ public interface JpaPlanBookmarkRepository extends JpaRepository<PlanBookmark, U
 
   void deleteByUserIdAndPlanId(UUID userId, UUID planId);
 
-  /** [MARK] Borrar un usuario del ABM admin borra sus guardados: la FK user_id es owner. */
+  /** Borrar un usuario del ABM admin borra sus guardados: la FK user_id es owner. */
   void deleteAllByUserId(UUID userId);
 }

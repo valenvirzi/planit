@@ -133,7 +133,7 @@ public class PlaceServiceImpl implements PlaceService {
   /**
    * Baja protegida: la FK {@code plan_places.place_id} no tiene cascada, así que borrar un lugar
    * referenciado por planes revienta contra la restricción. Se chequea antes de tocar la fila y,
-   * si está en uso, se niega sin borrar nada (AC-11). Un id inexistente no se chequea aparte:
+   * si está en uso, se niega sin borrar nada. Un id inexistente no se chequea aparte:
    * {@code deleteById} de Spring Data es un no-op silencioso sobre una fila ausente.
    */
   @Override
@@ -166,7 +166,7 @@ public class PlaceServiceImpl implements PlaceService {
     place.setOpeningHours(request.getOpeningHours());
     place.setPhone(request.getPhone());
     place.setWebsite(request.getWebsite());
-    // [SCH] Sin duracion tipica (null) el planificador resuelve por categoria; un valor guardado
+    // Sin duracion tipica (null) el planificador resuelve por categoria; un valor guardado
     // manda sobre ese default. Se copia siempre: vaciar el form vuelve a "segun categoria".
     place.setDefaultDurationMinutes(request.getDefaultDurationMinutes());
     // Compartido por alta y edicion a proposito: un POST manipulado con el hidden vacio no puede

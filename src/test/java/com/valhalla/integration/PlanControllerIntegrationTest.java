@@ -98,7 +98,7 @@ public class PlanControllerIntegrationTest {
     "00000000-0000-0000-0000-000000000000"
   );
 
-  /** [SCH] Configuracion del itinerario que usan los tests de derivacion. */
+  /** Configuracion del itinerario que usan los tests de derivacion. */
   private static final LocalDate EVENT_DATE = LocalDate.of(2026, 6, 13);
   private static final LocalTime EVENT_TIME = LocalTime.of(10, 0);
   private static final LocalTime DAY_END = LocalTime.of(23, 0);
@@ -572,7 +572,7 @@ public class PlanControllerIntegrationTest {
         .getContentAsString()
     );
 
-    // AC-14/AC-15: el dueño ve el formulario de rol y los emails solo en inputs hidden.
+    // El dueño ve el formulario de rol y los emails solo en inputs hidden.
     assertThat(ownerSection, containsString("aria-label=\"Guardar rol de Test User\""));
     assertThat(
       ownerSection,
@@ -656,7 +656,7 @@ public class PlanControllerIntegrationTest {
     assertThat(plansOf(result), is(empty()));
   }
 
-  // --- GET /for-you [PPV, feed visible con y sin sesion] ---
+  // --- GET /for-you (visible con y sin sesion) ---
 
   @Test
   public void I01_getForYou_anonimoResponde200ConElListado() throws Exception {
@@ -722,7 +722,7 @@ public class PlanControllerIntegrationTest {
         .andExpect(status().isOk())
         .andReturn();
 
-    // then: ni nombre, ni datos, ni cantidad del privado (AC-02)
+    // then: ni nombre, ni datos, ni cantidad del privado
     String html = result.getResponse().getContentAsString();
     assertThat(html, containsString(PLAN_NAME));
     assertThat(html, not(containsString(OTHER_PLAN_NAME)));
@@ -740,7 +740,7 @@ public class PlanControllerIntegrationTest {
         .andExpect(view().name("pages/plans/public-list"))
         .andReturn();
 
-    // then: estado vacio amigable con salida a la creacion (AC-06)
+    // then: estado vacio amigable con salida a la creacion
     String html = result.getResponse().getContentAsString();
     assertThat(html, containsString("Todavía no hay planes públicos"));
     assertThat(html, containsString("href=\"/explore\""));
@@ -761,7 +761,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then (AC-04)
+    // then
     assertThat(html, containsString("href=\"/plans/" + publicId + "/public\""));
     assertThat(html, containsString("href=\"/plans/" + anotherId + "/public\""));
   }
@@ -819,7 +819,7 @@ public class PlanControllerIntegrationTest {
     this.mockMvc.perform(get("/images/plans/cover-1.svg")).andExpect(status().isOk());
   }
 
-  // --- GET /for-you con busqueda, filtros y orden [SEARCH] ---
+  // --- GET /for-you con busqueda, filtros y orden ---
 
   @Test
   public void I01_search_porTextoMuestraSoloLosPlanesQueMatchean() throws Exception {
@@ -830,7 +830,7 @@ public class PlanControllerIntegrationTest {
     // when
     String html = forYouHtml("/for-you?q=museo");
 
-    // then (AC-01)
+    // then
     assertThat(html, containsString("Salida al museo"));
     assertThat(html, not(containsString("Cena en el barrio")));
   }
@@ -844,7 +844,7 @@ public class PlanControllerIntegrationTest {
     // when
     String html = forYouHtml("/for-you?category=BAR");
 
-    // then (AC-03)
+    // then
     assertThat(html, containsString("Noche de bares"));
     assertThat(html, not(containsString("Tarde de museo")));
   }
@@ -860,7 +860,7 @@ public class PlanControllerIntegrationTest {
     // when
     String html = forYouHtml("/for-you?when=past");
 
-    // then (AC-04)
+    // then
     assertThat(html, containsString("Plan pasado"));
     assertThat(html, not(containsString("Plan futuro")));
     assertThat(html, not(containsString("Plan sin fecha")));
@@ -875,7 +875,7 @@ public class PlanControllerIntegrationTest {
     // when
     String html = forYouHtml("/for-you?sort=date");
 
-    // then (AC-05)
+    // then
     assertThat(html.indexOf("Plan de enero") < html.indexOf("Plan de marzo"), is(true));
   }
 
@@ -888,7 +888,7 @@ public class PlanControllerIntegrationTest {
     // when
     String html = forYouHtml("/for-you?q=zzz");
 
-    // then (AC-09): estado propio de los filtros, con el link que vuelve al feed completo
+    // then: estado propio de los filtros, con el link que vuelve al feed completo
     assertThat(html, containsString("No encontramos planes con esos filtros"));
     assertThat(html, containsString("Limpiar filtros"));
     assertThat(html, containsString("href=\"/for-you\""));
@@ -900,7 +900,7 @@ public class PlanControllerIntegrationTest {
     // given
     givenSearchablePublicPlan(this.ownerId, "Salida al museo", null, null);
 
-    // when/then (AC-12): categoria y orden desconocidos se ignoran, nunca un 400
+    // when/then: categoria y orden desconocidos se ignoran, nunca un 400
     this.mockMvc.perform(get("/for-you?category=NOPE&sort=nope"))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/plans/public-list"))
@@ -920,7 +920,7 @@ public class PlanControllerIntegrationTest {
     // when
     String html = forYouHtml("/for-you?q=museo");
 
-    // then (AC-10)
+    // then
     assertThat(html, containsString("Salida al museo"));
     assertThat(html, not(containsString("SECRET01")));
     assertThat(html, not(containsString(OWNER_EMAIL)));
@@ -937,7 +937,7 @@ public class PlanControllerIntegrationTest {
     String conOrden = forYouHtml("/for-you?sort=name");
     String sinNada = forYouHtml("/for-you");
 
-    // then (AC-13): la salida aparece con cualquier parametro no default y desaparece limpia
+    // then: la salida aparece con cualquier parametro no default y desaparece limpia
     assertThat(conTexto, containsString("data-testid=\"clear-filters\""));
     assertThat(conOrden, containsString("data-testid=\"clear-filters\""));
     assertThat(sinNada, not(containsString("data-testid=\"clear-filters\"")));
@@ -953,7 +953,7 @@ public class PlanControllerIntegrationTest {
     String conUno = forYouHtml("/for-you?when=past");
     String sinFiltros = forYouHtml("/for-you?q=salida");
 
-    // then (AC-14)
+    // then
     assertThat(oneLine(conDos), containsString("<span>2</span> <span class=\"sr-only\">aplicados"));
     assertThat(oneLine(conUno), containsString("<span>1</span> <span class=\"sr-only\">aplicado<"));
     assertThat(sinFiltros, containsString("aria-controls=\"feed-filters\""));
@@ -1031,7 +1031,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then (AC-10/AC-11): el agregado sale en la tarjeta del plan calificado; el feed no ordena
+    // then: el agregado sale en la tarjeta del plan calificado; el feed no ordena
     // El promedio se escribe con coma, tambien para el lector de pantalla.
     assertThat(html, containsString(">4,5</strong>"));
     assertThat(html, containsString("aria-label=\"Puntuación 4,5 de 5, con 2 calificaciones"));
@@ -1080,7 +1080,7 @@ public class PlanControllerIntegrationTest {
     assertThat(saved.getAdministrator().getId(), is(equalTo(this.ownerId)));
     assertThat(saved.getAdministrator().getEmail(), is(equalTo(OWNER_EMAIL)));
     assertThat(saved.getShortCode(), matchesPattern("[A-Z0-9]{8}"));
-    // An unchecked checkbox posts nothing, so visibility defaults to private (AC-04)
+    // An unchecked checkbox posts nothing, so visibility defaults to private
     assertThat(saved.getIsPublic(), is(false));
   }
 
@@ -1700,7 +1700,7 @@ public class PlanControllerIntegrationTest {
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_084_postPlansIdCloneDePlanPublicoRedirigeALaCopiaQueApareceEnElListado()
     throws Exception {
-    // given (I-01): a public plan of another user
+    // given: a public plan of another user
     UUID planId = givenPublicPlanWithPlace();
 
     // when
@@ -1716,7 +1716,7 @@ public class PlanControllerIntegrationTest {
   @Test
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_085_postPlansIdClone_laCopiaNacePrivadaConShortCodeNuevo() throws Exception {
-    // given (I-02)
+    // given
     UUID planId = givenPublicPlanWithPlace();
 
     // when
@@ -1736,7 +1736,7 @@ public class PlanControllerIntegrationTest {
   @Test
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_086_getPlansIdDeLaCopiaRenderizaElMismoItinerario() throws Exception {
-    // given (I-03)
+    // given
     UUID planId = givenPublicPlanWithPlace();
     UUID placeId = this.placeRepository.findAll().get(0).getId();
     String location = cloneLocationOf(planId);
@@ -1766,7 +1766,7 @@ public class PlanControllerIntegrationTest {
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_087_postPlansIdCloneDePlanPrivadoAjenoRespondeComoIdInexistente()
     throws Exception {
-    // given (I-04): private plan of the owner, the cloner is neither administrator nor participant
+    // given: private plan of the owner, the cloner is neither administrator nor participant
     UUID planId = givenPlanFor(this.ownerId, OTHER_PLAN_NAME);
 
     // when: cloning it answers exactly like cloning a missing id
@@ -1782,7 +1782,7 @@ public class PlanControllerIntegrationTest {
   @Test
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_088_postPlansIdClone_dejaElOriginalIntacto() throws Exception {
-    // given (I-05): public plan with a participant and an itinerary
+    // given: public plan with a participant and an itinerary
     UUID planId = givenPublicPlanWithPlace();
     UUID participantId = givenUser("participant@test.com");
     Plan plan = this.planRepository.findById(planId).orElseThrow();
@@ -1803,7 +1803,7 @@ public class PlanControllerIntegrationTest {
     assertThat(original.getPlanPlaces(), hasSize(1));
   }
 
-  // --- AC-12: el CTA "Clonar plan" de la vista publica ---
+  // --- El CTA "Clonar plan" de la vista publica ---
 
   @Test
   public void T_CLN_001_getPlansIdPublic_conSesionElCtaDeClonarApuntaAlEndpointDeClonar()
@@ -1819,7 +1819,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then (AC-12): el form de clonar existe y postea al endpoint de CLO, no a otro lado
+    // then: el form de clonar existe y postea al endpoint de CLO, no a otro lado
     assertThat(html, containsString("Clonar plan"));
     assertThat(html, containsString("action=\"/plans/" + planId + "/clone\""));
     assertThat(html, containsString("name=\"_csrf\""));
@@ -1839,7 +1839,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then (AC-12): el anonimo ve los MISMOS CTAs que el logueado ("Unirme al plan" y
+    // then: el anonimo ve los MISMOS CTAs que el logueado ("Unirme al plan" y
     // "Clonar plan"), pero como links al login con redirect de vuelta al plan: no ejecutan
     // join/clone. El parametro viaja url-encoded segun Thymeleaf, por eso el ternario / %2F.
     assertThat(html, containsString("Unirme al plan"));
@@ -1854,7 +1854,7 @@ public class PlanControllerIntegrationTest {
     );
   }
 
-  // --- [MAPS] Link "Cómo llegar" con la direccion del lugar ---
+  // --- Link "Cómo llegar" con la direccion del lugar ---
 
   @Test
   public void T_MAPS_001_getPlansIdPublic_muestraElLinkDeMapsConLaDireccionDelLugar()
@@ -2089,7 +2089,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // then: el dueno comparte ambos; el link privado cae en la landing de solicitud (21-PET).
+    // then: el dueno comparte ambos; el link privado cae en la landing de solicitud.
     assertThat(publicHtml, containsString("data-share-url=\"/plans/" + publicId + "/public\""));
     assertThat(publicHtml, containsString("/js/share-plan.js"));
     assertThat(privateHtml, containsString("data-share-url=\"/plans/" + privateId + "/public\""));
@@ -2375,7 +2375,7 @@ public class PlanControllerIntegrationTest {
     assertThat(this.planRepository.findById(planId).orElseThrow().getParticipants(), is(empty()));
   }
 
-  /** [PLN] AC-31: lo escrito vuelve escapado a su campo, con el motivo asociado. */
+  /** Lo escrito vuelve escapado a su campo, con el motivo asociado. */
   @Test
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_121_elCodigoQueNoSirveQuedaEnSuCampo() throws Exception {
@@ -2422,10 +2422,10 @@ public class PlanControllerIntegrationTest {
 
     assertThat(html, containsString(PUBLIC_PLAN_NAME));
     assertThat(html, containsString("Descripcion publica"));
-    // AC-03: quien lo creó, visible en la vista pública (el fixture nombra al owner "Test User")
+    // Quien lo creó, visible en la vista pública (el fixture nombra al owner "Test User")
     assertThat(html, containsString("Creado por"));
     assertThat(html, containsString("Test User"));
-    // AC-07: el anónimo no ejecuta join/clone: el CTA va al login conservando la vuelta al plan
+    // El anónimo no ejecuta join/clone: el CTA va al login conservando la vuelta al plan
     assertThat(
       html,
       matchesPattern("(?s).*href=\"/auth/login\\?redirect=[^\"]*" + planId + "[^\"]*\".*")
@@ -2773,7 +2773,7 @@ public class PlanControllerIntegrationTest {
       .getContentAsString();
   }
 
-  // --- POST /plans/{id}/ratings [CAL] ---
+  // --- POST /plans/{id}/ratings ---
 
   @Test
   public void T_CAL_012_postRatings_calificaConSesionYLaVistaMuestraElAgregado() throws Exception {
@@ -2804,7 +2804,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // AC-07: el agregado publico sale al HTML; AC-02: la autoria nunca (ni emails de votantes)
+    // El agregado publico sale al HTML; la autoria nunca (ni emails de votantes)
     // El promedio se escribe con coma, tambien para el lector de pantalla.
     assertThat(html, containsString(">4,5</strong>"));
     assertThat(html, containsString("aria-label=\"Puntuación 4,5 de 5, con 2 calificaciones"));
@@ -2830,7 +2830,7 @@ public class PlanControllerIntegrationTest {
       )
       .andExpect(status().is3xxRedirection());
 
-    // AC-04: misma cantidad de votos, promedio reemplazado por el nuevo puntaje
+    // Misma cantidad de votos, promedio reemplazado por el nuevo puntaje
     this.mockMvc.perform(get("/plans/" + planId + "/public").with(user(OTHER_EMAIL)))
       .andExpect(status().isOk())
       .andExpect(model().attribute("ratingCount", is(1L)))
@@ -2838,7 +2838,7 @@ public class PlanControllerIntegrationTest {
       .andExpect(model().attribute("myRating", is(5)));
   }
 
-  /** AC-15: la confirmación está en el HTML, así que también se lee sin JavaScript. */
+  /** La confirmación está en el HTML, así que también se lee sin JavaScript. */
   @Test
   public void T_CAL_025_postRatings_laVistaConfirmaElVotoUnaVez() throws Exception {
     UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
@@ -2877,7 +2877,7 @@ public class PlanControllerIntegrationTest {
   public void T_CAL_014_postRatings_anonimoNoCalifica() throws Exception {
     UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
 
-    // Sin sesion el POST no califica: el filtro CSRF lo rebota y la cadena manda a login (AC-13)
+    // Sin sesion el POST no califica: el filtro CSRF lo rebota y la cadena manda a login
     this.mockMvc.perform(post("/plans/" + planId + "/ratings").param("score", "4"))
       .andExpect(status().isForbidden());
     this.mockMvc.perform(post("/plans/" + planId + "/ratings").with(csrf()).param("score", "4"))
@@ -2889,7 +2889,7 @@ public class PlanControllerIntegrationTest {
     throws Exception {
     UUID planId = givenPlanFor(this.ownerId, OTHER_PLAN_NAME);
 
-    // AC-06: calificar un plan privado es igual que calificar un id que no existe
+    // Calificar un plan privado es igual que calificar un id que no existe
     this.mockMvc.perform(
         post("/plans/" + planId + "/ratings")
           .with(user(OWNER_EMAIL))
@@ -2919,7 +2919,7 @@ public class PlanControllerIntegrationTest {
         .getContentAsString()
     );
 
-    // AC-07: sin calificaciones hay estado vacio explicito y sin capa de relleno
+    // Sin calificaciones hay estado vacio explicito y sin capa de relleno
     assertThat(html, containsString("Todavía sin calificaciones"));
     assertThat(html, not(containsString("class=\"rating-stars-fill\"")));
   }
@@ -2928,7 +2928,7 @@ public class PlanControllerIntegrationTest {
   public void T_CAL_017_widget_elRellenoAmarilloReflejaElPromedioEnProporcion() throws Exception {
     UUID planId = givenPublicPlanFor(this.ownerId, PUBLIC_PLAN_NAME);
     givenUser("votante@test.com");
-    // 4 + 5 = promedio 4.5 → la capa llena cubre el 90% de la fila (AC-08)
+    // 4 + 5 = promedio 4.5 → la capa llena cubre el 90% de la fila
     this.mockMvc.perform(
         post("/plans/" + planId + "/ratings")
           .with(user(OTHER_EMAIL))
@@ -2972,7 +2972,7 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // AC-05: el anonimo ve la misma fila (la capa del promedio) como soft gate: el widget
+    // El anonimo ve la misma fila (la capa del promedio) como soft gate: el widget
     // es un link al login con la vuelta, y el form de voto no existe
     assertThat(html, not(containsString("action=\"/plans/" + planId + "/ratings\"")));
     assertThat(html, not(containsString("name=\"score\"")));
@@ -2999,12 +2999,12 @@ public class PlanControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // AC-01/AC-03/AC-09: 5 radios de score, el propio preseleccionado, el POST de verdad
+    // 5 radios de score, el propio preseleccionado, el POST de verdad
     assertThat(html, containsString("action=\"/plans/" + planId + "/ratings\""));
     assertThat(occurrences(html, "name=\"score\""), is(5));
     assertThat(html, containsString("checked=\"checked\""));
 
-    // AC-14: cada radio con su nombre, en el orden en que se ven, y el boton que confirma
+    // Cada radio con su nombre, en el orden en que se ven, y el boton que confirma
     int last = -1;
     for (String star : List.of(
       "1 estrella",
@@ -3464,7 +3464,7 @@ public class PlanControllerIntegrationTest {
   }
 
   /**
-   * [SCH] Un museo con categoria y coordenadas conocidas: el horario derivado no depende del
+   * Un museo con categoria y coordenadas conocidas: el horario derivado no depende del
    * catalogo sembrado, que cambia con el dataset.
    */
   private UUID givenMuseum() {
@@ -3477,7 +3477,7 @@ public class PlanControllerIntegrationTest {
     return place.getId();
   }
 
-  /** [SCH] Crea un plan por el endpoint con las paradas dadas, en ese orden. Sin dayEndTime:
+  /** Crea un plan por el endpoint con las paradas dadas, en ese orden. Sin dayEndTime:
    *  el form ya no lo manda y el default del servidor (23:00) es el que tiene que quedar. */
   private MvcResult createPlanWith(UUID... placeIds) throws Exception {
     MockHttpServletRequestBuilder request = post("/plans")
@@ -3511,7 +3511,7 @@ public class PlanControllerIntegrationTest {
     return this.planRepository.save(plan).getId();
   }
 
-  /** [PPV] Un plan visible para el listado publico. */
+  /** Un plan visible para el listado publico. */
   private UUID givenPublicPlanFor(UUID administratorId, String name) {
     UUID id = givenPlanFor(administratorId, name);
     Plan plan = this.planRepository.findById(id).orElseThrow();
@@ -3520,7 +3520,7 @@ public class PlanControllerIntegrationTest {
   }
 
   /**
-   * [SEARCH] Plan publico con la fecha y el lugar que necesitan los filtros del feed: el plan no
+   * Plan publico con la fecha y el lugar que necesitan los filtros del feed: el plan no
    * tiene categoria propia, matchea por la categoria del lugar de su itinerario.
    */
   private UUID givenSearchablePublicPlan(
@@ -3545,7 +3545,7 @@ public class PlanControllerIntegrationTest {
     return this.planRepository.save(plan).getId();
   }
 
-  /** [SEARCH] HTML del feed pedido como anonimo: el visitante ve todos los planes publicos. */
+  /** HTML del feed pedido como anonimo: el visitante ve todos los planes publicos. */
   private String forYouHtml(String url) throws Exception {
     return this.mockMvc.perform(get(url))
       .andExpect(status().isOk())

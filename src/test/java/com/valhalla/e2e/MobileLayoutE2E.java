@@ -22,11 +22,11 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * [MOBILE] T-MOB-002 a T-MOB-007: las vistas a 390x844 (iPhone 14) no se desbordan y la
+ * Las vistas a 390x844 (iPhone 14) no se desbordan y la
  * navegacion sigue siendo completa; el desktop 1280x720 no regresa.
  *
  * <p>El patron es el de PlanPlaceDetailE2E: fijar el viewport, medir
- * {@code scrollWidth <= innerWidth} (AC-01), y volver a desktop para el resto de las
+ * {@code scrollWidth <= innerWidth}, y volver a desktop para el resto de las
  * aserciones. Los arrange crean datos con la sesion admin y, cuando hace falta un observador
  * sin sesion, se abre un contexto nuevo (misma base, otra cookies).
  */
@@ -51,7 +51,7 @@ public class MobileLayoutE2E extends E2eBase {
     arrange().createPlan(PlanDraft.named("Plan mobile E2E").published());
     newContext();
 
-    // --- phone: sin scroll lateral y grilla en una columna (AC-01, AC-03) ---
+    // --- phone: sin scroll lateral y grilla en una columna ---
     page.setViewportSize(PHONE_W, PHONE_H);
     WebPage web = new WebPage(page);
     web.navigate(web.baseUrl() + "/for-you");
@@ -73,7 +73,7 @@ public class MobileLayoutE2E extends E2eBase {
     filters.click();
     assertThat("filtros plegados otra vez", category.isVisible(), is(false));
 
-    // --- desktop: la grilla recupera tres columnas (AC-07) ---
+    // --- desktop: la grilla recupera tres columnas ---
     page.setViewportSize(DESKTOP_W, DESKTOP_H);
     waitForGridColumns(3);
     assertThat("tres columnas en desktop", gridColumns(), is(3));
@@ -89,7 +89,7 @@ public class MobileLayoutE2E extends E2eBase {
     awaitStyles();
 
     assertNoSideScroll("/auth/login");
-    // AC-05: input con font >= 16px, si no iOS hace zoom automatico al enfocar
+    // Input con font >= 16px, si no iOS hace zoom automatico al enfocar
     Object fontSize = page
       .locator("#email")
       .evaluate("el => parseFloat(getComputedStyle(el).fontSize)");
@@ -116,7 +116,7 @@ public class MobileLayoutE2E extends E2eBase {
     page.waitForSelector("#map");
     awaitStyles();
 
-    // AC-01: la pagina no scrollea de lado con el explorador cargado
+    // La pagina no scrollea de lado con el explorador cargado
     assertNoSideScroll("/explore");
     Locator map = page.locator("#map");
     Locator placesSheet = page.locator("#explore-app > aside").first();
@@ -286,11 +286,11 @@ public class MobileLayoutE2E extends E2eBase {
     Locator burger = page.locator("#navbar-menu-btn");
     assertThat("hamburguesa visible en phone", burger.isVisible(), is(true));
     assertThat(
-      "target tactil >= 44px (AC-02)",
+      "target tactil >= 44px",
       burger.boundingBox().height,
       is(greaterThanOrEqualTo(44.0))
     );
-    // [MOBILE] El toggle de tema es hijo directo del nav con order-last y la hamburguesa gana
+    // El toggle de tema es hijo directo del nav con order-last y la hamburguesa gana
     // ml-auto: en mobile el par queda en la fila del logo, pegado al canto derecho.
     Locator authTheme = page.locator("#navbar-theme-form button[data-theme-toggle]");
     assertThat("el toggle de tema esta en el navbar con sesion", authTheme.isVisible(), is(true));
@@ -311,7 +311,7 @@ public class MobileLayoutE2E extends E2eBase {
     );
     assertNoSideScroll("/for-you con menu abierto");
 
-    // desktop: la barra vuelve a ser la de siempre, sin hamburguesa visible (AC-07)
+    // desktop: la barra vuelve a ser la de siempre, sin hamburguesa visible
     page.setViewportSize(DESKTOP_W, DESKTOP_H);
     assertThat("hamburguesa oculta en desktop", burger.isVisible(), is(false));
     assertThat(
@@ -319,7 +319,7 @@ public class MobileLayoutE2E extends E2eBase {
       web.getNavbarItems(),
       contains("PlanIt", "Planes públicos", "Explorar lugares", "Mis planes", "A", "Cambiar tema")
     );
-    // [NAV] La sección vigente se marca con aria-current (y solo esa): /for-you no marca
+    // La sección vigente se marca con aria-current (y solo esa): /for-you no marca
     // "Mis planes" aunque los dos sean planes.
     assertThat(
       "Planes públicos es la sección vigente",
@@ -334,7 +334,7 @@ public class MobileLayoutE2E extends E2eBase {
   }
 
   /**
-   * [NAV] Entre 768 y 1023px el cluster con sesión (buscador, tres links, campana, avatar y
+   * Entre 768 y 1023px el cluster con sesión (buscador, tres links, campana, avatar y
    * toggle) no entra en una fila y la barra armaba dos o tres. Desde el cambio la variante de
    * usuario sigue con hamburguesa hasta lg y la de admin (tres links cortos) pasa a la barra en
    * md: en los dos casos la barra mide una fila de 72px, el alto que publica --nav-h.
@@ -399,7 +399,7 @@ public class MobileLayoutE2E extends E2eBase {
   }
 
   /**
-   * [NAV] En un teléfono bajo o acostado el menú no entra entero: scrollea por dentro, sin salirse
+   * En un teléfono bajo o acostado el menú no entra entero: scrollea por dentro, sin salirse
    * de la pantalla ni mover la página de atrás, y se recorre también con Tab. "Cerrar sesión" es
    * la última entrada y no está en ningún otro lado.
    */
@@ -452,7 +452,7 @@ public class MobileLayoutE2E extends E2eBase {
   }
 
   /**
-   * [NAV] La barra entra en una fila desde 320px, con y sin sesión, y mide lo que publica --nav-h:
+   * La barra entra en una fila desde 320px, con y sin sesión, y mide lo que publica --nav-h:
    * de ahí cuelgan el panel del menú y los sticky de página.
    */
   @Test
@@ -509,7 +509,7 @@ public class MobileLayoutE2E extends E2eBase {
   }
 
   /**
-   * [MOBILE] T-MOB-008: el detalle del plan a 320px, el ancho de los modelos viejos. Con los
+   * El detalle del plan a 320px, el ancho de los modelos viejos. Con los
    * paddings encadenados (container px-5 + #plan-app + panel) la parada quedaba en ~156px y las
    * acciones le robaban ~70: el titulo, con overflow-wrap: anywhere, se partia letra por letra
    * sin desbordar (por eso el fitsOnPhone existente no lo veia). El ancho del titulo es la
@@ -535,7 +535,7 @@ public class MobileLayoutE2E extends E2eBase {
     page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("target/detail-mobile-320.png")));
   }
 
-  /** T-MOB-012: con el dedo, lo que va suelto mide 44px; con mouse, lo de siempre. */
+  /** Con el dedo, lo que va suelto mide 44px; con mouse, lo de siempre. */
   @Test
   void T_MOB_012_losLinksSueltosYElZoomSeTocanBien() {
     arrange().signInAsAdmin();
@@ -573,7 +573,7 @@ public class MobileLayoutE2E extends E2eBase {
     assertMouseSized(controls);
   }
 
-  /** T-MOB-015: los botones compactos de filas y tarjetas crecen con el dedo; con mouse, no. */
+  /** Los botones compactos de filas y tarjetas crecen con el dedo; con mouse, no. */
   @Test
   void T_MOB_015_losBotonesCompactosSeTocanBien() {
     arrange().signInAsAdmin();

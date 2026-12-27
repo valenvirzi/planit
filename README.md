@@ -90,37 +90,13 @@ templates Thymeleaf.
 | [Deployment](docs/deployment.md) | Production image, its variables and how it starts |
 | [Commands Reference](docs/commands.md) | Maven, Docker, and testing commands |
 | [Code Quality](docs/code-quality.md) | Checkstyle, PMD, CPD, JaCoCo, Prettier |
-| [Spec Format](docs/spec-format.md) | Spec structure: criterios, escenarios de test, referencia |
-| [Sprint Planner](docs/sprint-planner.md) | Sprint plan, dependencies, team assignments |
-
-## Specs
-
-Las specs definen cada feature del proyecto. Cada una tiene Criterios de Aceptacion, Escenarios de Test y Referencia de Implementacion.
-
-| Spec | Feature | Card (Trello, histórico) |
-| :--- | :--- | :--- |
-| [01-LOG](docs/specs/01-LOG.md) | Login, Register, Security | [LOG](https://trello.com/c/AuMX9RgJ) |
-| [02-PLC](docs/specs/02-PLC.md) | Explorar Lugares + Ficha | [PLC](https://trello.com/c/mPp6mZml) |
-| [03-PLN](docs/specs/03-PLN.md) | Crear Plan | [PLN](https://trello.com/c/vij4lVFO) |
-| [04-APL-BE](docs/specs/04-APL-BE.md) | Agregar Lugares al Plan (Backend) | [APL-BE](https://trello.com/c/zHj13Gy6) |
-| [05-APL-FE](docs/specs/05-APL-FE.md) | Agregar Lugares al Plan (Frontend) | [APL-FE](https://trello.com/c/K7XqvGWZ) |
-| [06-CMP](docs/specs/06-CMP.md) | Compartir Plan | [CMP](https://trello.com/c/vZuil82c) |
-| [07-VPC](docs/specs/07-VPC.md) | Vista Publica de Plan Compartido | [VPC](https://trello.com/c/hr1n4EwA) |
-| [08-AUT](docs/specs/08-AUT.md) | Auth de Usuarios (login, registro, recovery) | [AUT](https://trello.com/c/AhEeTyf7) |
-| [09-BRD](docs/specs/09-BRD.md) | Branding e identidad visual | — (card pendiente) |
-| [10-LAND](docs/specs/10-LAND.md) | Landing Page | — (card pendiente) |
-| [11-PROF](docs/specs/11-PROF.md) | Perfil de usuario y cambio de contraseña | — (card pendiente) |
-| [12-DATA](docs/specs/12-DATA.md) | ABM de lugares + importador desde OpenStreetMap | [DATA](https://trello.com/c/ExZAxLQ5) |
-
-LO, PLC, PLN y AUT (01, 02, 03, 08) ya estan mergeados; APL-BE, APL-FE, CMP y VPC (04 a 07) son
-backlog. Las 09 a 12 son las nuevas de user-facing. El costo en puntos y el sprint de cada card
-estan en el [Sprint Planner](docs/sprint-planner.md).
+| [Decisions](docs/adr/README.md) | Product decisions the code does not explain |
 
 ## Authentication
 
-Spring Security handles auth. `SecurityConfig` configures form login (`/admin/login`), logout (`/admin/logout`), CSRF (exempt for `/api/**`), and session management (1 session per user). `CustomUserDetailsService` bridges `UserRepository` to Spring Security. `CustomAuthenticationSuccessHandler` sets `loginTime` in the HTTP session after successful login. Public routes: `/`, `/share/**`. Protected: `/admin/**` requires `ROLE_ADMIN`. New registrations get `role = USER` and `active = true`.
+Spring Security handles auth. `SecurityConfig` configures form login (`/admin/login`), logout (`/admin/logout`), CSRF (exempt for `/api/**`), and session management (several devices per account). `CustomUserDetailsService` bridges `UserRepository` to Spring Security. `CustomAuthenticationSuccessHandler` sets `loginTime` in the HTTP session after successful login. Public routes: `/`, `/share/**`. Protected: `/admin/**` requires `ROLE_ADMIN`. New registrations get `role = USER` and `active = true`.
 
-User-facing auth (self-registration, `/auth/login`, password recovery) is specified in [08-AUT](docs/specs/08-AUT.md) and is already implemented — merged in PR #5.
+User-facing auth covers self-registration, `/auth/login` and password recovery.
 
 ## Technologies
 

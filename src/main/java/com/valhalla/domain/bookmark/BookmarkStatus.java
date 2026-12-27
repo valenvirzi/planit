@@ -1,7 +1,7 @@
 package com.valhalla.domain.bookmark;
 
 /**
- * [MARK] Estado de un plan guardado, calculado por request contra el plan vivo. No se persiste: un
+ * Estado de un plan guardado, calculado por request contra el plan vivo. No se persiste: un
  * snapshot no puede saber si su plan sigue publico, se volvio privado o desaparecio.
  */
 public enum BookmarkStatus {

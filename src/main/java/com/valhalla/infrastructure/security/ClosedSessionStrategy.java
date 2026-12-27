@@ -10,7 +10,7 @@ import org.springframework.security.web.session.SessionInformationExpiredEvent;
 import org.springframework.security.web.session.SessionInformationExpiredStrategy;
 
 /**
- * Qué recibe quien pide algo con una sesión que se cerró desde afuera (01-LOG AC-13, 08-AUT AC-19).
+ * Qué recibe quien pide algo con una sesión que se cerró desde afuera.
  * Spring contesta de fábrica una línea en inglés, sin página ni salida.
  *
  * <p>Cuando esto corre la sesión ya no existe, así que un GET se repite tal cual y sigue el camino

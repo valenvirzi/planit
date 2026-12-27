@@ -11,7 +11,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
-/** Unit tests of {@link PlanDates}: la fecha de un plan en palabras (docs/specs/13-PVP.md, AC-01). */
+/** Unit tests of {@link PlanDates}: la fecha de un plan en palabras. */
 public class PlanDatesTest {
 
   private static final ZoneId BUENOS_AIRES = ZoneId.of("America/Argentina/Buenos_Aires");

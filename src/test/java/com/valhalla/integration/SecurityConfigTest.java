@@ -42,7 +42,7 @@ public class SecurityConfigTest {
       .andExpect(redirectedUrlPattern("**/auth/login"));
   }
 
-  // --- S-03: a permitted path that no controller maps answers 404, not 403 and not a 200 page ---
+  // --- A permitted path that no controller maps answers 404, not 403 and not a 200 page ---
 
   @Test
   public void shouldReturnNotFoundForUnmappedPublicPath() throws Exception {
@@ -58,7 +58,7 @@ public class SecurityConfigTest {
     this.mockMvc.perform(get("/")).andExpect(status().isOk());
   }
 
-  /** [PPV] El feed "Para vos" es visible con y sin sesion: el visitante no rebota en el login. */
+  /** El feed "Para vos" es visible con y sin sesion: el visitante no rebota en el login. */
   @Test
   public void shouldAllowAnonymousAccessToTheForYouFeed() throws Exception {
     this.mockMvc.perform(get("/for-you")).andExpect(status().isOk());
@@ -70,7 +70,6 @@ public class SecurityConfigTest {
   }
 
   // --- Las dos superficies son disjuntas: /admin/** es de ADMIN, /auth/** es de USER ---
-  //
   // Estas reemplazan a dos tests que afirmaban lo contrario: shouldAllowUserRoleAccessToHome daba
   // 200 a un USER en /admin/home, y shouldDenyUserRoleAccessToAdminUsers esperaba un 403 que ahora
   // es un redirect al home propio.
@@ -120,8 +119,7 @@ public class SecurityConfigTest {
     this.mockMvc.perform(get("/auth/forgot-password")).andExpect(status().isOk());
   }
 
-  // --- S-01: anónimo puede llegar a los formularios, si no nadie podría registrarse ---
-  //
+  // --- Anónimo puede llegar a los formularios, si no nadie podría registrarse ---
   // "Público" es "abierto a quien no sea admin", no "para cualquiera": un anónimo tiene que poder
   // registrarse sin sesión previa, y un ADMIN ya está donde tiene que estar.
 
@@ -132,12 +130,11 @@ public class SecurityConfigTest {
     this.mockMvc.perform(get("/auth/forgot-password")).andExpect(status().isOk());
   }
 
-  // --- S-05: a register post without a token is refused ---
-  //
+  // --- A register post without a token is refused ---
   // Sigue siendo 403 y no un redirect: CsrfFilter corre antes que los filtros de autorización, así
   // que un POST sin token va directo al AccessDeniedHandler sin pasar por ExceptionTranslationFilter.
-  // Si ese handler redirigiera, el login sin token contestaría 302 y el AC-06 de 08-AUT mudaría de
-  // signo sin que nadie lo decidiera.
+  // Si ese handler redirigiera, el login sin token contestaría 302 en vez de 403 y nadie lo habría
+  // decidido.
 
   @Test
   public void shouldRejectRegisterPostWithoutCsrf() throws Exception {

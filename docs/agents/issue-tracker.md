@@ -39,35 +39,15 @@ The state comes from GitHub itself, not from a parallel set of status labels:
 
 ## Issue anatomy
 
-GitHub Issues is the single source of truth for the state of the work. Any change to the code,
-the spec or the plan has an issue. Update its body when the scope or the behavior changes, and
+GitHub Issues is the single source of truth for the state of the work. Any change to the code
+or the plan has an issue. Update its body when the scope or the behavior changes, and
 comment for status, gates and migrations.
 
-A feature maps 1:1 to a spec in `docs/specs/`, and the spec's key is the issue's tag
-(`16-CAL.md` -> `[CAL] Calificaciones de Planes Públicos`). The spec is the source of truth for
-ACs and test scenarios; the issue links to it and does not repeat it. A small fix does not need a
-spec or the task lists below.
+The issue says what to build and how to tell it is done. Once merged, the code and its tests say what
+the app does: do not keep a spec in the repo. A decision the code does not explain goes to `docs/adr/`.
 
-The body of a feature has two task lists (`- [ ]`), always in this order.
-
-### "Implementacion"
-
-- Items named `[CAL-001] short task description`; numbering continues the highest existing one.
-- Names stay short: the spec describes the feature, the list describes the tasks, ordered as they
-  landed.
-- Items are ticked as each commit lands and its verification passes. Fully ticked == work done.
-
-### "Tests"
-
-Items named `[T-CAL-001] layer: class (spec ids)`, one per test layer, keyed to the scenarios in
-the spec's "Escenarios de Test" section:
-
-- `Unit`: one item per test class, with its `U-XX` range;
-- `Integration`: its `I-XX` range, plus the UI/state test group when the run covers one;
-- `Security`: its `S-XX` range;
-- `E2E`: its `E-XX` flow;
-- the last item is always the full gate: `pwsh -File scripts/gate.ps1 all` into green, with the
-  counts written into the item (`490 unit+integration, 40/40 E2E`).
+A feature's body has one task list (`- [ ]`), ordered as the tasks landed. The last item is the full
+gate: `pwsh -File scripts/gate.ps1 all` into green. A small fix does not need the list.
 
 ### Linking commits and PRs
 
@@ -112,6 +92,6 @@ Used by `/wayfinder`:
 ## Trello history
 
 Until 2026-12-25 the tracker was the Trello board **PlanIt - TP TW1**
-(https://trello.com/b/znkiwK1B/planit-tp-tw1). The `> Trello:` links in older specs and in the
-README point to it and stay as a record. Do not create or update cards there. When an old card
+(https://trello.com/b/znkiwK1B/planit-tp-tw1). The Trello links in older issues
+point to it and stay as a record. Do not create or update cards there. When an old card
 needs more work, open an issue that links to it.

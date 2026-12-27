@@ -5,7 +5,7 @@ import com.valhalla.domain.planplace.PlanPlace;
 import java.util.List;
 
 /**
- * [SCH] Derivacion del itinerario de un plan: completa las duraciones que faltan y escribe la fecha
+ * Derivacion del itinerario de un plan: completa las duraciones que faltan y escribe la fecha
  * y la hora de cada parada.
  *
  * <p>Es la unica forma de escribir el horario derivado de un plan. Los servicios y el backfill
@@ -15,7 +15,7 @@ import java.util.List;
  * las toca.
  *
  * <p>Respeta los pines: una parada con {@link PlanPlace#isTimePinned()} arranca en la hora que fijo
- * el usuario y las siguientes se recalculan desde ahi (D-6). Es idempotente: derivar dos veces el
+ * el usuario y las siguientes se recalculan desde ahi. Es idempotente: derivar dos veces el
  * mismo plan da el mismo horario, porque el resultado no depende de las horas ya escritas sino de
  * las duraciones, los pines y la configuracion del plan.
  */

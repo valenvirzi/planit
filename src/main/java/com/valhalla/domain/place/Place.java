@@ -39,7 +39,7 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   @Column(nullable = false)
   private PlaceCategory category;
 
-  // [SCH] Duracion tipica de la visita, en minutos. El planificador la usa cuando la parada del
+  // Duracion tipica de la visita, en minutos. El planificador la usa cuando la parada del
   // itinerario no define una duracion propia.
   @Column(name = "default_duration_minutes")
   private Integer defaultDurationMinutes;

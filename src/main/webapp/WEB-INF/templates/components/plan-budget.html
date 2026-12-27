@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- [DIS] El presupuesto tiene dos lecturas con los mismos estilos (.plan-budget* de brand.css):
+<!-- El presupuesto tiene dos lecturas con los mismos estilos (.plan-budget* de brand.css):
      `summary` es la del detalle, con el costo que se recalcula al editar; `estimate`, la de la
      vista publica, para quien no organiza. Los importes van sin centavos: es una estimacion. -->
-<!-- [SEC] v-pre: el detalle lo incluye adentro de su app de Vue y las notas las escribe otra persona. -->
+<!-- v-pre: el detalle lo incluye adentro de su app de Vue y las notas las escribe otra persona. -->
 <section v-pre th:fragment="summary" id="presupuesto" class="plan-budget" aria-labelledby="budget-heading">
   <h2 id="budget-heading" class="plan-budget-heading"><svg class="plan-budget-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M16 10h5v4h-5a2 2 0 0 1 0-4Z"/></svg>Presupuesto</h2>
 

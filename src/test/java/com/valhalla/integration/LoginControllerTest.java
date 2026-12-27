@@ -313,7 +313,7 @@ public class LoginControllerTest {
       .map(SessionInformation::getSessionId)
       .toList();
     assertThat(
-      "a second login leaves the first one open, and both can be closed (AC-13)",
+      "a second login leaves the first one open, and both can be closed",
       activeSessions,
       hasItems(firstSession.getId(), secondSession.getId())
     );

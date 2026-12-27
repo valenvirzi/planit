@@ -21,7 +21,7 @@ import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "plan_places")
-// [APL] Once columnas: la entidad mapea la tabla completa; bajar de 10 exigiria partir la entidad.
+// Once columnas: la entidad mapea la tabla completa; bajar de 10 exigiria partir la entidad.
 @SuppressWarnings("PMD.TooManyFields")
 public class PlanPlace {
 
@@ -46,7 +46,7 @@ public class PlanPlace {
   @Column(name = "visit_time")
   private LocalTime visitTime;
 
-  // [SCH] Override de la duracion de la visita y del modo del tramo hacia la parada siguiente. Nulos
+  // Override de la duracion de la visita y del modo del tramo hacia la parada siguiente. Nulos
   // = el planificador usa la duracion del lugar y el modo por defecto del plan.
   @Column(name = "duration_minutes")
   private Integer durationMinutes;
@@ -55,17 +55,16 @@ public class PlanPlace {
   @Column(name = "transport_mode_to_next")
   private TransportMode transportModeToNext;
 
-  // [SCH] Minutos de traslado hacia la parada siguiente, a mano. Nulo = el planificador estima el
+  // Minutos de traslado hacia la parada siguiente, a mano. Nulo = el planificador estima el
   // tramo por distancia y modo. Un valor fijado se respeta tal cual (piso 1 minuto, sin el techo
   // de 90 del calculado): el usuario conocio el trayecto mejor que la estimacion.
   @Column(name = "travel_minutes_to_next")
   private Integer travelMinutesToNext;
 
-  // [SCH] El usuario fijo esta hora a mano: la derivacion arranca de aca y recalcula las
-  // siguientes, en vez de pisarla. La columna no figuraba en la tabla de la spec (que solo
-  // describia cuatro columnas nuevas), pero sin la marca un pin solo se podria detectar adivinando
+  // El usuario fijo esta hora a mano: la derivacion arranca de aca y recalcula las
+  // siguientes, en vez de pisarla. Sin la marca un pin solo se podria detectar adivinando
   // al comparar la hora guardada con la derivada, y esa comparacion confunde una hora vieja con una
-  // elegida. Con la marca, D-6 ("un pin explicito corta la cadena") es implementable sin heuristica.
+  // elegida. Con la marca, un pin explicito corta la cadena sin heuristica.
   @Column(name = "time_pinned")
   private Boolean timePinned = false;
 
@@ -101,7 +100,7 @@ public class PlanPlace {
   }
 
   /**
-   * [PVP] AC-02: la nota es una indicacion para quienes van ("tocar timbre en el 2B"). La leen quien
+   * La nota es una indicacion para quienes van ("tocar timbre en el 2B"). La leen quien
    * creo el plan y quienes participan; para cualquier otra persona la parada no tiene nota.
    */
   public String getDescriptionFor(String email) {
@@ -154,7 +153,7 @@ public class PlanPlace {
   }
 
   /**
-   * [SCH] Marca de pin: la hora de esta parada la eligio el usuario y la derivacion tiene que
+   * Marca de pin: la hora de esta parada la eligio el usuario y la derivacion tiene que
    * respetarla. La columna es la unica forma de distinguir un pin de una hora derivada en una
    * corrida anterior, sin comparar horas.
    *
@@ -169,7 +168,7 @@ public class PlanPlace {
   }
 
   /**
-   * [SURPRISE] Si la parada tiene algo cargado a mano que se perderia al cambiarla por otra. La
+   * Si la parada tiene algo cargado a mano que se perderia al cambiarla por otra. La
    * duracion siempre esta escrita: es de la persona cuando no es la que le toca al lugar.
    */
   public boolean hasEdits() {

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 /**
- * [PSHARE-007] GET /sitemap.xml: las URLs que los crawlers tienen que conocer, juntas en un
+ * GET /sitemap.xml: las URLs que los crawlers tienen que conocer, juntas en un
  * solo documento: la home, cada plan PUBLICO (/plans/{id}/public) y la ficha de cada lugar
  * (/places/{id}, ninguna es privada). Sin sesion: el permiso vive en SecurityConfig.
  *

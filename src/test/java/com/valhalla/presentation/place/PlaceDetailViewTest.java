@@ -30,7 +30,7 @@ public class PlaceDetailViewTest {
     assertThat(html, not(containsString("Add to plan")));
     assertThat(html, not(containsString("Agregar a plan")));
 
-    // [APL] El panel de detalle recupero un picker de plan, pero inline: select + boton,
+    // El panel de detalle recupero un picker de plan, pero inline: select + boton,
     // sin dialogo. El gate es la sesión (isLogged), no la cantidad de planes: logueado
     // sin planes ofrece crear el primero con el wizard de la página.
     assertThat(html, containsString("id=\"plan-picker\""));
@@ -38,10 +38,10 @@ public class PlaceDetailViewTest {
     assertThat(html, containsString("v-if=\"isLogged\""));
     assertThat(html, containsString("data-is-logged=${isLogged}"));
     assertThat(html, containsString("Crear un plan"));
-    // [T10] Con el wizard abierto el mismo bloque agrega al plan en proceso.
+    // Con el wizard abierto el mismo bloque agrega al plan en proceso.
     assertThat(html, containsString("v-if=\"showCreatePlan\""));
     assertThat(html, containsString("@click=\"addToDraft(selectedPlace)\""));
-    // [T12] Sin sesión el "+" del panel de planes manda al login, que vuelve con la creación abierta.
+    // Sin sesión el "+" del panel de planes manda al login, que vuelve con la creación abierta.
     assertThat(html, containsString("th:if=\"${!isLogged}\""));
     assertThat(html, containsString("@{/auth/login(redirect='/explore?create')}"));
     assertThat(html, not(containsString("role=\"dialog\"")));

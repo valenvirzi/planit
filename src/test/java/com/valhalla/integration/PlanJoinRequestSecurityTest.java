@@ -228,7 +228,7 @@ public class PlanJoinRequestSecurityTest {
     assertThat(plan.isParticipant(REQUESTER), is(true));
   }
 
-  /** [PET] AC-22: del plan privado, Mis planes dice lo que ya dice su link: el nombre. */
+  /** Del plan privado, Mis planes dice lo que ya dice su link: el nombre. */
   @Test
   public void PET_S07_sentRequestIsListedOnlyWhilePendingAndOnlyForItsAuthor() throws Exception {
     plan.setName("Peña <b>");

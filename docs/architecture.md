@@ -5,7 +5,7 @@
 > **Este documento describe la arquitectura OBJETIVO, no el estado actual.** Varias entidades,
 > paquetes y endpoints todavía no existen: `PlanPlace`, `PlanPlaceRestController`, `ShareController`,
 > `pages/share/view.html` y la ruta `GET /places/{id}`. Para lo que hay hoy, ver `README.md`; para
-> lo que falta, ver `docs/specs/`.
+> lo que falta, los issues. Si contradice al código, manda el código.
 >
 > Correcciones ya aplicadas: no hay clustering, Tailwind es
 > vendorizado y no CDN, y el popup de lugar **no** lleva link a una página de detalle — los detalles
@@ -115,7 +115,7 @@ graph LR
 | POST | `/admin/validate-login` | Spring Security | redirect → /admin/home |
 | POST | `/admin/logout` | Spring Security | redirect → /admin/login |
 
-### User Auth Routes (planificadas — spec 08-AUT)
+### User Auth Routes
 
 | Method | Route | Controller | View |
 |--------|-------|------------|------|
@@ -129,7 +129,7 @@ graph LR
 | POST | `/auth/validate-login` | Spring Security | redirect → / (USER) · /admin/home (ADMIN) |
 | POST | `/auth/logout` | Spring Security | redirect → /auth/login |
 
-> `/plans` ya tiene `PlanController` (03-PLN), así que el login de un `USER` cae en el listado de
+> `/plans` ya tiene `PlanController`, así que el login de un `USER` cae en el listado de
 > sus planes.
 
 ### Future Authenticated Routes
@@ -337,19 +337,8 @@ Leaflet vive en los módulos de `resources/core/js/pages/` (`places-list.js`,
 | Map library | Leaflet + OpenStreetMap | Free, no API key, open source |
 | Share mechanism | Short code in URL | Simple, no token exposure |
 | Template engine | Thymeleaf | Already in stack, server-side rendering |
-| Session auth | Spring Security | SecurityFilterChain: form login, CSRF, session management (1 per user) |
+| Session auth | Spring Security | SecurityFilterChain: form login, CSRF, session management (several devices per account) |
 | DB for places | PostgreSQL (prod) | Already configured, supports PostGIS if needed later |
 | Seed data | ApplicationListener | ContextRefreshedEvent seeder, migrate to Flyway later |
 | Frontend | Tailwind CSS (vendorizado, compila en el browser) + Vue.js | No build step, fast development. Leaflet también vendorizado |
 
-## 7. Implementation Order
-
-| Phase | Cards | Dependencies |
-|-------|-------|--------------|
-| 1. Auth & Security | [LOG] | None |
-| 1b. User Auth | [AUT] | Phase 1 |
-| 2. Places + Map | [PLC] | Phase 1 |
-| 3. Plans | [PLN] | Phase 1 |
-| 4. Itinerary Backend | [APL-BE] | Phase 2, 3 |
-| 5. Itinerary Frontend | [APL-FE] | Phase 4 |
-| 6. Share + Public View | [CMP], [VPC] | Phase 5 |

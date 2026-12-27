@@ -28,7 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * [OG-JPG] Imagen de preview del plan para los scrapers: SIEMPRE un JPG 1200x630 de menos de
+ * Imagen de preview del plan para los scrapers: SIEMPRE un JPG 1200x630 de menos de
  * 250 KB, servido desde nuestro propio dominio (los bots no leen SVG y hay que evitar el
  * hotlink). El preview de un plan publico es la MISMA portada que muestra su card, rasterizada
  * aca; la de uno privado no depende de sus lugares (ver {@link PlanCovers}). Si no esta, la

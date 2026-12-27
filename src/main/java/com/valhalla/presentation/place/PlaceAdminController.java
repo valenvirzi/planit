@@ -34,7 +34,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 /**
  * ABM de places bajo /admin/places, espejo de {@code UserController}: listado, alta, edicion y
  * baja protegida. El listado ya dice que lugares estan en un plan y no los ofrece para borrar; la
- * baja vuelve a chequearlo antes de tocar la fila (AC-11), por si un plan lo sumo mientras tanto, y
+ * baja vuelve a chequearlo antes de tocar la fila, por si un plan lo sumo mientras tanto, y
  * vuelve al listado con el motivo en flash attribute sin borrar nada.
  */
 @Controller
@@ -179,7 +179,7 @@ public class PlaceAdminController {
       placeService.delete(id);
       redirectAttributes.addFlashAttribute("successToast", "Lugar eliminado.");
     } catch (PlaceInUseException exception) {
-      // AC-11: no se borra nada y el motivo viaja al listado por flash attribute.
+      // No se borra nada y el motivo viaja al listado por flash attribute.
       redirectAttributes.addFlashAttribute(ATTR_ERROR, ERROR_PLACE_IN_USE);
     }
     return new ModelAndView(ListReturn.to(REDIRECT_PLACES));
@@ -192,8 +192,8 @@ public class PlaceAdminController {
   }
 
   /**
-   * I-17: el importador pre-llena el alta por query params. Sin params el form arranca vacio,
-   * igual que antes del importador (I-06..I-12).
+   * El importador pre-llena el alta por query params. Sin params el form arranca vacio,
+   * igual que antes del importador.
    */
   private EditPlaceRequest formFromQuery(Map<String, String> params) {
     EditPlaceRequest form = new EditPlaceRequest();
@@ -209,9 +209,9 @@ public class PlaceAdminController {
     form.setLongitude(numberOrNull(params.get("longitude")));
     // Identidad del POI de origen: el alta la reenvia en el POST para no duplicar el lugar.
     form.setExternalId(params.get("externalId"));
-    // AC-06: una categoria sin mapping (o desconocida) arranca en OTHER; el admin la cambia.
+    // Una categoria sin mapping (o desconocida) arranca en OTHER; el admin la cambia.
     form.setCategory(PlaceCategory.fromCode(params.get("category")).orElse(PlaceCategory.OTHER));
-    // [SCH] Duracion tipica que el importador puede traer en el query. OSM no la trae, asi que el
+    // Duracion tipica que el importador puede traer en el query. OSM no la trae, asi que el
     // alta deja el campo vacio y el planificador resuelve por categoria.
     form.setDefaultDurationMinutes(minutesOrNull(params.get("defaultDurationMinutes")));
     return form;
@@ -242,7 +242,7 @@ public class PlaceAdminController {
   }
 
   /**
-   * [SCH] Duracion tipica en minutos, leida del query con el que el importador pre-llena el alta.
+   * Duracion tipica en minutos, leida del query con el que el importador pre-llena el alta.
    * OSM no trae duracion, asi que el param llega ausente y el resultado es {@code null}: en el
    * form eso se muestra vacio y significa "segun categoria". Un valor no numerico se ignora,
    * igual que una coordenada.

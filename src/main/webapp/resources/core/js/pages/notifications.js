@@ -1,5 +1,5 @@
 /**
- * [NOTIF] La bandeja sin recargar: marcar, abrir un grupo, borrar y cambiar de página.
+ * La bandeja sin recargar: marcar, abrir un grupo, borrar y cambiar de página.
  *
  * Borrar pregunta antes, una fila o un grupo: no hay forma de traer de vuelta lo borrado.
  *

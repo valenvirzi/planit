@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 /** Browser coverage of the Places map, filters, selected-place panel, and scroll behavior. */
 public class PlacesViewE2E extends E2eBase {
 
-  /** Seed dataset size (AC-07). Pinned on purpose: a place added or removed must fail here. */
+  /** Seed dataset size. Pinned on purpose: a place added or removed must fail here. */
   private static final int TOTAL_PLACES = 12;
 
   private static final ScheduledExecutorService DELAYER =
@@ -53,7 +53,7 @@ public class PlacesViewE2E extends E2eBase {
   }
 
   /**
-   * AC-13: el navbar se decide por área, no por rol. El arrange de esta clase es justo el caso
+   * El navbar se decide por área, no por rol. El arrange de esta clase es justo el caso
    * reportado —una sesión ADMIN parada en /explore— y tiene que ver el menú de usuario (sin
    * "Usuarios"); el conjunto se pinnea entero para que un item fantasma también falle. Los labels
    * van en español y nombran su destino ("Explorar lugares" es /explore, "Mis planes" es /plans).
@@ -68,7 +68,7 @@ public class PlacesViewE2E extends E2eBase {
     );
   }
 
-  /** AC-24: sin JavaScript la página dice por qué no hay mapa y ofrece adónde ir. */
+  /** Sin JavaScript la página dice por qué no hay mapa y ofrece adónde ir. */
   @Test
   void shouldExplainItselfWithoutJavaScript() {
     title();
@@ -98,7 +98,7 @@ public class PlacesViewE2E extends E2eBase {
     assertThat(page.locator("#map .leaflet-tile").count(), is(greaterThan(0)));
     assertThat(markers().count(), is(equalTo(TOTAL_PLACES)));
     assertThat(placeCards().count(), is(equalTo(TOTAL_PLACES)));
-    // AC-09: el marker se identifica por su categoria, no por el hex que la pinta.
+    // El marker se identifica por su categoria, no por el hex que la pinta.
     assertThat(
       page.locator("#map .leaflet-marker-icon div[data-category='RESTAURANT']").count(),
       is(equalTo(2))
@@ -136,7 +136,7 @@ public class PlacesViewE2E extends E2eBase {
 
     assertThat(panel.locator("h2").textContent(), containsString("El Sanjuanino"));
     assertThat(page.locator(".leaflet-popup").textContent(), containsString("Restaurante"));
-    // [PSHARE-004] El popup linkea a la ficha publica del lugar: href relativo a la raiz
+    // El popup linkea a la ficha publica del lugar: href relativo a la raiz
     // /places/{id}, que el navegador resuelve contra el origin de la pagina.
     Locator ficha = page.locator(".leaflet-popup-content a[href^='/places/']");
     assertThat(ficha.count(), is(equalTo(1)));
@@ -145,7 +145,7 @@ public class PlacesViewE2E extends E2eBase {
       ficha.getAttribute("href"),
       matchesPattern("/places/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     );
-    // [MAPS] El otro link es "Como llegar": directions de Google Maps con la DIRECCION del
+    // El otro link es "Como llegar": directions de Google Maps con la DIRECCION del
     // lugar (url-encoded), no la coordenada. El marcador clickeado siempre tiene direccion.
     Locator directions = page.locator(".leaflet-popup-content a[href*='google.com']");
     assertThat(directions.count(), is(equalTo(1)));
@@ -217,7 +217,7 @@ public class PlacesViewE2E extends E2eBase {
       equalTo("rgb(231, 76, 60)")
     );
 
-    // [APL] Sin sesión no hay planes propios, así que el picker inline del panel no se
+    // Sin sesión no hay planes propios, así que el picker inline del panel no se
     // pinta y tampoco hay diálogo: la ficha sigue siendo solo informativa para anónimos.
     assertThat(
       panel.locator("button").filter(new Locator.FilterOptions().setHasText("Add to plan")).count(),
@@ -277,7 +277,7 @@ public class PlacesViewE2E extends E2eBase {
   }
 
   /**
-   * [T12] Sin sesión el "+" "Crear plan" del panel de planes manda al login conservando el
+   * Sin sesión el "+" "Crear plan" del panel de planes manda al login conservando el
    * retorno: abrir el wizard para un anónimo solo lo mandaría a fallar en el submit (POST
    * /plans exige sesión).
    */
@@ -326,7 +326,7 @@ public class PlacesViewE2E extends E2eBase {
   }
 
   /**
-   * [FLASH] Regresion del primer paint de /explore. El template de Vue viaja en el HTML del
+   * Regresion del primer paint de /explore. El template de Vue viaja en el HTML del
    * servidor: hasta que places-list.js monta, los v-if y los {{ }} son HTML inerte. Antes del fix
    * se veian el banner de error y el aside con "{{selectedPlace.name}}"
    * y el logo a su tamano intrínseco (1366 px).
@@ -465,7 +465,7 @@ public class PlacesViewE2E extends E2eBase {
   }
 
   private Locator markers() {
-    // [ITI] El badge con data-category es un DIV HIJO del marcador (divIcon html), no el
+    // El badge con data-category es un DIV HIJO del marcador (divIcon html), no el
     // root: este helper mide pines de lugares; los del borrador no llevan data-category.
     return page.locator("#map .leaflet-marker-icon div[data-category]");
   }
@@ -496,8 +496,8 @@ public class PlacesViewE2E extends E2eBase {
   }
 
   private void waitForPlaceCount(int expectedCount) {
-    // [ITI] data-category en el conteo de marcadores: los del borrador no se cuentan como
-    // lugares (AC-14), así la igualdad exacta tarjeta↔marcador sobrevive al overlay.
+    // data-category en el conteo de marcadores: los del borrador no se cuentan como
+    // lugares, así la igualdad exacta tarjeta↔marcador sobrevive al overlay.
     page.waitForFunction(
       "() => document.querySelectorAll('#explore-app > aside article').length === " +
       expectedCount +

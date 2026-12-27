@@ -18,7 +18,7 @@ public interface JpaPlanRatingRepository extends JpaRepository<PlanRating, UUID>
   Optional<PlanRating> findByPlanIdAndUserEmail(UUID planId, String email);
 
   /**
-   * [MYRAT] Las calificaciones del usuario para la seccion "Mis calificaciones" del perfil. El id
+   * Las calificaciones del usuario para la seccion "Mis calificaciones" del perfil. El id
    * es UUID v7, asi que el orden descendente es el de calificacion mas reciente primero, el mismo
    * criterio que Guardados.
    */
@@ -28,20 +28,20 @@ public interface JpaPlanRatingRepository extends JpaRepository<PlanRating, UUID>
   List<PlanRating> findByUserEmail(String email);
 
   /**
-   * [CAL] Una sola query agrupada alimenta el indicador de todas las tarjetas: sin N+1 en el feed
-   * y sin coleccion inversa en Plan (ver 16-CAL.md).
+   * Una sola query agrupada alimenta el indicador de todas las tarjetas: sin N+1 en el feed
+   * y sin coleccion inversa en Plan.
    */
   @Query(
     "select new com.valhalla.domain.rating.RatingSummary(rating.plan.id, avg(rating.score), count(rating)) from PlanRating rating group by rating.plan.id"
   )
   List<RatingSummary> findSummaries();
 
-  /** [PAGE] Misma agregacion que {@link #findSummaries()}, acotada a las cards de la pagina. */
+  /** Misma agregacion que {@link #findSummaries()}, acotada a las cards de la pagina. */
   @Query(
     "select new com.valhalla.domain.rating.RatingSummary(rating.plan.id, avg(rating.score), count(rating)) from PlanRating rating where rating.plan.id in :planIds group by rating.plan.id"
   )
   List<RatingSummary> findSummariesByPlanIds(@Param("planIds") Collection<UUID> planIds);
 
-  /** [CAL] Al borrar el plan hay que borrar sus calificaciones primero: FK owner. */
+  /** Al borrar el plan hay que borrar sus calificaciones primero: FK owner. */
   void deleteAllByPlanId(UUID planId);
 }

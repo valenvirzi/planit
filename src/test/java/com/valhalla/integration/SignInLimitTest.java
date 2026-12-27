@@ -25,7 +25,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.ForwardedHeaderFilter;
 
 /**
- * [AUT] AC-25: los forms que prueban contraseñas o crean cuentas tienen un límite por visitante. Está
+ * Los forms que prueban contraseñas o crean cuentas tienen un límite por visitante. Está
  * apagado en desarrollo, así que esta clase corre como un despliegue.
  */
 @WebIntegrationTest

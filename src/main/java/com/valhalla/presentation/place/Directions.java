@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriUtils;
 
 /**
- * [MAPS] El link de "Cómo llegar" en lo que se renderiza en el servidor. Los templates lo llaman
+ * El link de "Cómo llegar" en lo que se renderiza en el servidor. Los templates lo llaman
  * como {@code @directions.url(...)}. Es el par de {@code directionsUrl} en lib/places-map.js; si
  * cambia uno, cambia el otro.
  */

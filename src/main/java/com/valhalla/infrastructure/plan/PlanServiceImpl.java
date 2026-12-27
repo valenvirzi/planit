@@ -47,11 +47,11 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   private static final int SHORT_CODE_MAX_ATTEMPTS = 10;
   private static final String PARTICIPANT_ROLE = "guest";
   private static final String EMAIL_CHANNEL = "email";
-  // [PABM] Canal de la invitacion que hace el admin: dentro de la app, como el default del usuario.
+  // Canal de la invitacion que hace el admin: dentro de la app, como el default del usuario.
   private static final String INTERNAL_CHANNEL = "app";
   private static final String EDITOR_ROLE = "editor";
   private static final String ADMIN_ROLE = "ADMIN";
-  // [PABM] Usuario sistema dueño de los planes que se crean desde el admin (AC-03). El email vive
+  // Usuario sistema dueño de los planes que se crean desde el admin. El email vive
   // en el dominio porque el ranking tambien lo necesita para priorizar esos planes.
   private static final String APP_USER_EMAIL = PlanDiscovery.PLANIT_EMAIL;
 
@@ -81,7 +81,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PABM] AC-14: un plan desactivado no abre para quien no es parte. El admin lo sigue viendo porque
+   * Un plan desactivado no abre para quien no es parte. El admin lo sigue viendo porque
    * es quien decide si vuelve.
    */
   private void requireOpen(Plan plan, String userEmail) {
@@ -111,7 +111,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     if (plan.isAdministrator(userEmail) || plan.isParticipant(userEmail)) {
       return;
     }
-    // [SEC] Un plan privado siempre acepta solicitudes: la visibilidad gobierna el acceso, no
+    // Un plan privado siempre acepta solicitudes: la visibilidad gobierna el acceso, no
     // una configuración por plan. Un plan público se une por short code.
     if (plan.getIsPublic()) {
       throw new PlanNotFoundException();
@@ -131,7 +131,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     if (!plan.hasPendingJoinRequest(requester.getEmail())) {
       plan.getJoinRequests().add(new PlanJoinRequest(plan, requester));
       planRepository.save(plan);
-      // [NOTIF] AC-15: la solicitud es un pendiente del dueno, vive tambien en la campanita. La
+      // La solicitud es un pendiente del dueno, vive tambien en la campanita. La
       // pongo aca y no en requestToJoin porque joinPlan con codigo a un plan privado pasa por el
       // mismo camino. La solicitud repetida corta arriba y no notifica de nuevo.
       notificationService.notifyJoinRequest(
@@ -166,7 +166,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     ) {
       plan.getParticipants().add(requester);
       plan.getInvitations().removeIf(item -> item.getRecipient().getId().equals(requester.getId()));
-      // [NOTIF] AC-02: aceptar una solicitud convierte al solicitante en participante del plan.
+      // Aceptar una solicitud convierte al solicitante en participante del plan.
       notificationService.notifyNewParticipant(
         requester,
         plan.getAdministrator(),
@@ -176,7 +176,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     }
     plan.getJoinRequests().remove(request);
     planRepository.save(plan);
-    // [NOTIF] AC-16: la respuesta cierra el pendiente del solicitante en los dos sentidos.
+    // La respuesta cierra el pendiente del solicitante en los dos sentidos.
     notificationService.notifyJoinRequestResponse(
       plan.getAdministrator(),
       requester,
@@ -215,7 +215,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository
       .findByJoinRequestsRequesterEmail(userEmail)
       .stream()
-      // [PABM] AC-14: mientras el plan no abre, su link no lo nombra; Mis planes tampoco.
+      // Mientras el plan no abre, su link no lo nombra; Mis planes tampoco.
       .filter(plan -> plan.isOpenTo(userEmail) && !plan.isBanned(userEmail))
       .filter(plan -> !plan.isAdministrator(userEmail) && !plan.isParticipant(userEmail))
       .flatMap(plan -> plan.getJoinRequests().stream())
@@ -291,7 +291,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PABM] Alta compartida por el usuario y el admin: los lugares se resuelven y el horario se
+   * Alta compartida por el usuario y el admin: los lugares se resuelven y el horario se
    * deriva igual en los dos caminos, sea cual sea el dueño.
    */
   private Plan persistNewPlan(Plan plan, User owner) {
@@ -305,11 +305,11 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     plan.setAdministrator(owner);
     // Always generated: the share code is the backend's, the form never asks for it.
     plan.setShortCode(generateUniqueShortCode());
-    // [SCH] El horario se deriva con los lugares ya resueltos: la calculadora necesita categoria y
+    // El horario se deriva con los lugares ya resueltos: la calculadora necesita categoria y
     // coordenadas reales para estimar duraciones y traslados.
     PlanScheduler.apply(plan);
     Plan saved = planRepository.save(plan);
-    // [NOTIF] AC-03: publicar al crear avisa a los seguidores del autor; un plan privado nace
+    // Publicar al crear avisa a los seguidores del autor; un plan privado nace
     // sin notificar a nadie.
     if (Boolean.TRUE.equals(saved.getIsPublic())) {
       notificationService.notifyNewPlan(owner, saved.getId(), saved.getName());
@@ -327,10 +327,10 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PPV] Listado publico: solo {@code isPublic = true}, sin orden garantizado y sin escribir nada.
+   * Listado publico: solo {@code isPublic = true}, sin orden garantizado y sin escribir nada.
    * El filtro vive en la query del repositorio, no aca — la vista nunca ve un plan privado.
    *
-   * <p>[PABM] AC-12: los planes desactivados y los de una cuenta desactivada tampoco entran.
+   * <p>Los planes desactivados y los de una cuenta desactivada tampoco entran.
    */
   @Override
   @Transactional(readOnly = true)
@@ -341,7 +341,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PSHARE] Los planes PUBLICOS que incluyen un lugar, para la ficha /places/{id}. Misma
+   * Los planes PUBLICOS que incluyen un lugar, para la ficha /places/{id}. Misma
    * visibilidad que {@link #getPublicPlans()}: ese filtro vive aca y la query solo
    * trae los publicos que tocan el lugar (join por plan_places).
    */
@@ -356,10 +356,10 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [FOLLOW] Planes publicos de los autores seguidos: el conjunto lo elige el follow, el orden y
-   * los filtros siguen siendo de {@code PlanDiscovery}, asi que la query no ordena (AC-08, AC-15).
+   * Planes publicos de los autores seguidos: el conjunto lo elige el follow, el orden y
+   * los filtros siguen siendo de {@code PlanDiscovery}, asi que la query no ordena.
    *
-   * <p>[PABM] AC-12: con el mismo filtro que {@link #getPublicPlans()}.
+   * <p>Con el mismo filtro que {@link #getPublicPlans()}.
    */
   @Override
   @Transactional(readOnly = true)
@@ -429,7 +429,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     applyParticipantRole(getOwnedPlan(id, userEmail), participantEmail, role);
   }
 
-  /** [PABM] AC-09: el admin reasigna roles de cualquier plan sin ser el dueño. */
+  /** El admin reasigna roles de cualquier plan sin ser el dueño. */
   @Override
   public void changeParticipantRoleAny(UUID id, String participantEmail, String role) {
     applyParticipantRole(getAnyPlan(id), participantEmail, role);
@@ -472,9 +472,9 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PABM] AC-10: el admin saca participantes de cualquier plan, guest o editor.
+   * El admin saca participantes de cualquier plan, guest o editor.
    *
-   * <p>[NOTIF] La notificación se firma con el admin real, no con el dueño: el aviso le dice al
+   * <p>La notificación se firma con el admin real, no con el dueño: el aviso le dice al
    * expulsado quién lo sacó. Por eso el email llega como parámetro y no se infiere del plan.
    */
   @Override
@@ -485,7 +485,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     ejectParticipant(plan, admin, participantEmail, false);
   }
 
-  /** [PABM] AC-20: el admin invita con la autoridad del dueño; el resto de las reglas son las mismas. */
+  /** El admin invita con la autoridad del dueño; el resto de las reglas son las mismas. */
   @Override
   public void inviteParticipantAny(UUID id, String participantEmail, String role) {
     Plan plan = getAnyPlan(id);
@@ -541,7 +541,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     ejectParticipant(plan, findPlanActor(plan, userEmail), participantEmail, ban);
   }
 
-  /** [PABM] Ni al dueño ni a un ajeno al plan: los guardas de la expulsión, ahora compartidos. */
+  /** Ni al dueño ni a un ajeno al plan: los guardas de la expulsión, ahora compartidos. */
   private void requireRemovableParticipant(Plan plan, String participantEmail) {
     if (plan.isAdministrator(participantEmail) || !plan.isParticipant(participantEmail)) {
       throw new PlanNotFoundException();
@@ -549,7 +549,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [NOTIF] Saca al participante y avisa al afectado. El {@code actor} es quien ejecuta la
+   * Saca al participante y avisa al afectado. El {@code actor} es quien ejecuta la
    * expulsión —el dueño/editor para {@code removeParticipant}, el admin para
    * {@code removeParticipantAny}—, no el dueño del plan: la notificación dice quién lo hizo.
    */
@@ -604,7 +604,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
     validateInvitationChannel(plan, channel, role, userEmail);
     validateInvitationRole(role);
-    // [PABM] AC-25: a quien se invitara, el plan no le abriría.
+    // A quien se invitara, el plan no le abriría.
     if (!plan.getActive()) {
       throw new IllegalArgumentException("No se envió la invitación: el plan está desactivado.");
     }
@@ -617,7 +617,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     if (EMAIL_CHANNEL.equals(channel)) {
       emailNotifier.sendInvitation(participant.getEmail(), plan.getId(), invitation.getToken());
     }
-    // [NOTIF] La campanita también avisa al invitado: el mail puede no llegar nunca (no hay SMTP
+    // La campanita también avisa al invitado: el mail puede no llegar nunca (no hay SMTP
     // en dev ni en el TP) y la lista de pendientes solo se ve si ya sabés dónde mirar.
     notificationService.notifyInvitation(inviter, participant, plan.getId(), plan.getName());
   }
@@ -674,7 +674,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository
       .findByInvitationsRecipientEmail(userEmail)
       .stream()
-      // [PABM] AC-14: la invitacion a un plan desactivado espera, sin mostrarse, a que vuelva.
+      // La invitacion a un plan desactivado espera, sin mostrarse, a que vuelva.
       .filter(plan -> plan.isOpenTo(userEmail))
       .flatMap(plan -> plan.getInvitations().stream())
       .filter(invitation -> invitation.getRecipient().getEmail().equals(userEmail))
@@ -788,7 +788,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
       if (EDITOR_ROLE.equals(invitation.getRole())) {
         plan.getEditors().add(invitation.getRecipient());
       }
-      // [NOTIF] AC-02: aceptar una invitacion tambien suma un participante al plan del dueno.
+      // Aceptar una invitacion tambien suma un participante al plan del dueno.
       notificationService.notifyNewParticipant(
         invitation.getRecipient(),
         plan.getAdministrator(),
@@ -846,7 +846,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     Plan existing = getEditablePlan(id, ownerEmail);
     boolean wasPublic = Boolean.TRUE.equals(existing.getIsPublic());
     PlanDateMove move = existing.updateFrom(changes);
-    // [SCH] Cambiar la fecha, la hora de inicio, el fin de dia o el modo recalcula el itinerario
+    // Cambiar la fecha, la hora de inicio, el fin de dia o el modo recalcula el itinerario
     // entero: el horario es una funcion de esa configuracion, no un dato independiente.
     PlanScheduler.apply(existing);
     saveAnnouncing(existing, wasPublic);
@@ -863,7 +863,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
 
   private void saveAnnouncing(Plan plan, boolean wasPublic) {
     Plan saved = planRepository.save(plan);
-    // [NOTIF] AC-03: publicar un plan existente es el "cambio relevante" que se notifica a los
+    // Publicar un plan existente es el "cambio relevante" que se notifica a los
     // seguidores; editar un plan ya publico no genera ruido. Desactivado, el link no les abriría.
     if (!wasPublic && saved.getIsPublic() && saved.getActive()) {
       notificationService.notifyNewPlan(saved.getAdministrator(), saved.getId(), saved.getName());
@@ -962,7 +962,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         plan.getParticipants().add(user);
         plan.getJoinRequests().removeIf(item -> item.getRequester().getEmail().equals(userEmail));
         planRepository.save(plan);
-        // [NOTIF] AC-02: unirse por short code suma el participante y avisa al dueno.
+        // Unirse por short code suma el participante y avisa al dueno.
         notificationService.notifyNewParticipant(
           user,
           plan.getAdministrator(),
@@ -979,8 +979,8 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   @Override
   public void deleteOwnedPlan(UUID id, String ownerEmail) {
     getOwnedPlan(id, ownerEmail);
-    // [CAL] Las calificaciones no cuelgan de Plan como coleccion: se borran explicito para no
-    // violar la FK owner (AC-12). Los planPlaces si viajan con la cascada de la coleccion.
+    // Las calificaciones no cuelgan de Plan como coleccion: se borran explicito para no
+    // violar la FK owner. Los planPlaces si viajan con la cascada de la coleccion.
     planRatingRepository.deleteAllByPlanId(id);
     planRepository.deleteById(id);
   }
@@ -1019,16 +1019,16 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     copy.setEventTime(source.getEventTime());
     copy.setDayEndTime(source.getDayEndTime());
     copy.setTransportMode(source.getTransportMode());
-    // The copy is born private: publishing is the new owner's decision (AC-04).
+    // The copy is born private: publishing is the new owner's decision.
     copy.setIsPublic(false);
     copy.setAdministrator(cloner);
-    // Participants stay empty (AC-07); the shortCode is generated below (AC-03).
+    // Participants stay empty; the shortCode is generated below.
 
     int order = 1;
     for (PlanPlace entry : source.getPlanPlaces()) {
       PlanPlace entryCopy = new PlanPlace();
-      entryCopy.setPlace(entry.getPlace()); // same persisted Place entity, not a copy (AC-06)
-      // The note travels only to someone who could already read it (AC-06).
+      entryCopy.setPlace(entry.getPlace()); // same persisted Place entity, not a copy
+      // The note travels only to someone who could already read it.
       entryCopy.setDescription(entry.getDescriptionFor(clonerEmail));
       // The copy keeps the date of the plan, so a pinned day still falls where it was chosen.
       entryCopy.setVisitDate(entry.getVisitDate());
@@ -1065,7 +1065,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return planRepository.findIdsByPopularity(planIds);
   }
 
-  /** [PABM] Listado del ABM: todos los planes, sin filtros de acceso (AC-01). */
+  /** Listado del ABM: todos los planes, sin filtros de acceso. */
   @Override
   @Transactional(readOnly = true)
   public ResultPage<Plan> search(
@@ -1083,7 +1083,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PABM] Cualquier plan para el admin: sin chequeo de ownership (AC-04, AC-08). Calienta las
+   * Cualquier plan para el admin: sin chequeo de ownership. Calienta las
    * colecciones lazy que la vista de detalle lee despues de cerrar la transaccion, igual que
    * {@link #getSharedPlan(UUID, String)}.
    */
@@ -1102,7 +1102,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return plan;
   }
 
-  /** [PABM] El alta admin siempre nace a nombre del usuario sistema y activa (AC-03, AC-16). */
+  /** El alta admin siempre nace a nombre del usuario sistema y activa. */
   @Override
   public Plan createAdminPlan(Plan plan) {
     plan.activate();
@@ -1113,19 +1113,19 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   public PlanDateMove updateAnyPlan(UUID id, Plan changes, String adminEmail) {
     planRepository.lockById(id);
     Plan plan = getAnyPlan(id);
-    // [PABM] El admin no edita la ventana del dia: el valor guardado (23:00 por defecto) se conserva
+    // El admin no edita la ventana del dia: el valor guardado (23:00 por defecto) se conserva
     // aunque el objeto cambios no lo traiga.
     LocalTime dayEnd = plan.getDayEndTime();
     PlanDateMove move = plan.updateFrom(changes);
     plan.setDayEndTime(dayEnd);
-    // [SCH] Mismo motivo que updatePlan: cambiar fecha u horario recalcula el itinerario.
+    // Mismo motivo que updatePlan: cambiar fecha u horario recalcula el itinerario.
     PlanScheduler.apply(plan);
     changeActive(plan, changes.getActive(), changes.getDeactivationReason(), adminEmail);
     planRepository.save(plan);
     return move;
   }
 
-  /** [PABM] Baja admin: ratings primero (FK owner), el resto viaja con las cascadas (AC-07). */
+  /** Baja admin: ratings primero (FK owner), el resto viaja con las cascadas. */
   @Override
   public void deleteAnyPlan(UUID id) {
     Plan plan = getAnyPlan(id);
@@ -1142,7 +1142,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     planRepository.save(plan);
   }
 
-  /** [PABM] AC-25: el aviso sale solo si el estado cambió de verdad. */
+  /** El aviso sale solo si el estado cambió de verdad. */
   private void changeActive(Plan plan, boolean active, String reason, String adminEmail) {
     boolean changed = active ? plan.activate() : plan.deactivate(reason);
     if (!changed) {
@@ -1156,7 +1156,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     }
   }
 
-  /** [PABM] AC-11: settings completos desde el admin, autoSchedule incluido. */
+  /** Settings completos desde el admin, autoSchedule incluido. */
   @Override
   public void updateAnySettings(
     UUID id,
@@ -1174,8 +1174,8 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
   }
 
   /**
-   * [PABM] Usuario sistema dueño de los planes creados desde el admin (AC-03): si no existe se
-   * crea aca. Rol ADMIN y contraseña no loginable porque no tiene cuenta de acceso (AC-18).
+   * Usuario sistema dueño de los planes creados desde el admin: si no existe se
+   * crea aca. Rol ADMIN y contraseña no loginable porque no tiene cuenta de acceso.
    */
   private User getOrCreateAppUser() {
     return userRepository

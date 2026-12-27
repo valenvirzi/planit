@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * [MOBILE] T-MOB-001: guard de plantillas responsive. Cada vista de {@code pages/**} debe declarar
+ * Guard de plantillas responsive. Cada vista de {@code pages/**} debe declarar
  * intencion mobile en su markup (un breakpoint de Tailwind, un contenedor con scroll horizontal
  * propio, un wrap de fila o un ancho maximo/vertical de columna). Es el tripwire que impide
  * sumar vistas nuevas de escritorio puro; el comportamiento real (que nada se desborde a 390px)

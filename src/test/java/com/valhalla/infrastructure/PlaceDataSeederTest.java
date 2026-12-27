@@ -37,7 +37,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * Unit tests of {@link PlaceDataSeeder} against a mocked repository (U-05..U-09, AC-07/AC-02).
+ * Unit tests of {@link PlaceDataSeeder} against a mocked repository.
  *
  * <p>El catalogo es fijo: 12 lugares (los 10 originales intactos + Obelisco y Monumental, que
  * cubren OTHER y SPORT) y ninguno setea imageUrl, asi que /explore cae al placeholder por
@@ -47,7 +47,7 @@ public class PlaceDataSeederTest {
 
   private static final int SEEDED_TOTAL = 12;
 
-  /** Los 10 lugares originales: nombre -> categoria, tal como estaban antes de 12-DATA. */
+  /** Los 10 lugares originales: nombre -> categoria, tal como estaban antes de ampliar el catalogo. */
   private static final Map<String, PlaceCategory> ORIGINAL_PLACES = Map.ofEntries(
     Map.entry("El Sanjuanino", PlaceCategory.RESTAURANT),
     Map.entry("La Viruta", PlaceCategory.NIGHTLIFE),
@@ -116,7 +116,7 @@ public class PlaceDataSeederTest {
     Map<String, Place> byName = savedPlaces()
       .stream()
       .collect(Collectors.toMap(Place::getName, Function.identity()));
-    // U-08: los 10 originales siguen presentes (subset, no el set completo: el catalogo tiene 12)
+    // Los 10 originales siguen presentes (subset, no el set completo: el catalogo tiene 12)
     for (Map.Entry<String, PlaceCategory> original : ORIGINAL_PLACES.entrySet()) {
       Place place = byName.get(original.getKey());
       assertThat("falta " + original.getKey(), place, is(notNullValue()));
@@ -129,7 +129,7 @@ public class PlaceDataSeederTest {
     // when
     this.seeder.ensureSeeded();
 
-    // then: todos null, el placeholder es el default (U-09)
+    // then: todos null, el placeholder es el default
     for (Place place : savedPlaces()) {
       assertThat(place.getImageUrl(), is(nullValue()));
     }
@@ -151,7 +151,7 @@ public class PlaceDataSeederTest {
   }
 
   /**
-   * U-45: el pin cae donde dice la direccion. Los puntos de referencia son los de OpenStreetMap
+   * El pin cae donde dice la direccion. Los puntos de referencia son los de OpenStreetMap
    * (objeto entre parentesis, consultados el 2026-12-26), no los del seeder. Tolerancia: 100 m para
    * una direccion, 300 m para un parque o un estadio, que ocupan varias cuadras.
    */
@@ -185,7 +185,7 @@ public class PlaceDataSeederTest {
     assertThat(metersBetween(place, latitude, longitude), is(lessThanOrEqualTo(toleranceMeters)));
   }
 
-  /** U-46: los dos lugares que estan en el recorte de Palermo del repo se miden contra el. */
+  /** Los dos lugares que estan en el recorte de Palermo del repo se miden contra el. */
   @ParameterizedTest(name = "{0}")
   @CsvSource({ "La Viruta, La Viruta Tango", "Parrilla Don Julio, Don Julio" })
   public void losLugaresDelRecorteDePalermoCoincidenConEl(String name, String poiName)
@@ -203,7 +203,7 @@ public class PlaceDataSeederTest {
     );
   }
 
-  /** U-47: una base sembrada antes recibe la direccion y el punto buenos, y nada mas cambia. */
+  /** Una base sembrada antes recibe la direccion y el punto buenos, y nada mas cambia. */
   @Test
   public void unCatalogoSembradoAntesQuedaIgualQueUnoNuevo() {
     // given: lo que dejaba la version anterior del seeder, con un telefono cargado desde el ABM
@@ -239,7 +239,7 @@ public class PlaceDataSeederTest {
     );
   }
 
-  /** U-48: el segundo arranque no encuentra nada que corregir. */
+  /** El segundo arranque no encuentra nada que corregir. */
   @Test
   public void corregirDosVecesNoEscribeNadaLaSegunda() {
     List<Place> existing = formerCatalogue();
@@ -252,7 +252,7 @@ public class PlaceDataSeederTest {
     verify(this.placeRepositoryMock, never()).save(any(Place.class));
   }
 
-  /** U-49: alcanza con que alguien haya tocado el nombre, la direccion o el punto. */
+  /** Alcanza con que alguien haya tocado el nombre, la direccion o el punto. */
   @Test
   public void unLugarEditadoQuedaComoEsta() {
     Place renamed = named("MALBA", formerCatalogue());

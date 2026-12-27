@@ -24,7 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-/** [FOLLOW] Unit tests of {@link FollowServiceImpl} against mocked ports (19-FOLLOW.md). */
+/** Unit tests of {@link FollowServiceImpl} against mocked ports. */
 public class FollowServiceImplTest {
 
   private static final UUID FOLLOWER_ID = UUID.fromString("0192f0a1-0000-7000-8000-00000000000b");
@@ -75,7 +75,7 @@ public class FollowServiceImplTest {
     assertThat(this.followService.isFollowing(FOLLOWER_ID, FOLLOWED_ID), is(true));
     // El constructor vacio existe para JPA: por si solo no arma ninguna arista.
     assertThat(new Follow().getFollowed(), is(nullValue()));
-    // [NOTIF] AC-01: el alta de la arista dispara la notificacion al seguido.
+    // El alta de la arista dispara la notificacion al seguido.
     verify(this.notificationServiceMock, times(1))
       .notifyNewFollower(any(User.class), any(User.class));
   }
@@ -93,7 +93,7 @@ public class FollowServiceImplTest {
 
     // then
     verify(this.followRepositoryMock, never()).save(any(Follow.class));
-    // [NOTIF] el repeat no notifica de nuevo (AC-01: una notificacion por relacion nueva)
+    // El repeat no notifica de nuevo (una notificacion por relacion nueva)
     verifyNoInteractions(this.notificationServiceMock);
   }
 
@@ -119,7 +119,7 @@ public class FollowServiceImplTest {
     // when
     this.followService.unfollow(FOLLOWER_ID, FOLLOWED_ID);
 
-    // then: no se borra dos veces ni se rompe la vista (AC-02)
+    // then: no se borra dos veces ni se rompe la vista
     verify(this.followRepositoryMock, times(1))
       .deleteByFollowerIdAndFollowedId(FOLLOWER_ID, FOLLOWED_ID);
   }
@@ -153,7 +153,7 @@ public class FollowServiceImplTest {
     verify(this.followRepositoryMock, never()).save(any(Follow.class));
   }
 
-  // --- follow: cuenta desactivada [AC-16] ---
+  // --- follow: cuenta desactivada ---
 
   @Test
   public void U13_follow_seguirAUnaCuentaDesactivadaLanzaUserNotFoundException() {
@@ -191,7 +191,7 @@ public class FollowServiceImplTest {
     assertThat(this.followService.isFollowing(FOLLOWER_ID, FOLLOWED_ID), is(true));
   }
 
-  // --- cuentas desactivadas [AC-19] ---
+  // --- cuentas desactivadas ---
 
   @Test
   public void U07_listas_soloLaDeSeguidosPropiaConservaLasCuentasDesactivadas() {
@@ -210,7 +210,7 @@ public class FollowServiceImplTest {
     assertThat(this.followService.following(FOLLOWED_ID), is(equalTo(List.of(active, inactive))));
   }
 
-  // --- listas [AC-05] y autores del feed [AC-15] ---
+  // --- listas y autores del feed ---
 
   @Test
   public void U08_listas_lleganOrdenadasPorNombreYSinDuplicados() {
@@ -235,7 +235,7 @@ public class FollowServiceImplTest {
     // Sin duplicados: cada usuario aparece una sola vez en la lista
     assertThat(seguidores.stream().map(User::getId).distinct().count(), is(2L));
     assertThat(seguidos.stream().map(User::getId).distinct().count(), is(1L));
-    // El scope Siguiendo resuelve los autores en una sola consulta (AC-15)
+    // El scope Siguiendo resuelve los autores en una sola consulta
     assertThat(this.followService.followedIds(FOLLOWER_ID), is(equalTo(List.of(FOLLOWED_ID))));
     verify(this.followRepositoryMock, times(1)).findFollowedIds(FOLLOWER_ID);
   }

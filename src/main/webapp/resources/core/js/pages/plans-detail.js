@@ -54,7 +54,7 @@ const nameUrl = seed.nameUrl || '';
 const viewerId = seed.viewerId || '';
 const itineraryUrl = seed.itineraryUrl || '';
 const catalogUrl = seed.catalogUrl || '';
-// [REO] Los cuatro valores del planificador (29-REO D-3): el preview del horario durante el
+// Los cuatro valores del planificador: el preview del horario durante el
 // drag los usa en el espejo `scheduleStops`. Sin hora de inicio no hay cadena que derivar,
 // y `autoSchedule` apagado manda el mismo mensaje que en el servidor: no se recalcula nada.
 const eventTime = seed.eventTime || '';
@@ -64,12 +64,12 @@ const autoScheduleOn = seed.autoSchedule !== false;
 const estimatedPrices = seed.estimatedPrices || {};
 const budgetEstimated = seed.budgetEstimated === true;
 const budgetMaximum = seed.budgetMaximum == null ? null : Number(seed.budgetMaximum);
-// [SURPRISE] Cuantas personas se estimaron: los precios son por persona y la vista los
+// Cuantas personas se estimaron: los precios son por persona y la vista los
 // multiplica por este valor (null = no se indico, se muestra el precio por persona solo).
 const budgetPeople = Number(seed.budgetPeople) || null;
 const canReorderStops = seed.editable === true;
 
-// [SURPRISE] Costo por persona de cada tramo de traslado, el espejo de PlaceCostEstimator:
+// Costo por persona de cada tramo de traslado, el espejo de PlaceCostEstimator:
 // a pie y en bici no se gasta; colectivo y auto, si. El modo viaja como string en el seed y
 // en las entradas de la API.
 const TRAVEL_COSTS = { WALK: 0, BIKE: 0, BUS: 750, CAR: 2000 };
@@ -93,7 +93,7 @@ const parsePlace = (p) => {
         description: p.description,
         visitDate: p.visitDate,
         visitTime: p.visitTime,
-        // [SCH] El detalle dibuja el rango con la duración y marca con el pin lo que el usuario
+        // El detalle dibuja el rango con la duración y marca con el pin lo que el usuario
         // fijó a mano. El catálogo (/api/places) manda un Place y no trae ninguno de los tres:
         // quedan neutros para que una parada del catálogo no herede un horario que no tiene.
         durationMinutes: p.durationMinutes ?? null,
@@ -105,7 +105,7 @@ const parsePlace = (p) => {
         id: target.id || p.placeId,
         name: target.name || 'Sin nombre',
         category,
-        // [MAPS] La direccion viaja en el modelo para armar el "Como llegar" de la ficha,
+        // La direccion viaja en el modelo para armar el "Como llegar" de la ficha,
         // el popup y la lista del itinerario (el link usa el texto, para
         // que Google Maps abra la ficha del lugar).
         address: target.address,
@@ -172,7 +172,7 @@ createApp({
                 placeDescription: seed.placeDescriptions?.[index]
             }))
             .filter(p => p && p.id));
-        // [SCH] Fecha de la jornada inicial: una parada que cae en ella no repite la fecha en la
+        // Fecha de la jornada inicial: una parada que cae en ella no repite la fecha en la
         // lista, y las que se corren a otro día sí la muestran.
         const planDate = ref(seed.planDate || '');
 
@@ -187,7 +187,7 @@ createApp({
         const pendingSaves = ref(0);
         const saving = computed(() => pendingSaves.value > 0);
         const placeDialog = ref(null);
-        // [STD] La configuración del plan y los miembros baneados son cards centradas: se abren
+        // La configuración del plan y los miembros baneados son cards centradas: se abren
         // desde la cabecera y desde Participantes, sin navegar ni sumar scroll a la página.
         const configDialog = ref(null);
         /* Una pestaña por formulario. Con cambios sin guardar, pasar a otra o cerrar pregunta antes:
@@ -314,22 +314,22 @@ createApp({
             }
         });
         const bannedDialog = ref(null);
-        // [STD-009] bannedTrigger devuelve el foco al botón de Participantes al cerrar el diálogo.
+        // bannedTrigger devuelve el foco al botón de Participantes al cerrar el diálogo.
         const bannedTrigger = ref(null);
         const openBanned = () => bannedDialog.value.showModal();
-        // [STD] Participantes es una card resumen y Solicitudes, un botón de la cabecera: el contenido
+        // Participantes es una card resumen y Solicitudes, un botón de la cabecera: el contenido
         // completo se abre en una card centrada (la notificación de solicitudes abre la misma).
         const participantsDialog = ref(null);
         const openParticipants = () => participantsDialog.value.showModal();
         const requestsDialog = ref(null);
         const openRequests = () => requestsDialog.value.showModal();
-        // [STD] 25-STD: los dos paneles plegables (invitar, agregar lugar) arrancan cerrados
+        // Los dos paneles plegables (invitar, agregar lugar) arrancan cerrados
         // para que la vista base no pinte formularios ni consuma scroll.
         const inviteOpen = ref(false);
         const addPlaceOpen = ref(false);
         const addPlaceToggle = ref(null);
 
-        /* [SORPRENDME] Editar el título del plan sorpresa en el lugar. El h1 lo pinta el servidor:
+        /* Editar el título del plan sorpresa en el lugar. El h1 lo pinta el servidor:
            al guardar se actualiza ese mismo nodo, y un rechazo se avisa y deja el campo abierto
            para reintentar. */
         const planHeading = ref(null);
@@ -391,16 +391,16 @@ createApp({
         let movedByHand = false;
         let framing = false;
 
-        // [REO] Estado del reorden por manija (29-REO D-1): refs porque la plantilla marca la
+        // Estado del reorden por manija: refs porque la plantilla marca la
         // fila levantada y la ranura de destino mientras el drag vive. Los dos índices son
         // planos (posiciones de planPlaces); los grupos de día son presentación.
         const draggingIndex = ref(null);
         const hoverSlot = ref(null);
         const itineraryList = ref(null);
-        // [REO] D-12: el texto que la plantilla lee en el aria-live off-screen; vacío no anuncia.
+        // El texto que la plantilla lee en el aria-live off-screen; vacío no anuncia.
         const dragAnnouncement = ref('');
-        // [REO] D-7: un drag por teclado necesita devolver el foco a la manija al soltar, porque
-        // Vue pudo remontar la fila si cambió de grupo de día (D-11).
+        // Un drag por teclado necesita devolver el foco a la manija al soltar, porque
+        // Vue pudo remontar la fila si cambió de grupo de día.
         let keyboardDrag = false;
 
         const availablePlaces = computed(() => {
@@ -681,7 +681,7 @@ createApp({
             };
         };
 
-        /* [REO] La parada con la forma que el espejo del planificador espera (29-REO D-3): las
+        /* La parada con la forma que el espejo del planificador espera: las
            coordenadas y la categoría anidadas en `place`, la duración y el traslado propio
            arriba y el pin del horario tal como viaja en el seed. */
         const scheduleStopOf = (item) => ({
@@ -699,7 +699,7 @@ createApp({
             visitDate: item.visitDate
         });
 
-        /* [REO] D-2: el orden visible es el de planPlaces con la parada levantada ya insertada
+        /* El orden visible es el de planPlaces con la parada levantada ya insertada
            en la ranura bajo el puntero. Devuelve pares (item, índice plano) porque la
            numeración visible es la posición del reacomodo, mientras que eliminar sigue
            necesitando el índice del array. */
@@ -721,10 +721,10 @@ createApp({
         const dragSummary = computed(() =>
             draggingIndex.value === null || hoverSlot.value === null ? '' : itineraryHeadline.value);
 
-        /* [REO] D-3/D-5: el preview del horario vive solo durante el arrastre y solo cuando
+        /* El preview del horario vive solo durante el arrastre y solo cuando
            autoSchedule está activo (con él apagado el servidor tampoco recalcula: las filas se
            reacomodan y las horas quedan como están). Es computed sobre displayPlaces y nunca
-           muta planPlaces; con el espejo divergente gana el servidor al refrescar (D-4). */
+           muta planPlaces; con el espejo divergente gana el servidor al refrescar. */
         const previewSchedule = computed(() => {
             const previewing = draggingIndex.value !== null && hoverSlot.value !== null;
             if (!previewing || !autoScheduleOn || !eventTime || !planDate.value) return null;
@@ -746,7 +746,7 @@ createApp({
                     + ', ' + items[conflict.after].name + '.';
         };
 
-        /* [REO] Las paradas del reacomodo: el item del preview cuando lo hay (horas derivadas
+        /* Las paradas del reacomodo: el item del preview cuando lo hay (horas derivadas
            del espejo), si no el item real del servidor. Cada una lleva su índice plano (para
            eliminar), su posición visible (numeración) y las marcas del drag. */
         const displayStops = computed(() => {
@@ -777,9 +777,9 @@ createApp({
             });
         });
 
-        /* Las paradas agrupadas por la fecha que les tocó, en el orden del itinerario. [REO]
-           Deriva del reacomodo: durante el drag el agrupado por día sale del preview (D-11 y
-           AC-12), así que mover una parada a otra jornada la re-agrupa en vivo. La numeración
+        /* Las paradas agrupadas por la fecha que les tocó, en el orden del itinerario.
+           Deriva del reacomodo: durante el drag el agrupado por día sale del preview, así que mover una
+           parada a otra jornada la re-agrupa en vivo. La numeración
            es global (la misma que los marcadores del mapa) y viaja como posición visible. */
         const dayGroups = computed(() => {
             const groups = [];
@@ -788,7 +788,7 @@ createApp({
                 let group = groups[groups.length - 1];
                 if (!group || group.date !== date) {
                     group = {
-                        // [DIS] La clave es solo el orden del día. Con la fecha adentro, el
+                        // La clave es solo el orden del día. Con la fecha adentro, el
                         // preview (que le pone fecha a un plan que no la tenía) remontaba el
                         // grupo al levantar una parada: se perdían el foco y el puntero, y el
                         // arrastre quedaba trabado a mitad de camino.
@@ -826,7 +826,7 @@ createApp({
 
         const dayCount = computed(() => dayGroups.value.length);
 
-        /* [SURPRISE] Costo por persona de todo el recorrido en vivo: el precio de cada lugar
+        /* Costo por persona de todo el recorrido en vivo: el precio de cada lugar
            mas el traslado de cada tramo hacia la parada siguiente (el ultimo no tiene destino,
            asi que no suma). El presupuesto es una guia y no un tope: el servidor acepta el alta
            igual, y acá se avisa cuando el recorrido queda por encima. */
@@ -918,7 +918,7 @@ createApp({
                 el('small', {
                     text: (stopNumber ? 'Parada ' + stopNumber + ' · ' : '') + getCategoryLabel(place.category)
                 }),
-                // [MAPS] Como llegar desde el propio popup del mapa: usa la direccion de texto (no
+                // Como llegar desde el propio popup del mapa: usa la direccion de texto (no
                 // la coordenada, que abriria un punto suelto), con el nombre delante para
                 // desambiguar; mismo criterio que el resto.
                 el('br'),
@@ -1000,7 +1000,7 @@ createApp({
                 attribution: '&copy; OpenStreetMap'
             }).addTo(map);
 
-            // [STD-VB] El mapa ya no mide 480 px fijos: llena el stage, cuya altura cambia con
+            // El mapa ya no mide 480 px fijos: llena el stage, cuya altura cambia con
             // el viewport. Sin invalidateSize Leaflet conserva el tamaño viejo y las tiles
             // quedan corridas (mismo patrón que places-list.js). Con otro tamaño también cambia
             // el encuadre, salvo que alguien ya haya movido el mapa.
@@ -1472,7 +1472,7 @@ createApp({
             }, 'Probá de nuevo.', (message, { status }) => offerUndo(item, index, true, { message, status }));
         };
 
-        /* [REO] Ranura de inserción bajo el puntero (29-REO, variante B): la primera fila cuyo
+        /* Ranura de inserción bajo el puntero: la primera fila cuyo
            punto medio queda debajo del puntero, o la última si el puntero pasa el final. Las
            filas de todos los grupos de día en orden del DOM son el orden del itinerario, y su
            data-stop-row (entryId) es solo la clave de la fila, no un índice. */
@@ -1486,7 +1486,7 @@ createApp({
             return Math.max(0, rows.length - 1);
         };
 
-        /* [REO] Con la parada levantada, acercar el puntero al borde de arriba o de abajo desplaza
+        /* Con la parada levantada, acercar el puntero al borde de arriba o de abajo desplaza
            la página: en celular el recorrido no entra en pantalla y la manija bloquea el scroll,
            así que sin esto no se podía llegar a las paradas que quedaban afuera. Al desplazar
            cambia qué fila hay bajo el puntero quieto, por eso se recalcula la ranura. Devuelve
@@ -1525,9 +1525,9 @@ createApp({
             };
         };
 
-        /* [REO] D-1: la manija es el único origen del arrastre. pointerdown sobre el botón más
+        /* La manija es el único origen del arrastre. pointerdown sobre el botón más
            setPointerCapture mantiene vivos los movimientos aunque el puntero salga de la
-           card, y es la base del táctil (D-8: touch-action none solo acá). saving vuelve la
+           card, y es la base del táctil (touch-action none solo acá). saving vuelve la
            manija inerte: sin drag mientras hay un guardado en curso. pointercancel restaura
            como un drop cancelado. */
         const onHandleDown = (event, index) => {
@@ -1536,17 +1536,17 @@ createApp({
             const interactive = event.target && event.target.closest ? event.target.closest('a, button, input, select, textarea, label') : null;
             const isHandle = event.target && event.target.closest ? event.target.closest('.drag-handle') : null;
             if (interactive && !isHandle) return;
-            // [REO] Con el dedo se arrastra solo desde la manija: levantar la fila entera le
+            // Con el dedo se arrastra solo desde la manija: levantar la fila entera le
             // robaba el scroll a la página, y en celular el recorrido ocupa toda la pantalla.
             if (event.pointerType === 'touch' && !isHandle) return;
             event.preventDefault();
             event.stopPropagation();
             draggingIndex.value = index;
             hoverSlot.value = index;
-            /* [DIS] La captura va en el panel y los listeners en window: una parada que cruza de
+            /* La captura va en el panel y los listeners en window: una parada que cruza de
                día se remonta en otro <ol>, y con todo colgado de la fila el drag moría ahí. */
             const panel = itineraryList.value;
-            /* [REO] La captura es lo que mantiene vivo el drag cuando el puntero sale de la
+            /* La captura es lo que mantiene vivo el drag cuando el puntero sale de la
                card. Con un puntero real siempre está activa al momento del down; con el
                PointerEvent sintético del E2E no lo está y setPointerCapture rechaza, lo que
                mataría el pointerdown entero. Sin captura el drag igual funciona acá: el
@@ -1571,7 +1571,7 @@ createApp({
             window.addEventListener('pointercancel', onCancel);
         };
 
-        /* [REO] D-12: texto del aria-live mientras se arrastra: nombre de la parada (el lector
+        /* Texto del aria-live mientras se arrastra: nombre de la parada (el lector
              lo nombra, la posición sola no dice qué se movió), ranura destino y total. El hint
              extra solo lo suma el teclado (instrucciones al levantar). */
         const announcePosition = (hint = '') => {
@@ -1590,9 +1590,9 @@ createApp({
             dragAnnouncement.value = 'Reorden cancelado.';
         };
 
-        /* [REO] D-7: al soltar por teclado el foco vuelve a la manija de la fila movida: sin
+        /* Al soltar por teclado el foco vuelve a la manija de la fila movida: sin
              esto queda en el body y el siguiente Enter no sabe de qué parada habla. Vue pudo
-             remontar la fila (cambió de grupo de día, D-11), así que se busca por data-stop-row
+             remontar la fila (cambió de grupo de día), así que se busca por data-stop-row
              después del commit y del re-render. */
         const refocusHandle = async (entryId) => {
             if (!entryId) return;
@@ -1603,7 +1603,7 @@ createApp({
             if (handle) handle.focus();
         };
 
-        /* [REO] D-2/D-7: el drop es el mismo commit para puntero y teclado; solo cambia el
+        /* El drop es el mismo commit para puntero y teclado; solo cambia el
              anuncio ("soltada en la posición N") y que el teclado devuelve el foco a la manija
              movida, también cuando no hubo movimiento (from === to). */
         const finishDrag = async () => {
@@ -1630,7 +1630,7 @@ createApp({
             commitReorder(from, to);
         };
 
-        /* [REO] D-7: la manija es un botón real, así que el teclado vive en su keydown: Enter
+        /* La manija es un botón real, así que el teclado vive en su keydown: Enter
              o Espacio levanta y suelta, flechas mueven la ranura (limitada al total de
              paradas) y Escape cancela. Sin drag en curso las flechas y Escape no hacen nada
              (la manija sigue siendo un botón normal), y mientras se guarda la manija está
@@ -1667,10 +1667,10 @@ createApp({
             }
         };
 
-        /* [REO] D-2/D-11: FLIP barato para el commit del drop: mide los tops de las filas que
+        /* FLIP barato para el commit del drop: mide los tops de las filas que
            persisten, muta el orden y anima el delta al volver. Una fila que cambia de grupo de
-           día se remonta (clave nueva en otro <ol>) y no anima, aceptado por la spec.
-           prefers-reduced-motion la apaga (D-12). */
+           día se remonta (clave nueva en otro <ol>) y no anima, a propósito.
+           prefers-reduced-motion la apaga. */
         const flipReorder = async (mutate) => {
             const panel = itineraryList.value;
             const reduceMotion = window.matchMedia
@@ -1696,9 +1696,9 @@ createApp({
             });
         };
 
-        /* [REO] D-4: la persistencia es la de siempre: splice optimista (con FLIP, D-2), POST
+        /* La persistencia es la de siempre: splice optimista (con FLIP), POST
            /reorder con los entryId en el orden nuevo y rollback si el servidor falla; el mapa
-           se redibuja al soltar (D-10) y refreshSchedule trae después las horas derivadas. El aviso
+           se redibuja al soltar y refreshSchedule trae después las horas derivadas. El aviso
            de un orden que no se guardó dura hasta el próximo cambio. */
         const commitReorder = (from, to) => {
             const previous = [...planPlaces.value];
@@ -1726,7 +1726,7 @@ createApp({
                     if (isGone) return;
                     if (planPlaces.value.map((item) => item.entryId).join() !== order.join()) throw error;
                 }
-                // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
+                // Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
                 // deja intacto el orden optimista que ya está pintado.
                 await refreshSchedule();
                 syncEstimatedCost();
@@ -1736,7 +1736,7 @@ createApp({
             }));
         };
 
-        /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
+        /* "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
            algo que cargó una persona. Una sugerencia trae hasta tres paradas: si hay más, alguna se
            agregó. La duración siempre viene escrita; es de la persona cuando no es la que le toca
            al lugar. Espeja SurprisePlanServiceImpl.losesWork(). */

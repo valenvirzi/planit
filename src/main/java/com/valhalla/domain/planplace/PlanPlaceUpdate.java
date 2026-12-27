@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * [SCH] Ajuste manual de una parada del itinerario: duracion de la visita, horario fijado, modo y
+ * Ajuste manual de una parada del itinerario: duracion de la visita, horario fijado, modo y
  * minutos del tramo hacia la siguiente, y la nota.
  *
  * <p>Una fecha u hora nula significa "no lo fijes, derivalo": el planificador vuelve a escribir ese

@@ -35,8 +35,7 @@ import org.springframework.web.context.WebApplicationContext;
 /**
  * El camino de quien recibe el link de un plan y no tiene sesión: el destino y la acción elegida
  * viajan por login y registro, las dos páginas dicen por qué está ahí, y al volver el plan ofrece
- * terminar lo que había elegido. Escenarios I-20..I-26 de 08-AUT, I-11..I-13 de 13-PVP e I-08 de
- * 15-CLO.
+ * terminar lo que había elegido.
  */
 @WebIntegrationTest
 @Transactional

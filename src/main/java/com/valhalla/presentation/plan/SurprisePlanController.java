@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** [SURPRISE] "Sorprendeme": preguntas mínimas, plan privado generado y otra sugerencia después. */
+/** "Sorprendeme": preguntas mínimas, plan privado generado y otra sugerencia después. */
 @Controller
 @RequestMapping("/plans")
 public class SurprisePlanController {

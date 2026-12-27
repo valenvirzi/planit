@@ -28,7 +28,7 @@ import java.util.stream.Stream;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
- * [MARK] Un plan publico que un usuario guardo en su lista privada de "Guardados".
+ * Un plan publico que un usuario guardo en su lista privada de "Guardados".
  *
  * <p>Guarda un <strong>snapshot</strong> del encabezado y del itinerario en el momento de guardar.
  * {@code planId} es una columna plana, <strong>sin FK</strong>: si el autor borra el plan, la fila
@@ -36,7 +36,7 @@ import org.hibernate.annotations.UuidGenerator;
  * fallback: mientras el plan vivo exista y sea accesible, la UI y el clon lo prefieren a el.
  *
  * <p>Es privado del usuario que lo guardo. {@link Plan} no tiene la coleccion inversa: los
- * guardados se leen solo desde el perfil propio (ver 20-MARK.md).
+ * guardados se leen solo desde el perfil propio.
  */
 @Entity
 @Table(

@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [PAGE] Paginacion del feed: el recorte ocurre despues del ranking, las paginas no se repiten y
+ * Paginacion del feed: el recorte ocurre despues del ranking, las paginas no se repiten y
  * el fragmento parcial reutiliza el markup de la card.
  */
 @WebIntegrationTest
@@ -149,7 +149,7 @@ public class ForYouPaginationIntegrationTest {
     assertThat(html, not(containsString("<html")));
   }
 
-  /** [SEARCH] I-10: lo escrito vuelve igual al campo y a "Cargar más", aunque se busque sin acentos. */
+  /** Lo escrito vuelve igual al campo y a "Cargar más", aunque se busque sin acentos. */
   @Test
   public void laBusquedaSinAcentosConservaLoEscritoEnElCampoYEnLasPaginas() throws Exception {
     givenThreePlans();
@@ -166,7 +166,7 @@ public class ForYouPaginationIntegrationTest {
       .andExpect(model().attribute("nextPageUrl", containsString("q=P%C3%A1ginaci%C3%B3n")));
   }
 
-  /** 13-PVP AC-20 en las tarjetas: pasó cuando terminó su último día, y uno sin fecha no pasa. */
+  /** En las tarjetas un plan pasó cuando terminó su último día, y uno sin fecha no pasa. */
   @Test
   public void lasTarjetasMarcanSoloLosPlanesQueYaPasaron() throws Exception {
     LocalDate today = PlanDiscovery.today(Clock.systemUTC());

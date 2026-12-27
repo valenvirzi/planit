@@ -8,13 +8,13 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [MYRAT] Browser coverage de "Mis calificaciones" (docs/specs/26-MYRAT.md, T-MYRAT-005) contra el
+ * Browser coverage de "Mis calificaciones" contra el
  * Jetty real: un usuario normal califica un plan publico desde su vista publica y la calificacion
  * aparece en {@code #my-ratings} de su perfil, con sus estrellas, el agregado global y el link a
- * esa misma vista publica. La entrada del menu (T-MYRAT-006) se cubre con las demas en {@link
+ * esa misma vista publica. La entrada del menu se cubre con las demas en {@link
  * ProfileViewE2E}.
  *
- * <p>El arrange es el de [MARK]: el admin crea el plan publico y despues un contexto nuevo registra
+ * <p>Arrange: el admin crea el plan publico y despues un contexto nuevo registra
  * al usuario normal, porque el caso que importa es el de un tercero que califica un plan ajeno.
  */
 public class MyRatingsE2E extends E2eBase {
@@ -58,7 +58,7 @@ public class MyRatingsE2E extends E2eBase {
 
   /**
    * Vota con un solo click en la estrella, que ya envia el form. La espera es el radio
-   * re-renderizado marcado en la respuesta del POST (mismo helper que [CAL]).
+   * re-renderizado marcado en la respuesta del POST (mismo helper que RatingE2E).
    */
   private void rateFromThisPage(int stars) {
     page.locator(".rating-star-option").nth(stars - 1).click();

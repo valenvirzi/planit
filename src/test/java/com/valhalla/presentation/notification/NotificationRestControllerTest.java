@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 /**
- * [NOTIF] AC-06/AC-18 sin recargar: cada accion opera sobre el usuario de la sesion y contesta los
+ * Sin recargar: cada accion opera sobre el usuario de la sesion y contesta los
  * contadores que quedan despues de hacerla.
  */
 public class NotificationRestControllerTest {

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-/** [NOTIF] Unit tests del adaptador sobre Spring Data: cada metodo delega una sola vez. */
+/** Unit tests del adaptador sobre Spring Data: cada metodo delega una sola vez. */
 public class NotificationRepositoryImplTest {
 
   private static final UUID RECIPIENT_ID = UUID.fromString("0192f0a1-0000-7000-8000-00000000000a");

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * Modo oscuro, por archivo. El comportamiento en browser —repintado, persistencia en
  * localStorage y en el usuario— lo cubre ThemeModeE2E; esto clava las piezas estructurales
  * que ese E2E solo ve funcionando: el script temprano del head (con la precedencia
- * preferencia > localStorage > sistema de [PROF+THEME]), el toggle standalone que solo
+ * preferencia > localStorage > sistema), el toggle standalone que solo
  * declara la rama autenticada del navbar —como form POST a /profile/theme— y la capa oscura
  * en el stylesheet de tokens. Lee los templates porque la garantía es sobre lo que el markup
  * declara, igual que en BrandTokensTest.
@@ -73,7 +73,7 @@ public class ThemeModeTest {
     );
   }
 
-  // [PROF+THEME] El toggle standalone existe solo para la sesión autenticada, y como form POST
+  // El toggle standalone existe solo para la sesión autenticada, y como form POST
   // a /profile/theme: la preferencia del servidor manda sobre localStorage, así que un botón
   // client-only se revertiría en la carga siguiente. El anónimo no tiene ningún control de tema.
   @Test
@@ -118,7 +118,7 @@ public class ThemeModeTest {
     );
   }
 
-  // [PROF+THEME] El item "Tema" del modal se retiró: el único control es el toggle del navbar.
+  // El item "Tema" del modal se retiró: el único control es el toggle del navbar.
   @Test
   void theAuthenticatedMenuCarriesNoThemeEntry() throws IOException {
     String menu = read(MENU);
@@ -131,7 +131,7 @@ public class ThemeModeTest {
     assertThat("el toggle mobile duplicado tampoco", occurrences(menu, "data-theme-toggle"), is(0));
   }
 
-  // [PROF+THEME] La preferencia del usuario viaja en un meta que el script temprano lee antes
+  // La preferencia del usuario viaja en un meta que el script temprano lee antes
   // que localStorage: el modo elegido en otro dispositivo gana sobre el storage de este.
   @Test
   void theHeadReadsTheServerPreferenceBeforeLocalStorage() throws IOException {

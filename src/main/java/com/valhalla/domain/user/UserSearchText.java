@@ -4,7 +4,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 /**
- * [USEARCH] Normalizacion del texto de busqueda: la de usuarios y la del feed de planes.
+ * Normalizacion del texto de busqueda: la de usuarios y la del feed de planes.
  *
  * <p>El nombre y el apellido se guardan tal como los escribio cada persona, con mayusculas y
  * acentos. Para que "jose" encuentre a "José", el servicio y la query normalizan los dos lados:

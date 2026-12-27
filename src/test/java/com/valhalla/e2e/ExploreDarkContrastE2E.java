@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * [17-DIS] El modo oscuro no puede dejar texto invisible: los controles nativos, las etiquetas
+ * El modo oscuro no puede dejar texto invisible: los controles nativos, las etiquetas
  * de categoria y los iconos de los pines tienen que conservar contraste sobre las superficies oscuras.
  */
 public class ExploreDarkContrastE2E extends E2eBase {

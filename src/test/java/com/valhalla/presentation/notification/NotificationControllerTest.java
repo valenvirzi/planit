@@ -22,9 +22,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [NOTIF] Unit tests de {@link NotificationController} (T-NOTIF-B02): paginacion, clamp de la
+ * Unit tests de {@link NotificationController} (T-NOTIF-B02): paginacion, clamp de la
  * pagina pedida, marcado individual que conserva la pagina y marcado global. La identidad siempre
- * sale de la sesion, nunca de un parametro (AC-09).
+ * sale de la sesion, nunca de un parametro.
  */
 public class NotificationControllerTest {
 

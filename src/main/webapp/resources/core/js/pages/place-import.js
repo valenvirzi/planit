@@ -49,7 +49,7 @@ const CLOCK_TICK_MS = 30000;
 
 /* Consultas predefinidas: el par OSM que viaja a /admin/places/import/pois y la categoria que
    el importador sugiere en el form. La sugerencia no decide nada: el select del ABM deja
-   cambiarla antes de guardar (AC-06) y el mapeo autoritativo sigue siendo
+   cambiarla antes de guardar y el mapeo autoritativo sigue siendo
    PlaceCategory.fromOsm(key, value). */
 const QUERIES = [
   { label: 'Restaurantes', key: 'amenity', value: 'restaurant', category: 'RESTAURANT' },

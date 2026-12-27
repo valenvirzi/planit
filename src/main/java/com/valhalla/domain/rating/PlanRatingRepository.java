@@ -5,16 +5,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** [CAL] Acceso a las calificaciones de los planes. */
+/** Acceso a las calificaciones de los planes. */
 public interface PlanRatingRepository {
   Optional<PlanRating> findByPlanIdAndUserEmail(UUID planId, String email);
 
-  /** [MYRAT] Todas las calificaciones del usuario, mas recientes primero. */
+  /** Todas las calificaciones del usuario, mas recientes primero. */
   List<PlanRating> findByUserEmail(String email);
 
   List<RatingSummary> findSummaries();
 
-  /** [PAGE] Agregados solo de los planes de la pagina que se va a pintar. */
+  /** Agregados solo de los planes de la pagina que se va a pintar. */
   List<RatingSummary> findSummariesByPlanIds(Collection<UUID> planIds);
 
   PlanRating save(PlanRating rating);

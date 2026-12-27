@@ -9,7 +9,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 
-/** [NOTIF] AC-22: hace cuánto fue cada aviso. "Ahora" es el viernes 25/12/2026 a las 15:00 en Buenos Aires. */
+/** Hace cuánto fue cada aviso. "Ahora" es el viernes 25/12/2026 a las 15:00 en Buenos Aires. */
 public class NotificationTimesTest {
 
   private static final Instant NOW = Instant.parse("2026-12-25T18:00:00Z");

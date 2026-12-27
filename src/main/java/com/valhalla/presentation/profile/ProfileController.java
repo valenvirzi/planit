@@ -39,10 +39,10 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [PROF] Perfil de usuario: superficie propia (edicion) y vista publica read-only (11-PROF v2).
+ * Perfil de usuario: superficie propia (edicion) y vista publica read-only.
  *
- * <p>La regla de seguridad del modulo: el usuario de la ESCRITURA sale SIEMPRE de la sesion
- * (AC-04); el path {@code /profile/{id}} solo alimenta la LECTURA. Con sesion propia muestra el
+ * <p>La regla de seguridad del modulo: el usuario de la ESCRITURA sale SIEMPRE de la sesion; el
+ * path {@code /profile/{id}} solo alimenta la LECTURA. Con sesion propia muestra el
  * editor; con otro id o anonimo muestra la vista publica — abierta, el link compartido funciona
  * sin sesion (v2.3, SecurityConfig tiene el GET permitAll para el id UUID).
  */
@@ -84,8 +84,8 @@ public class ProfileController {
   }
 
   /**
-   * [PROF] Atajo "mi perfil": la URL canonica siempre lleva el id (AC-12), asi el perfil se
-   * comparte sin boton extra y la metadata de link-sharing ([META]) tiene un id que levantar.
+   * Atajo "mi perfil": la URL canonica siempre lleva el id, asi el perfil se
+   * comparte sin boton extra y la metadata de link-sharing tiene un id que levantar.
    * Sin sesion la default chain ya redirige a /auth/login; este handler solo corre autenticado.
    */
   @GetMapping
@@ -94,7 +94,7 @@ public class ProfileController {
   }
 
   /**
-   * Doble superficie (AC-13/AC-14): con sesion propia renderiza el editor, con id ajeno (o
+   * Doble superficie: con sesion propia renderiza el editor, con id ajeno (o
    * anonimo) la vista publica. La comparacion es por email, que es lo que el principal lleva:
    * {@code AppUserDetails} no expone el id y extenderlo tocaria el contrato de igualdad que
    * usa el {@code SessionRegistry}, no vale la pena para esto.
@@ -105,7 +105,7 @@ public class ProfileController {
     try {
       owner = userService.findById(id);
     } catch (UserNotFoundException e) {
-      // AC-20: un perfil inexistente responde 404 real, no el redirect /admin/users del
+      // Un perfil inexistente responde 404 real, no el redirect /admin/users del
       // GlobalExceptionHandler (esa pagina es del ABM admin, no del area de perfil).
       return unavailable();
     }
@@ -117,7 +117,7 @@ public class ProfileController {
       );
       return new ModelAndView(VIEW_EDIT, model);
     }
-    // AC-26: una cuenta desactivada no muestra sus datos a nadie. El admin la gestiona en /admin.
+    // Una cuenta desactivada no muestra sus datos a nadie. El admin la gestiona en /admin.
     if (!Boolean.TRUE.equals(owner.getActive())) {
       return unavailable();
     }
@@ -125,10 +125,10 @@ public class ProfileController {
   }
 
   /**
-   * [FOLLOW] Seguir al dueno del perfil: el path solo nombra al SEGUIDO, la identidad del
-   * seguidor sale de la sesion (AC-13). Seguirse a si mismo es un no-op (AC-03): el perfil propio
+   * Seguir al dueno del perfil: el path solo nombra al SEGUIDO, la identidad del
+   * seguidor sale de la sesion. Seguirse a si mismo es un no-op: el perfil propio
    * no ofrece el boton y un POST directo no crea nada. Un id inexistente o de una cuenta
-   * desactivada responde el mismo 404 que la vista (AC-01, AC-16).
+   * desactivada responde el mismo 404 que la vista.
    */
   @PostMapping("/{id}/follow")
   public ModelAndView follow(@PathVariable UUID id, Authentication authentication) {
@@ -144,9 +144,9 @@ public class ProfileController {
   }
 
   /**
-   * [FOLLOW] Dejar de seguir: misma regla de identidad que el follow (AC-13) y no-op si la
-   * relacion no existia (AC-02). {@code returnTo} es la pantalla desde la que se apreto: la lista
-   * propia vuelve a si misma, porque el perfil de una cuenta desactivada no abre (AC-19).
+   * Dejar de seguir: misma regla de identidad que el follow y no-op si la
+   * relacion no existia. {@code returnTo} es la pantalla desde la que se apreto: la lista
+   * propia vuelve a si misma, porque el perfil de una cuenta desactivada no abre.
    */
   @PostMapping("/{id}/unfollow")
   public ModelAndView unfollow(
@@ -163,8 +163,9 @@ public class ProfileController {
   }
 
   /**
-   * [PROF] El POST no lleva id: el usuario es siempre el de la sesion (AC-04). Ver AC-25 la
-   * validacion de formatos del avatar. Un error de validacion re-rende el editor con los
+   * El POST no lleva id: el usuario es siempre el de la sesion. Los
+   * formatos del avatar los valida {@link com.valhalla.presentation.shared.AvatarUrlPolicy}. Un
+   * error de validacion re-rende el editor con los
    * errores de campo; el exito vuelve al perfil con el aviso {@code ?updated=true}.
    */
   @PostMapping
@@ -175,11 +176,11 @@ public class ProfileController {
   ) {
     User me = sessionUser(authentication);
     if (!AvatarUrlPolicy.isValid(form.getAvatarUrl())) {
-      // AC-25: solo https:// o la galeria /images/avatars — corta javascript:/data:/http.
+      // Solo https:// o la galeria /images/avatars — corta javascript:/data:/http.
       bindingResult.rejectValue("avatarUrl", null, AvatarUrlPolicy.REJECT_MESSAGE);
     }
     if (bindingResult.hasErrors()) {
-      // Re-rende el editor con todos los errores de campo juntos (AC-03): el form ya trae lo
+      // Re-rende el editor con todos los errores de campo juntos: el form ya trae lo
       // tipeado, el owner viaja para que el header del edit.html siga completo.
       return new ModelAndView(VIEW_EDIT, editModel(me, form));
     }
@@ -192,7 +193,7 @@ public class ProfileController {
     return new ModelAndView(REDIRECT_PROFILE + me.getId() + "?updated=true");
   }
 
-  /** [PROF] Form de cambio de contrasena (AC-06). Sin id en el path, por las mismas razones. */
+  /** Form de cambio de contrasena. Sin id en el path, por las mismas razones. */
   @GetMapping("/change-password")
   public ModelAndView changePasswordForm() {
     Map<String, Object> model = new LinkedHashMap<>();
@@ -201,10 +202,10 @@ public class ProfileController {
   }
 
   /**
-   * [PROF] Exige la contrasena actual correcta (AC-07): un mismatch llega como
+   * Exige la contrasena actual correcta: un mismatch llega como
    * {@code rejectValue("currentPassword")} y re-rende el form sin cambiar nada; el exito
    * redirige con el aviso. Cierra las sesiones de la cuenta en los demas dispositivos y conserva la
-   * que hizo el cambio (AC-08).
+   * que hizo el cambio.
    */
   @PostMapping("/change-password")
   public ModelAndView changePassword(
@@ -231,7 +232,7 @@ public class ProfileController {
   }
 
   /**
-   * [PROF+THEME] POST del item "Tema" del modal (I-21). El usuario de la escritura sale de la
+   * POST del item "Tema" del modal. El usuario de la escritura sale de la
    * sesion, el valor se valida antes de tocar la DB (400 sin escribir) y el redirect vuelve a la
    * pagina de origen solo si es una ruta interna segura (open redirect cerrado). En {@code
    * /admin/**} el advice no expone {@code currentUrl}, asi que el fallback es la landing del rol:
@@ -290,18 +291,18 @@ public class ProfileController {
   }
 
   /**
-   * Modelo del editor (AC-01): datos del dueno + form pre-cargado. El email y el rol viajan
-   * read-only: nadie los edita por este lado. [FOLLOW] suma los conteos y las listas del usuario
-   * en sesion para su seccion {@code #follow} (AC-05), con los seguidos de cuenta desactivada: es
-   * el unico lugar desde donde dejar de seguirlos (AC-19).
+   * Modelo del editor: datos del dueno + form pre-cargado. El email y el rol viajan
+   * read-only: nadie los edita por este lado. Suma los conteos y las listas del usuario
+   * en sesion para su seccion {@code #follow}, con los seguidos de cuenta desactivada: es
+   * el unico lugar desde donde dejar de seguirlos.
    */
   private Map<String, Object> editModel(User owner, ProfileForm form) {
     Map<String, Object> model = new LinkedHashMap<>();
     model.put("profileForm", form);
     model.put("owner", owner);
     model.put("ownerInitial", initialOf(owner));
-    // [MARK] Guardados es privado del dueno: esta seccion solo existe en el perfil propio
-    // (AC-09/AC-10). El servicio resuelve el estado de cada card por request.
+    // Guardados es privado del dueno: esta seccion solo existe en el perfil propio.
+    // El servicio resuelve el estado de cada card por request.
     model.put(
       "bookmarks",
       this.planBookmarkService.getBookmarks(owner.getEmail())
@@ -309,15 +310,15 @@ public class ProfileController {
         .map(BookmarkCards::card)
         .toList()
     );
-    // [MYRAT] "Mis calificaciones" tambien es privada del dueno: solo esta seccion la pinta
-    // (AC-09). El agregado global de cada plan sale de un solo lookup por request.
+    // "Mis calificaciones" tambien es privada del dueno: solo esta seccion la pinta.
+    // El agregado global de cada plan sale de un solo lookup por request.
     model.put("myRatings", myRatingsOf(owner));
     putFollowData(model, owner, followService.following(owner.getId()));
     return model;
   }
 
   /**
-   * [MYRAT] Filas de "Mis calificaciones": una por plan calificado, con el puntaje propio y el
+   * Filas de "Mis calificaciones": una por plan calificado, con el puntaje propio y el
    * agregado global. Un plan sin calificaciones agregadas no deberia existir (hay una calificacion
    * propia), pero el default mantiene el contrato del feed: promedio null y count 0.
    */
@@ -335,11 +336,11 @@ public class ProfileController {
   }
 
   /**
-   * Modelo de la vista publica (AC-15): cards del feed para los planes publicos del dueno,
-   * re-usando exactamente el mismo payload de /for-you (sin email ni participantes). [FOLLOW] los
-   * conteos son los reales y el visitante con sesion sabe si ya lo sigue (AC-04).
+   * Modelo de la vista publica: cards del feed para los planes publicos del dueno,
+   * re-usando exactamente el mismo payload de /for-you (sin email ni participantes). Los
+   * conteos son los reales y el visitante con sesion sabe si ya lo sigue.
    *
-   * <p>[MARK] El visitante con sesion ve el toggle de Guardados en cada card; el anonimo no. Un
+   * <p>El visitante con sesion ve el toggle de Guardados en cada card; el anonimo no. Un
    * solo lookup alimenta todas las cards de la pagina.
    */
   private Map<String, Object> publicModel(User owner, Authentication authentication) {
@@ -355,7 +356,7 @@ public class ProfileController {
     model.put("canBookmark", viewer != null);
     putFollowData(model, owner, followService.activeFollowing(owner.getId()));
     UUID viewerId = sessionUserId(authentication);
-    // El anonimo nunca sigue a nadie: false sin tocar la tabla (AC-10).
+    // El anonimo nunca sigue a nadie: false sin tocar la tabla.
     model.put(
       "isFollowing",
       viewerId != null && followService.isFollowing(viewerId, owner.getId())
@@ -378,7 +379,7 @@ public class ProfileController {
   }
 
   /**
-   * Cards del perfil publico con la calificacion ([CAL]) y el contador de guardados ([SAVES]): un
+   * Cards del perfil publico con la calificacion y el contador de guardados: un
    * agregado de cada uno, solo para los planes que se muestran, igual que el feed. El detalle del
    * plan no pasa por aca y conserva el fragmento sin cifra.
    */
@@ -403,9 +404,9 @@ public class ProfileController {
   }
 
   /**
-   * [FOLLOW] Listas ordenadas del perfil y sus conteos (AC-04, AC-05). Las listas se muestran
-   * completas, asi que cada conteo es el largo de la suya y siempre coinciden (AC-19). El template
-   * solo pinta nombre, avatar y link al perfil: ni email ni rol (AC-12).
+   * Listas ordenadas del perfil y sus conteos. Las listas se muestran
+   * completas, asi que cada conteo es el largo de la suya y siempre coinciden. El template
+   * solo pinta nombre, avatar y link al perfil: ni email ni rol.
    */
   private void putFollowData(Map<String, Object> model, User owner, List<User> following) {
     List<User> followers = followService.followers(owner.getId());
@@ -433,7 +434,7 @@ public class ProfileController {
     );
   }
 
-  /** Solo planes PUBLICOS del dueño (AC-15): los privados no aparecen en ninguna vista. */
+  /** Solo planes PUBLICOS del dueño: los privados no aparecen en ninguna vista. */
   private List<Plan> publicPlansOf(User owner) {
     return planService
       .getPublicPlans()
@@ -449,7 +450,7 @@ public class ProfileController {
 
   /**
    * Nombre visible del dueño del perfil. El email como fallback NO aplica aca: la vista publica
-   * no expone emails (S-04), de modo que sin nombre queda la inicial.
+   * no expone emails, de modo que sin nombre queda la inicial.
    */
   private static String displayName(User user) {
     String first = user.getFirstName() == null ? "" : user.getFirstName().trim();

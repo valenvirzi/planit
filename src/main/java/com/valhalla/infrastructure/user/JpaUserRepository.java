@@ -16,7 +16,7 @@ public interface JpaUserRepository extends JpaRepository<User, UUID> {
   boolean existsByEmail(String email);
 
   /**
-   * [USEARCH] LIKE case-insensitive y sin acentos sobre "nombre apellido" como un solo texto
+   * LIKE case-insensitive y sin acentos sobre "nombre apellido" como un solo texto
    * (asi "lucia peralta" encuentra a Lucia Peralta), con el usuario de la sesion y las cuentas
    * desactivadas excluidos. {@code translate} baja los acentos a ASCII
    * (HSQLDB y PostgreSQL lo soportan) y {@code lower} iguala mayusculas. El {@code escape '!'}

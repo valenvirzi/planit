@@ -17,9 +17,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PSHARE] La ficha publica de un lugar en el navegador: T-PSHARE-003 (el boton de compartir
- * copia la URL absoluta de la ficha) y T-PSHARE-004 (el popup del mapa y el panel lateral de
- * /explore linkean a /places/{id}).
+ * La ficha publica de un lugar en el navegador: el boton de compartir
+ * copia la URL absoluta de la ficha, y el popup del mapa y el panel lateral de
+ * /explore linkean a /places/{id}.
  *
  * <p>Anonimo a proposito: la ficha es el destino de un link compartido, asi que llega sin sesion,
  * igual que la ve quien abre el mensaje de WhatsApp.
@@ -50,8 +50,6 @@ public class PlaceShareE2E extends E2eBase {
       " && document.querySelectorAll('#map .leaflet-marker-icon div[data-category]').length > 0"
     );
   }
-
-  // --- T-PSHARE-003 ---
 
   @Test
   void shareButtonCopiesTheAbsolutePlaceUrl() {
@@ -120,7 +118,7 @@ public class PlaceShareE2E extends E2eBase {
 
   // --- el mapa de la ficha ---
 
-  /** T-PSHARE-010: el pin dice qué lugar es, y el globo se abre y se cierra sin mouse. */
+  /** El pin dice qué lugar es, y el globo se abre y se cierra sin mouse. */
   @Test
   void thePinIsNamedAndItsPopupWorksWithTheKeyboard() {
     open(SHEET_PATH + placeIdNamed(FIRST_PLACE_NAME));
@@ -170,7 +168,7 @@ public class PlaceShareE2E extends E2eBase {
     PlaywrightAssertions.assertThat(close).hasCSS("color", "rgb(209, 213, 219)");
   }
 
-  /** T-PSHARE-011: deslizar sobre el mapa mueve la página, también en el ancho más chico. */
+  /** Deslizar sobre el mapa mueve la página, también en el ancho más chico. */
   @Test
   void oneFingerOverTheMapScrollsThePageAndTwoMoveTheMap() {
     String placeId = placeIdNamed(FIRST_PLACE_NAME);
@@ -184,8 +182,6 @@ public class PlaceShareE2E extends E2eBase {
       .assertThat(page.getByText("Usá dos dedos para mover el mapa."))
       .isVisible();
   }
-
-  // --- T-PSHARE-004 ---
 
   @Test
   void popupAndSidePanelLinkToThePlaceSheet() {
@@ -212,9 +208,9 @@ public class PlaceShareE2E extends E2eBase {
     assertThat(panelLink.getAttribute("href"), is(equalTo(SHEET_PATH + placeId)));
   }
 
-  // --- [PSHARE] sumar el lugar a un plan ---
+  // --- Sumar el lugar a un plan ---
 
-  /** T-PSHARE-007: sin cuenta y desde un celular, registrarse vuelve al lugar que se miraba. */
+  /** Sin cuenta y desde un celular, registrarse vuelve al lugar que se miraba. */
   @Test
   void addingThePlaceSurvivesTheRegistrationAndOpensItInExplore() {
     String placeId = placeIdNamed(OTHER_PLACE_NAME);
@@ -237,7 +233,7 @@ public class PlaceShareE2E extends E2eBase {
       .containsText("Crear un plan");
   }
 
-  /** T-PSHARE-008: con sesion abre directo, y cerrar y volver funcionan como siempre. */
+  /** Con sesion abre directo, y cerrar y volver funcionan como siempre. */
   @Test
   void theOpenedPlaceClosesIntoItsPinAndGoesBackToTheSheet() {
     String placeId = placeIdNamed(OTHER_PLACE_NAME);
@@ -264,7 +260,7 @@ public class PlaceShareE2E extends E2eBase {
     page.waitForURL(baseUrl + SHEET_PATH + placeId);
   }
 
-  /** T-PSHARE-009: un id que no existe, o que no es un id, deja el explorador entero y lo dice. */
+  /** Un id que no existe, o que no es un id, deja el explorador entero y lo dice. */
   @Test
   void anUnknownPlaceLeavesTheExplorerUsable() {
     for (String id : new String[] { "01900000-0000-7000-8000-000000000000", "%3Cb%3Enada" }) {

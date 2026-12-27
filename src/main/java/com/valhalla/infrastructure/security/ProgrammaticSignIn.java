@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Abre la sesión sin pasar por el form de login, para que quien crea la cuenta quede adentro en
- * la misma request en que se registró (AC-01 de 08-AUT).
+ * la misma request en que se registró.
  *
  * <p>El contexto no se persiste solo: con el guardado explícito que exige Spring Security 6,
  * {@code SecurityContextHolderFilter} sólo carga el contexto y limpia el holder al final de la

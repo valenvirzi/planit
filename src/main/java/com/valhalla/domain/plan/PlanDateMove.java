@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * [SCH] Lo que paso con las paradas de horario fijo al cambiar la fecha del plan.
+ * Lo que paso con las paradas de horario fijo al cambiar la fecha del plan.
  *
  * @param days dias que se corrieron, negativos hacia atras; 0 si la fecha no cambio
  * @param stopDates dia nuevo de cada parada fijada que se movio, en el orden del recorrido

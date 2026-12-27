@@ -135,7 +135,7 @@ public class ForYouControllerTest {
     // when
     ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
 
-    // then: nombre, descripcion, fecha, cantidad de lugares y administrador (AC-03)
+    // then: nombre, descripcion, fecha, cantidad de lugares y administrador
     Map<?, ?> card = cardAt(view, 0);
     assertThat(card.get("id"), is(equalTo(PLAN_ID)));
     assertThat(card.get("name"), is(equalTo("Feria de San Telmo")));
@@ -146,7 +146,7 @@ public class ForYouControllerTest {
     // la portada sale de la categoria de sus paradas (PlanCoversTest)
     assertThat(card.get("cover"), is(equalTo("/images/plans/cover-2.svg")));
     assertThat(card.get("byPlanIt"), is(false));
-    // [CAL] sin calificaciones el agregado es count 0 y promedio null (AC-07)
+    // Sin calificaciones el agregado es count 0 y promedio null
     assertThat(card.get("ratingAverage"), is(nullValue()));
     assertThat(card.get("ratingCount"), is(equalTo(0L)));
   }
@@ -165,7 +165,7 @@ public class ForYouControllerTest {
       0
     );
 
-    // then (AC-10): el agregado sale al feed, jamas la autoria de los votantes
+    // then: el agregado sale al feed, jamas la autoria de los votantes
     assertThat(card.get("ratingAverage"), is(equalTo(4.3)));
     assertThat(card.get("ratingCount"), is(equalTo(12L)));
   }
@@ -236,7 +236,7 @@ public class ForYouControllerTest {
 
   @Test
   public void U04_forYou_noExponeShortCodeNiEmailsNiParticipantes() {
-    // given: un plan publico con todo lo que AC-09 prohibe mostrar
+    // given: un plan publico con todo lo que el feed no puede mostrar
     Plan plan = plan(PLAN_ID, "Plan con secretos");
     plan.setShortCode("SECRET01");
     User administrator = new User();
@@ -299,11 +299,11 @@ public class ForYouControllerTest {
       0
     );
 
-    // then (AC-09): el nombre de administrador queda vacio, nunca el email
+    // then: el nombre de administrador queda vacio, nunca el email
     assertThat(card.get("administratorName"), is(equalTo("")));
   }
 
-  // --- [MARK] estado de Guardados en las cards del feed ---
+  // --- Estado de Guardados en las cards del feed ---
 
   @Test
   public void T_MARK_003a_forYou_marcaConBookmarkedLosPlanesQueElUsuarioGuardo() {
@@ -337,7 +337,7 @@ public class ForYouControllerTest {
     // when
     ModelAndView view = this.controller.forYou(anonymous, null, null, null, null, null);
 
-    // then (AC-05): sin sesion no hay control, no un control que rebote al login. La cifra si es
+    // then: sin sesion no hay control, no un control que rebote al login. La cifra si es
     // publica: se consulta el agregado, nunca el estado personal de Guardados.
     assertThat(view.getModel().get("canBookmark"), is(false));
     assertThat(cardAt(view, 0).get("bookmarked"), is(false));
@@ -356,7 +356,7 @@ public class ForYouControllerTest {
     );
   }
 
-  // --- GET /for-you con busqueda, filtros y orden [SEARCH] ---
+  // --- GET /for-you con busqueda, filtros y orden ---
 
   @Test
   public void U19_forYou_pasaLosParametrosAlDescubrimientoYDevuelveElListadoFiltrado() {
@@ -375,8 +375,8 @@ public class ForYouControllerTest {
     ModelAndView view =
       this.controller.forYou(this.authentication, "museo", "BAR", "upcoming", "date", null);
 
-    // then (AC-01, AC-03, AC-04, AC-05): un solo plan. Para ordenar por fecha los participantes
-    // no hacen falta; los summaries se piden solo para la ventana visible [PAGE-008].
+    // then: un solo plan. Para ordenar por fecha los participantes
+    // no hacen falta; los summaries se piden solo para la ventana visible.
     assertThat(cardsOf(view), hasSize(1));
     assertThat(cardAt(view, 0).get("id"), is(equalTo(MUSEUM_PLAN_ID)));
     verify(this.planRatingServiceMock, times(1)).getSummariesByPlanId(List.of(MUSEUM_PLAN_ID));
@@ -389,7 +389,7 @@ public class ForYouControllerTest {
     ModelAndView view =
       this.controller.forYou(this.authentication, "  museo  ", "bar", "past", "name", null);
 
-    // then (AC-08, AC-09): el formulario refleja lo aplicado, normalizado
+    // then: el formulario refleja lo aplicado, normalizado
     assertThat(view.getModel().get("q"), is(equalTo("museo")));
     assertThat(view.getModel().get("selectedCategory"), is(equalTo("BAR")));
     assertThat(view.getModel().get("selectedWhen"), is(equalTo("past")));
@@ -412,7 +412,7 @@ public class ForYouControllerTest {
     ModelAndView invalid =
       this.controller.forYou(this.authentication, "  ", "NOPE", "ever", "random", null);
 
-    // then (AC-12): la pagina no rompe y el listado queda sin filtros
+    // then: la pagina no rompe y el listado queda sin filtros
     assertThat(cardsOf(nulls), hasSize(2));
     assertThat(cardsOf(invalid), hasSize(2));
     assertThat(invalid.getModel().get("selectedCategory"), is(equalTo("")));
@@ -429,12 +429,12 @@ public class ForYouControllerTest {
     // when
     ModelAndView view = this.controller.forYou(this.authentication, "zzz", null, null, null, null);
 
-    // then (AC-09): la vista elige el estado vacio propio de los filtros
+    // then: la vista elige el estado vacio propio de los filtros
     assertThat(cardsOf(view), is(empty()));
     assertThat(view.getModel().get("filtersApplied"), is(equalTo(true)));
   }
 
-  /** [PABM] El destacado sale de lo que la persona puede abrir, y su tarjeta lo identifica. */
+  /** El destacado sale de lo que la persona puede abrir, y su tarjeta lo identifica. */
   @Test
   public void forYou_enPopularesDestacaUnSoloPlanDePlanItQueLaPersonaPuedeAbrir() {
     Plan byUser = plan(OTHER_PLAN_ID, "De un usuario");
@@ -456,7 +456,7 @@ public class ForYouControllerTest {
     assertThat(cardAt(view, 1).get("byPlanIt"), is(false));
   }
 
-  // --- GET /for-you?scope=following [FOLLOW] ---
+  // --- GET /for-you?scope=following ---
 
   @Test
   public void U11_forYou_scopeFollowingPideLosPlanesDeLosSeguidosYMantieneFiltrosYOrden() {
@@ -476,11 +476,11 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlansByAdministrators(List.of(FOLLOWED_ID_A, FOLLOWED_ID_B)))
       .thenReturn(List.of(match, wrongCategory, wrongDate));
 
-    // when: scope con mayusculas y espacios; los filtros y el orden de [SEARCH] siguen mandando
+    // when: scope con mayusculas y espacios; los filtros y el orden siguen mandando
     ModelAndView view =
       this.controller.forYou(session, "museo", "BAR", "upcoming", "date", " Following ");
 
-    // then (AC-07, AC-08): solo el plan que matchea, del conjunto de autores seguidos
+    // then: solo el plan que matchea, del conjunto de autores seguidos
     assertThat(cardsOf(view), hasSize(1));
     assertThat(cardAt(view, 0).get("id"), is(equalTo(MUSEUM_PLAN_ID)));
     assertThat(view.getModel().get("followingScope"), is(true));
@@ -506,7 +506,7 @@ public class ForYouControllerTest {
     // when
     ModelAndView view = this.controller.forYou(session, null, null, null, null, "following");
 
-    // then (AC-09): la vista elige "Todavia no seguis a nadie", no el vacio de [PPV]/[SEARCH]
+    // then: la vista elige "Todavia no seguis a nadie", no el vacio general ni el de filtros
     assertThat(view.getViewName(), is(PUBLIC_LIST_VIEW));
     assertThat(cardsOf(view), is(empty()));
     assertThat(view.getModel().get("followingScope"), is(true));
@@ -526,7 +526,7 @@ public class ForYouControllerTest {
     // when
     ModelAndView view = this.controller.forYou(anon, null, null, null, null, "following");
 
-    // then (AC-10): soft gate, no 403
+    // then: soft gate, no 403
     assertThat(
       view.getViewName(),
       is(equalTo("redirect:/auth/login?redirect=/for-you%3Fscope%3Dfollowing"))

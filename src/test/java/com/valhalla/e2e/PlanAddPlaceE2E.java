@@ -21,7 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Sumar un lugar al recorrido desde el detalle (docs/specs/25-STD.md, AC-05): el buscador, el pin
+ * Sumar un lugar al recorrido desde el detalle: el buscador, el pin
  * del mapa y el teclado llegan al mismo alta, y lo que pasó se dice donde se agregó. También la
  * página antes de que Vue monte y las filas de acciones en una notebook angosta.
  */

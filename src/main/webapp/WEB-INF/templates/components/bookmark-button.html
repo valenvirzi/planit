@@ -1,4 +1,4 @@
-<!-- [MARK] Toggle de "Guardados": un unico boton que guarda o quita un plan publico.
+<!-- Toggle de "Guardados": un unico boton que guarda o quita un plan publico.
      El estado lo resuelve el controller por request (bookmarked), no JavaScript: sin JS el form
      POST sigue funcionando. El icono cambia de contorno a relleno y el aria-pressed lo anuncia: el
      nombre accesible es siempre "Guardar {plan}", guardado o no.
@@ -7,13 +7,13 @@
        - planId:    UUID del plan.
        - planName:  nombre del plan, para el nombre accesible. Lo escribio otra persona.
        - bookmarked: boolean, estado para el usuario de la sesion.
-       - bookmarkCount: [SAVES] cantidad global de guardados; cero no pinta la cifra.
+       - bookmarkCount: cantidad global de guardados; cero no pinta la cifra.
        - returnTo:  ruta interna a la que volver despues del POST. El controller la valida y, si no
                     es segura, cae a la vista publica del plan.
 
-     [SEC] v-pre: el detalle lo incluye adentro de su app de Vue (ver VueServerTextTest).
+     v-pre: el detalle lo incluye adentro de su app de Vue (ver VueServerTextTest).
 
-     Sin sesion este fragmento no se monta en ninguna vista (AC-05): no hay soft gate ni boton que
+     Sin sesion este fragmento no se monta en ninguna vista: no hay soft gate ni boton que
      rebote al login. -->
 <div th:fragment="toggle(planId, planName, bookmarked, returnTo, bookmarkCount)"
   xmlns:th="http://www.thymeleaf.org" class="inline-flex">
@@ -40,7 +40,7 @@
         stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
         <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
       </svg>
-      <!-- [SAVES] Cifra global junto al icono. Con cero guardados no hay span: solo el icono. -->
+      <!-- Cifra global junto al icono. Con cero guardados no hay span: solo el icono. -->
       <span v-pre th:if="${bookmarkCount != null and bookmarkCount > 0}" data-bookmark-count="true"
         class="text-xs font-semibold tabular-nums" th:text="${bookmarkCount}">0</span>
       <span v-pre class="sr-only" th:text="|Guardar ${planName}|">Guardar Finde en Palermo</span>

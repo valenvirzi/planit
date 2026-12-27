@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpSession;
 
 /**
  * Que alguien puso la contraseña correcta de una cuenta desactivada: la página de login que sigue le
- * dice por qué no entró, una sola vez (01-LOG AC-05).
+ * dice por qué no entró, una sola vez.
  *
  * <p>Va por la sesión y no por la dirección, como {@link LoginEmail}.
  */

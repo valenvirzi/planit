@@ -16,7 +16,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * [DIS] 23-DIS: el set de iconos de acción y el autor del feed en una línea. Lee los templates
+ * El set de iconos de acción y el autor del feed en una línea. Lee los templates
  * como texto, igual que {@link BrandTokensTest}: las garantías son sobre lo que el markup
  * declara —el set, el aria, la una línea—, no sobre lo que un controller devuelve.
  */
@@ -53,7 +53,7 @@ public class ActionIconsTest {
   private static final String CLOSE = "M18 6 6 18";
   private static final String SAVE = "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8";
 
-  /** Cada vista del inventario declara su cantidad mínima de iconos del set (U-01/U-02). */
+  /** Cada vista del inventario declara su cantidad mínima de iconos del set. */
   private static final Map<Path, Integer> SET_ICONS_BY_VIEW = Map.of(
     FEED,
     4, // Sorprendeme, Crear plan, Filtros, Buscar
@@ -79,7 +79,7 @@ public class ActionIconsTest {
     SET_ICONS_BY_VIEW.keySet()
   );
 
-  /** U-01 (AC-01): cada acción del inventario lleva su glyph del set Lucide. */
+  /** Cada acción del inventario lleva su glyph del set Lucide. */
   @Test
   void everyActionCarriesItsIconFromTheSameSet() {
     assertThat(read(FEED), containsString(PLUS));
@@ -112,7 +112,7 @@ public class ActionIconsTest {
   }
 
   /**
-   * U-02/U-03 (AC-01, AC-02, AC-03): el set pinta con currentColor a tamaño fijo, cada icono va
+   * El set pinta con currentColor a tamaño fijo, cada icono va
    * aria-hidden (el texto del botón es el nombre accesible) y ningún color propio entra al trazo.
    */
   @Test
@@ -135,7 +135,7 @@ public class ActionIconsTest {
     });
   }
 
-  /** U-03 (AC-03): los controles de solo icono conservan su nombre accesible. */
+  /** Los controles de solo icono conservan su nombre accesible. */
   @Test
   void iconOnlyControlsKeepTheirAccessibleName() {
     assertThat(read(BOOKMARK), containsString("aria-label"));
@@ -151,7 +151,7 @@ public class ActionIconsTest {
     assertThat(read(EXPLORER), containsString(":disabled=\"plan.bookmarking === true\""));
   }
 
-  /** U-04 (AC-04): "Por {autor}" en una sola línea, con elipsis visual y nombre completo en title. */
+  /** "Por {autor}" en una sola línea, con elipsis visual y nombre completo en title. */
   @Test
   void theFeedAuthorLineStaysOnOneLineWithAccessibleTruncation() {
     String feed = read(FEED_CARDS);
@@ -179,7 +179,7 @@ public class ActionIconsTest {
   }
 
   /**
-   * U-05 (AC-05): los iconos del set viajan como SVG inline, no vía runtime. Ninguna vista del
+   * Los iconos del set viajan como SVG inline, no vía runtime. Ninguna vista del
    * inventario usa {@code data-lucide} para ellos. (Algunas vistas ya cargaban el vendorizado de
    * Lucide de antes de esta card —detalle y explorador, para sus módulos JS—; la card no agrega
    * ni una invocación nueva.)

@@ -225,7 +225,7 @@ public class DemoShowcaseSeederTest {
   }
 
   /**
-   * [DEMO] El detalle del plan muestra el costo estimado del recorrido (PlaceCostEstimator) contra
+   * El detalle del plan muestra el costo estimado del recorrido (PlaceCostEstimator) contra
    * el tope del presupuesto. Si el tope sembrado queda por debajo, la demo abre con un "te pasas
    * por ARS ..." en rojo que contradice el propio plan; y un itinerario sin ningun lugar pago
    * muestra "Costo estimado: ARS 0,00" al lado de un presupuesto de carne y bebidas.
@@ -260,7 +260,7 @@ public class DemoShowcaseSeederTest {
   }
 
   /**
-   * U-50: con las ubicaciones del catalogo, "Finde en Palermo" recorre Palermo sin ir y volver
+   * Con las ubicaciones del catalogo, "Finde en Palermo" recorre Palermo sin ir y volver
    * (del museo al parque, del parque a la plaza) y deja El Sanjuanino para el dia siguiente: la
    * demo muestra asi un itinerario de dos dias.
    */

@@ -17,7 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 /**
- * [OG-JPG] El contrato HTTP del endpoint para los scrapers: JPEG publico cacheable cuando el
+ * El contrato HTTP del endpoint para los scrapers: JPEG publico cacheable cuando el
  * servicio produce la imagen y 404 plano cuando no hay ni portada ni marca (nunca un redirect
  * al login: un bot que recibe 302 descarta el preview). El cuerpo y los headers viajan fijos,
  * lo demas lo cubre PlanOgImageServiceTest.

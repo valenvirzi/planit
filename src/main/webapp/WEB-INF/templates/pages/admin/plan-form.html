@@ -13,7 +13,7 @@
       <section th:unless="${isEdit}" class="panel p-5 sm:p-8">
         <h1 class="mb-4 text-2xl font-semibold text-gray-900">Nuevo plan</h1>
 
-        <!-- AC-02: el alta siempre es a nombre del usuario sistema, no del admin logueado. -->
+        <!-- El alta siempre es a nombre del usuario sistema, no del admin logueado. -->
         <p class="mb-4 notice">
           Este plan va a ser de PlanIt (app@planit.com).
         </p>
@@ -159,7 +159,7 @@
               <textarea id="description" th:field="*{description}" rows="3"
                 class="field"></textarea>
             </div>
-            <!-- [DIS] Apilados en celular: el control nativo de fecha tiene un ancho minimo y a 320px
+            <!-- Apilados en celular: el control nativo de fecha tiene un ancho minimo y a 320px
                  empujaba la hora fuera de la tarjeta. -->
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div class="min-w-0">
@@ -222,7 +222,7 @@
           </form>
         </section>
 
-        <!-- B. Participantes: rol, baja e invitaciones (AC-09, AC-10, AC-20) -->
+        <!-- B. Participantes: rol, baja e invitaciones -->
         <section class="panel p-5 sm:p-8">
           <h2 class="mb-4 text-lg font-semibold text-gray-900">Participantes</h2>
 
@@ -300,7 +300,7 @@
             Todavía no hay otros participantes.
           </p>
 
-          <!-- Invitacion con la autoridad del dueño del plan (AC-20). -->
+          <!-- Invitacion con la autoridad del dueño del plan. -->
           <form th:action="@{/admin/plans/{id}/participants/invite(id=${plan.id})}" method="POST"
             id="plan-invite" data-draft="Invitación" th:data-unsaved="${invitationError != null ? 'true' : null}"
             class="mt-6 flex scroll-mt-24 flex-wrap items-end gap-3 border-t border-gray-200 pt-4">
@@ -308,7 +308,7 @@
             <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
             <div class="min-w-[min(12rem,100%)] flex-1">
               <label for="invite-email" class="field-label">Correo de la persona</label>
-              <!-- [DIS] Un rechazo vuelve acá, con lo escrito: el foco (layouts/base) baja solo hasta
+              <!-- Un rechazo vuelve acá, con lo escrito: el foco (layouts/base) baja solo hasta
                    el campo, que está lejos del inicio de la página. -->
               <input id="invite-email" name="participantEmail" type="email" required
                 th:value="${invitedEmail}" th:autofocus="${invitationError != null}"
@@ -343,7 +343,7 @@
           </div>
         </section>
 
-        <!-- C. Lugares: mapa del catalogo (AC-19), alta, baja, reorden y edicion de cada parada -->
+        <!-- C. Lugares: mapa del catalogo, alta, baja, reorden y edicion de cada parada -->
         <section class="panel p-5 sm:p-8">
           <h2 class="mb-4 text-lg font-semibold text-gray-900">Lugares</h2>
 
@@ -447,7 +447,7 @@
                 </div>
                 <p th:if="${entry.id == rejectedStop}" id="stop-error" role="alert"
                   class="text-sm text-red-600 sm:col-span-2 lg:col-span-5" th:text="|No se guardó la parada. ${stopError}|">error</p>
-                <!-- [DIS] Neutro: hay uno por parada, y rellenos competian entre si y con "Guardar
+                <!-- Neutro: hay uno por parada, y rellenos competian entre si y con "Guardar
                      datos". -->
                 <div class="flex items-center justify-end gap-3 sm:col-span-2 lg:col-span-5">
                   <span data-draft-badge hidden class="badge-app badge-app--warn">Sin guardar</span>
@@ -461,7 +461,7 @@
           </ul>
         </section>
 
-        <!-- D. Configuracion: mismos selectores que el usuario (AC-11) -->
+        <!-- D. Configuracion: mismos selectores que el usuario -->
         <section class="panel p-5 sm:p-8">
           <h2 class="mb-4 text-lg font-semibold text-gray-900">Configuración</h2>
           <form th:action="@{/admin/plans/{id}/settings(id=${plan.id})}" method="POST"

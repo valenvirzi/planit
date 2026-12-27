@@ -100,7 +100,7 @@ public class PlansPage extends WebPage {
   }
 
   /**
-   * [PPV] Mismo flujo pero marcando "Hacer público este plan" (interruptor del paso 3), para que el
+   * Mismo flujo pero marcando "Hacer público este plan" (interruptor del paso 3), para que el
    * listado público tenga una tarjeta que mostrar.
    */
   public void createPublicPlanViaExplore(String name, String description, String isoDate) {
@@ -138,7 +138,7 @@ public class PlansPage extends WebPage {
   }
 
   /**
-   * [STD] La configuración del plan vive en una card centrada: se abre desde "Editar" al pie de
+   * La configuración del plan vive en una card centrada: se abre desde "Editar" al pie de
    * la ficha antes de tocar sus inputs. Idempotente — si ya está abierta no vuelve a clicar.
    */
   public void openPlanConfig() {
@@ -171,7 +171,7 @@ public class PlansPage extends WebPage {
   }
 
   /**
-   * [STD] Participantes es una card resumen: el contenido completo se abre en una card centrada.
+   * Participantes es una card resumen: el contenido completo se abre en una card centrada.
    * Idempotente, para poder llamarlo también después de cada reload.
    */
   public void openParticipants() {
@@ -182,7 +182,7 @@ public class PlansPage extends WebPage {
     }
   }
 
-  /** [STD] Solicitudes abre su propia card centrada desde el aviso de la cabecera. */
+  /** Solicitudes abre su propia card centrada desde el aviso de la cabecera. */
   public void openRequests() {
     Locator dialog = page.locator("#join-requests-dialog");
     if (!dialog.isVisible()) {
@@ -192,7 +192,7 @@ public class PlansPage extends WebPage {
   }
 
   /**
-   * [DIS] Cards of the user's own plans. Zero is the only value that proves a delete really
+   * Cards of the user's own plans. Zero is the only value that proves a delete really
    * deleted.
    */
   public int getPlanCount() {

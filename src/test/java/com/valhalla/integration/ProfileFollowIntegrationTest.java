@@ -30,8 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [FOLLOW] Seguir y dejar de seguir desde el perfil publico, contra la cadena real de seguridad y
- * HSQLDB: escenarios I-01..I-06, I-11, I-12 e I-14..I-16 de docs/specs/19-FOLLOW.md.
+ * Seguir y dejar de seguir desde el perfil publico, contra la cadena real de seguridad y
+ * HSQLDB:
  *
  * <p>El seguidor sale siempre de la sesion ({@code .with(user(email))}), nunca del path: el path
  * solo nombra al seguido. Los usuarios se crean aca mismo porque el controller los cruza por email
@@ -65,8 +65,6 @@ public class ProfileFollowIntegrationTest {
     this.followedId = givenUser(FOLLOWED_EMAIL, "Grace", "Hopper");
   }
 
-  // --- I-01 ---
-
   @Test
   public void I01_followConSesionCreaLaRelacionYRedirigeAlPerfil() throws Exception {
     // given: dos usuarios sin relacion previa
@@ -84,8 +82,6 @@ public class ProfileFollowIntegrationTest {
     assertThat(this.followService.following(this.followerId).size(), is(1));
   }
 
-  // --- I-02 ---
-
   @Test
   public void I02_followSinTokenCsrfResponde403YNoEscribeNada() throws Exception {
     // when: el mismo POST, sin el token que el form del perfil siempre incluye
@@ -96,8 +92,6 @@ public class ProfileFollowIntegrationTest {
     assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
     assertThat(this.followService.followers(this.followedId).size(), is(0));
   }
-
-  // --- I-03 ---
 
   @Test
   public void I03_unfollowRevierteLaRelacionYBajaElContador() throws Exception {
@@ -121,8 +115,6 @@ public class ProfileFollowIntegrationTest {
     assertThat(this.followService.following(this.followerId).size(), is(0));
   }
 
-  // --- I-04 ---
-
   @Test
   public void I04_followSinSesionRedirigeAlLogin() throws Exception {
     // El token viaja para que el corte lo haga la cadena de seguridad y no el filtro de CSRF.
@@ -132,8 +124,6 @@ public class ProfileFollowIntegrationTest {
 
     assertThat(this.followService.followers(this.followedId).size(), is(0));
   }
-
-  // --- I-05 ---
 
   @Test
   public void I05_followAlPropioIdNoCreaRelacionNiResponde500() throws Exception {
@@ -148,8 +138,6 @@ public class ProfileFollowIntegrationTest {
     assertThat(this.followService.isFollowing(this.followerId, this.followerId), is(false));
     assertThat(this.followService.following(this.followerId).size(), is(0));
   }
-
-  // --- I-06 ---
 
   @Test
   public void I06_elPerfilMuestraAlSeguidorEnFollowYElContadorActualizado() throws Exception {
@@ -175,12 +163,10 @@ public class ProfileFollowIntegrationTest {
     assertThat(followSection, containsString("Ada Lovelace"));
     assertThat(followSection, containsString(">1 seguidor · 0 seguidos<"));
     assertThat(followSection, not(containsString("Todavía no tiene seguidores")));
-    // El boton del autor ya ofrece la accion inversa (AC-01)
+    // El boton del autor ya ofrece la accion inversa
     assertThat(html, containsString("id=\"btn-follow\""));
     assertThat(html, containsString("Dejar de seguir"));
   }
-
-  // --- I-11 ---
 
   @Test
   public void I11_elPerfilDeUnaCuentaDesactivadaRespondeComoUnoQueNoExiste() throws Exception {
@@ -201,8 +187,6 @@ public class ProfileFollowIntegrationTest {
       assertThat(html, not(containsString("btn-follow")));
     }
   }
-
-  // --- I-12 ---
 
   @Test
   public void I12_unaCuentaDesactivadaNoSePuedeSeguirPeroSiDejarDeSeguir() throws Exception {
@@ -232,8 +216,6 @@ public class ProfileFollowIntegrationTest {
     // then
     assertThat(this.followService.isFollowing(this.followerId, this.followedId), is(false));
   }
-
-  // --- I-14 ---
 
   @Test
   public void I14_losContadoresVanEnSingularConUnoSolo() throws Exception {
@@ -275,8 +257,6 @@ public class ProfileFollowIntegrationTest {
     );
   }
 
-  // --- I-15 ---
-
   @Test
   public void I15_laListaPropiaMarcaLaCuentaDesactivadaYPermiteDejarDeSeguirla() throws Exception {
     // given
@@ -313,8 +293,6 @@ public class ProfileFollowIntegrationTest {
     assertThat(empty, containsString("Buscá personas para seguir"));
     assertThat(empty, not(containsString("/for-you?scope=following")));
   }
-
-  // --- I-16 ---
 
   @Test
   public void I16_unaCuentaDesactivadaNoApareceEnLasListasAjenasNiEntreLosSeguidores()
@@ -367,7 +345,7 @@ public class ProfileFollowIntegrationTest {
     this.userRepository.save(account);
   }
 
-  /** [FOLLOW] La seccion {@code #follow} del perfil: aislarla evita leer el nombre del navbar. */
+  /** La seccion {@code #follow} del perfil: aislarla evita leer el nombre del navbar. */
   private static String followSectionOf(String html) {
     int start = html.indexOf("id=\"follow\"");
     assertThat("la vista del perfil tiene la seccion #follow", start >= 0, is(true));

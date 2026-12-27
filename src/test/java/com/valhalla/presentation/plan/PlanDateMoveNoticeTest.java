@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** [SCH] Lo que se le cuenta a quien cambió la fecha del plan. */
+/** Lo que se le cuenta a quien cambió la fecha del plan. */
 class PlanDateMoveNoticeTest {
 
   @Test

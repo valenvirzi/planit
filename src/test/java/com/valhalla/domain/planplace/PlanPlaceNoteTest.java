@@ -8,7 +8,7 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.user.User;
 import org.junit.jupiter.api.Test;
 
-/** 13-PVP AC-02: la nota de una parada la leen quien creo el plan y quienes participan. */
+/** La nota de una parada la leen quien creo el plan y quienes participan. */
 public class PlanPlaceNoteTest {
 
   private static final String NOTE = "Tocar timbre en el 2B";

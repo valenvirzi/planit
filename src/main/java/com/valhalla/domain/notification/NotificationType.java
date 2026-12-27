@@ -1,7 +1,7 @@
 package com.valhalla.domain.notification;
 
 /**
- * [NOTIF] Tipos de evento que el centro de notificaciones sabe contar. Cada tipo define la frase
+ * Tipos de evento que el centro de notificaciones sabe contar. Cada tipo define la frase
  * que ve el usuario y el destino del link, no una lógica propia: las reglas viven en
  * {@link NotificationService}.
  */
@@ -15,7 +15,7 @@ public enum NotificationType {
   /** Un usuario seguido publicó un plan nuevo. */
   NEW_PLAN,
 
-  /** Un usuario invitó al destinatario a un plan (decisión de producto, ver 25-NOTIF). */
+  /** Un usuario invitó al destinatario a un plan. */
   PLAN_INVITATION,
 
   /** Un usuario pidió unirse al plan cuyo dueño es el destinatario. */
@@ -46,14 +46,14 @@ public enum NotificationType {
   PLAN_REACTIVATED;
 
   /**
-   * [NGRP-005] Solo los eventos que se repiten sin pedir una decision distinta se agrupan.
+   * Solo los eventos que se repiten sin pedir una decision distinta se agrupan.
    * Invitaciones, solicitudes y avisos de acceso conservan una fila por evento.
    */
   public boolean isRepeatable() {
     return this == NEW_FOLLOWER || this == NEW_PARTICIPANT || this == NEW_PLAN;
   }
 
-  /** Lo decidió la plataforma: el aviso lo firma PlanIt y no la persona que lo hizo (AC-25). */
+  /** Lo decidió la plataforma: el aviso lo firma PlanIt y no la persona que lo hizo. */
   public boolean isFromPlanIt() {
     return this == PLAN_DEACTIVATED || this == PLAN_REACTIVATED;
   }

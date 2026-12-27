@@ -12,19 +12,19 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * [CAL] Happy path completo de las calificaciones (16-CAL.md, E-01) contra el Jetty real:
+ * Happy path completo de las calificaciones contra el Jetty real:
  *
  * <ol>
  *   <li>Un plan publico calificado muestra el agregado a un anonimo: una sola fila con la capa
- *       llena del promedio, y su widget de voto nunca existe (AC-05): el CTA es el link al
+ *       llena del promedio, y su widget de voto nunca existe: el CTA es el link al
  *       login con la vuelta a la vista.
  *   <li>Tras loguearse, el visitante vota 5 estrellas con un solo click (auto-submit): el radio
- *       queda preseleccionado y rellena la fila hasta su puntaje (AC-03), el agregado se
+ *       queda preseleccionado y rellena la fila hasta su puntaje, el agregado se
  *       actualiza al lado.
- *   <li>Recalificar reemplaza (AC-04): la cantidad de votos no crece.
+ *   <li>Recalificar reemplaza: la cantidad de votos no crece.
  * </ol>
  *
- * <p>[CAL] AC-14 suma el recorrido con teclado (E-02) y el voto en un toque (E-03).
+ * <p>Suma el recorrido con teclado y el voto en un toque.
  *
  * <p>E2eBase limpia la base antes de cada test. El arrange crea el plan publico como admin y un
  * usuario normal que sera la sesion de la fase de voto; la calificacion semilla la deja la propia sesion admin.
@@ -43,13 +43,13 @@ public class RatingE2E extends E2eBase {
     assertThat(checkedScore(), is("4"));
     assertThat(page.locator("body").innerText(), containsString("1 calificación"));
 
-    // --- fase 2: un anonimo ve el agregado pero nunca el widget de voto (AC-05)
+    // --- fase 2: un anonimo ve el agregado pero nunca el widget de voto
     newContext();
     open(publicPath);
     assertThat(page.locator("body").innerText(), containsString("1 calificación"));
     assertThat(page.locator("button:has-text('Calificar')").count(), is(0));
     assertThat(page.locator(".rating-row strong").innerText(), is("4,0"));
-    // el indicador del anonimo pinta el promedio en proporcion: 4/5 = 80% de la capa llena (AC-08)
+    // el indicador del anonimo pinta el promedio en proporcion: 4/5 = 80% de la capa llena
     assertThat(fillPercent(), is(80.0));
 
     // el soft gate del anonimo: la misma fila envuelta en el link al login, conservando la vuelta
@@ -61,7 +61,7 @@ public class RatingE2E extends E2eBase {
     page.fill("#email", VOTER_EMAIL);
     page.fill("#password", Arrange.PASSWORD);
     page.click("#btn-login");
-    // el redirect devolvio el flujo a la vista publica del plan (mismo patron que [PVP]):
+    // el redirect devolvio el flujo a la vista publica del plan (mismo patron que unirse y clonar):
     // aca el widget son radios, no el boton de submit fijo
     page.waitForSelector(".rating-widget");
     awaitStyles();
@@ -73,7 +73,7 @@ public class RatingE2E extends E2eBase {
     assertThat(page.locator("[data-rating-average] strong").innerText(), is("4,5"));
     assertThat(page.locator("body").innerText(), containsString("2 calificaciones"));
 
-    // --- fase 4: recalificar reemplaza la propia (AC-04): misma cantidad, otro valor marcado
+    // --- fase 4: recalificar reemplaza la propia: misma cantidad, otro valor marcado
     rateFromThisPage(4);
     assertThat(checkedScore(), is("4"));
     assertThat(saved(), is("Cambiaste tu calificación a 4 estrellas."));
@@ -88,7 +88,7 @@ public class RatingE2E extends E2eBase {
   }
 
   /**
-   * [CAL] AC-14: con el teclado, elegir no es votar. Las flechas recorren las estrellas en el orden
+   * Con el teclado, elegir no es votar. Las flechas recorren las estrellas en el orden
    * en que se ven y ninguna sale como voto hasta confirmar con "Calificar" o con Enter.
    */
   @Test
@@ -135,7 +135,7 @@ public class RatingE2E extends E2eBase {
     assertThat(page.locator("body").innerText(), containsString("1 calificación"));
   }
 
-  /** [CAL] AC-01: con el dedo se vota en un paso, y un doble click es un solo voto. */
+  /** Con el dedo se vota en un paso, y un doble click es un solo voto. */
   @Test
   void T_CAL_023_unToqueVotaEnUnPasoYElDobleClickNoVotaDosVeces() {
     String publicPath = givenPublicPlanAndUser();
@@ -161,7 +161,7 @@ public class RatingE2E extends E2eBase {
     assertThat(checkedScore(), is("2"));
   }
 
-  /** [CAL] AC-15: sin JavaScript también se vota, y la página vuelve en la confirmación. */
+  /** Sin JavaScript también se vota, y la página vuelve en la confirmación. */
   @Test
   void T_CAL_026_sinJavaScriptElVotoSeConfirmaALaVista() {
     String publicPath = givenPublicPlanAndUser();
@@ -245,7 +245,7 @@ public class RatingE2E extends E2eBase {
 
   /**
    * Vota con un solo click en la estrella, que ya envia el form. La espera es el radio
-   * re-renderizado marcado en la respuesta del POST (AC-03).
+   * re-renderizado marcado en la respuesta del POST.
    */
   private void rateFromThisPage(int stars) {
     page.locator(".rating-star-option").nth(stars - 1).click();
@@ -257,7 +257,7 @@ public class RatingE2E extends E2eBase {
     return page.locator("input[name='score']:checked").getAttribute("value");
   }
 
-  /** El porcentaje de la capa llena parseado del inline style (AC-08). */
+  /** El porcentaje de la capa llena parseado del inline style. */
   private double fillPercent() {
     String style = page.locator("span.rating-stars-fill").getAttribute("style");
     int at = style.indexOf("width:");

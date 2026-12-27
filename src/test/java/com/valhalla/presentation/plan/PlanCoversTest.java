@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** [DIS] La portada sale de lo que propone el plan; el id solo desempata. */
+/** La portada sale de lo que propone el plan; el id solo desempata. */
 public class PlanCoversTest {
 
   private static final String CITY = cover(1);
@@ -92,7 +92,7 @@ public class PlanCoversTest {
     );
   }
 
-  /** [SEC] Lo que ve quien no es parte de un plan privado no puede contar que lugares tiene. */
+  /** Lo que ve quien no es parte de un plan privado no puede contar que lugares tiene. */
   @Test
   public void theSharedCoverOfAPrivatePlanDoesNotDependOnItsPlaces() {
     Plan plan = planWith(PlaceCategory.BAR);

@@ -10,7 +10,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SCH] Tests del planificador de itinerario. Fijan las reglas de borde del slice 1 (pin de hora,
+ * Tests del planificador de itinerario. Fijan las reglas de borde del slice 1 (pin de hora,
  * pin de dia, ventana, desborde y traslado); los slices siguientes solo conectan esto con el form y
  * la persistencia.
  *

@@ -8,7 +8,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * [MARK] Encabezado congelado del plan al momento de guardarlo.
+ * Encabezado congelado del plan al momento de guardarlo.
  *
  * <p>Vive embebido en {@link PlanBookmark} para que la entidad no acumule columnas sueltas: es una
  * foto del plan, no un conjunto de campos con comportamiento propio.

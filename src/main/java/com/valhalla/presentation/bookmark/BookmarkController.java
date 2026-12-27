@@ -14,13 +14,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [MARK] Guardar, quitar y clonar un plan guardado desde las vistas server-rendered (detalle, vista
+ * Guardar, quitar y clonar un plan guardado desde las vistas server-rendered (detalle, vista
  * publica, feed y perfil). El sidebar de {@code /explore} usa {@link PlanBookmarkRestController}
  * porque se renderiza con Vue.
  *
  * <p>El email sale siempre de la sesion, nunca del form. Todas las rutas son POST y caen en
  * {@code anyRequest().authenticated()}: sin sesion, Spring Security redirige al login antes de
- * entrar aca (AC-05).
+ * entrar aca.
  */
 @Controller
 @RequestMapping("/bookmarks")
@@ -60,7 +60,7 @@ public class BookmarkController {
 
   /**
    * Clonar desde Guardados. Sirve para los tres estados del guardado: con el plan vivo delega en
-   * [CLO]; si ya no esta disponible reconstruye la copia desde el snapshot.
+   * el clon normal; si ya no esta disponible reconstruye la copia desde el snapshot.
    */
   @PostMapping("/{planId}/clone")
   public ModelAndView clone(@PathVariable UUID planId, Authentication authentication) {
@@ -71,7 +71,7 @@ public class BookmarkController {
 
   /**
    * {@code returnTo} viaja en el form y lo controla el navegador: si no es una ruta interna segura
-   * se ignora y se vuelve a la vista publica del plan (misma regla que el login, AC-18).
+   * se ignora y se vuelve a la vista publica del plan (misma regla que el login).
    */
   private static String destination(String returnTo, UUID planId) {
     if (LoginRedirects.isSafeInternalPath(returnTo)) {

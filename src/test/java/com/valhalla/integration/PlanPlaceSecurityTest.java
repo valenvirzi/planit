@@ -78,7 +78,7 @@ class PlanPlaceSecurityTest extends PlanPlaceWebFixture {
     mvc.perform(get(url)).andExpect(status().isOk()).andExpect(jsonValue("/0/placeId", first));
   }
 
-  /** 13-PVP AC-02: la nota la lee quien va, tambien por la API. */
+  /** La nota la lee quien va, tambien por la API. */
   @Test
   void onlyWhoGoesReadsTheNoteOfAPublicPlan() throws Exception {
     UUID id = add(first);

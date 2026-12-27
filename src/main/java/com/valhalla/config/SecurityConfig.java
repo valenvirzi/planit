@@ -38,7 +38,7 @@ public class SecurityConfig {
   private static final String ADMIN_EMAIL_PARAM = "email";
 
   /**
-   * [LOG] AC-13: una cuenta puede estar abierta en varios dispositivos. Declararlo hace falta igual:
+   * Una cuenta puede estar abierta en varios dispositivos. Declararlo hace falta igual:
    * es lo que anota cada sesión en el registro, y sin eso {@code UserSessions} no podría cerrarlas.
    */
   private static final int UNLIMITED_SESSIONS = -1;
@@ -58,7 +58,7 @@ public class SecurityConfig {
   @Autowired
   private SignInLimitFilter signInLimitFilter;
 
-  // 1. Cadena para Usuarios Comunes (/auth/**) [AUT-01]
+  // 1. Cadena para Usuarios Comunes (/auth/**)
 
   @Bean
   @Order(1)
@@ -73,7 +73,6 @@ public class SecurityConfig {
         // poder entrar a /auth/register y a /auth/forgot-password; y un USER tiene que poder usar
         // toda la superficie. Lo único que no corresponde es un ADMIN, que ya está en su lugar: el
         // navbar de un admin ofrece /admin/logout, no /auth/logout.
-        //
         // isAnonymous() hace falta además del permitAll() plano: permitAll() autoriza también a un
         // ADMIN, que es justo lo que esta regla viene a negar.
         auth
@@ -196,7 +195,7 @@ public class SecurityConfig {
     return http.build();
   }
 
-  /** [PSHARE] Ficha de /places/{id}: solo ids UUID llegan al controller. */
+  /** Ficha de /places/{id}: solo ids UUID llegan al controller. */
   private static final String PLACE_FICHA_PATH =
     "/places/{id:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}}";
 
@@ -205,14 +204,14 @@ public class SecurityConfig {
    * y el resto del sitio cae en anyRequest().authenticated(). Ahi {@link LoginOrNotFoundEntryPoint}
    * decide que ve quien no tiene sesion: el login si la ruta existe, 404 si no.
    *
-   * <p>[PPV] El feed /for-you es visible con y sin sesion (decision de producto posterior al
-   * arranque, cuando era /plans/public y exigia sesion); [PVP] la vista publica de un plan
-   * compartido tambien. La allowlist de ambas es solo para GET: el POST de /plans/{id}/clone [CLO]
-   * sigue exigiendo estar autenticado. [PROF] La vista publica del perfil es abierta (11-PROF v2.3:
-   * el link compartido funciona sin sesion), pero solo el GET con id UUID: GET /profile (atajo "mi
+   * <p>El feed /for-you es visible con y sin sesion (decision de producto posterior al
+   * arranque, cuando era /plans/public y exigia sesion); la vista publica de un plan
+   * compartido tambien. La allowlist de ambas es solo para GET: el POST de /plans/{id}/clone
+   * sigue exigiendo estar autenticado. La vista publica del perfil es abierta
+   * (el link compartido funciona sin sesion), pero solo el GET con id UUID: GET /profile (atajo "mi
    * perfil") y el POST quedan autenticados.
    *
-   * <p>[PSHARE] La ficha de un lugar ({@link #PLACE_FICHA_PATH}, GET y HEAD como el plan publico:
+   * <p>La ficha de un lugar ({@link #PLACE_FICHA_PATH}, GET y HEAD como el plan publico:
    * un scraper tira HEAD primero y con 302 al login descarta el preview) y el GET /sitemap.xml
    * tambien son abiertos. Con basura en /places el matcher no aplica y responde 404; el id
    * inexistente llega a PlaceController y responde 404, no el redirect del ABM.
@@ -226,14 +225,14 @@ public class SecurityConfig {
       .requestMatchers(
         org.springframework.http.HttpMethod.GET,
         "/plans/*/public",
-        // [OG-JPG] La portada de preview para los scrapers: la pide el bot sin sesion. El
+        // La portada de preview para los scrapers: la pide el bot sin sesion. El
         // servicio resuelve foto-del-plan → portada generica → marca; con foto real el JPG
         // recorta un dato del plan (la foto del lugar, publica de todos modos).
         "/plans/*/og-image",
         "/plans/*/invitations/*/accept"
       )
       .permitAll()
-      // [OG-JPG] HEAD tambien, sobre la imagen y sobre la pagina: curl -I (y algunos bots
+      // HEAD tambien, sobre la imagen y sobre la pagina: curl -I (y algunos bots
       // que inspeccionan antes de bajar) golpea con HEAD, y un matcher GET-only no cubre
       // ese verbo: responderia 302 al login y el bot descartaria el preview.
       .requestMatchers(
@@ -274,7 +273,7 @@ public class SecurityConfig {
   }
 
   /**
-   * [LOG] AC-05: primero la contraseña y después si la cuenta está activa, al revés que Spring: que
+   * Primero la contraseña y después si la cuenta está activa, al revés que Spring: que
    * está desactivada se le dice a quien puso la correcta.
    */
   @Bean

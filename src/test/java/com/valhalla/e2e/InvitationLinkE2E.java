@@ -10,7 +10,7 @@ import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** [PET] El link de invitación que llega por correo: qué dice, aceptarlo y rechazarlo (21-PET). */
+/** El link de invitación que llega por correo: qué dice, aceptarlo y rechazarlo. */
 public class InvitationLinkE2E extends E2eBase {
 
   private static final String PLAN_NAME = "Noche de juegos E2E";

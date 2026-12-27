@@ -17,13 +17,13 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
- * [NOTIF] Una actividad relevante para un usuario, persistida en el momento en que ocurre.
+ * Una actividad relevante para un usuario, persistida en el momento en que ocurre.
  *
  * <p>Tabla propia, mismo patron que {@code Follow}: {@link User} no gana la coleccion inversa y
- * el listado se lee por consultas paginadas sobre esta tabla (AC-07). El nombre del plan se
+ * el listado se lee por consultas paginadas sobre esta tabla. El nombre del plan se
  * congela al crear la notificacion: si el plan se renombra o se borra despues, la fila conserva
  * el texto con el que nacio. Solo los eventos que mantienen acceso guardan el ID para un link;
- * las expulsiones y baneos guardan el nombre sin un destino navegable (AC-12, AC-19, AC-20).
+ * las expulsiones y baneos guardan el nombre sin un destino navegable.
  */
 @Entity
 @Table(name = "notifications")
@@ -55,7 +55,7 @@ public class Notification {
   @Column(name = "related_plan_name")
   private String relatedPlanName;
 
-  /** Lo que se le explica además del hecho, como el motivo de una desactivación (AC-25). */
+  /** Lo que se le explica además del hecho, como el motivo de una desactivación. */
   private String detail;
 
   @Column(name = "read_flag", nullable = false)
@@ -97,7 +97,7 @@ public class Notification {
     this.detail = detail;
   }
 
-  /** [NOTIF] Marcar como leida es idempotente: marcar dos veces no cambia nada (AC-06). */
+  /** Marcar como leida es idempotente: marcar dos veces no cambia nada. */
   public void markAsRead() {
     this.read = true;
   }

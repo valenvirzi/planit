@@ -75,10 +75,10 @@
   <!-- Modo oscuro: el tema se resuelve acá, en línea y antes de cualquier stylesheet, para que
        la primera pintura ya salga con el modo elegido y no haya destello claro. La precedencia
        es preferencia del usuario > localStorage > sistema:
-       - [PROF+THEME] autenticado: el servidor emite <meta name="theme-preference"> con su
+       - autenticado: el servidor emite <meta name="theme-preference"> con su
          themePreference (CurrentUserControllerAdvice.userThemePreference), así la elección
          viaja entre dispositivos sin depender del storage del browser.
-       - [THEME] anónimo (sin meta): la decisión vive en localStorage bajo la clave
+       - anónimo (sin meta): la decisión vive en localStorage bajo la clave
          "planit-theme"; si nunca eligió, sigue al sistema. El anónimo no tiene control de
          tema: no hay botón en el navbar.
        Escribe dos atributos con el mismo valor: data-theme es el que encienden los overrides
@@ -129,7 +129,7 @@
         apply(next);
         try { localStorage.setItem("planit-theme", next); } catch (e) { /* sin storage */ }
         stored = next;
-        // [PROF+THEME] El toggle del navbar es type=submit dentro de #navbar-theme-form: el
+        // El toggle del navbar es type=submit dentro de #navbar-theme-form: el
         // submit sigue despues de este handler. Poner el valor aca hace que se guarde el modo
         // que el usuario acaba de ver aplicado.
         const field = document.getElementById("navbar-theme-value");
@@ -223,7 +223,7 @@
       --font-serif: var(--typeface-serif);
     }
 
-    /* [CAL] Calificaciones (16-CAL.md): estilos de los fragments de components/rating.html,
+    /* Calificaciones: estilos de los fragments de components/rating.html,
        aca para que cualquier pagina que use el indicador o el widget no los repita.
        Indicador: la capa llena se clipa con overflow hidden y width = promedio/5,
        asi 4.5 cubre el 90% de la fila, sin JS ni glifos de media estrella.
@@ -246,7 +246,7 @@
     /* nowrap aca tambien, no solo en la capa llena: las dos capas tienen que medir lo
        mismo. Sin el, en una columna angosta los 5 svg inline-block de base se parten en dos
        lineas, la base queda mas alta y la capa llena (absoluta, con nowrap) se desalinea
-       respecto del promedio que deberia clipear (sidebar de /explore antes de [59]). */
+       respecto del promedio que deberia clipear (sidebar de /explore). */
     .rating-stars-base {
       color: var(--star-empty);
       white-space: nowrap;
@@ -259,10 +259,10 @@
       white-space: nowrap;
     }
 
-    /* [CAL] Widget de voto (components/rating :: widget). Los radios van escondidos y el DOM
+    /* Widget de voto (components/rating :: widget). Los radios van escondidos y el DOM
        en orden 1..5: :has(~ ...) alcanza a las estrellas anteriores a la elegida o a la que
        esta bajo el mouse, asi hover y checked rellenan hasta esa estrella incluida. El hover
-       avisa la interactividad (AC-09). */
+       avisa la interactividad. */
     .rating-star {
       color: var(--star-empty);
       transition: color 0.15s ease;
@@ -316,7 +316,7 @@
        DOM e inyecta el CSS generado (no hay paso de build). El escudo de abajo esconde la página
        hasta que ese CSS existe, así no se ve un solo cuadro sin estilos; los límites de espera
        están en el script que lo levanta.
-       [G1] El escudo cuelga de html.awaiting-styles, y la clase la pone el script inline de acá
+       El escudo cuelga de html.awaiting-styles, y la clase la pone el script inline de acá
        arriba: un html{visibility:hidden} que solo JavaScript puede levantar dejaba la página en
        blanco para siempre sin JavaScript (y el noscript de abajo lo hace explícito). El script
        inline corre mientras se parsea el head, antes de cualquier pintura, así que el escudo
@@ -365,7 +365,7 @@
       }
     }
 
-    /* [FLASH] Vue renders its templates in the browser: until each root calls mount(), the
+    /* Vue renders its templates in the browser: until each root calls mount(), the
        v-if/v-for directives and the {{ }} bindings are inert HTML and would be painted as-is
        (raw placeholders, hidden-by-v-if blocks and modals). display:none instead of
        visibility keeps those nodes out of layout, so they cannot flash. Vue removes the
@@ -379,7 +379,7 @@
       display: none !important;
     }
   </style>
-  <!-- [G1] Sin JavaScript no hay nada que levante el escudo: se anula. -->
+  <!-- Sin JavaScript no hay nada que levante el escudo: se anula. -->
   <noscript>
     <style>
       html {
@@ -503,7 +503,7 @@
 
   <span hidden data-toast th:if="${successToast}" th:text="${successToast}"></span>
 
-  <!-- [A11Y] La primera parada del teclado, en todas las páginas: saltea la barra y deja el foco justo
+  <!-- La primera parada del teclado, en todas las páginas: saltea la barra y deja el foco justo
        antes del contenido (#contenido, más abajo). Va acá y no dentro de <main> porque el layout
        inserta el contenido después de la barra. El detalle del plan, el único con participantEmails
        en el modelo, lleva directo al recorrido. z-60: la barra es sticky con z-50 y va después. -->
@@ -514,11 +514,11 @@
 
   <nav th:replace="~{components/navbar}"></nav>
 
-  <!-- [PROF] Menú del navbar: hermano del <nav>, no hijo, así que el conteo de items de los
+  <!-- Menú del navbar: hermano del <nav>, no hijo, así que el conteo de items de los
        helpers E2E ("body > nav a, body > nav button") no lo ve. -->
   <div th:replace="~{components/navbar-menu}"></div>
 
-  <!-- [MARK] Error del toggle optimista: si la API falla, el icono vuelve al estado anterior
+  <!-- Error del toggle optimista: si la API falla, el icono vuelve al estado anterior
        y este aviso explica el motivo. role="alert" lo anuncia sin mover el foco. -->
   <div id="bookmark-alert" role="alert" aria-live="assertive" aria-atomic="true"
     class="fixed bottom-6 left-1/2 z-50 hidden w-[92vw] max-w-lg -translate-x-1/2 rounded-lg border border-red-200 bg-white p-4 text-sm text-red-700 shadow-lg">
@@ -535,24 +535,24 @@
     </div>
   </div>
 
-  <!-- [A11Y] Destino del skip link: vacío y justo antes del contenido, así el Tab siguiente cae en su primer
+  <!-- Destino del skip link: vacío y justo antes del contenido, así el Tab siguiente cae en su primer
        control y ninguna página tiene que ponerlo. No ocupa lugar ni es una parada más. -->
   <div id="contenido" tabindex="-1" class="outline-none!"></div>
 
   <th:block th:replace="${content}"></th:block>
 
-  <!-- [MARK] Toggle de Guardados: intercepta el submit de las vistas server-rendered y usa la API
+  <!-- Toggle de Guardados: intercepta el submit de las vistas server-rendered y usa la API
        sin recargar. Tambien concentra la confirmacion al quitar (incluido el POST nativo de la
        card del perfil). Sin JS el form sigue funcionando. -->
   <link rel="modulepreload" th:href="@{/js/lib/api.js}">
   <link rel="modulepreload" th:href="@{/js/lib/plan-draft.js}">
   <script type="module" th:src="@{/js/bookmark-toggle.js}"></script>
 
-  <!-- [PROF+THEME] El tema se cambia sin recargar. Va en todas: la página que sigue a un cambio termina
+  <!-- El tema se cambia sin recargar. Va en todas: la página que sigue a un cambio termina
        de guardarlo si hizo falta. -->
   <script type="module" th:src="@{/js/theme-toggle.js}"></script>
 
-  <!-- [AUT] Va en todas: la página que sigue a un envío es la que dice si lo escrito se guardó. -->
+  <!-- Va en todas: la página que sigue a un envío es la que dice si lo escrito se guardó. -->
   <script type="module" th:src="@{/js/lib/kept-form.js}"></script>
 
 </body>

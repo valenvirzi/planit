@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SEARCH] E-01 (18-SEARCH.md): the feed form at {@code GET /for-you} filters by text, sorts the
+ * The feed form at {@code GET /for-you} filters by text, sorts the
  * result and clears itself, without leaving the server-rendered page.
  *
  * <p>The assertion that matters for the state machine is the last pair: with a text filter and no
@@ -45,22 +45,22 @@ public class PublicPlansSearchE2E extends E2eBase {
     // Baseline: all three unrated plans, so popularity ties are broken by the earliest date.
     assertThat(cardNames(), contains(SECOND_PLAN, OTHER_PLAN, FIRST_PLAN));
 
-    // --- AC-01: the text filter keeps only the plans whose name matches, case-insensitively.
+    // --- The text filter keeps only the plans whose name matches, case-insensitively.
     page.fill("input[name='q']", "noche");
     submitFilters("q=noche");
     assertThat(cardNames(), contains(SECOND_PLAN, FIRST_PLAN));
     assertThat(cardsMatching(OTHER_PLAN).count(), is(0));
-    // The applied value comes back in the form (AC-08).
+    // The applied value comes back in the form.
     assertThat(page.locator("input[name='q']").inputValue(), is("noche"));
 
-    // --- AC-05: sort=name reorders the filtered set; the earlier date no longer decides.
+    // --- Sort=name reorders the filtered set; the earlier date no longer decides.
     page.selectOption("select[name='sort']", "name");
     page.waitForURL(Pattern.compile(".*for-you\\?.*sort=name.*"));
     assertThat(cardNames(), contains(FIRST_PLAN, SECOND_PLAN));
     assertThat(page.locator("select[name='sort']").inputValue(), is("name"));
     assertThat(page.locator("input[name='q']").inputValue(), is("noche"));
 
-    // --- AC-09: filters with no match are not an empty feed: their own message and the way back.
+    // --- Filters with no match are not an empty feed: their own message and the way back.
     page.fill("input[name='q']", "zzz");
     submitFilters("q=zzz");
     assertThat(page.locator("main article").count(), is(0));
@@ -81,7 +81,7 @@ public class PublicPlansSearchE2E extends E2eBase {
   }
 
   /**
-   * E-03: escrito sin acentos, con otra mayuscula o con espacios de mas encuentra lo mismo, en el
+   * Escrito sin acentos, con otra mayuscula o con espacios de mas encuentra lo mismo, en el
    * feed y en el buscador de planes de /explore; el campo conserva lo que se escribio.
    */
   @Test
@@ -107,7 +107,7 @@ public class PublicPlansSearchE2E extends E2eBase {
   }
 
   /**
-   * E-04: elegir en un select aplica el form entero sin recargar. El texto a medio escribir cuenta,
+   * Elegir en un select aplica el form entero sin recargar. El texto a medio escribir cuenta,
    * recorrer las opciones con las flechas no saca del control y las partes de la pagina que dependen
    * del filtro (cantidad, "Limpiar" y la lista) van juntas.
    */
@@ -148,7 +148,7 @@ public class PublicPlansSearchE2E extends E2eBase {
     PlaywrightAssertions.assertThat(page.locator("input[name='q']")).hasValue("noche");
   }
 
-  /** E-05: si el pedido falla se avisa y la lista queda como estaba; "Buscar" sigue andando. */
+  /** Si el pedido falla se avisa y la lista queda como estaba; "Buscar" sigue andando. */
   @Test
   void T_SEARCH_004_siNoSePuedeFiltrarLoDiceYLaListaQueda() {
     givenThreePublicPlans();

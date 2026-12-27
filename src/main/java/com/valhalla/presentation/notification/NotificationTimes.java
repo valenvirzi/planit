@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * [NOTIF] AC-22: cuándo fue un aviso, contado desde ahora. Los minutos y las horas no dependen de la
+ * Cuándo fue un aviso, contado desde ahora. Los minutos y las horas no dependen de la
  * zona; "Ayer", los días y la fecha se cuentan en la de Buenos Aires y no en la del servidor, que en
  * Docker es UTC. Los templates lo piden como {@code @notificationTimes.ago(...)}.
  */

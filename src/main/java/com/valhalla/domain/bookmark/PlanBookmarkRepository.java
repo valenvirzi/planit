@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** [MARK] Acceso a los planes guardados por cada usuario. */
+/** Acceso a los planes guardados por cada usuario. */
 public interface PlanBookmarkRepository {
   Optional<PlanBookmark> findByUserIdAndPlanId(UUID userId, UUID planId);
 
@@ -17,7 +17,7 @@ public interface PlanBookmarkRepository {
   Set<UUID> findPlanIdsByUserId(UUID userId);
 
   /**
-   * [SAVES] Cantidad total de guardados por plan, en una sola consulta agrupada. Los planes sin
+   * Cantidad total de guardados por plan, en una sola consulta agrupada. Los planes sin
    * guardados no aparecen en el mapa; una coleccion vacia devuelve un mapa vacio.
    */
   Map<UUID, Long> countByPlanIds(Collection<UUID> planIds);

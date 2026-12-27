@@ -55,7 +55,7 @@ function renderMap() {
     const popup = el('div', {}, [
       el('strong', { text: stop.name }),
       ...(stop.category ? [el('br'), el('small', { text: categoryLabel(stop.category) })] : []),
-      // [MAPS] Como llegar desde el popup, igual que en el detalle y en explore. Usa la
+      // Como llegar desde el popup, igual que en el detalle y en explore. Usa la
       // direccion de texto (no la coordenada) y el nombre delante para desambiguar.
       el('br'),
       directionsLink(stop, { class: 'link link--alone mt-1 inline-block py-1 font-medium' })

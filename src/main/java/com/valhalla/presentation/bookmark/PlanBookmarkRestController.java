@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * [MARK] Toggle del sidebar de {@code /explore}: el feed se renderiza con Vue, asi que el icono
+ * Toggle del sidebar de {@code /explore}: el feed se renderiza con Vue, asi que el icono
  * pega contra este endpoint y repinta la card sin recargar.
  *
  * <p>Devuelve 204 sin cuerpo: el cliente ya sabe el estado nuevo. Guardar dos veces no rompe

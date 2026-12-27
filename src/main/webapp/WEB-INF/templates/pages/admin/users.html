@@ -69,7 +69,7 @@
 
       <p th:replace="~{components/admin-list :: count('usuario', 'usuarios')}"></p>
 
-      <!-- [MOBILE] En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
+      <!-- En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
       <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
         <table class="table-app table-app--cards">
         <thead>
@@ -81,7 +81,7 @@
             <th class="text-right!">Acciones</th>
           </tr>
         </thead>
-        <!-- [SEC] v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
+        <!-- v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
              VueServerTextTest). -->
         <tbody v-pre>
           <tr th:each="u : ${list.items()}"
@@ -93,7 +93,7 @@
               <span th:if="${u.active}" class="badge-app badge-app--ok">Activo</span>
               <span th:unless="${u.active}" class="badge-app">Inactivo</span>
             </td>
-            <!-- [DIS] El flex va en un div: en el <td> saca la celda de la tabla y la fila
+            <!-- El flex va en un div: en el <td> saca la celda de la tabla y la fila
                  deja de compartir alto y borde. Solo Editar lleva marco; lo demas es de apoyo y
                  lo destructivo se distingue por el rojo, no por el relleno. -->
             <td class="table-app-actions">

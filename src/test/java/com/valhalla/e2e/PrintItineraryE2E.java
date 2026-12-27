@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * E2E del itinerario imprimible (docs/specs/27-PRINT.md, E-PRINT-01..04): con la media de impresion
+ * E2E del itinerario imprimible: con la media de impresion
  * emulada, la pagina se reduce a la hoja del plan —sin navbar, mapa ni botones—, agrupa por dia y
  * fuerza el tema claro aunque el usuario tenga el oscuro activo.
  */

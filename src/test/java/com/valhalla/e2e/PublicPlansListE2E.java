@@ -14,12 +14,12 @@ import com.valhalla.presentation.shared.LoginRedirects;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PPV] E-01 / T-PPV-005: el feed "Planes públicos" ({@code GET /for-you}) es visible con y sin sesion.
+ * El feed "Planes públicos" ({@code GET /for-you}) es visible con y sin sesion.
  *
  * <p>Cubro las tres caras del contrato de producto. Sin sesion: el navbar ofrece "Planes públicos", entrar
  * directo a /for-you rinde el feed (no rebota en el login) y el CTA "Clonar plan" de la tarjeta es
  * un link al login con la vuelta. Con sesion: el navbar lo ofrece, la tarjeta rinde sus datos con
- * el href a la vista publica del plan (AC-04) y "Clonar plan" copia el plan como propia. El plan
+ * el href a la vista publica del plan y "Clonar plan" copia el plan como propia. El plan
  * propio del logueado nunca aparece: el feed es para descubrir planes de otros.
  *
  * <p>E2eBase limpia la base antes de cada test, asi que el unico plan publico lo crea la sesion
@@ -97,7 +97,7 @@ public class PublicPlansListE2E extends E2eBase {
     navLink.click();
     web.waitForPath(LoginRedirects.USER_LANDING);
 
-    // La tarjeta del plan con todos sus datos (AC-03) y el boton "Clonar plan".
+    // La tarjeta del plan con todos sus datos y el boton "Clonar plan".
     Locator card = page
       .locator("main article")
       .filter(new Locator.FilterOptions().setHasText(PLAN_NAME));
@@ -105,7 +105,7 @@ public class PublicPlansListE2E extends E2eBase {
     String cardText = card.innerText();
     assertThat(cardText, containsString(PLAN_DESCRIPTION));
     assertThat(cardText, containsString("1 lugar en el itinerario"));
-    // AC-09: el seed del E2E reinserta al admin sin nombre, y aun asi la tarjeta no filtra su email.
+    // El seed del E2E reinserta al admin sin nombre, y aun asi la tarjeta no filtra su email.
     assertThat(cardText, not(containsString("test@unlam.edu.ar")));
     assertThat(card.locator("button:text-is('Clonar plan')").count(), is(1));
     // El feed no gestiona planes propios: ningun CTA de edicion en la tarjeta.
@@ -120,7 +120,7 @@ public class PublicPlansListE2E extends E2eBase {
       "return image !== null && image.complete && image.naturalWidth > 0; }"
     );
 
-    // AC-04: la tarjeta linkea a la vista publica del plan, nunca al detalle protegido.
+    // La tarjeta linkea a la vista publica del plan, nunca al detalle protegido.
     String href = card.locator("a").first().getAttribute("href");
     assertThat(href, matchesPattern(".*/plans/[0-9a-f-]{36}/public"));
     String sourceId = href.replaceAll(".*/plans/([0-9a-f-]{36})/public", "$1");
@@ -134,7 +134,7 @@ public class PublicPlansListE2E extends E2eBase {
   }
 
   /**
-   * [DIS] T-DIS-04 (23-DIS): "Por {autor}" del feed en una sola linea. La autora del plan tiene
+   * "Por {autor}" del feed en una sola linea. La autora del plan tiene
    * nombre (el seed del E2E reinserta al admin sin nombre, por eso el arrange registra una
    * usuaria), la linea renderiza, y "Por" y el link del autor comparten linea: el link trunca
    * con ellipsis computado y el title lleva el nombre completo (accesibilidad del truncado).
@@ -178,7 +178,7 @@ public class PublicPlansListE2E extends E2eBase {
   }
 
   /**
-   * [NAV] La barra sticky de filtros de /for-you tapa a las cards al scrollear, incluidos los
+   * La barra sticky de filtros de /for-you tapa a las cards al scrollear, incluidos los
    * controles con z-10 (guardar, compartir, autor, clonar). Antes compartian capa con la barra y,
    * por venir despues en el DOM, se pintaban encima. Cada control se scrollea hasta quedar bajo la
    * barra y el punto de su centro tiene que pertenecer a la barra, no a la card.

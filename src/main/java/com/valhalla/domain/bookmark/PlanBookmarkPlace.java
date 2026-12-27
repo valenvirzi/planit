@@ -17,7 +17,7 @@ import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
- * [MARK] Una parada del itinerario copiada al guardar el plan.
+ * Una parada del itinerario copiada al guardar el plan.
  *
  * <p>{@code placeId} es una columna plana, <strong>sin FK</strong>: el lugar puede desaparecer del
  * catalogo y el snapshot tiene que seguir existiendo. Al clonar desde el snapshot se omiten las

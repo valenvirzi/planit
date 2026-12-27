@@ -7,7 +7,7 @@ import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
-/** [AUT] Las sesiones abiertas de una cuenta, para poder cerrarlas desde afuera (01-LOG AC-19). */
+/** Las sesiones abiertas de una cuenta, para poder cerrarlas desde afuera. */
 @Component
 public class UserSessions {
 

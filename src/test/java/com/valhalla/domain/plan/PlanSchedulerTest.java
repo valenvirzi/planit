@@ -14,7 +14,7 @@ import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SCH] Tests de la derivacion del itinerario: es la unica puerta por la que se escribe el horario
+ * Tests de la derivacion del itinerario: es la unica puerta por la que se escribe el horario
  * de un plan, asi que aca se fijan las reglas del slice 3 — duraciones completas, pines respetados
  * e idempotencia de la mano de la configuracion del plan.
  *

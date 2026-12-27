@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /**
- * [NGRP] T-NGRP-001/002: reglas de agrupacion por tipo, plan y ventana de 24 h; los tipos que no
+ * /002: reglas de agrupacion por tipo, plan y ventana de 24 h; los tipos que no
  * se repiten quedan sueltos y las filas leidas siguen dentro de su grupo.
  */
 public class NotificationGroupingTest {

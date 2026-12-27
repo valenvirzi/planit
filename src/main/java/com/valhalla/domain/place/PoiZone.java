@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
- * Cobertura de una zona: cuando se trajo por ultima vez ese tag en esa caja. [POI]
+ * Cobertura de una zona: cuando se trajo por ultima vez ese tag en esa caja.
  *
  * <p>Existe para distinguir "esta zona nunca se cargo" de "se cargo y Overpass no devolvio nada",
  * que sin esta fila se ven iguales, y para mostrar la antiguedad de lo que hay en el mapa sin

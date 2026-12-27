@@ -13,11 +13,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * [NOTIF] Las mismas acciones de {@link NotificationController}, para hacerlas sin recargar
+ * Las mismas acciones de {@link NotificationController}, para hacerlas sin recargar
  * ({@code pages/notifications.js}). Sin JavaScript los forms de la bandeja siguen posteando alla.
  *
  * <p>Una fila y un grupo son lo mismo: una lista de ids. Cada uno se cruza con el destinatario de
- * la sesion, asi que un id ajeno o inexistente es un no-op (AC-09). Contesta los contadores que
+ * la sesion, asi que un id ajeno o inexistente es un no-op. Contesta los contadores que
  * quedan, porque el badge del navbar incluye filas que no estan en la pagina que se ve.
  */
 @RestController

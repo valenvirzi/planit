@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * [MARK] Modelo de lectura de un guardado para la seccion "Guardados" del perfil propio.
+ * Modelo de lectura de un guardado para la seccion "Guardados" del perfil propio.
  *
  * <p>Mientras el plan siga accesible, los campos salen del <strong>plan vivo</strong> (reflejan las
  * ediciones del autor). Si no, salen del snapshot. {@code publicPlan} decide a que vista enlaza la

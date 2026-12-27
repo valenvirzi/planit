@@ -34,7 +34,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
 
 /**
- * [PABM] AC-15: la cadena /admin/** de SecurityConfig es la duena del acceso a /admin/plans*. Un
+ * La cadena /admin/** de SecurityConfig es la duena del acceso a /admin/plans*. Un
  * USER comun es redirigido a su landing (igual que /admin/places, no recibe 403) y ninguna de sus
  * requests llega al controller: se verifica ademas que no persiste nada.
  */
@@ -69,16 +69,12 @@ public class PlanAdminSecurityTest {
         .build();
   }
 
-  // --- S-01 ---
-
   @Test
   public void anonymousTrafficIsSentToLoginFromThePlansAbm() throws Exception {
     this.mockMvc.perform(get("/admin/plans"))
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrlPattern("**/admin/login"));
   }
-
-  // --- S-02 ---
 
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
@@ -87,8 +83,6 @@ public class PlanAdminSecurityTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
   }
-
-  // --- S-03 ---
 
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
@@ -106,8 +100,6 @@ public class PlanAdminSecurityTest {
     assertThat(planRepository.findAll().size(), is(before));
   }
 
-  // --- S-04 ---
-
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
   public void aCommonUserCannotDeleteAPlan() throws Exception {
@@ -118,8 +110,6 @@ public class PlanAdminSecurityTest {
 
     assertThat(planRepository.findById(plan.getId()).isPresent(), is(true));
   }
-
-  // --- S-05 ---
 
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
@@ -134,15 +124,11 @@ public class PlanAdminSecurityTest {
     assertThat(planRepository.findById(plan.getId()).orElseThrow().getActive(), is(true));
   }
 
-  // --- S-06 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void anAdminReachesThePlansAbm() throws Exception {
     this.mockMvc.perform(get("/admin/plans")).andExpect(status().isOk());
   }
-
-  // --- S-07 ---
 
   @Test
   public void anInactivePlanIsNotReadableByAnOutsider() throws Exception {
@@ -154,7 +140,7 @@ public class PlanAdminSecurityTest {
           get("/plans/{id}", plan.getId()).with(user(OUTSIDER_EMAIL).roles("USER"))
         );
 
-    // AC-14: el plan inactivo no es accesible para quien no participa; la respuesta no muestra el
+    // El plan inactivo no es accesible para quien no participa; la respuesta no muestra el
     // contenido del plan (404 o redirect, segun la ruta).
     result.andExpect(status().is(not(200)));
     assertThat(
@@ -162,8 +148,6 @@ public class PlanAdminSecurityTest {
       is(false)
     );
   }
-
-  // --- S-08 ---
 
   @Test
   public void anInactivePlanStaysReadableByItsParticipants() throws Exception {

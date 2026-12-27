@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [AUT] AC-06: qué ve quien manda un form desde una página vieja o con la sesión ya cerrada. El
+ * Qué ve quien manda un form desde una página vieja o con la sesión ya cerrada. El
  * pedido se rechaza con el mismo 403 de siempre y no se repite solo; lo que cambia es que la página
  * cuenta qué pasó y lleva de vuelta a donde se estaba, con el form fresco.
  *

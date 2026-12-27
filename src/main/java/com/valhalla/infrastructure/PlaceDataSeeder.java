@@ -168,7 +168,7 @@ public class PlaceDataSeeder implements ApplicationListener<ContextRefreshedEven
   /**
    * Idempotente: carga el catalogo si esta vacio, y si no solo corrige las ubicaciones que el
    * catalogo anterior tenia mal. Es publico porque el seeder del feed
-   * [PPV] puede llegar a correr antes que este (el orden de los listeners no esta garantizado)
+   * puede llegar a correr antes que este (el orden de los listeners no esta garantizado)
    * y necesita los lugares ya cargados para armar los itinerarios.
    */
   public synchronized void ensureSeeded() {
@@ -218,7 +218,7 @@ public class PlaceDataSeeder implements ApplicationListener<ContextRefreshedEven
     place.setName(data.name());
     place.setDescription(data.description());
     place.setCategory(data.category());
-    // [SCH] El catalogo nace con la duracion tipica de su categoria; despues se edita desde el ABM.
+    // El catalogo nace con la duracion tipica de su categoria; despues se edita desde el ABM.
     place.setDefaultDurationMinutes(PlanScheduleCalculator.defaultDurationMinutes(data.category()));
     data.location().applyTo(place);
     place.setImageUrl(data.imageUrl()); // null en todo el dataset: la vista cae al placeholder
@@ -247,7 +247,7 @@ public class PlaceDataSeeder implements ApplicationListener<ContextRefreshedEven
     double longitude,
     String imageUrl
   ) {
-    /** Los 10 lugares originales no cargan imagen: el placeholder es el default (U-09). */
+    /** Los 10 lugares originales no cargan imagen: el placeholder es el default. */
     PlaceData(
       String name,
       String description,

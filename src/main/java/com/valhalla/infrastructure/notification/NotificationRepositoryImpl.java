@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
-/** [NOTIF] Adaptador del puerto de dominio sobre Spring Data. */
+/** Adaptador del puerto de dominio sobre Spring Data. */
 @Repository
 public class NotificationRepositoryImpl implements NotificationRepository {
 

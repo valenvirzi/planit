@@ -14,7 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/** [SURPRISE] Arma el plan privado del botón "Sorprendeme" con lugares reales del catálogo. */
+/** Arma el plan privado del botón "Sorprendeme" con lugares reales del catálogo. */
 final class SurprisePlanFactory {
 
   private static final LocalTime DAY_END = LocalTime.of(23, 0);

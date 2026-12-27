@@ -63,7 +63,7 @@ const routeColor = () =>
 createApp({
   components: { ErrorText },
   setup() {
-    // [APL] Sesión server-side vía data-* (guide-js R3): /api/plans devuelve [] igual para
+    // Sesión server-side vía data-* (guide-js R3): /api/plans devuelve [] igual para
     // anónimo y para un usuario sin planes, así que el gate del picker no puede salir del
     // fetch. Sin el atributo (render fuera del controller) se asume anónimo.
     const { isLogged: loggedFlag, accountId = '', today = '' } =
@@ -136,7 +136,7 @@ createApp({
     let mapResizeObserver = null;
     let markers = [];
     const markersByPlaceId = new Map();
-    // [ITI] Capas del borrador sobre el mapa: handles propias, nunca las de los lugares.
+    // Capas del borrador sobre el mapa: handles propias, nunca las de los lugares.
     let draftMarkers = [];
     let draftRouteLine = null;
 
@@ -197,7 +197,7 @@ createApp({
       searchInput.value.focus();
     };
 
-    /* [DIS] La foto puede venir de un sitio ajeno que no responde: en vez del icono roto se
+    /* La foto puede venir de un sitio ajeno que no responde: en vez del icono roto se
        muestra la misma ilustracion que un lugar sin foto. La guarda evita el bucle si tambien
        fallara el respaldo. */
     const onImageError = ({ target }) => {
@@ -547,8 +547,8 @@ createApp({
       focusPlanStep();
     };
 
-    /* [APL] Panel de detalle: agregar a plan inline, sin modal (AC-03). Los planes propios se
-       piden una sola vez al montar. Se listan TODOS, aunque el plan ya contenga el lugar (T7):
+    /* Panel de detalle: agregar a plan inline, sin modal. Los planes propios se
+       piden una sola vez al montar. Se listan TODOS, aunque el plan ya contenga el lugar:
        filtrarlo afuera escondia el picker entero para ese lugar, y tras un alta tambien se
        desmontaba el mensaje de exito. El plan contenedor queda deshabilitado y marcado; el
        backend no rechaza duplicados (no hay 409), asi que la UI es la unica guarda. */
@@ -614,7 +614,7 @@ createApp({
       }
     };
 
-    /* [MARK] Guardar/quitar desde el sidebar. Igual que el toggle server-rendered: el estado se
+    /* Guardar/quitar desde el sidebar. Igual que el toggle server-rendered: el estado se
        pinta antes de la respuesta, el boton queda bloqueado mientras vuela y un fallo lo revierte
        y muestra el aviso de la vista. Quitar no pregunta: el aviso ofrece "Deshacer". */
     const toggleBookmark = async (plan) => {
@@ -715,7 +715,7 @@ createApp({
       draftStatus.value = place.name + ' se agregó al plan: es la parada ' + draftPlaces.value.length + '.';
     };
 
-    /* [T10] El "+" de las tarjetas (listener add-to-plan) y el detalle con el wizard abierto agregan
+    /* El "+" de las tarjetas (listener add-to-plan) y el detalle con el wizard abierto agregan
        al plan EN PROCESO. Un lugar que ya está se pregunta; el segundo toque de un doble toque no
        cuenta, ni como parada ni como pregunta. */
     const addToDraft = async (place) => {
@@ -965,12 +965,12 @@ createApp({
       el('strong', { text: place.name }),
       el('br'),
       categoryLabel(place.category),
-      // [MAPS] Como llegar desde el popup del marcador, como en explore: usa la
+      // Como llegar desde el popup del marcador, como en explore: usa la
       // direccion de texto (no la coordenada) para no mandar a otra calle, con el
       // nombre delante para desambiguar.
       el('br'),
       directionsLink(place, { class: 'link link--alone mt-1 inline-block py-1 font-medium' }),
-      // [PSHARE-004] Ver ficha: desde el popup del mapa se llega a la pagina compartible
+      // Ver ficha: desde el popup del mapa se llega a la pagina compartible
       // /places/{id} del lugar, sin salir del listado (el href es relativo a la raiz).
       el('br'),
       el('a', {
@@ -993,7 +993,7 @@ createApp({
           // El icono usa stroke="currentColor", así que este color:white es lo que
           // lo pinta de blanco sobre el fondo de categoría. Antes venía hardcodeado
           // dentro de cada SVG.
-          // data-category es el hook estable del E2E (AC-09): el color sigue pintando
+          // data-category es el hook estable del E2E: el color sigue pintando
           // el pin, pero el test no se ata a su hex.
           const badge = el('div', {
             dataset: { category: place.category },
@@ -1022,7 +1022,7 @@ createApp({
       });
     };
 
-    /* [ITI] Borrador sobre el mapa (AC-13): al agregar lugares al wizard se dibujan
+    /* Borrador sobre el mapa: al agregar lugares al wizard se dibujan
        marcadores numerados y una polyline punteada en el orden del itinerario, sin
        fitBounds (la vista la elige quien mira el mapa). Los popups se construyen con
        nodos: el nombre viene del ABM/importador, sin sanitizar (guide-js R7). El badge
@@ -1109,7 +1109,7 @@ createApp({
         categoryLabel(a).localeCompare(categoryLabel(b), 'es'));
     };
 
-    // [PPV] Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
+    // Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
     // lista vacía con su aviso en el panel, nunca rompe el mapa.
     const loadPublicPlans = async () => {
       try {
@@ -1142,7 +1142,7 @@ createApp({
       L.control.zoom({ position: 'bottomright' }).addTo(map);
       // Plans aside overlays the left edge: center on the uncovered area. En mobile es un
       // bottom-sheet a todo el ancho (no tapa un costado), asi que no hay costado que
-      // centrar: solo corre el mapa en escritorio. [MOBILE]
+      // centrar: solo corre el mapa en escritorio.
       if (window.innerWidth >= 768) {
           map.panBy([-overlayWidth('plans-aside') / 2, 0], { animate: false });
       }
@@ -1166,7 +1166,7 @@ createApp({
       // Los tres pedidos salen juntos: ninguno necesita la respuesta de otro.
       const placesLoaded = loadPlaces();
       loadPublicPlans();
-      // [APL] Planes propios para el picker del panel de detalle. El gate de visibilidad
+      // Planes propios para el picker del panel de detalle. El gate de visibilidad
       // es isLogged (server-side), no este fetch: sin sesión o sin planes la lista queda
       // vacía y el panel ofrece crear el primer plan; un fallo la deja igual.
       loadPlanOptions().catch(error => console.error('Error fetching plan options:', error));
@@ -1190,7 +1190,7 @@ createApp({
       updateMarkers();
     });
 
-    // [ITI] El overlay sigue al borrador: draftStops se recalcula con cada cambio de
+    // El overlay sigue al borrador: draftStops se recalcula con cada cambio de
     // paradas, fecha, hora de inicio, modo o minutos fijos, así que un solo watch
     // cubre los cinco (y repinta los horarios de los popups al arrancar el día más tarde).
     watch(draftStops, () => {

@@ -35,7 +35,7 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".place-item")).hasCount(3);
   }
 
-  /** [SCH] AC-27: el tramo va entre las dos paradas, con los minutos y el modo que usa el horario. */
+  /** El tramo va entre las dos paradas, con los minutos y el modo que usa el horario. */
   @Test
   void cadaParadaDiceComoSeLlegaALaSiguiente() {
     assertThat(page.locator("[data-plan-mode]")).hasText("Auto");
@@ -65,7 +65,7 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(field("travel-minutes")).hasCount(0);
   }
 
-  /** [SCH] AC-28: un horario que no se puede cumplir se guarda igual, y se dice cuál se pisa. */
+  /** Un horario que no se puede cumplir se guarda igual, y se dice cuál se pisa. */
   @Test
   void fijarUnaHoraQueRompeElOrdenAvisaSinImpedirlo() {
     String firstName = page.locator(".stop-title").first().innerText();
@@ -99,7 +99,7 @@ public class PlanStopsE2E extends E2eBase {
       .hasText("Cae antes de la fecha del plan, el " + dateLabel(this.planDate) + ".");
   }
 
-  /** [SCH] AC-28: un conflicto que aparece al reordenar se anuncia sin mover el foco. */
+  /** Un conflicto que aparece al reordenar se anuncia sin mover el foco. */
   @Test
   void unConflictoQueApareceAlReordenarSeAnuncia() {
     openStop(2);
@@ -123,12 +123,12 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator("#conflict-live")).containsText("Empieza antes de que termine");
   }
 
-  /** [REO] AC-13: el preview del arrastre respeta el día fijado, también si no es el del plan. */
+  /** El preview del arrastre respeta el día fijado, también si no es el del plan. */
   @Test
   void elArrastreMuestraElDiaFijadoDeUnaParada() {
     String pinned = isoDateIn(33);
     openStop(1);
-    // [DIS] La ficha dice el día siempre; la fila, solo cuando no es el del plan.
+    // La ficha dice el día siempre; la fila, solo cuando no es el del plan.
     assertThat(dialog().locator(".place-fact:has(dt:text-is('Día'))"))
       .containsText(dateLabel(planDate));
     saving(() -> commit("visit-date", pinned));
@@ -144,7 +144,7 @@ public class PlanStopsE2E extends E2eBase {
     page.keyboard().press("Escape");
   }
 
-  /** [STD] AC-06: la hora se cambia desde la hora, y en la ficha editar va antes que leer. */
+  /** La hora se cambia desde la hora, y en la ficha editar va antes que leer. */
   @Test
   void laHoraDeLaFilaAbreLaFichaEnEseCampo() {
     Locator time = page.locator(".stop-time").nth(1);
@@ -165,7 +165,7 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(time).isFocused();
   }
 
-  /** [SCH] AC-29: la nota se edita con el mismo tope que al crear el plan. */
+  /** La nota se edita con el mismo tope que al crear el plan. */
   @Test
   void laNotaDeUnaParadaSeEditaDesdeLaFicha() {
     openStop(0);
@@ -193,7 +193,7 @@ public class PlanStopsE2E extends E2eBase {
   }
 
   /**
-   * [SCH] AC-06: vaciar la hora y el día, en cualquier orden, vuelve al horario calculado. Con uno
+   * Vaciar la hora y el día, en cualquier orden, vuelve al horario calculado. Con uno
    * solo vacío el campo pasa a decir lo mismo que la fila.
    */
   @Test
@@ -218,7 +218,7 @@ public class PlanStopsE2E extends E2eBase {
     }
   }
 
-  /** [SCH] AC-06: el horario fijo se quita de una vez, y la ficha dice cómo quedó la parada. */
+  /** El horario fijo se quita de una vez, y la ficha dice cómo quedó la parada. */
   @Test
   void quitarElHorarioFijoVuelveAlHorarioCalculado() {
     String derived = page.locator(".stop-schedule").nth(1).innerText();
@@ -249,7 +249,7 @@ public class PlanStopsE2E extends E2eBase {
     assertEquals(derived, page.locator(".stop-schedule").nth(1).innerText());
   }
 
-  /** [SCH] AC-30: deshacer devuelve la parada entera a su lugar, también con el teclado. */
+  /** Deshacer devuelve la parada entera a su lugar, también con el teclado. */
   @Test
   void quitarUnaParadaSePuedeDeshacer() {
     openStop(1);
@@ -282,7 +282,7 @@ public class PlanStopsE2E extends E2eBase {
     assertEquals(before, page.locator(".place-item").allInnerTexts());
   }
 
-  /** [SCH] AC-30: dos bajas seguidas vuelven a su orden, y deshacer se puede reintentar. */
+  /** Dos bajas seguidas vuelven a su orden, y deshacer se puede reintentar. */
   @Test
   void variasBajasSeDeshacenEnCualquierOrdenYSiFallaSeReintenta() {
     List<String> before = page.locator(".stop-title").allInnerTexts();
@@ -319,7 +319,7 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".stop-title")).hasText(before.toArray(String[]::new));
   }
 
-  /** [SCH] AC-30: un plan puede pasar dos veces por el mismo lugar, y cada parada vuelve a la suya. */
+  /** Un plan puede pasar dos veces por el mismo lugar, y cada parada vuelve a la suya. */
   @Test
   void unaParadaDeUnLugarRepetidoSePuedeDeshacer() {
     returnToTheFirstPlace();
@@ -360,7 +360,7 @@ public class PlanStopsE2E extends E2eBase {
     assertEquals(before, page.locator(".place-item").allInnerTexts());
   }
 
-  /** [SCH] AC-30: si mientras tanto alguien volvió a agregar ese lugar, deshacer no lo duplica. */
+  /** Si mientras tanto alguien volvió a agregar ese lugar, deshacer no lo duplica. */
   @Test
   void deshacerNoRepiteUnLugarQueOtroVolvioAAgregar() {
     returnToTheFirstPlace();
@@ -376,7 +376,7 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".place-item")).hasCount(3);
   }
 
-  /** [SCH] AC-30: un lugar quitado, agregado de nuevo y vuelto a quitar no está: cualquiera vuelve, una vez. */
+  /** Un lugar quitado, agregado de nuevo y vuelto a quitar no está: cualquiera vuelve, una vez. */
   @Test
   void deshacerSirveSiElLugarSeAgregoDeNuevoYTambienSeQuito() {
     String name = page.locator(".stop-title").first().innerText();
@@ -409,7 +409,7 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".place-item")).hasCount(3);
   }
 
-  /** [STD] AC-24: con el scroll propio de la columna, un pie dice que hay más, y no tapa nada. */
+  /** Con el scroll propio de la columna, un pie dice que hay más, y no tapa nada. */
   @Test
   void elRecorridoDiceQueSigueMasAbajo() {
     Locator more = page.locator(".itinerary-more");
@@ -459,7 +459,7 @@ public class PlanStopsE2E extends E2eBase {
     assertNotEquals(0, dialog().locator(".schedule-conflict").count());
   }
 
-  /** [SCH] AC-13: lo fijado a mano se corre con el plan, y volver a la fecha de antes lo restaura. */
+  /** Lo fijado a mano se corre con el plan, y volver a la fecha de antes lo restaura. */
   @Test
   void cambiarLaFechaDelPlanCorreLasParadasFijadas() {
     openStop(1);

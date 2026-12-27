@@ -28,10 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [FOLLOW] Reglas de seguridad de seguir/dejar de seguir y del scope Siguiendo: escenarios
- * S-01..S-03 de docs/specs/19-FOLLOW.md.
+ * Reglas de seguridad de seguir/dejar de seguir y del scope Siguiendo.
  *
- * <p>El eje es la identidad: la sesion es la unica fuente del seguidor (AC-13). Los negativos
+ * <p>El eje es la identidad: la sesion es la unica fuente del seguidor. Los negativos
  * afirman el efecto sobre la tabla, no solo el status, para que un handler que trague el rechazo
  * tambien falle aca.
  */
@@ -71,8 +70,6 @@ public class FollowSecurityTest {
     this.authorId = givenUser(AUTHOR_EMAIL, "Grace", "Autora");
   }
 
-  // --- S-01 ---
-
   @Test
   public void S01_postAnonimoTerminaEnElLoginYNoCreaRelacion() throws Exception {
     // El token viaja para que el corte lo haga la cadena de seguridad, no el filtro de CSRF.
@@ -80,11 +77,9 @@ public class FollowSecurityTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrlPattern("**/auth/login*"));
 
-    // then (AC-10, AC-13): no existe follow anonimo
+    // then: no existe follow anonimo
     assertThat(this.followService.followers(this.authorId).isEmpty(), is(true));
   }
-
-  // --- S-02 ---
 
   @Test
   public void S02_laSesionMandaYUnFollowerIdInventadoNoCambiaAlSeguidor() throws Exception {
@@ -97,7 +92,7 @@ public class FollowSecurityTest {
       )
       .andExpect(status().is3xxRedirection());
 
-    // then (AC-13): la arista es del usuario de la sesion, y solo de el
+    // then: la arista es del usuario de la sesion, y solo de el
     assertThat(this.followService.isFollowing(this.viewerId, this.authorId), is(true));
     assertThat(this.followService.isFollowing(this.otherId, this.authorId), is(false));
     assertThat(
@@ -105,8 +100,6 @@ public class FollowSecurityTest {
       is(List.of(this.viewerId))
     );
   }
-
-  // --- S-03 ---
 
   @Test
   public void S03_elScopeSiguiendoNoFiltraPlanesPrivadosNiEmailsDeLosAutores() throws Exception {
@@ -123,14 +116,14 @@ public class FollowSecurityTest {
         .getResponse()
         .getContentAsString();
 
-    // then (AC-11, AC-12): la card muestra el nombre del autor, nunca su email ni lo privado
+    // then: la card muestra el nombre del autor, nunca su email ni lo privado
     assertThat(html, containsString(PUBLIC_PLAN_NAME));
     assertThat(html, containsString("Grace Autora"));
     assertThat(html, containsString(">Grace Autora</a>"));
     assertThat(html, not(containsString(PRIVATE_PLAN_NAME)));
     assertThat(html, not(containsString(AUTHOR_EMAIL)));
-    // El email del propio visitante si sale en el aria-label del avatar del navbar ([PROF],
-    // preexistente): el eje de esta asercion son las identidades de los autores del feed.
+    // El email del propio visitante si sale en el aria-label del avatar del navbar:
+    // el eje de esta asercion son las identidades de los autores del feed.
   }
 
   private UUID givenUser(String email, String firstName, String lastName) {

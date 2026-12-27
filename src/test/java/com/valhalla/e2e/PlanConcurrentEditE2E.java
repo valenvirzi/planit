@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * [REO] AC-16: otra persona agregó o quitó paradas mientras esta página seguía abierta. El cambio
+ * Otra persona agregó o quitó paradas mientras esta página seguía abierta. El cambio
  * que se intenta no se guarda, pero la página muestra el recorrido de ahora sin recargar.
  */
 public class PlanConcurrentEditE2E extends E2eBase {

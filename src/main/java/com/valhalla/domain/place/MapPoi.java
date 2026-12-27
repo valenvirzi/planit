@@ -14,7 +14,7 @@ import org.hibernate.annotations.UuidGenerator;
 
 /**
  * Un POI de Overpass que ya se trajo y quedo guardado: es lo que pinta el importador sin volver a
- * llamar al servicio publico. [POI]
+ * llamar al servicio publico.
  *
  * <p>La identidad es {@code sourceKey} ({@code osm:way/123}), no el par nombre+coordenadas: dos
  * esquinas pueden llamarse igual y un mismo punto puede moverse unos metros sin dejar de ser el

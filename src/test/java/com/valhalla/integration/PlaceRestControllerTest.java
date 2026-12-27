@@ -59,7 +59,7 @@ public class PlaceRestControllerTest {
 
   @Test
   public void shouldReturnTheWholeSeededDataset() throws Exception {
-    // I-01: el dataset del seeder llega completo (12 lugares)
+    // El dataset del seeder llega completo (12 lugares)
     List<Place> places = placesFrom(get("/api/places"));
 
     assertThat(places, hasSize(SEEDED_TOTAL));
@@ -76,7 +76,7 @@ public class PlaceRestControllerTest {
 
   @Test
   public void shouldReturnSportPlaces() throws Exception {
-    // I-02: SPORT tenia 0 lugares antes de 12-DATA, ahora al menos uno
+    // SPORT tiene al menos un lugar
     List<Place> places = placesFrom(get("/api/places").param("category", "SPORT"));
 
     assertThat(places.size(), is(greaterThanOrEqualTo(1)));
@@ -85,7 +85,7 @@ public class PlaceRestControllerTest {
 
   @Test
   public void shouldReturnOtherPlaces() throws Exception {
-    // I-03: OTHER tenia 0 lugares antes de 12-DATA, ahora al menos uno
+    // OTHER tiene al menos un lugar
     List<Place> places = placesFrom(get("/api/places").param("category", "OTHER"));
 
     assertThat(places.size(), is(greaterThanOrEqualTo(1)));
@@ -103,7 +103,7 @@ public class PlaceRestControllerTest {
 
   @Test
   public void shouldSearchPlacesByNameAsJson() throws Exception {
-    // I-04: la busqueda por nombre sigue exacta sobre el dataset nuevo
+    // La busqueda por nombre sigue exacta sobre el dataset nuevo
     List<Place> places = placesFrom(get("/api/places").param("search", "Don"));
 
     assertThat(places, hasSize(1));
@@ -122,7 +122,7 @@ public class PlaceRestControllerTest {
 
   @Test
   public void shouldReturnNullImageUrlOnEverySeededPlace() throws Exception {
-    // I-05: ningun lugar del seeder trae imagen, el placeholder es el default (AC-02)
+    // Ningun lugar del seeder trae imagen, el placeholder es el default
     List<Place> places = placesFrom(get("/api/places"));
 
     assertThat(places, hasSize(SEEDED_TOTAL));

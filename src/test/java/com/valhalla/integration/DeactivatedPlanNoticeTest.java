@@ -31,8 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [PABM] AC-25 y [NOTIF] AC-25: lo que se le cuenta a cada quien cuando PlanIt desactiva un plan y
- * cuando lo devuelve. Escenarios I-20..I-29 de 25-PABM.
+ * Lo que se le cuenta a cada quien cuando PlanIt desactiva un plan y
+ * cuando lo devuelve.
  */
 @WebIntegrationTest
 @Transactional

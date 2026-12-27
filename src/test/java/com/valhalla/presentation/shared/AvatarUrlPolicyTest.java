@@ -6,7 +6,7 @@ import static org.hamcrest.Matchers.is;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PROF] Formato del avatar URL, AC-25 de docs/specs/11-PROF.md. Tabla de casos de la spec:
+ * Formato del avatar URL:
  * galeria y https pasan; http, javascript:, data: y basura en general rechazan; vacio es
  * opcional y pasa.
  */

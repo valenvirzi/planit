@@ -222,7 +222,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(page.locator("#plan-app")).isVisible();
     assertThat(page.locator(".plan-header h1")).containsText("Plan configurable");
 
-    // [STD] AC-04: invitar vive plegado dentro de la card centrada de Participantes; se abre esa
+    // Invitar vive plegado dentro de la card centrada de Participantes; se abre esa
     // card y después el accordion (con un modal abierto el resto del documento queda inerte).
     plans.openParticipants();
     page.locator("button[aria-controls='invite-panel']").click();
@@ -236,7 +236,7 @@ public class PlanDetailConfigurationE2E extends E2eBase {
     assertThat(page.locator("#configuracion a[href='#config-roles']")).hasCount(0);
     assertThat(page.locator("#configuracion a[href='#banned-participants']")).hasCount(0);
 
-    // [STD] La configuración es una card centrada: se abre desde "Editar" de la ficha, sin scroll.
+    // La configuración es una card centrada: se abre desde "Editar" de la ficha, sin scroll.
     Locator config = page.locator("#plan-config-dialog");
     Locator configTrigger = page.locator(
       "#plan-summary button[aria-controls='plan-config-dialog']"

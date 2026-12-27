@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-/** El plan sorpresa después de creado: cómo se reconoce y qué hace "Otra sugerencia" (03-PLN). */
+/** El plan sorpresa después de creado: cómo se reconoce y qué hace "Otra sugerencia". */
 @WebIntegrationTest
 @Transactional
 class SurprisePlanIntegrationTest {

@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-/** Mis planes ya dibujado: qué grupo, en qué orden y qué dice cada tarjeta (03-PLN, AC-23 a AC-25). */
+/** Mis planes ya dibujado: qué grupo, en qué orden y qué dice cada tarjeta. */
 @WebIntegrationTest
 @Transactional
 class MyPlansIntegrationTest {

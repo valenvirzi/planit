@@ -24,7 +24,7 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * [DEMO] Un plan publicado por la propia plataforma: la agenda que PlanIt recomienda.
+ * Un plan publicado por la propia plataforma: la agenda que PlanIt recomienda.
  *
  * <p>Es el mismo tipo de plan que da de alta un admin desde {@code /admin/plans/new}, creado por el
  * camino real ({@link PlanService#createAdminPlan}), asi que el dueño es el usuario de sistema

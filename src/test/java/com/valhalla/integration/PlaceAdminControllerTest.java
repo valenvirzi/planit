@@ -96,8 +96,6 @@ public class PlaceAdminControllerTest {
         .build();
   }
 
-  // --- I-06 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldListTheSeededPlaces() throws Exception {
@@ -157,8 +155,6 @@ public class PlaceAdminControllerTest {
     assertThat(attributeValue(html, "data-description"), is(DESCRIPTION_WITH_ESCAPES));
   }
 
-  // --- I-07 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldCreateAPlaceAndShowItInTheListAndInTheApi() throws Exception {
@@ -182,8 +178,6 @@ public class PlaceAdminControllerTest {
     assertThat(places, hasSize(SEEDED_TOTAL + 1));
     assertThat(namesOf(places), hasItem("Cafe Nuevo"));
   }
-
-  // --- I-08 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -211,8 +205,6 @@ public class PlaceAdminControllerTest {
     assertThat(namesOf(placesFrom(get("/api/places"))), hasItem("Lugar Renombrado"));
   }
 
-  // --- I-09 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldDeleteAPlaceAndDropItFromTheListAndTheApi() throws Exception {
@@ -230,8 +222,6 @@ public class PlaceAdminControllerTest {
     assertThat(places, hasSize(SEEDED_TOTAL));
     assertThat(namesOf(places), not(hasItem("Lugar Borrable")));
   }
-
-  // --- I-10 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -291,8 +281,6 @@ public class PlaceAdminControllerTest {
     assertThat(placeRepository.findById(place.getId()).orElseThrow().getName(), is("Editable"));
   }
 
-  // --- I-11 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldRefuseToDeleteAPlaceThatBelongsToAPlan() throws Exception {
@@ -309,8 +297,6 @@ public class PlaceAdminControllerTest {
     assertThat(placeRepository.findById(place.getId()).isPresent(), is(true));
     assertThat(planPlaceRepository.findByPlanId(plan.getId()), hasSize(1));
   }
-
-  // --- I-48 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -338,8 +324,6 @@ public class PlaceAdminControllerTest {
     assertThat(placesList("nada que coincida"), containsString("No encontramos lugares"));
   }
 
-  // --- I-12 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldStoreANullImageUrlWhenTheFieldIsOmitted() throws Exception {
@@ -365,7 +349,7 @@ public class PlaceAdminControllerTest {
     assertThat(fromApi.getImageUrl(), is(nullValue()));
   }
 
-  // --- [SCH] duracion tipica del lugar en el ABM ---
+  // --- Duracion tipica del lugar en el ABM ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -451,7 +435,7 @@ public class PlaceAdminControllerTest {
     assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
   }
 
-  // --- coordenadas obligatorias y posibles (AC-16) ---
+  // --- coordenadas obligatorias y posibles ---
 
   @ParameterizedTest
   @CsvSource(
@@ -767,8 +751,6 @@ public class PlaceAdminControllerTest {
       .andExpect(content().string(containsString("se muestra una imagen genérica")))
       .andExpect(content().string(not(containsString("/images/place-placeholder.svg"))));
   }
-
-  // --- I-47 ---
 
   /** El form abierto desde el importador vuelve a la zona que se miraba, se guarde o se cancele. */
   @Test

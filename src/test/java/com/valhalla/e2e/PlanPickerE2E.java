@@ -8,9 +8,9 @@ import com.valhalla.e2e.views.PlansPage;
 import org.junit.jupiter.api.Test;
 
 /**
- * [APL] Picker de planes del panel de detalle de /explore, con sesión iniciada (T7).
+ * Picker de planes del panel de detalle de /explore, con sesión iniciada.
  *
- * <p>E01 es la reproducción del bug: el filtro anterior escondía el picker entero cuando
+ * <p>El primero es la reproducción del bug: el filtro anterior escondía el picker entero cuando
  * todos los planes propios ya contenían el lugar, así que el usuario logueado con planes
  * no veía ninguna forma de agregarlo desde el panel.
  */
@@ -81,7 +81,7 @@ public class PlanPickerE2E extends E2eBase {
   }
 
   /**
-   * [T9] Regresión del reporte del usuario: logueado sin planes el panel de detalle no quedaba
+   * Regresión del reporte del usuario: logueado sin planes el panel de detalle no quedaba
    * mudo. El gate pasó de la cantidad de planes a la sesión, así que ahora se ofrece crear el
    * primer plan con el wizard de la misma página.
    */
@@ -138,7 +138,7 @@ public class PlanPickerE2E extends E2eBase {
   }
 
   /**
-   * [T10] Regresión del reporte del usuario: con el wizard de creación abierto el botón del
+   * Regresión del reporte del usuario: con el wizard de creación abierto el botón del
    * panel de detalle debe agregar el lugar al plan EN PROCESO (borrador), no ofrecer crear
    * otro plan. Mismo destino que el "+" de las tarjetas.
    */

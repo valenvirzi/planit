@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [USEARCH] Buscador de personas contra la cadena real de seguridad y HSQLDB: sesion obligatoria,
+ * Buscador de personas contra la cadena real de seguridad y HSQLDB: sesion obligatoria,
  * coincidencias por nombre/apellido, estado del grafo en el boton y los estados vacios.
  */
 @WebIntegrationTest
@@ -78,8 +78,6 @@ public class UserSearchIntegrationTest {
     givenPlan("Borrador privado de Jose", this.joseId, false);
     givenPlan("Plan publico de Josefina", this.josefinaId, true);
   }
-
-  // --- T-USEARCH-002 ---
 
   @Test
   public void I01_searchRequiresASessionAndRedirectsToLogin() throws Exception {
@@ -171,8 +169,6 @@ public class UserSearchIntegrationTest {
     return results.stream().map(UserSearchResult::id).toList();
   }
 
-  // --- T-USEARCH-003 ---
-
   @Test
   public void I03_theButtonReflectsTheExistingFollowGraph() throws Exception {
     // given: el visitante ya sigue a Jose, pero no a Josefina
@@ -204,8 +200,6 @@ public class UserSearchIntegrationTest {
     assertThat(results.split("btn-app--neutral", -1).length - 1, is(2));
   }
 
-  // --- T-USEARCH-004 ---
-
   @Test
   public void I04_followingFromAResultPersistsAndReturnsToTheSameSearch() throws Exception {
     // when
@@ -234,8 +228,6 @@ public class UserSearchIntegrationTest {
     // then
     assertThat(this.followService.isFollowing(this.viewerId, this.joseId), is(false));
   }
-
-  // --- T-USEARCH-005 ---
 
   @Test
   public void I05_emptyQueryShowsTheInitialStateAndNeverListsEveryone() throws Exception {
@@ -286,7 +278,7 @@ public class UserSearchIntegrationTest {
     assertThat(html, not(containsString("José Álvarez")));
   }
 
-  // --- [FOLLOW] AC-16: una cuenta desactivada no se encuentra ni se sigue ---
+  // --- Una cuenta desactivada no se encuentra ni se sigue ---
 
   @Test
   public void I08_aDeactivatedAccountIsNotInTheResults() throws Exception {

@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** [STD] AC-22: compartir un plan privado explica antes qué va a necesitar quien reciba el link. */
+/** Compartir un plan privado explica antes qué va a necesitar quien reciba el link. */
 public class PlanShareE2E extends E2eBase {
 
   /** El menú del sistema y el portapapeles anotan qué recibieron, y si fue desde un gesto. */

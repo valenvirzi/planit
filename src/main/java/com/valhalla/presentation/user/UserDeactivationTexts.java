@@ -1,6 +1,6 @@
 package com.valhalla.presentation.user;
 
-/** [LOG] Qué implica desactivar una cuenta: antes de hacerlo, para confirmar, y después (AC-18). */
+/** Qué implica desactivar una cuenta: antes de hacerlo, para confirmar, y después. */
 final class UserDeactivationTexts {
 
   private UserDeactivationTexts() {}

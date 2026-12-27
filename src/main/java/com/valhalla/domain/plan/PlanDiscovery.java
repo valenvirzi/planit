@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** [TOP] Ranking de popularidad del feed: funcion pura, sin Spring y sin acceso a datos. */
+/** Ranking de popularidad del feed: funcion pura, sin Spring y sin acceso a datos. */
 public final class PlanDiscovery {
 
   /** Votos virtuales del prior: cuanto pesa el promedio inicial frente a los votos reales. */
@@ -21,7 +21,7 @@ public final class PlanDiscovery {
   /** Promedio del prior: un plan sin votos arranca aca. */
   static final double PRIOR_MEAN = 3.7;
 
-  /** [PABM] Email del usuario sistema dueno de los planes que se crean desde el admin. */
+  /** Email del usuario sistema dueno de los planes que se crean desde el admin. */
   public static final String PLANIT_EMAIL = "app@planit.com";
 
   private static final ZoneId BUENOS_AIRES = ZoneId.of("America/Argentina/Buenos_Aires");
@@ -42,7 +42,7 @@ public final class PlanDiscovery {
   }
 
   /**
-   * [PABM] Regla de producto: en "Populares" se destaca a lo sumo un plan de PlanIt, el mejor ubicado
+   * Regla de producto: en "Populares" se destaca a lo sumo un plan de PlanIt, el mejor ubicado
    * de la lista ya ordenada, que pasa al primer lugar. El resto conserva su puesto: en los otros
    * ordenes manda solo lo que eligio la persona y no se destaca ninguno.
    */
@@ -57,7 +57,7 @@ public final class PlanDiscovery {
     return result;
   }
 
-  /** [PABM] Plan creado por el usuario sistema del admin, reconocido por el email del dueno. */
+  /** Plan creado por el usuario sistema del admin, reconocido por el email del dueno. */
   public static boolean isPlanIt(Plan plan) {
     return (
       plan != null &&
@@ -66,12 +66,12 @@ public final class PlanDiscovery {
     );
   }
 
-  /** [PPV] Orden del sidebar publico: fecha ascendente con nulos al final, como el feed por fecha. */
+  /** Orden del sidebar publico: fecha ascendente con nulos al final, como el feed por fecha. */
   public static Comparator<Plan> publicDateOrder() {
     return eventDateOrder();
   }
 
-  /** [TOP] Promedio bayesiano: el prior pesa menos a medida que el plan junta votos. */
+  /** Promedio bayesiano: el prior pesa menos a medida que el plan junta votos. */
   public static double popularityScore(Double average, Long count) {
     long votes = count == null ? 0L : count;
     double sum = average == null ? 0.0 : average * votes;
@@ -102,7 +102,7 @@ public final class PlanDiscovery {
   }
 
   /**
-   * [TOP] Copia ordenada de {@code plans}, con el plan de PlanIt destacado: {@code
+   * Copia ordenada de {@code plans}, con el plan de PlanIt destacado: {@code
    * stream().sorted(...).toList()} nunca reordena la lista que devuelve el repositorio.
    */
   public static List<Plan> orderByPopularity(
@@ -116,7 +116,7 @@ public final class PlanDiscovery {
   }
 
   /**
-   * [SEARCH] Copia filtrada y ordenada de {@code plans}: texto, categoria y ventana de fecha se
+   * Copia filtrada y ordenada de {@code plans}: texto, categoria y ventana de fecha se
    * combinan con AND antes de aplicar el orden. {@code today} entra por parametro para no depender
    * del reloj.
    */

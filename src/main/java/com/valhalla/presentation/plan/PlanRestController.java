@@ -124,10 +124,10 @@ public class PlanRestController {
   @GetMapping("/public")
   public List<UpcomingPlan> getPublicPlans(Principal principal) {
     String currentEmail = principal == null ? null : principal.getName();
-    // [CAL] El mismo agregado del feed Thymeleaf, una query para las cinco tarjetas:
+    // El mismo agregado del feed Thymeleaf, una query para las cinco tarjetas:
     // el JSON del sidebar expone el promedio, nunca la autoria de las calificaciones.
     Map<UUID, RatingSummary> summaries = this.planRatingService.getSummariesByPlanId();
-    // [MARK] El sidebar pinta el icono desde este flag: un lookup para las cinco tarjetas y
+    // El sidebar pinta el icono desde este flag: un lookup para las cinco tarjetas y
     // ninguno sin sesion (el anonimo nunca ve el toggle).
     boolean signedIn =
       principal instanceof Authentication authentication &&

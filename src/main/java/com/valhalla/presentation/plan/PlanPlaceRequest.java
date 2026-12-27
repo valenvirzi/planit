@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * One itinerary row of the create-plan form, bound from {@code places[i].*}.
  *
- * <p>[SCH] La fila no lleva fecha ni hora: el servidor deriva el horario entero (D-7). Aceptarlas
+ * <p>La fila no lleva fecha ni hora: el servidor deriva el horario entero. Aceptarlas
  * aca volveria a abrir la puerta a itinerarios mixtos, con paradas tipeadas a mano mezcladas con las
  * calculadas.
  */
@@ -20,7 +20,7 @@ public class PlanPlaceRequest {
 
   private TransportMode transportModeToNext;
 
-  // [SCH] Traslado hacia la parada siguiente fijado a mano; vacio en el form = null = calculado.
+  // Traslado hacia la parada siguiente fijado a mano; vacio en el form = null = calculado.
   private Integer travelMinutesToNext;
 
   public PlanPlaceRequest() {}

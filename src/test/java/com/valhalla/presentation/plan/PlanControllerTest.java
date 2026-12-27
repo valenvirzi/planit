@@ -355,7 +355,7 @@ public class PlanControllerTest {
     // then
     assertThat(view.getViewName(), is(DETAIL_VIEW));
     assertThat(view.getModel().get("plan"), is(sameInstance(plan)));
-    // [SCH] Sin fecha de plan no hay jornada de referencia para el JS que agrupa por día.
+    // Sin fecha de plan no hay jornada de referencia para el JS que agrupa por día.
     assertThat(view.getModel().get("planDateIso"), is(nullValue()));
     verify(this.planServiceMock, times(1)).getParticipatingPlan(PLAN_ID, OWNER_EMAIL);
 
@@ -365,7 +365,7 @@ public class PlanControllerTest {
     assertThat(view.getModel().get("planDateIso"), is(equalTo("2026-12-31")));
   }
 
-  // --- [REO] I-01: el modelo del detalle expone los valores del seed del preview del horario ---
+  // --- El modelo del detalle expone los valores del seed del preview del horario ---
 
   @Test
   public void REO_I01_showPlan_exponeLosValoresDelSeedDelPreviewDelHorario() {
@@ -377,7 +377,7 @@ public class PlanControllerTest {
     // when
     ModelAndView view = this.controller.showPlan(PLAN_ID, this.authentication);
 
-    // then: [REO] el espejo JS del planificador (29-REO D-3) necesita los cuatro valores para
+    // then: el espejo JS del planificador necesita los cuatro valores para
     // previsualizar el horario mientras se arrastra; el flag de derivación es el del plan
     assertThat(view.getModel().get("planEventTime"), is(nullValue()));
     assertThat(view.getModel().get("planDayEndTime"), is(equalTo("23:00")));
@@ -398,7 +398,7 @@ public class PlanControllerTest {
     assertThat(view.getModel().get("planAutoSchedule"), is(false));
   }
 
-  // --- [MARK] toggle de Guardados en el detalle y en la vista publica ---
+  // --- Toggle de Guardados en el detalle y en la vista publica ---
 
   @Test
   public void T_MARK_007a_showPlan_marcaElPlanPublicoYaGuardado() {
@@ -492,7 +492,7 @@ public class PlanControllerTest {
     );
   }
 
-  /** [PLN] AC-31: el código escrito a mano vuelve a su campo con el motivo, sea cual sea. */
+  /** El código escrito a mano vuelve a su campo con el motivo, sea cual sea. */
   @Test
   public void T_PLN_120_elCodigoEscritoVuelveASuCampoConElMotivo() {
     Map<Class<? extends RuntimeException>, String> reasons = Map.of(
@@ -628,7 +628,7 @@ public class PlanControllerTest {
 
   @Test
   public void T_PVP_008_showPublicPlan_conIdInexistentePropagaPlanNotFoundException() {
-    // U-03: el id que nadie conoce sigue el mismo camino que un plan privado (U-02). La
+    // El id que nadie conoce sigue el mismo camino que un plan privado. La
     // distinción real vive en el servicio; acá se prueba que el controller no la filtra.
     when(this.planServiceMock.getSharedPlan(eq(UNKNOWN_PLAN_ID), any()))
       .thenThrow(new PlanNotFoundException());
@@ -733,7 +733,7 @@ public class PlanControllerTest {
 
   @Test
   public void T_PVP_013_showPublicPlan_administradorSinNombreNoFirmaLaVistaPrevia() {
-    // given: el nombre viaja vacío; la vista pública lo escribe "Alguien" (13-PVP AC-03)
+    // given: el nombre viaja vacío; la vista pública lo escribe "Alguien"
     Plan plan = plan(PLAN_ID, "Viaje publico");
     User admin = new User();
     admin.setEmail("admin@test.com");
@@ -755,7 +755,7 @@ public class PlanControllerTest {
     );
   }
 
-  // --- GET /for-you [PPV] (el feed vive en ForYouControllerTest) ---
+  // --- GET /for-you (el feed vive en ForYouControllerTest) ---
 
   @Test
   public void T_PVP_016_showPublicPlan_exponeElContadorDeParticipantes() {
@@ -793,7 +793,7 @@ public class PlanControllerTest {
     PlanPlace entry = new PlanPlace();
     entry.setId(ENTRY_ID);
     entry.setPlace(place);
-    // [SCH] La parada del slice 4: duración, modo del tramo y el pin del horario viajan al
+    // La parada del slice 4: duración, modo del tramo y el pin del horario viajan al
     // seed para que el detalle dibuje el rango y distinga lo fijado a mano.
     entry.setDurationMinutes(90);
     entry.setTransportModeToNext(TransportMode.BUS);
@@ -921,7 +921,7 @@ public class PlanControllerTest {
     assertThat(captor.getValue().getDescription(), is(equalTo("Un viaje largo")));
     assertThat(captor.getValue().getEventDate(), is(equalTo(LocalDate.of(2026, 12, 31))));
     assertThat(captor.getValue().getIsPublic(), is(true));
-    // [SCH] El form no manda ventana ni modo: el plan nace con los defaults del planificador.
+    // El form no manda ventana ni modo: el plan nace con los defaults del planificador.
     assertThat(captor.getValue().getDayEndTime(), is(equalTo(LocalTime.of(23, 0))));
     assertThat(captor.getValue().getTransportMode(), is(TransportMode.WALK));
     // The form is not the owner of id, shortCode or administrator, so the DTO must carry none.
@@ -960,7 +960,7 @@ public class PlanControllerTest {
     assertThat(entries.get(0).getSortOrder(), is(1));
     assertThat(entries.get(0).getDescription(), is(equalTo("primero")));
     assertThat(entries.get(0).getTransportModeToNext(), is(TransportMode.BIKE));
-    // [SCH] D-7: la fila ya no acepta fecha ni hora; el horario lo deriva el servicio.
+    // La fila ya no acepta fecha ni hora; el horario lo deriva el servicio.
     assertThat(entries.get(0).getVisitDate(), is(nullValue()));
     assertThat(entries.get(0).getVisitTime(), is(nullValue()));
     assertThat(entries.get(1).getPlace().getId(), is(OTHER_PLACE_ID));
@@ -1032,7 +1032,7 @@ public class PlanControllerTest {
 
   @Test
   public void T_PLN_069_clonePlan_redirigeAlDetalleDeLaCopia() {
-    // given (U-12)
+    // given
     Plan copy = plan(OTHER_PLAN_ID, "Viaje a Bariloche");
     when(this.planServiceMock.clonePlan(PLAN_ID, OWNER_EMAIL)).thenReturn(copy);
 
@@ -1046,7 +1046,7 @@ public class PlanControllerTest {
 
   @Test
   public void T_PLN_069b_clonePlan_tomaElEmailDeLaSesionYNoUnDuenoDelForm() {
-    // given (U-13): the cloner travels in the session; the endpoint takes no form body at all
+    // given: the cloner travels in the session; the endpoint takes no form body at all
     Authentication clonerSession = new UsernamePasswordAuthenticationToken("cloner@test.com", null);
     Plan copy = plan(OTHER_PLAN_ID, "Copia");
     when(this.planServiceMock.clonePlan(PLAN_ID, "cloner@test.com")).thenReturn(copy);
@@ -1059,7 +1059,7 @@ public class PlanControllerTest {
     verify(this.planServiceMock, times(1)).clonePlan(PLAN_ID, "cloner@test.com");
   }
 
-  // --- POST /plans/{id}/ratings [CAL] ---
+  // --- POST /plans/{id}/ratings ---
 
   @Test
   public void T_CAL_010_showPublicPlan_exponeElPromedioLaCantidadYLaCalificacionPropia() {
@@ -1083,7 +1083,7 @@ public class PlanControllerTest {
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, visitor);
 
-    // then: promedio redondeado a un decimal, count y autoría interna (AC-02/03/07)
+    // then: promedio redondeado a un decimal, count y autoría interna
     assertThat(view.getModel().get("ratingAverage"), is(equalTo(4.3)));
     assertThat(view.getModel().get("ratingCount"), is(equalTo(3L)));
     assertThat(view.getModel().get("myRating"), is(equalTo(4)));
@@ -1099,14 +1099,14 @@ public class PlanControllerTest {
     // when
     ModelAndView view = this.controller.showPublicPlan(PLAN_ID, this.authentication);
 
-    // then (AC-07): la vista muestra "Todavía sin calificaciones"
+    // then: la vista muestra "Todavía sin calificaciones"
     assertThat(view.getModel().get("ratingAverage"), is(nullValue()));
     assertThat(view.getModel().get("ratingCount"), is(equalTo(0L)));
   }
 
   @Test
   public void T_CAL_010c_showPublicPlan_anonimoNoTieneCalificacionPropia() {
-    // given: el anonimo ve el indicador pero nunca un widget de voto (AC-05)
+    // given: el anonimo ve el indicador pero nunca un widget de voto
     Plan plan = plan(PLAN_ID, "Viaje publico");
     plan.setIsPublic(true);
     when(this.planServiceMock.getSharedPlan(eq(PLAN_ID), any())).thenReturn(plan);
@@ -1140,7 +1140,7 @@ public class PlanControllerTest {
           new RedirectAttributesModelMap()
         );
 
-    // then (AC-01)
+    // then
     assertThat(
       view.getViewName(),
       is(equalTo("redirect:/plans/" + PLAN_ID + "/public#rating-saved"))
@@ -1148,7 +1148,7 @@ public class PlanControllerTest {
     verify(this.planRatingServiceMock, times(1)).rate(PLAN_ID, OWNER_EMAIL, 4);
   }
 
-  /** AC-15: la confirmación dice qué quedó guardado y si cambió algo. */
+  /** La confirmación dice qué quedó guardado y si cambió algo. */
   @Test
   public void T_CAL_024_ratePlan_confirmaLoGuardado() {
     assertThat(savedAfterVoting(null, 4), is("Guardamos tu calificación: 4 estrellas."));

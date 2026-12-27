@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * [NOTIF] Alta de eventos y lecturas del centro.
+ * Alta de eventos y lecturas del centro.
  *
  * <p>Las escrituras comparten la regla de fondo: una notificacion nunca es motivo de fallo
  * de la accion que la dispara, y no se notifica a nadie sobre si mismo. {@code notifyNewPlan} es
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
-  /** [NOTIF] Ventana anti-spam para no repetir "empezó a seguir" del mismo actor. */
+  /** Ventana anti-spam para no repetir "empezó a seguir" del mismo actor. */
   private static final Duration FOLLOWER_NOTIFICATION_WINDOW = Duration.ofHours(24);
 
   private final NotificationRepository notificationRepository;

@@ -53,9 +53,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 /**
  * ABM de planes bajo /admin/plans, espejo de {@code PlaceAdminController}: listado, alta a
  * nombre del usuario sistema, edicion de cualquier plan, activar/desactivar y baja. El detalle es
- * de solo lectura; participantes, lugares y settings se gestionan en el edit (AC-08 a AC-11,
- * AC-19, AC-20). La desactivacion oculta el plan de los listados publicos pero conserva el acceso
- * de sus participantes (AC-12 a AC-14).
+ * de solo lectura; participantes, lugares y settings se gestionan en el edit. La desactivacion
+ * oculta el plan de los listados publicos pero conserva el acceso
+ * de sus participantes.
  */
 @Controller
 @RequestMapping("/admin/plans")
@@ -67,7 +67,7 @@ public class PlanAdminController {
   private static final String PLANS = "/admin/plans";
   private static final String REDIRECT_PLANS = "redirect:" + PLANS;
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/admin/plans/";
-  // [PABM] Las operaciones de edicion vuelven al edit para seguir editando sin navegar.
+  // Las operaciones de edicion vuelven al edit para seguir editando sin navegar.
   private static final String REDIRECT_PLAN_EDIT = "redirect:/admin/plans/";
   private static final String EDIT_SUFFIX = "/edit";
   private static final String ATTR_PLAN_FORM = "planForm";
@@ -133,7 +133,7 @@ public class PlanAdminController {
     return ListReturn.valid(from);
   }
 
-  /** AC-01: los filtros se leen de forma tolerante, uno desconocido no filtra. */
+  /** Los filtros se leen de forma tolerante, uno desconocido no filtra. */
   @GetMapping
   public ModelAndView listPlans(
     @RequestParam(name = "q", required = false) String query,
@@ -165,14 +165,14 @@ public class PlanAdminController {
     return new ModelAndView(VIEW_PLANS, model);
   }
 
-  /** AC-02: el alta usa los mismos tres pasos que el usuario, a nombre del usuario sistema. */
+  /** El alta usa los mismos tres pasos que el usuario, a nombre del usuario sistema. */
   @GetMapping("/new")
   public ModelAndView showNewPlanForm() {
     return new ModelAndView(VIEW_PLAN_FORM, newFormModel(new EditPlanRequest(), null));
   }
 
   /**
-   * AC-03 y AC-19: el alta pasa por el mismo camino que el usuario ({@link PlanController#toPlan})
+   * El alta pasa por el mismo camino que el usuario ({@link PlanController#toPlan})
    * para que los lugares y el horario se deriven igual. El dueño lo decide el servicio.
    */
   @PostMapping
@@ -228,7 +228,7 @@ public class PlanAdminController {
     return confirmed(editOf(id), PlanDateMoveNotice.after("Plan actualizado.", move));
   }
 
-  /** AC-06: alterna el estado y vuelve al listado con el resultado como toast. */
+  /** Alterna el estado y vuelve al listado con el resultado como toast. */
   @PostMapping("/{id}/toggle-active")
   public ModelAndView toggleActive(
     @PathVariable UUID id,
@@ -287,7 +287,7 @@ public class PlanAdminController {
   }
 
   /**
-   * AC-20: invitacion desde el edit. Actua con la autoridad del dueño del plan; los rechazos de
+   * Invitacion desde el edit. Actua con la autoridad del dueño del plan; los rechazos de
    * negocio (ya es participante, baneado, correo inexistente) vuelven como aviso en el edit.
    */
   @PostMapping("/{id}/participants/invite")
@@ -308,7 +308,7 @@ public class PlanAdminController {
     }
   }
 
-  /** AC-11: los cuatro settings del plan, con autoSchedule incluido. */
+  /** Los cuatro settings del plan, con autoSchedule incluido. */
   @PostMapping("/{id}/settings")
   public ModelAndView updateSettings(
     @PathVariable UUID id,
@@ -331,7 +331,7 @@ public class PlanAdminController {
     return confirmed(editOf(id), "Lugar quitado del plan.");
   }
 
-  /** AC-19: alta de lugar desde el mapa del edit (el picker postea el id del catalogo). */
+  /** Alta de lugar desde el mapa del edit (el picker postea el id del catalogo). */
   @PostMapping("/{id}/places/add")
   public ModelAndView addPlace(@PathVariable UUID id, @RequestParam UUID placeId) {
     Plan plan = planService.getAnyPlan(id);

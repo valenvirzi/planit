@@ -3,22 +3,22 @@
   role="navigation" aria-label="Menú" tabindex="-1"
   class="fixed right-2 top-[var(--nav-h)] z-[1100] max-h-[calc(100dvh-var(--nav-h)-8px)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
 
-  <!-- [PROF] Menú modal del navbar (AC-17/AC-18). Renderizado como hermano del <nav> en
+  <!-- Menú modal del navbar. Renderizado como hermano del <nav> en
        base.html: los helpers E2E cuentan "body > nav a, body > nav button", y este panel no
        pertenece ahí. Por lo mismo es un div con role="navigation" y no un <nav>.
-       [A11Y] Es una lista de links, no un role="menu": se recorre con Tab. Al abrir, el foco entra
+       Es una lista de links, no un role="menu": se recorre con Tab. Al abrir, el foco entra
        al panel (tabindex -1) y no a la primera entrada, que en el celular es el buscador y
        levantaría el teclado; Escape lo devuelve al botón que lo abrió.
-       Ya no quedan entradas "Pronto": [MARK] activó "Guardados" y [FOLLOW] "Siguiendo", ambas links
+       Ya no quedan entradas "Pronto": "Guardados" y "Siguiendo" son links
        a su ancla del perfil propio. -->
 
   <!-- z 1100 y no 50: /explore llegó a dejar el <nav> sticky con z-index 1000 para ganarle a
        las capas del mapa Leaflet (~800 max), y con el z-50 original el panel quedaba DEBAJO
-       del navbar al abrir el menu. [NAV] Ese override ya no existe (brand.css aísla el mapa con
+       del navbar al abrir el menu. Ese override ya no existe (brand.css aísla el mapa con
        .leaflet-container { z-index: 0 } y el nav vuelve a z-50 en todas las páginas), pero 1100
        sigue siendo el piso correcto: gana a cualquier sticky de pagina y se mantiene debajo del
        overlay full-screen del detalle de lugar (z-[2000]): jerarquia overlay-pantalla > menu.
-       [NAV] top-[var(--nav-h)]: el panel cuelga del canto inferior de la barra, 48px en phone y
+       top-[var(--nav-h)]: el panel cuelga del canto inferior de la barra, 48px en phone y
        72px desde md. El top-16 fijo (64px) lo encimaba 8px sobre la barra de escritorio.
        El alto máximo es lo que queda de pantalla debajo de la barra, con 8px de aire: en un
        teléfono bajo o acostado las entradas no entran todas y el panel scrollea por dentro, así
@@ -42,9 +42,9 @@
       </div>
     </div>
 
-    <!-- [USEARCH] Mismo buscador que el navbar de escritorio, acotado al menu que
+    <!-- Mismo buscador que el navbar de escritorio, acotado al menu que
          existe en mobile (donde los links del nav estan ocultos). Sin boton: Enter envia el form.
-         [NAV] lg y no md: el buscador del nav de usuario recién aparece en lg. -->
+         lg y no md: el buscador del nav de usuario recién aparece en lg. -->
     <form th:action="@{/users}" method="get" role="search" th:unless="${showAdminNav}"
       class="border-b border-gray-100 px-3 py-2 lg:hidden">
       <label for="menu-user-search" class="sr-only">Buscar usuarios</label>
@@ -53,11 +53,11 @@
         class="field field--sm" />
     </form>
 
-    <!-- [MOBILE] Destinos del navbar: visibles solo por debajo de md, donde los links del
+    <!-- Destinos del navbar: visibles solo por debajo de md, donde los links del
          <nav> estan ocultos tras la hamburguesa. En desktop el panel los ignora (md:hidden / lg:hidden según la variante)
-         y el usuario sigue viendo los links de siempre en la barra. [F1/F2] Mismos labels en
+         y el usuario sigue viendo los links de siempre en la barra. Mismos labels en
          español que la barra: cada uno nombra su destino.
-         [NAV] El corte sigue al de la barra: lg con sesión de usuario, md en la variante
+         El corte sigue al de la barra: lg con sesión de usuario, md en la variante
          admin, así entre 768 y 1023px el menú no pierde los destinos que la barra esconde.
          Cada destino marca su sección con aria-current="page" igual que su link de la barra,
          y el marcado no depende solo del color: pinta negrita y subrayado. -->
@@ -107,7 +107,7 @@
     </ul>
 
     <ul class="py-1">
-      <!-- [NAV] El admin va y vuelve: "Panel de admin" en el sitio, "Ver el sitio" en /admin. -->
+      <!-- El admin va y vuelve: "Panel de admin" en el sitio, "Ver el sitio" en /admin. -->
       <li sec:authorize="hasRole('ADMIN')">
         <a th:unless="${showAdminNav}" th:href="@{/admin/home}" id="menu-admin-panel" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
@@ -156,7 +156,7 @@
         </a>
       </li>
 
-      <!-- [NOTIF] AC-05: puerta del centro en mobile. La campana del navbar desktop llega al
+      <!-- Puerta del centro en mobile. La campana del navbar desktop llega al
            mismo /notifications; este item existe porque en pantallas angostas el nav muestra
            solo iconos y el acceso real vive en el modal. -->
       <li>
@@ -187,7 +187,7 @@
         </a>
       </li>
 
-      <!-- [MARK] AC-17: Guardados ya esta activo: link al ancla de la seccion en el perfil propio.
+      <!-- Guardados ya esta activo: link al ancla de la seccion en el perfil propio.
            Comparte el patron de los demas items del menu (data-menu-item) para que el modal
            cierre al navegar. -->
       <li>
@@ -201,7 +201,7 @@
         </a>
       </li>
 
-      <!-- [MYRAT] AC-08: indice del perfil, misma forma que Guardados: el atajo /profile resuelve
+      <!-- Indice del perfil, misma forma que Guardados: el atajo /profile resuelve
            el id y el fragmento #my-ratings sobrevive al 302. -->
       <li>
         <a th:href="@{/profile#my-ratings}" id="menu-my-ratings"
@@ -216,7 +216,7 @@
         </a>
       </li>
 
-      <!-- [FOLLOW] AC-06: "Siguiendo" ya es navegable y lleva a la seccion #follow del perfil
+      <!-- "Siguiendo" ya es navegable y lleva a la seccion #follow del perfil
            propio (el atajo /profile resuelve el id y el fragmento sobrevive al 302). -->
       <li>
         <a th:href="@{/profile#follow}" id="menu-following"
@@ -232,9 +232,9 @@
       </li>
     </ul>
 
-    <!-- AC-17: logout rojo y destacado; la ruta es por rol, NO por área (mismo comentario del
+    <!-- Logout rojo y destacado; la ruta es por rol, NO por área (mismo comentario del
          navbar de siempre: /auth/logout está cerrado para ADMIN). Cada botón con id compartido
-         porque el helper E2E clica "el" logout. [C2] min-h-11 + py-3: la fila medía 36px, debajo
+         porque el helper E2E clica "el" logout. Con min-h-11 + py-3: la fila medía 36px, debajo
          del objetivo tocable de 44px que ya cumplían los items del menú. El ícono no cambia. -->
     <div class="border-t border-gray-100 px-2 pb-2 pt-1">
       <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/logout}" method="POST">

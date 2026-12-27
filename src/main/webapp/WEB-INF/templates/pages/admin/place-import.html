@@ -8,7 +8,7 @@
   <main id="place-import-page" class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
     <style>
       /* App-shell: la página no scrollea, el mapa y el panel ocupan el alto que deja la barra.
-         [NAV] El override de la barra (body>nav sticky, z-index 1000, flex-shrink 0) se retiró:
+         El override de la barra (body>nav sticky, z-index 1000, flex-shrink 0) se retiró:
          el fragmento ya trae shrink-0 y z-50, el sticky no hace nada en un body que no
          scrollea, y el mapa no puede pintar encima porque .leaflet-container es su propio
          stacking context (z-index 0, brand.css). El menú del navbar (z-[1100]) sigue arriba. */
@@ -24,7 +24,7 @@
          de 1.9, asi que la version no puede quedar en manos de un origen remoto. -->
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
 
-    <!-- [MOBILE] AC-03: como en /explore, una barra abajo elige entre la lista y el mapa, y cada uno
+    <!-- Como en /explore, una barra abajo elige entre la lista y el mapa, y cada uno
          usa todo el alto. Desde md van uno al lado del otro. El que no se ve queda invisible y no
          hidden: el mapa conserva su tamaño, así no relee la zona, y la lista su scroll. -->
     <div id="place-import-app" v-cloak
@@ -38,7 +38,7 @@
       <aside :class="{ 'max-md:invisible': tab !== 'list' }"
         class="absolute inset-x-0 top-0 bottom-12 md:static md:w-80 md:min-w-[20rem] md:shrink-0 md:min-h-0 overflow-y-auto overscroll-contain scroll-pt-32 bg-white md:border-l border-gray-200 p-4 flex flex-col gap-3 md:gap-4">
         <p aria-hidden="true" class="text-2xl font-semibold text-gray-900">Importar del mapa</p>
-        <!-- [DIS] Plegada: las dos explicaciones dejaban el tipo de lugar y el boton de carga fuera
+        <!-- Plegada: las dos explicaciones dejaban el tipo de lugar y el boton de carga fuera
              de la vista. -->
         <details class="text-sm text-gray-600">
           <summary class="flex min-h-6 items-center justify-between gap-3 pr-1 font-medium text-gray-700">Cómo funciona</summary>
@@ -246,7 +246,7 @@
         </div>
       </div>
 
-      <!-- [MOBILE] La barra de pestañas de /explore. Son dos vistas de lo mismo, siempre hay una. -->
+      <!-- La barra de pestañas de /explore. Son dos vistas de lo mismo, siempre hay una. -->
       <div role="group" aria-label="Qué ver"
         class="absolute inset-x-0 bottom-0 flex h-12 items-center justify-center gap-2 border-t border-gray-200 bg-white max-[12rem]:gap-1 md:hidden">
         <button type="button" id="tab-list" class="pill max-[12rem]:px-2!" :aria-pressed="tab === 'list'" @click="tab = 'list'">

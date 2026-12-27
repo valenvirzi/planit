@@ -263,7 +263,7 @@ public class ThemeModeE2E extends E2eBase {
     page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
   }
 
-  /** [DIS] AC-20: el foco va a "Deshacer" después de quitar algo con el teclado: ahí tiene que verse. */
+  /** El foco va a "Deshacer" después de quitar algo con el teclado: ahí tiene que verse. */
   @Test
   void theFocusRingReadsOnANoticeInBothThemes() {
     open("/for-you");

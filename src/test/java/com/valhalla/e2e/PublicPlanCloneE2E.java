@@ -10,8 +10,8 @@ import java.net.URI;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the "Clonar plan" CTA on the public plan view (E-01 of
- * docs/specs/15-CLO.md): a registered user with no access to the plan opens
+ * Browser coverage of the "Clonar plan" CTA on the public plan view: a registered user with no
+ * access to the plan opens
  * {@code /plans/{id}/public} and clones it from the CTA, landing on the copy's own detail with
  * the itinerary copied over.
  *
@@ -68,7 +68,7 @@ public class PublicPlanCloneE2E extends E2eBase {
       .locator(".place-item")
       .first()
       .waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
-    // [STD] La configuración es una card centrada: se abre antes de tocar el switch.
+    // La configuración es una card centrada: se abre antes de tocar el switch.
     plans.openPlanConfig();
     page.locator("#isPublic").check();
     page.locator("button:has-text('Guardar cambios')").click();

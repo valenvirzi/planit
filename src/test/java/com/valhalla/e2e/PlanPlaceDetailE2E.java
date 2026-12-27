@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
  */
 public class PlanPlaceDetailE2E extends E2eBase {
 
-  // [SCH] El tile FECHA del resumen dice la fecha en palabras, igual que la vista pública; el
+  // El tile FECHA del resumen dice la fecha en palabras, igual que la vista pública; el
   // input del form de edición sigue value ISO. Ambas fechas se computan en el @BeforeEach:
   // el #plan-date del wizard lleva min=${today}, así que un literal duro vence contra el reloj.
   private static final String PLAN_TIME = "20:00";
@@ -133,7 +133,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(dialog.locator("dd").last()).hasText("2");
     closeStopDetails();
 
-    // Reordering is drag and drop from the handle button (29-REO D-1: the <li> is no longer
+    // Reordering is drag and drop from the handle button (the <li> is no longer
     // draggable), and the new order survives a reload. The drop handler swaps the list
     // optimistically and saves afterwards, so the reload has to wait for that save: reloading
     // while the POST is still in flight renders the old order from the database.
@@ -168,7 +168,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [MAPS] The stop details dialog links out to Google Maps directions: the link is only rendered
+   * The stop details dialog links out to Google Maps directions: the link is only rendered
    * when the stop has an address, and its href carries that address (URL-encoded), not raw
    * coordinates — the dataset stores address and coordinates out of sync, so the link follows the
    * address the dialog shows. The itinerary list offers the same link below the stop, so a stop can
@@ -195,7 +195,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [DIS-B01] /plans/{id} trae su propio &lt;head&gt; (hasta el rediseño, con Bootstrap adentro).
+   * /plans/{id} trae su propio &lt;head&gt; (hasta el rediseño, con Bootstrap adentro).
    * El navbar compartido tiene que lucir igual que en el resto del sitio: avatar redondo con la
    * serif de la marca, fondo de token, gap real de gap-4 y wordmark en text-xl.
    */
@@ -238,18 +238,18 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertEquals(
       72.0,
       ((Number) nav.get("navHeight")).doubleValue(),
-      "[NAV] la barra mide 72px como en el resto"
+      "la barra mide 72px como en el resto"
     );
     assertEquals(
       "rgb(102, 129, 252)",
       nav.get("activeColor"),
-      "[NAV] /plans/{id} marca Mis planes en --secondary"
+      "/plans/{id} marca Mis planes en --secondary"
     );
     assertEquals("20px", nav.get("brandSize"), "wordmark en text-xl, como en el resto del sitio");
   }
 
   /**
-   * [DIS-B02/B03/B04] El modal "Ver más" es una ficha con jerarquía: título + chip de categoría,
+   * El modal "Ver más" es una ficha con jerarquía: título + chip de categoría,
    * bloques con icono para dirección, descripciones, horario/duración/día y posición; el editor
    * de horario sigue ahí para quien puede editar el plan (en este arrange, el administrador).
    * Del lado del a11y el diálogo declara aria-labelledby, recibe el foco al abrir y se cierra
@@ -268,7 +268,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(chip).containsText(Pattern.compile("\\S"));
     assertThat(chip).hasAttribute("class", Pattern.compile("cat-\\S+"));
 
-    // [MERGE] Un icono por bloque del dl: dirección, cómo llegar, 2 descripciones, horario,
+    // Un icono por bloque del dl: dirección, cómo llegar, 2 descripciones, horario,
     // duración, día y posición. La ficha de main y el horario legible de la feature se
     // conservan juntos, así que los 8 bloques del lugar del arrange (que tiene dirección)
     // llevan icono. El valor de fecha/hora viaja en el rango, arrancando en la hora de la parada.
@@ -283,11 +283,11 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(dialog).containsText(START_TIME);
     assertThat(dialog.locator(".place-facts dd").last()).hasText("1");
 
-    // [DIS-B03] owner/editor: el admin del arrange sigue viendo el editor de fecha/hora.
+    // Owner/editor: el admin del arrange sigue viendo el editor de fecha/hora.
     assertThat(dialog.locator(".visit-editor input[type='date']")).isVisible();
     assertThat(dialog.locator(".visit-editor input[type='time']")).isVisible();
 
-    // [DIS-B04] aria-labelledby y foco dentro del diálogo al abrir. El selector se ancla al
+    // aria-labelledby y foco dentro del diálogo al abrir. El selector se ancla al
     // diálogo de este detalle para no depender del orden de los <dialog> del DOM.
     assertThat(dialog).hasAttribute("aria-labelledby", "place-detail-title");
     boolean focusInside = Boolean.TRUE.equals(
@@ -302,7 +302,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(dialog).isHidden();
   }
 
-  /** [SCH] Una duración imposible se avisa en el campo y no llega a guardarse. */
+  /** Una duración imposible se avisa en el campo y no llega a guardarse. */
   @Test
   void anImpossibleVisitDurationIsExplainedAndNotSaved() {
     openPlanWithAVisit();
@@ -341,7 +341,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [STD-014] "Ver más" abre la ficha del lugar como una card más del tablero: centrada en el
+   * "Ver más" abre la ficha del lugar como una card más del tablero: centrada en el
    * viewport, con el mismo radio de 16 px, la misma superficie y sombra que las cards, y con
    * cada bloque del {@code dl} como chip de lectura (mismo fondo que los chips de la ficha del
    * plan). Antes el reset de márgenes de Tailwind dejaba el {@code <dialog>} nativo pegado al
@@ -417,7 +417,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [STD-001/003/004/005] La vista de dueño queda compacta: cada dato del plan aparece una sola
+   * La vista de dueño queda compacta: cada dato del plan aparece una sola
    * vez en el tablero (la ficha manda y el form de edición vive en la card de configuración), la
    * card de solicitudes avisa cuando no hay pendientes, "Invitar a alguien" está plegado dentro de
    * Participantes y "Agregar lugar al plan" es botón de la cabecera de "Tu recorrido".
@@ -426,7 +426,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   void keepsTheOwnerViewCompactAndWithoutRepeatedData() {
     openPlanWithAVisit();
 
-    // AC-01: los values del form de edición no están en la vista base. La card de configuración
+    // Los values del form de edición no están en la vista base. La card de configuración
     // cerrada no cuenta: display:none la saca del texto visible y del filtro de inputs visibles.
     String visibleValues = (String) page.evaluate(
       """
@@ -444,8 +444,8 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertFalse(visibleValues.contains(eventDate), "la fecha solo en la ficha: " + visibleValues);
     assertFalse(visibleValues.contains(START_TIME), "la hora solo en la ficha: " + visibleValues);
 
-    // AC-01: la ficha es la fuente de lectura — 6 chips (fecha, hora, traslado, visibilidad, código
-    // y el resumen del itinerario de 24-SCH) y una descripción con clamp de 3 líneas; el tile
+    // La ficha es la fuente de lectura — 6 chips (fecha, hora, traslado, visibilidad, código
+    // y el resumen del itinerario) y una descripción con clamp de 3 líneas; el tile
     // ADMINISTRADOR ya no existe.
     Locator summary = page.locator("#plan-summary");
     assertThat(summary.locator(".plan-chip")).hasCount(6);
@@ -459,7 +459,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     );
     assertEquals("3", lineClamp, "la descripción de la ficha se clampa a 3 líneas");
 
-    // AC-01: cada dato visible ocurre una sola vez. La hora del chip se cuenta dentro de la
+    // Cada dato visible ocurre una sola vez. La hora del chip se cuenta dentro de la
     // ficha, no en la página: el recorrido también muestra una hora —la derivada de la parada,
     // que es otro dato—.
     String text = page.locator("body").innerText();
@@ -474,13 +474,13 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertFalse(summary.innerText().contains("ADMINISTRADOR"), "el admin sale de la ficha");
     assertThat(page.locator("input[name='eventDate']:visible")).hasCount(0);
 
-    // AC-01: Participantes es la única fuente del administrador (badge "Dueño").
+    // Participantes es la única fuente del administrador (badge "Dueño").
     assertThat(page.locator("section:has(#participants-heading)")).containsText("Dueño");
 
-    // AC-03: sin solicitudes pendientes no se habla de solicitudes en ningún lado.
+    // Sin solicitudes pendientes no se habla de solicitudes en ningún lado.
     assertFalse(text.contains("olicitudes"), "sin solicitudes no hay aviso ni card");
 
-    // AC-04: "Invitar a alguien" es un accordion dentro de la card centrada de Participantes:
+    // "Invitar a alguien" es un accordion dentro de la card centrada de Participantes:
     // colapsado, con aria-expanded, que despliega el form y lo vuelve a ocultar.
     plans.openParticipants();
     Locator inviteToggle = page.locator("button[aria-controls='invite-panel']");
@@ -495,7 +495,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
     page.keyboard().press("Escape");
     assertThat(page.locator("#participants-dialog")).isHidden();
 
-    // AC-05: "Agregar lugar al plan" es un botón de la cabecera de "Tu recorrido" que despliega
+    // "Agregar lugar al plan" es un botón de la cabecera de "Tu recorrido" que despliega
     // el picker; la card propia ya no existe.
     assertThat(page.locator("h5:has-text('Agregar lugar al plan')")).hasCount(0);
     Locator addToggle = page.locator(".itinerary-panel button[aria-controls='add-place-panel']");
@@ -506,8 +506,8 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [STD-002] La edición de metadatos se abre desde el botón "Editar" de la ficha en una card
-   * centrada con el a11y del AC-18 de 17-DIS: aria-labelledby hacia su título, foco al abrir y
+   * La edición de metadatos se abre desde el botón "Editar" de la ficha en una card
+   * centrada con su a11y: aria-labelledby hacia su título, foco al abrir y
    * Escape cierra devolviendo el foco. Guarda con el mismo POST y la vista base no muestra form.
    */
   @Test
@@ -550,10 +550,10 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [STD-011/AC-10] Variante C (2026-11-03, intercambio del 2026-11-04): tablero de tres columnas
+   * Variante C (2026-11-03, intercambio del 2026-11-04): tablero de tres columnas
    * —ficha fija a la izquierda con Participantes debajo, mapa al centro y "Tu recorrido" a la
    * derecha—, sin pestañas: las tres cards se ven al cargar. La ficha no se mueve al scrollear el
-   * recorrido y la página sigue bajo el presupuesto de scroll de la spec: ≤1.500 px en desktop y
+   * recorrido y la página sigue bajo el presupuesto de scroll: ≤1.500 px en desktop y
    * ≤2.800 px en 390.
    */
   @Test
@@ -589,7 +589,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
       "el recorrido arranca a la altura de la ficha, en su propia columna"
     );
 
-    // [STD-015/AC-14] La banda del título termina donde termina el mapa: el encabezado usa las
+    // La banda del título termina donde termina el mapa: el encabezado usa las
     // mismas tres columnas del tablero y las acciones viven en la tercera. La configuración se
     // abre desde "Editar" en la ficha, así que la cabecera ya no la repite: quedan Compartir y
     // Eliminar plan, con el mismo alto.
@@ -618,7 +618,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
       .height;
     assertEquals(compartirH, eliminarH, 1.0, "las acciones de la cabecera comparten alto");
 
-    // [PRINT] Las tres acciones del dueno van en una sola fila y compactas: con el tamano
+    // Las tres acciones del dueno van en una sola fila y compactas: con el tamano
     // anterior, Eliminar plan bajaba a una segunda linea en la columna de 360 px.
     double compartirY = headerAction("Compartir").boundingBox().y;
     double imprimirY = headerAction("Imprimir").boundingBox().y;
@@ -652,7 +652,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /** Ficha, recorrido, mapa y personas, en ese orden en la pantalla y también para el teclado. */
-  /** [STD] AC-23: "Ver más" aparece solo si el texto se corta, y lo abre entero. */
+  /** "Ver más" aparece solo si el texto se corta, y lo abre entero. */
   @Test
   void aLongDescriptionOpensAndCloses() {
     String text = "Llevar abrigo y agua.\n".repeat(6) + "x".repeat(200);
@@ -787,7 +787,7 @@ public class PlanPlaceDetailE2E extends E2eBase {
   }
 
   /**
-   * [REO] La manija es un botón con pointer events (29-REO D-1): el HTML5 drag & drop del
+   * La manija es un botón con pointer events: el HTML5 drag & drop del
    * <li> ya no existe. Dispatch de la misma secuencia sintética de PointerEvent sobre el
    * handle de la primera parada —down, move hacia la ranura de la segunda y up—, así los
    * handlers y el reorder POST siguen cubiertos sin depender del pointer hit-testing.
