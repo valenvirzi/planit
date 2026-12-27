@@ -32,10 +32,11 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 - Íconos: el landing los declara inline como `<svg>` en su HTML; el resto de la app usa la
   librería vendorizada `resources/core/js/lucide.min.js`, servida en `/js/**`
   (`BaseWebConfig.addResourceHandlers`). No hay CDN.
-- No toca backend ni DB: no hay tests de unitarios ni de integración nuevos, ni migraciones, ni
-  reset de esquema. *Ampliación AC-15..AC-18 (card deuda de UI): sí hay 2 métodos E2E nuevos, pero
-  dentro de la clase existente `PlanPlaceDetailE2E` y pedidos por la card; ninguna clase de test
-  nueva.*
+- No toca backend ni DB: no hay tests de unitarios nuevos, ni migraciones, ni reset de esquema.
+  *Ampliación AC-15..AC-18 (card deuda de UI): sí hay 2 métodos E2E nuevos, pero dentro de la
+  clase existente `PlanPlaceDetailE2E` y pedidos por la card; ninguna clase de test nueva.
+  Ampliación AC-04/AC-05 (íconos inline del landing): suma un método a
+  `LandingPageIntegrationTest`, también sin clase nueva.*
 - [MOBILE] mergeada en main: el responsive ≤575 px, el explorador full-screen y el guard de
   `panBy` ya viven en el sitio; los items que tocan esas zonas conviven con esas decisiones
   (ver "Interacciones con [MOBILE]" en Notas).
