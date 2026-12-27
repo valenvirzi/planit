@@ -212,6 +212,29 @@ public class ThemeModeE2E extends E2eBase {
     page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
   }
 
+  /** Lo mismo si el navegador recordaba otro tema, de otra cuenta o de antes de cambiarlo en el celular. */
+  @Test
+  void theOtherPagesFollowEvenIfTheBrowserRememberedAnotherTheme() {
+    arrange().signInAsAdmin();
+    open("/plans");
+    awaitStyles();
+    toggleAndWaitUntilItIsSaved();
+    toggleAndWaitUntilItIsSaved();
+    page.evaluate("() => localStorage.setItem('planit-theme', 'dark')");
+    open("/for-you");
+    Page other = context.newPage();
+    other.navigate(WebPage.serverUrl() + "/plans");
+    open("/plans");
+    awaitStyles();
+    assertThat("manda el de la cuenta", theme(), is("light"));
+
+    toggleAndWaitUntilItIsSaved();
+    other.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+
+    page.goBack();
+    page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+  }
+
   @Test
   void withoutScriptsTheFormStillChangesTheTheme() {
     newContext(new Browser.NewContextOptions().setJavaScriptEnabled(false));

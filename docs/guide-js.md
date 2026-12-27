@@ -312,6 +312,7 @@ src/main/webapp/resources/core/js/
   pages/profile-edit.js    el perfil propio: selector de avatar y aviso al salir sin guardar [shipped]
   pages/notifications.js   la bandeja sin recargar: marcar, abrir un grupo, borrar, paginar [shipped]
   bookmark-toggle.js       server-rendered bookmark toggle + rollback    [shipped]
+  theme-toggle.js          "Cambiar tema" sin recargar: lo guarda en la cuenta o, si falla, envía el form [shipped]
   lib/api.js               csrfToken(), apiFetch(), ApiError, signInUrl() [shipped]
   lib/dom.js               el()                                          [shipped]
   lib/confirm-dialog.js    asks before a form with `data-confirm-title`, and for a reason with `data-confirm-reason` (components/confirm-dialog.html) [shipped]

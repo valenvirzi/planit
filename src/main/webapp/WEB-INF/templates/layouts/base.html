@@ -106,6 +106,12 @@
       let initial;
       if (preferred === "dark" || preferred === "light") {
         initial = preferred;
+        // El de otro dispositivo o de otra cuenta: si queda, elegirlo de nuevo no sería un cambio y las
+        // otras pestañas no se enterarían. Se borra en vez de pisarlo, que ellas tomarían como elección.
+        if (stored && stored !== preferred) {
+          try { localStorage.removeItem("planit-theme"); } catch (e) { /* sin storage */ }
+          stored = null;
+        }
       } else if (stored === "dark" || stored === "light") {
         initial = stored;
       } else {
