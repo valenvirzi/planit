@@ -77,7 +77,9 @@ function setupWizard(root) {
     hint.hidden = false;
   };
 
-  const showStep = (number) => {
+  /* Al cambiar de paso el foco va a la linea que nombra el paso nuevo, visible arriba del wizard
+     y corrida de la barra sticky por su scroll-mt-6. La primera pintura no mueve foco ni scroll. */
+  const showStep = (number, moveFocus = true) => {
     current = number;
     steps.forEach((section) => {
       section.hidden = Number(section.dataset.step) !== number;
@@ -90,6 +92,9 @@ function setupWizard(root) {
     next.hidden = number === LAST_STEP;
     submit.hidden = number !== LAST_STEP;
     hint.hidden = true;
+    if (!moveFocus) return;
+    label.focus({ preventScroll: true });
+    label.scrollIntoView({ block: 'start' });
   };
 
   /* Lo que cambia la lista (alta, baja, orden) se dibuja de nuevo y se avisa al picker. */
@@ -252,5 +257,5 @@ function setupWizard(root) {
   });
 
   renderDraft();
-  showStep(1);
+  showStep(1, false);
 }

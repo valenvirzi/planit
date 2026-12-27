@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PABM] E-01 a E-11 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
+ * [PABM] E-01 a E-12 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
  * listado, revisa el detalle de solo lectura, lo edita por partes y lo desactiva y borra desde la
  * lista.
  *
@@ -339,6 +339,109 @@ public class AdminPlansE2E extends E2eBase {
     page.check("#active");
     leaveForTheList();
     assertEquals(List.of(), questions);
+  }
+
+  /** AC-02: cambiar de paso lleva el foco a la línea del paso nuevo; la carga inicial no lo mueve. */
+  @Test
+  void E12_changingStepMovesFocusToTheNewStepLabel() {
+    arrange().signInAsAdmin();
+    open("/admin/plans/new");
+    awaitStyles();
+
+    assertEquals("BODY", activeElementTag(), "the first paint must not move focus");
+    assertEquals(
+      0.0,
+      ((Number) page.evaluate("() => window.scrollY")).doubleValue(),
+      "the first paint must not scroll"
+    );
+    assertFalse(
+      (Boolean) page
+        .locator("#plan-step-label")
+        .evaluate("el => el.parentElement.hasAttribute('aria-live')"),
+      "focus already announces the step, so the label does not need aria-live"
+    );
+    assertEquals("-1", page.getAttribute("#plan-step-label", "tabindex"));
+
+    page.fill("#name", "Plan admin E2E foco");
+    page.fill("#eventDate", isoDateIn(30));
+    page.focus("#plan-next");
+    page.keyboard().press("Enter");
+    awaitLabelFocused("Paso 2 de 3: Lugares");
+    awaitLayout();
+    assertLabelClearOfTheBar();
+    page.keyboard().press("Tab");
+    assertTrue(
+      (Boolean) page.evaluate(FIRST_STEP_CONTROL, "2"),
+      "Tab must land on the first control of step 2"
+    );
+
+    page.focus("#plan-prev");
+    page.keyboard().press("Enter");
+    awaitLabelFocused("Paso 1 de 3: Datos del plan");
+    awaitLayout();
+    assertLabelClearOfTheBar();
+    page.keyboard().press("Tab");
+    assertEquals("name", activeElementId(), "Tab must land on the first control of step 1");
+
+    // Un avance bloqueado no cambia el foco: ni en el paso 1 inválido ni en el paso 2 sin paradas.
+    page.fill("#name", "");
+    page.focus("#plan-next");
+    page.keyboard().press("Enter");
+    awaitLayout();
+    assertTrue(page.locator("[data-step='1']").isVisible(), "step 1 must stay visible");
+    assertFalse("plan-step-label".equals(activeElementId()), "blocked step 1 must not focus it");
+
+    page.fill("#name", "Plan admin E2E foco");
+    page.fill("#eventDate", isoDateIn(30));
+    page.focus("#plan-next");
+    page.keyboard().press("Enter");
+    awaitLabelFocused("Paso 2 de 3: Lugares");
+    page.focus("#plan-next");
+    page.keyboard().press("Enter");
+    page.locator("#plan-draft-hint").waitFor();
+    awaitLayout();
+    assertEquals("plan-next", activeElementId(), "blocked step 2 keeps focus on the button");
+  }
+
+  private static final String FIRST_STEP_CONTROL =
+    "step => { const view = document.querySelector(`[data-step='${step}']`);" +
+    " const nodes = [...view.querySelectorAll('button, input, select, textarea, a[href]')]" +
+    " .filter(n => !n.disabled && n.type !== 'hidden' && n.tabIndex >= 0" +
+    " && n.getClientRects().length > 0);" +
+    " return nodes[0] === document.activeElement; }";
+
+  private void awaitLabelFocused(String text) {
+    page.waitForFunction("() => document.activeElement.id === 'plan-step-label'");
+    assertEquals(text, page.textContent("#plan-step-label"));
+  }
+
+  private String activeElementId() {
+    return (String) page.evaluate("() => document.activeElement.id");
+  }
+
+  private String activeElementTag() {
+    return (String) page.evaluate("() => document.activeElement.tagName");
+  }
+
+  /** El rótulo del paso queda dentro del viewport y por debajo de la barra sticky si la hay. */
+  private void assertLabelClearOfTheBar() {
+    List<?> box = (List<?>) page.evaluate(
+      "() => { const label = document.getElementById('plan-step-label');" +
+      " const nav = document.querySelector('nav');" +
+      " const r = label.getBoundingClientRect();" +
+      " const n = nav.getBoundingClientRect();" +
+      " return [r.top, r.bottom, window.innerHeight," +
+      " getComputedStyle(nav).position === 'sticky' ? n.bottom : 0]; }"
+    );
+    double top = ((Number) box.get(0)).doubleValue();
+    double bottom = ((Number) box.get(1)).doubleValue();
+    double viewport = ((Number) box.get(2)).doubleValue();
+    double barBottom = ((Number) box.get(3)).doubleValue();
+    assertTrue(top >= barBottom, "label top " + top + " must be below the bar bottom " + barBottom);
+    assertTrue(
+      bottom <= viewport,
+      "label bottom " + bottom + " must fit in the viewport " + viewport
+    );
   }
 
   private void leaveForTheList() {
