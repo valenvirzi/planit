@@ -80,7 +80,9 @@
  * hubiera dos fuentes de gris, y eso es un cambio de otro tamaño. Si algún día se
  * migra, --gray pasa a ser el nombre del token de la rampa, no un sexto color. */
 
+/* El preflight de Tailwind no declara color de texto: lo que va sin clase text-* hereda el de acá. */
 body {
+  color: var(--black);
   font-family: var(--typeface-sans);
 }
 
@@ -162,13 +164,9 @@ html[data-theme="dark"] {
   --dark-danger-text: #fca5a5;
   --dark-info-text: #93c5fd;
   --dark-danger-surface: #7f1d1d;
-
-  /* Color por defecto del texto. El preflight de Tailwind no declara ninguno, así que
-     todo lo sin clase text-* hereda el negro del navegador: en claro está bien, en
-     oscuro hay que darlo vuelta desde acá. Las utilidades explícitas siguen ganando
-     (son su propia declaración). */
-  color: var(--dark-text);
 }
+
+html[data-theme="dark"] body { color: var(--dark-text); }
 
 /* --- Superficies --- */
 html[data-theme="dark"] .bg-white { background-color: var(--dark-card); }
@@ -723,7 +721,7 @@ html[data-theme="dark"] .notification-row--unread {
 
 html[data-theme="dark"] .notification-dot { background-color: var(--secondary); }
 .planit-toasts { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 10000; display: grid; gap: .75rem; width: min(26rem, calc(100vw - 3rem)); pointer-events: none; }
-.planit-toast { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--primary); border-left-width: 4px; border-radius: .75rem; background: var(--white); color: var(--black); box-shadow: 0 8px 30px #0003; pointer-events: auto; overflow-wrap: anywhere; }
+.planit-toast { display: flex; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--primary); border-radius: .75rem; background: var(--white); color: var(--black); box-shadow: 0 8px 30px #0003; pointer-events: auto; overflow-wrap: anywhere; }
 .planit-toast span { flex: 1; }
 .planit-toast { position: relative; overflow: hidden; }
 .planit-toast-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: var(--primary); transform: scaleX(0); transform-origin: left; }
@@ -731,7 +729,7 @@ html[data-theme="dark"] .notification-dot { background-color: var(--secondary); 
 .planit-toast .planit-toast-action { padding: .5rem; font-size: 1rem; font-weight: 600; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 html[data-theme="dark"] .planit-toast .planit-toast-action { color: var(--dark-text); }
 
-html[data-theme="dark"] .planit-toast { background: var(--black); color: var(--white); }
+html[data-theme="dark"] .planit-toast { border-color: var(--secondary); background: var(--black); color: var(--white); }
 
 /* --- [PRINT] Hoja imprimible del itinerario ------------------------------
    El itinerario del detalle lo pinta Vue y la vista publica lo renderiza
@@ -1673,6 +1671,8 @@ html[data-theme="dark"] .leaflet-popup-tip {
 }
 
 html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
+/* La cruz: leaflet.css la oscurece con el mouse o el foco encima, y en la tarjeta oscura se perdía. */
+html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button { color: var(--dark-text-muted); }
 
 /* El crédito va sobre un fondo entero: el de Leaflet deja pasar el 20% del mapa, y los links quedan
    por debajo de 4.5:1 encima de una calle o una vía. */

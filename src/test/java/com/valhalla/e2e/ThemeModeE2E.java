@@ -34,6 +34,7 @@ public class ThemeModeE2E extends E2eBase {
   private static final String THEME_ADDRESS = "**/profile/theme*";
   private static final String DARK_BODY = "rgb(3, 7, 18)";
   private static final String LIGHT_TEXT = "rgb(249, 250, 251)";
+  private static final String INK = "rgb(17, 24, 39)";
 
   /** Lo que le falta al anillo del botón con foco: dibujarse, contrastar y entrar entero en su aviso. */
   private static final String RING_FAILURES =
@@ -82,7 +83,7 @@ public class ThemeModeE2E extends E2eBase {
     // lo que nosotros garantizamos es que el claro original no sea el oscuro y que el toggle
     // lo devuelva tal cual.
     String lightSurface = bodyBackground();
-    String lightText = bodyTextColor();
+    assertThat("el texto por defecto es la tinta de la marca", bodyTextColor(), is(INK));
     assertThat("arranca en la superficie clara de Tailwind", lightSurface, not(is(DARK_BODY)));
 
     toggleAndWaitUntilItIsSaved();
@@ -94,8 +95,7 @@ public class ThemeModeE2E extends E2eBase {
     );
     assertThat(page.locator("html").getAttribute("data-bs-theme"), is("dark"));
     assertThat("los overrides de brand.css repintan el body", bodyBackground(), is(DARK_BODY));
-    // El preflight de Tailwind no declara color de texto: lo sin clase text-* hereda el
-    // negro del navegador. El dark fija el default en html y este body lo hereda.
+    // El preflight de Tailwind no declara color de texto: lo sin clase text-* hereda el del body.
     assertThat("el texto por defecto pasa a claro", bodyTextColor(), is(LIGHT_TEXT));
 
     page.reload();
@@ -130,7 +130,7 @@ public class ThemeModeE2E extends E2eBase {
       is("light")
     );
     assertThat("y al valor exacto de antes", bodyBackground(), is(lightSurface));
-    assertThat("y al texto del navegador de antes", bodyTextColor(), is(lightText));
+    assertThat("y a la tinta de antes", bodyTextColor(), is(INK));
   }
 
   /** Nada de lo que la persona estaba haciendo se pierde: ni el lugar, ni el foco, ni lo escrito. */

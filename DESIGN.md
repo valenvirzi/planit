@@ -211,7 +211,7 @@ Neutros fríos y un azul profundo que marca la acción; diez colores de categor�
 
 ### Neutral
 
-- **Tinta de Barra** (#111827): la barra de navegación y los titulares.
+- **Tinta de Barra** (#111827): la barra de navegación, los titulares y todo texto sin un color propio, que lo hereda de `body`.
 - **Papel** (#ffffff): tarjetas, formularios y bandas claras.
 - **Mesa** (`gray-100`): el fondo de página, y las bandas alternas del landing.
 - **Papel Interior** (`gray-50`): el panel dentro de una tarjeta y las cabeceras de tabla.
@@ -382,7 +382,7 @@ En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su cat
 
 ### Aviso temporal
 
-Aparece abajo a la derecha, con borde Azul de Ruta reforzado a la izquierda, 12px de radio y una barra de 3px que muestra el tiempo restante.
+Aparece abajo a la derecha, con un borde de 1px Azul de Ruta (Azul Señal en oscuro), 12px de radio y una barra de 3px que muestra el tiempo restante. El foco de sus botones es el anillo del sitio.
 
 ### Movimiento
 
