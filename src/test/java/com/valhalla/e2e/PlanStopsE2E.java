@@ -376,6 +376,39 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".place-item")).hasCount(3);
   }
 
+  /** [SCH] AC-30: un lugar quitado, agregado de nuevo y vuelto a quitar no está: cualquiera vuelve, una vez. */
+  @Test
+  void deshacerSirveSiElLugarSeAgregoDeNuevoYTambienSeQuito() {
+    String name = page.locator(".stop-title").first().innerText();
+    returnToTheFirstPlace();
+    // Queda una sola parada de ese lugar, la primera.
+    removeStop(3);
+    page.reload();
+    awaitStyles();
+    assertThat(page.locator(".place-item")).hasCount(3);
+    List<String> before = page.locator(".stop-title").allInnerTexts();
+    Locator undo = page.locator(".planit-toast-action");
+
+    removeStop(0);
+    addTheFirstPlaceElsewhere();
+    // La página se entera con el próximo cambio propio, que después se deshace.
+    removeStop(0);
+    assertThat(page.locator(".place-item")).hasCount(2);
+    undo.nth(1).click();
+    assertThat(page.locator(".place-item")).hasCount(3);
+    awaitIdle();
+    removeStop(2);
+
+    undo.first().click();
+    assertThat(page.locator(".place-item")).hasCount(3);
+    awaitIdle();
+    assertThat(page.locator(".stop-title")).hasText(before.toArray(String[]::new));
+
+    undo.click();
+    assertThat(page.locator("#plan-summary")).containsText(name + " ya está en el recorrido.");
+    assertThat(page.locator(".place-item")).hasCount(3);
+  }
+
   /** [STD] AC-24: con el scroll propio de la columna, un pie dice que hay más, y no tapa nada. */
   @Test
   void elRecorridoDiceQueSigueMasAbajo() {

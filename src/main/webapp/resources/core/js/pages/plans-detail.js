@@ -1397,12 +1397,12 @@ createApp({
             return planPlaces.value.indexOf(previous) + 1;
         };
 
-        /* Un plan puede pasar dos veces por el mismo lugar. De cada parada quitada se guarda cuántas
-           veces estaba su lugar, contando las que ya se habían quitado y se pueden deshacer: si
-           después hay más, alguien lo volvió a agregar. */
-        const copiesBefore = new Map();
-        const copiesOf = ({ id }) =>
-            [...planPlaces.value, ...copiesBefore.keys()].filter((stop) => stop.id === id).length;
+        /* Un plan puede pasar dos veces por el mismo lugar. Al quitar una parada se anota con qué otras
+           de su lugar convivía: si al deshacer hay una con la que nunca estuvo, el lugar se volvió a
+           agregar en su reemplazo. */
+        const twins = new WeakMap();
+        const twinsOf = (item) => twins.get(item) || twins.set(item, new Set()).get(item);
+        const copiesOf = (item) => planPlaces.value.filter((stop) => stop.id === item.id && stop !== item);
 
         const removePlace = (index, event) => {
             // Un clic sin puntero es del teclado o de un lector de pantalla.
@@ -1413,7 +1413,10 @@ createApp({
                 await itineraryRequest('/' + item.entryId, { method: 'DELETE' });
                 const index = planPlaces.value.indexOf(item);
                 delete failures.value[draftKey(item, 'remove')];
-                copiesBefore.set(item, copiesOf(item));
+                copiesOf(item).forEach((copy) => {
+                    twinsOf(item).add(copy);
+                    twinsOf(copy).add(item);
+                });
                 forgetPlace(index);
                 offerUndo(item, index, byKeyboard);
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
@@ -1445,7 +1448,7 @@ createApp({
 
         const undoRemoval = (item, index) => {
             save(async () => {
-                if (copiesOf(item) > copiesBefore.get(item)) {
+                if (copiesOf(item).some((copy) => !twinsOf(item).has(copy))) {
                     requestNotice.value = item.name + ' ya está en el recorrido.';
                     return;
                 }
@@ -1460,7 +1463,6 @@ createApp({
                     })
                 });
                 removedAfter.delete(item);
-                copiesBefore.delete(item);
                 item.entryId = entry.id;
                 applyEntry(item, entry);
                 planPlaces.value.splice(position, 0, item);
