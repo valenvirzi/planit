@@ -3,8 +3,6 @@ package com.valhalla.config;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -52,15 +50,8 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
   @Autowired
   private ApplicationContext applicationContext;
 
-  // Dev-only live reload: active when `mvn jetty:run` serves the templates in
-  // place (the directory exists at the repo root). In the packaged WAR (Docker)
-  // that path does not exist and the endpoint answers 404 instead. `live.reload=false`
-  // turns it off from a checkout too, to see the app as the WAR serves it (docs/setup.md).
   private boolean isLiveReload() {
-    return (
-      Files.exists(Path.of("src/main/webapp/WEB-INF/templates")) &&
-      !"false".equalsIgnoreCase(applicationContext.getEnvironment().getProperty("live.reload"))
-    );
+    return DevelopmentMode.isOn(applicationContext.getEnvironment());
   }
 
   @Override
@@ -219,6 +210,21 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
       return base + (url.startsWith("/") ? url : "/" + url);
     }
   }
+
+  /**
+   * Si las utilidades de Tailwind ya vienen compiladas en {@code tailwind.css}, que es lo que deja la
+   * imagen de producción (Dockerfile). En desarrollo se compilan en el navegador, y un archivo viejo
+   * que haya quedado no cuenta.
+   */
+  @Bean
+  public CompiledStyles compiledStyles() {
+    return new CompiledStyles(
+      !isLiveReload() && applicationContext.getResource("/resources/css/tailwind.css").exists()
+    );
+  }
+
+  /** Lo lee layouts/base.html para elegir entre la hoja compilada y el compilador del navegador. */
+  public record CompiledStyles(boolean present) {}
 
   /**
    * Los mensajes de {@code messages.properties}: hoy, qué decir cuando un campo no se puede

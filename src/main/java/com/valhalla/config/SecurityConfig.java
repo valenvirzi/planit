@@ -6,6 +6,7 @@ import com.valhalla.infrastructure.security.CustomAuthenticationSuccessHandler;
 import com.valhalla.infrastructure.security.HomeOnAccessDeniedHandler;
 import com.valhalla.infrastructure.security.LoginOrNotFoundEntryPoint;
 import com.valhalla.infrastructure.security.ReturningLoginEntryPoint;
+import com.valhalla.infrastructure.security.SignInLimitFilter;
 import com.valhalla.infrastructure.security.StalePageHandler;
 import com.valhalla.presentation.shared.OpenSessionMark;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -53,6 +55,9 @@ public class SecurityConfig {
   @Autowired
   private StalePageHandler stalePageHandler;
 
+  @Autowired
+  private SignInLimitFilter signInLimitFilter;
+
   // 1. Cadena para Usuarios Comunes (/auth/**) [AUT-01]
 
   @Bean
@@ -61,6 +66,7 @@ public class SecurityConfig {
     throws Exception {
     http
       .securityMatcher("/auth/**")
+      .addFilterBefore(signInLimitFilter, UsernamePasswordAuthenticationFilter.class)
       .authorizeHttpRequests(auth ->
         // "Público" acá no es "para cualquiera": es abierto a quien NO sea admin. Nadie tiene que
         // estar adentro para registrarse ni para recuperar contraseña, así que un anónimo tiene que
@@ -111,6 +117,7 @@ public class SecurityConfig {
     throws Exception {
     http
       .securityMatcher("/admin/**")
+      .addFilterBefore(signInLimitFilter, UsernamePasswordAuthenticationFilter.class)
       .authorizeHttpRequests(auth ->
         // /admin/** es de ADMIN, sin excepción: /admin/home estaba en authenticated() y dejaba
         // entrar a un USER común al home del admin. Solo el par login + validate-login queda

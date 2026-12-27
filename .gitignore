@@ -43,3 +43,6 @@ skills-lock.json
 .env
 cookies.txt
 
+
+# Built into the production image only (scripts/compile-styles.sh)
+src/main/webapp/resources/css/tailwind.css

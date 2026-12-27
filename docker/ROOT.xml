@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
+<!-- How the production Jetty deploys the app (Dockerfile). -->
+<Configure class="org.eclipse.jetty.ee10.webapp.WebAppContext">
+  <Set name="contextPath">/</Set>
+  <Set name="war"><Property name="jetty.base"/>/app</Set>
+  <!-- Jetty reads every class of every jar looking for annotations, which is a large part of the
+       start. The app only needs its WebApplicationInitializers found: its own classes, always
+       scanned, and the Spring jars those extend. -->
+  <Call name="setAttribute">
+    <Arg>org.eclipse.jetty.server.webapp.WebInfIncludeJarPattern</Arg>
+    <Arg>.*/spring-(web|webmvc|security-web)-[^/]*\.jar$</Arg>
+  </Call>
+</Configure>

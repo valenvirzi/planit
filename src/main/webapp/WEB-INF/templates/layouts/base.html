@@ -195,6 +195,11 @@
        resources/core/js/tailwind-browser.js): a @theme in an external stylesheet is never
        processed. The payoff is the utility names: bg-primary, text-category-restaurant
        and friends become real Tailwind classes instead of arbitrary-value brackets. -->
+  <!-- La imagen de producción trae ese mismo bloque ya compilado (scripts/compile-styles.sh lo lee
+       de acá), así que la página sale con estilos desde el primer cuadro: sin compilador y sin
+       escudo. Todo lo que depende de compilar en el navegador va en los th:unless de abajo. -->
+  <link th:if="${@compiledStyles.present()}" rel="stylesheet" th:href="@{/css/tailwind.css}">
+  <th:block th:unless="${@compiledStyles.present()}">
   <style type="text/tailwindcss">
     @theme {
       --color-white: var(--white);
@@ -305,6 +310,7 @@
       color: var(--star-hover);
     }
   </style>
+  </th:block>
 
   <!-- Tailwind compila en el navegador: el script vendorizado de @tailwindcss/browser recorre el
        DOM e inyecta el CSS generado (no hay paso de build). El escudo de abajo esconde la página
@@ -315,7 +321,7 @@
        blanco para siempre sin JavaScript (y el noscript de abajo lo hace explícito). El script
        inline corre mientras se parsea el head, antes de cualquier pintura, así que el escudo
        cubre también el primer cuadro. -->
-  <script>
+  <script th:unless="${@compiledStyles.present()}">
     document.documentElement.classList.add("awaiting-styles");
   </script>
   <style>
@@ -383,7 +389,7 @@
   </noscript>
   <!-- fetchpriority: la página se muestra cuando este script termina, y un script con defer baja
        con prioridad mínima, detrás de los del body y las imágenes. -->
-  <script id="tailwind-compiler" th:src="@{/js/tailwind-browser.js}" fetchpriority="high" defer></script>
+  <script th:unless="${@compiledStyles.present()}" id="tailwind-compiler" th:src="@{/js/tailwind-browser.js}" fetchpriority="high" defer></script>
   <script th:src="@{/js/toasts.js}" defer></script>
   <script defer>
     (function () {
@@ -455,6 +461,11 @@
 
       stylesWatcher.observe(document.head, { childList: true, subtree: true });
       const compiler = document.getElementById("tailwind-compiler");
+      /* Con la hoja ya compilada no hay nada que esperar. */
+      if (!compiler) {
+        reveal();
+        return;
+      }
       compiler.addEventListener("error", reveal);
       compiler.addEventListener("load", function () { setTimeout(reveal, 1000); });
       setTimeout(reveal, 20000);

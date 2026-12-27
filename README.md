@@ -13,7 +13,8 @@ docker compose up
 
 The app runs at [http://localhost:8080](http://localhost:8080).
 
-**Default credentials:** `test@unlam.edu.ar` / `password`
+**Default credentials:** `test@unlam.edu.ar` / `password`. They exist only in development: a
+deployment creates its own admin ([docs/deployment.md](docs/deployment.md)).
 
 This starts PostgreSQL + the app in Docker with hot-reload. Source code is mounted as a volume, changes reflect immediately.
 
@@ -86,6 +87,7 @@ templates Thymeleaf.
 | [Error Handling](docs/error-handling.md) | Validation, custom exceptions, GlobalExceptionHandler |
 | [Testing](docs/testing.md) | Unit tests, integration tests, E2E tests |
 | [Environment Setup](docs/setup.md) | Install Java, Maven, Docker, IDE config |
+| [Deployment](docs/deployment.md) | Production image, its variables and how it starts |
 | [Commands Reference](docs/commands.md) | Maven, Docker, and testing commands |
 | [Code Quality](docs/code-quality.md) | Checkstyle, PMD, CPD, JaCoCo, Prettier |
 | [Spec Format](docs/spec-format.md) | Spec structure: criterios, escenarios de test, referencia |
