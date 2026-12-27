@@ -454,6 +454,34 @@ public class PlanBookmarkServiceImplTest {
     assertThat(entry.administratorName(), is(nullValue()));
   }
 
+  /** El plan vivo dice cómo se llama hoy su autor, aunque al guardarlo no tuviera nombre. */
+  @Test
+  public void T_MARK_019d_getBookmarks_nombraAlAutorComoSeLlamaHoy() {
+    Plan plan = publicPlan(PLAN_ID);
+    plan.getAdministrator().setFirstName(null);
+    plan.getAdministrator().setLastName(" ");
+    PlanBookmark bookmark = snapshot(plan, user(USER_ID, EMAIL));
+    givenBookmark(bookmark, Optional.of(plan));
+    assertThat(this.bookmarkService.getBookmarks(EMAIL).get(0).administratorName(), is(""));
+
+    plan.getAdministrator().setLastName("Lovelace");
+    assertThat(this.bookmarkService.getBookmarks(EMAIL).get(0).administratorName(), is("Lovelace"));
+  }
+
+  /** Un correo cuenta como no tener nombre, y mostrar la lista no reescribe la fila. */
+  @Test
+  public void T_MARK_019e_getBookmarks_elNombreDelAutorNuncaEsUnCorreo() {
+    PlanBookmark bookmark = snapshot(publicPlan(PLAN_ID), user(USER_ID, EMAIL));
+    bookmark.getHeader().setAdministratorName("autor@test.com");
+    givenBookmark(bookmark, Optional.empty());
+
+    BookmarkEntry entry = this.bookmarkService.getBookmarks(EMAIL).get(0);
+
+    assertThat(entry.status(), is(BookmarkStatus.DELETED));
+    assertThat(entry.administratorName(), is(""));
+    verify(this.planBookmarkRepositoryMock, never()).save(any(PlanBookmark.class));
+  }
+
   // --- [SAVES] contador global de guardados por plan ---
 
   @Test

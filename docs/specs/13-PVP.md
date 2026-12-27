@@ -31,7 +31,7 @@ sesion a `/auth/login`.
 |---|----------|
 | AC-01 | `GET /plans/{id}/public` sin sesion muestra el plan: nombre, descripcion, fecha y hora del evento. La fecha se escribe con el dia y el mes en palabras ("Lunes 4 de enero · 11:00"), y con el año solo cuando no es el corriente. Las tarjetas de plan (feed, Mis planes, Guardados, perfil y ficha de lugar) y la solicitud para sumarse a un plan privado escriben el dia igual, sin la hora |
 | AC-02 | Muestra el itinerario completo: cada `PlanPlace` en orden `sortOrder`, con nombre, categoria y direccion del lugar y horario de visita. La nota de cada parada no: es una indicacion para quienes van y la leen solo quien creo el plan y quienes participan. No esta en la pagina, ni en su HTML, ni en la hoja impresa, ni en `GET /api/plans/{id}/places`. Con mas de un dia, o si el unico dia no es el del encabezado, cada jornada lleva su titulo ("Día 2 · viernes 1 de enero"). Entre dos paradas del mismo dia dice el traslado ("10 min en colectivo"). Dias, horarios y traslados son los de la hoja impresa ([PRINT]) |
-| AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes, que lo incluye: es la misma que muestra el detalle; nunca la lista de participantes ni sus emails. El nombre lleva a su perfil, salvo que la cuenta esté desactivada (01-LOG, AC-18) |
+| AC-03 | Muestra el nombre del administrador del plan (quien lo creo) y la cantidad de participantes, que lo incluye: es la misma que muestra el detalle; nunca la lista de participantes ni sus emails. El nombre lleva a su perfil, salvo que la cuenta esté desactivada (01-LOG, AC-18). Una cuenta sin nombre se muestra como "Alguien", con el mismo link; la vista previa del link y la hoja impresa (27-PRINT AC-04) no mencionan al autor |
 | AC-04 | Un plan con `isPublic = false` no muestra su contenido: sin sesion lleva al login con la vuelta y con sesion ajena a la landing de solicitud ([PET]). Un id inexistente o un link cortado responde 404 con "Este plan ya no existe o el link está incompleto"; un plan desactivado, 404 con "Este plan no está disponible por ahora" (25-PABM, AC-14). Los dos dan una salida ("Ver planes públicos"; con sesion, tambien "Mis planes") |
 | AC-05 | La vista no expone controles de edicion: sin "Eliminar plan", sin "Salir del plan", sin alta/baja ni reorden de lugares |
 | AC-06 | Los CTAs "Unirme al plan" (`POST /plans/join` con el `shortCode`) y "Clonar plan" (`POST /plans/{id}/clone`, ver [CLO]) son lo ultimo de la pagina. En una columna quedan pegados al borde de abajo mientras no entren en pantalla, sin tapar el final. En dos columnas (desde 1024px) van a continuacion de la suya, sin tapar ningun texto, y al bajar por un recorrido largo acompañan debajo de la barra de navegacion. No se fijan con el aviso de vuelta a la vista (AC-14) ni en pantallas de menos de 30rem de alto |
@@ -69,6 +69,7 @@ sesion a `/auth/login`.
 | U-12 | `showPublicPlan()` expone `latitude`/`longitude` de cada parada en `itineraryPlaces` (lo que consume el mapa) | AC-12 |
 | U-13 | `showPlan()` redirige a `/plans/{id}/public` a quien no participa, con sesion o sin ella, sin cargar el detalle; a un baneado o ante un plan desactivado no redirige | AC-10 |
 | U-14 | `showPublicPlan()` expone los dias de la hoja impresa y la ficha de cada parada en el mismo orden | AC-02 |
+| U-16 | `showPublicPlan()` de un autor sin nombre deja `administratorName` vacio y la vista previa sin autor | AC-03 |
 
 ### Tests Unitarios (`presentation/plan/PlanDatesTest.java`)
 
@@ -132,6 +133,7 @@ sesion a `/auth/login`.
 | S-07 | Link de plan inexistente, cortado o con texto de mas, sin sesion → 404 con el mensaje y la salida | AC-04 |
 | S-08 | Las rutas protegidas, de `/plans/**` y del resto, siguen redirigiendo al login sin sesion | AC-10 |
 | S-09 | `GET /api/plans/{id}/places` de un plan publico trae la nota solo a quien lo creo o participa (`PlanPlaceSecurityTest`) | AC-02 |
+| S-10 | De un autor sin nombre, la vista publica dice "Alguien" con el link a su perfil, y su email no sale en la vista publica, el feed, la API, el perfil ni el detalle | AC-03, AC-04 |
 
 ### E2E (minimos)
 
@@ -290,17 +292,10 @@ private static String currentEmail(Authentication authentication) {
   }
   return authentication.getName();
 }
-
-private static String displayName(User user) {
-  if (user == null) {
-    return "";
-  }
-  String first = user.getFirstName() == null ? "" : user.getFirstName().trim();
-  String last = user.getLastName() == null ? "" : user.getLastName().trim();
-  String full = (first + " " + last).trim();
-  return full.isEmpty() ? user.getEmail() : full;
-}
 ```
+
+El nombre del autor sale de `User.getFullName()`, vacio si la cuenta no tiene; "Alguien" lo escribe la
+vista.
 
 `placeView()` ya existe y es private static en la misma clase: se reutiliza tal cual, sin
 duplicarlo.

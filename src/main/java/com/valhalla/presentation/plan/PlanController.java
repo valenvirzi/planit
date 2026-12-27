@@ -191,7 +191,7 @@ public class PlanController {
     // [PRINT] La cabecera impresa firma el plan como la publica: autor y codigo corto, que el
     // detalle no necesitaba hasta ahora. El codigo va en una clave propia: la vista publica
     // tiene su `shortCode` en el modelo pero no puede renderizarlo (PVP AC-04).
-    model.put("administratorName", displayName(plan.getAdministrator()));
+    model.put("administratorName", PlanFeedCards.authorName(plan));
     model.put("printShortCode", plan.getShortCode());
     // [SCH] El JS compara la fecha de cada parada contra esta para no repetir el Día 1 en cada
     // una: sin la fecha del plan, la lista no puede saber cuál es la jornada de referencia.
@@ -324,8 +324,8 @@ public class PlanController {
     model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
     // [SCH] Mismo resumen que el detalle: el plan se lee con sus numeros en las dos vistas.
     model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
-    // AC-03: "Creado por" en la vista pública; sin nombre de visualización se usa el email.
-    model.put("administratorName", displayName(plan.getAdministrator()));
+    // AC-03: sin nombre viaja vacío. La vista escribe "Alguien" y la hoja impresa no lo menciona.
+    model.put("administratorName", PlanFeedCards.authorName(plan));
     // [PROF] AC-22: el autor linkea a su perfil público, si ese perfil abre.
     model.put("administratorId", plan.getAuthorProfileId());
     // Cuánta gente va, con quien organiza incluido: la misma cuenta que muestra el detalle. Es el
@@ -359,7 +359,7 @@ public class PlanController {
    * el prefijo absoluto de siteOrigin, que respeta PUBLIC_BASE_URL).
    */
   private void addPublicMeta(Map<String, Object> model, Plan plan) {
-    String creator = displayName(plan.getAdministrator());
+    String creator = PlanFeedCards.authorName(plan);
     model.put("pageTitle", plan.getName());
     model.put("ogTitle", creator.isBlank() ? plan.getName() : plan.getName() + " · por " + creator);
     model.put("ogType", "website");
@@ -530,20 +530,6 @@ public class PlanController {
       return null;
     }
     return authentication.getName();
-  }
-
-  /**
-   * Nombre con el que se firma el plan en la vista pública. Prefiere el nombre real y cae al
-   * email: el "Creado por" nunca queda en blanco (13-PVP AC-03, decisión de 14-PPV).
-   */
-  private static String displayName(User user) {
-    if (user == null) {
-      return "";
-    }
-    String first = user.getFirstName() == null ? "" : user.getFirstName().trim();
-    String last = user.getLastName() == null ? "" : user.getLastName().trim();
-    String full = (first + " " + last).trim();
-    return full.isEmpty() ? user.getEmail() : full;
   }
 
   @PostMapping

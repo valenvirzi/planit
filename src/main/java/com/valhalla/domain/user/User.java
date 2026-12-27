@@ -7,6 +7,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.hibernate.annotations.UuidGenerator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -82,6 +84,18 @@ public class User {
 
   public void setLastName(String lastName) {
     this.lastName = lastName;
+  }
+
+  /**
+   * El nombre con el que se muestra a esta persona: nombre y apellido, o el que haya. Vacío si no
+   * cargó ninguno: cada vista dice qué se lee entonces ("Alguien", o nada).
+   */
+  public String getFullName() {
+    return Stream
+      .of(firstName, lastName)
+      .filter(name -> name != null && !name.isBlank())
+      .map(String::trim)
+      .collect(Collectors.joining(" "));
   }
 
   public String getRole() {

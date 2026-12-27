@@ -63,7 +63,7 @@ public final class PlanFeedCards {
       plan.getDescription(),
       plan.getEventDate() == null ? null : plan.getEventDate().toString(),
       plan.getPlanPlaces().size(),
-      feedDisplayName(plan.getAdministrator()),
+      authorName(plan),
       plan.getAdministrator() == null ? null : plan.getAdministrator().getId(),
       PlanCovers.coverFor(plan),
       roundOneDecimal(summary.average()),
@@ -131,16 +131,11 @@ public final class PlanFeedCards {
   }
 
   /**
-   * [PPV] Nombre visible del administrador en el feed. Sin nombre registrado queda vacio y la vista
-   * oculta la linea: AC-09 prohibe exponer emails en el listado, a diferencia del helper de la
-   * vista publica del plan, que usa el email como ultimo recurso.
+   * El nombre de quien creo el plan, vacio si la cuenta no tiene o el plan no tiene autor. Nunca un
+   * email (14-PPV AC-09, 13-PVP AC-03): sin nombre, cada vista decide si lo dice o lo omite.
    */
-  private static String feedDisplayName(User user) {
-    if (user == null) {
-      return "";
-    }
-    String first = user.getFirstName() == null ? "" : user.getFirstName();
-    String last = user.getLastName() == null ? "" : user.getLastName();
-    return (first + " " + last).trim();
+  static String authorName(Plan plan) {
+    User author = plan.getAdministrator();
+    return author == null ? "" : author.getFullName();
   }
 }

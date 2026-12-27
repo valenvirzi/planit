@@ -89,7 +89,7 @@ public class PlanBookmark {
     User author = plan.getAdministrator();
     if (author != null) {
       bookmark.header.setAdministratorId(author.getId());
-      bookmark.header.setAdministratorName(displayNameOf(author));
+      bookmark.header.setAdministratorName(author.getFullName());
     }
     int order = 1;
     for (PlanPlace entry : plan.getPlanPlaces()) {
@@ -123,15 +123,6 @@ public class PlanBookmark {
       .filter(Objects::nonNull)
       .max(Comparator.naturalOrder())
       .orElse(null);
-  }
-
-  /** Nombre para mostrar, con el email como ultimo recurso cuando no hay nombre cargado. */
-  public static String displayNameOf(User user) {
-    String name =
-      ((user.getFirstName() == null ? "" : user.getFirstName()) +
-        " " +
-        (user.getLastName() == null ? "" : user.getLastName())).trim();
-    return name.isEmpty() ? user.getEmail() : name;
   }
 
   public void addPlace(PlanBookmarkPlace place) {
