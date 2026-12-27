@@ -14,6 +14,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -1003,7 +1004,39 @@ public class ProfileControllerIntegrationTest {
       .andExpect(redirectedUrl("/admin/home"));
   }
 
-  // --- S-07: el POST de tema exige CSRF ---
+  // --- I-35: el cambio en el lugar guarda sin redirigir ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void themePutSavesThePreferenceWithoutLeavingThePage() throws Exception {
+    this.mockMvc.perform(put("/profile/theme").with(csrf()).param("theme", "dark"))
+      .andExpect(status().isNoContent());
+
+    assertThat(
+      userRepository.findById(selfId).orElseThrow().getThemePreference(),
+      is(equalTo("dark"))
+    );
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void themePutRejectsAValueOutsideLightAndDarkWithoutWriting() throws Exception {
+    this.mockMvc.perform(put("/profile/theme").with(csrf()).param("theme", "sepia"))
+      .andExpect(status().isBadRequest());
+
+    assertThat(userRepository.findById(selfId).orElseThrow().getThemePreference(), is(nullValue()));
+  }
+
+  // --- S-07: el guardado del tema exige CSRF ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void themePutWithoutCsrfIsRejected() throws Exception {
+    this.mockMvc.perform(put("/profile/theme").param("theme", "dark"))
+      .andExpect(status().isForbidden());
+
+    assertThat(userRepository.findById(selfId).orElseThrow().getThemePreference(), is(nullValue()));
+  }
 
   @Test
   @WithMockUser(username = SELF_EMAIL)

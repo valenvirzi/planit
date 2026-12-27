@@ -177,14 +177,9 @@ public class ExploreDarkContrastE2E extends E2eBase {
       "() => document.querySelectorAll('#explore-app > aside article').length >= 10"
     );
 
-    // El toggle es un submit POST: el click espera la navegacion de vuelta.
     page.click("body > nav button[data-theme-toggle]");
     page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
     assertThat(page.locator("html").getAttribute("data-theme"), is("dark"));
-    // El toggle recarga la pagina: hay que esperar de nuevo a que Vue pinte las tarjetas.
-    page.waitForFunction(
-      "() => document.querySelectorAll('#explore-app > aside article').length >= 10"
-    );
 
     page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Crear plan")).click();
     page.waitForSelector("#plans-aside");

@@ -67,11 +67,7 @@ public class PrintItineraryE2E extends E2eBase {
   @Test
   void E_PRINT_03_darkThemeStillPrintsBlackTextOnWhite() {
     openPlanWithTwoStops();
-    page.evaluate("() => { window.__beforeToggle = true; }");
     page.click("body > nav button[data-theme-toggle]");
-    // El toggle es un POST que vuelve a esta misma pagina: hay que medir la recargada.
-    page.waitForFunction("() => !window.__beforeToggle && document.readyState === 'complete'");
-    awaitStyles();
     assertThat(page.locator("html")).hasAttribute("data-theme", "dark");
 
     page.emulateMedia(new Page.EmulateMediaOptions().setMedia(Media.PRINT));

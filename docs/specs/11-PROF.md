@@ -25,6 +25,8 @@
 > /profile/theme` (CSRF + `theme` + `redirect`). La entrada "Tema" del modal se retiró y la
 > sesión anónima ya no tiene ningún control de tema: sigue al sistema. El `redirect` vuelve a la
 > página actual, `/admin/**` incluido (`CurrentUserControllerAdvice.themeRedirectUrl`).
+> **v2.9 (2026-12-27):** con JavaScript, el tema cambia sin recargar: `js/theme-toggle.js` lo guarda
+> con `PUT /profile/theme` y el form queda para cuando no hay JS o no se pudo guardar.
 
 ## Objetivo
 
@@ -102,7 +104,7 @@ futuro.
 | AC-18 | Las entradas "pronto" (Guardados, Siguiendo) se renderizan deshabilitadas con etiqueta "Pronto", sin `<a>`/`<button>` navegables — no navegan hasta que su feature (MARK/FOLLOW) aterrice |
 | AC-19 | El perfil propio contiene secciones placeholder no interactivas dentro de la página: Guardados (`#bookmarks`) y Seguidores (`#follow`) — ancladas y listas para activar. La sección Tema (`#theme`) se retiró en v2.4: el control de tema vive en el navbar, nunca en la vista |
 | AC-20 | `GET /profile/{id}` con id inexistente → 404 |
-| AC-21 | La preferencia de tema persiste por usuario: autenticado sobre el usuario (`themePreference` vía `POST /profile/theme`) y se recupera al loguearse en cualquier dispositivo. **v2.7:** el toggle standalone del navbar existe solo para la sesión autenticada y es un form POST (no escribe solo localStorage, que se revertiría); el anónimo no tiene control de tema y sigue al sistema. El tema se resuelve server-side por un `<meta name="theme-preference">` leído por el script temprano de `base.html` (preferencia > localStorage > sistema) |
+| AC-21 | La preferencia de tema persiste por usuario: autenticado sobre el usuario (`themePreference` vía `POST /profile/theme`) y se recupera al loguearse en cualquier dispositivo. **v2.7:** el toggle standalone del navbar existe solo para la sesión autenticada y es un form POST (no escribe solo localStorage, que se revertiría); el anónimo no tiene control de tema y sigue al sistema. El tema se resuelve server-side por un `<meta name="theme-preference">` leído por el script temprano de `base.html` (preferencia > localStorage > sistema). **v2.9:** el cambio se ve en el lugar: la página no recarga ni se corre, el foco sigue en el botón, y lo escrito y los paneles abiertos quedan como estaban. Un lector de pantalla escucha "Tema oscuro" o "Tema claro". Con varios clics seguidos queda el último, también si se cambia de página antes de que termine de guardarse. Las otras pestañas y la página a la que se vuelve con "Atrás" toman el mismo tema. Si no se pudo guardar, se envía el form como sin JS |
 | AC-22 | Todo nombre de usuario en vistas de planes es un link a `/profile/{id}`: autor en la lista pública (`public-list.html`) y la ficha pública (`public.html`); en el detalle interno (`detail.html`) el administrador deja de mostrarse por email y pasa a nombre + link, y los participantes también son clickeables. Las vistas admin no cambian |
 | AC-23 | El registro no pide avatar: la cuenta nueva entra con el avatar de iniciales y se elige en el perfil (AC-24) |
 | AC-24 | El perfil de edición permite elegir avatar con un selector rotulado "Avatar": sin imagen, que muestra la inicial de la persona, 3 avatars incluidos y "URL de una imagen propia"; vacío = iniciales |
@@ -183,6 +185,7 @@ infra de upload).
 | I-32 | `POST /profile` con nombre en blanco y un avatar que no sirve → los dos errores, el valor rechazado en su campo enlazado con el error, el apellido escrito y el preview sin esa dirección; un avatar de galería elegido se conserva | AC-30 |
 | I-33 | La navegación principal tiene nombre; en `/plans` el menú marca solo "Mis planes", en `/admin/users` solo "Usuarios" y en `/notifications` ninguno | AC-17 |
 | I-34 | El título de la vista pública lleva el nombre de la persona, escapado; sin nombre queda "Perfil - PlanIt" | AC-13 |
+| I-35 | `PUT /profile/theme` guarda el tema y responde 204; un `theme` inválido responde 400 sin escribir | AC-21 |
 
 ### Tests Unitarios (`presentation/profile/ProfileControllerTest.java`)
 
@@ -200,7 +203,7 @@ infra de upload).
 | S-04 | `GET /profile/{idAjeno}` con sesión USER nunca contiene el email/rol de ese usuario (ni el texto del form de edición) | AC-13 |
 | S-05 | `GET /profile` sin sesión → redirect a `/auth/login` (default chain); `GET /profile/{idAjeno}` sin sesión → 200 con la vista pública | AC-05, AC-12, AC-13 |
 | S-06 | No hay endpoint de escritura con id ajeno: `POST` sobre `/profile/{idAjeno}` no existe como superficie (405/404) | AC-04 |
-| S-07 | `POST /profile/theme` sin token CSRF → 403 | AC-21 |
+| S-07 | `POST` y `PUT /profile/theme` sin token CSRF → 403, sin escribir | AC-21 |
 | S-08 | La vista pública ANÓNIMA no renderiza marcado de edición: ni campos de form, ni link a `/profile/change-password`, ni datos privados | AC-13 |
 
 ### E2E (minimos)
@@ -211,7 +214,7 @@ infra de upload).
 | E-02 | `ProfileViewE2E#changingThePasswordClosesTheOtherDevicesAndKeepsThisOne` | Login en dos dispositivos → cambiar contraseña: una corta y una que no coincide se avisan sin enviar; con la correcta, acá sigue adentro y el otro dispositivo pide entrar de nuevo | AC-07, AC-08, AC-09 |
 | E-03 | `ProfileViewE2E` | Login (USER) → click avatar → modal con sus entradas e iconos; "Guardados"/"Siguiendo" disabled y NO navegan; "Ver perfil" lleva a `/profile/{id}`; Log Out (rojo) cierra sesión | AC-17, AC-18 |
 | E-04 | `ProfileViewE2E` | Login → completar avatar URL → el avatar se renderiza; dejarlo vacío → vuelve el avatar de iniciales | AC-16 |
-| E-05 | `ThemeModeE2E` | Login → click el toggle del navbar → la página repinta → reload lo conserva → contexto nuevo + login devuelve el modo desde el meta del servidor (`themePreference`). Anónimo: sin control de tema, sin persistencia propia; cubierto por `ThemeModeE2E` | AC-21 |
+| E-05 | `ThemeModeE2E` | Login → click el toggle del navbar → la página repinta → reload lo conserva → contexto nuevo + login devuelve el modo desde el meta del servidor (`themePreference`). Lo escrito, el lugar y el foco siguen como estaban; queda el último de varios clics aunque se cambie de página; si el guardado falla va el form; sin JS funciona igual; "Atrás" y las otras pestañas siguen al último. Anónimo: sin control de tema, sin persistencia propia; cubierto por `ThemeModeE2E` | AC-21 |
 | E-06 | `ProfileViewE2E` | Login → editar avatar → elegir uno default → se renderiza en navbar y perfil; elegir "URL propia" → se renderiza; vacío → vuelve el avatar de iniciales | AC-24, AC-16 |
 | E-07 | `ProfileViewE2E` | Enter en el avatar → el foco entra al menú → Tab llega a la primera entrada → Escape cierra y devuelve el foco al avatar; al salir con Tab o Shift+Tab el menú se cierra y el foco sigue en la página | AC-28, AC-17 |
 | E-08 | `ProfileViewE2E` | Admin: del sitio al panel y del panel al sitio desde el menú | AC-27 |
@@ -413,6 +416,10 @@ public class ProfileController {
             : LoginRedirects.landingFor(authentication);
         return "redirect:" + target;         // volver a donde estaba el usuario
     }
+
+    @PutMapping("/theme")                    // v2.9, el mismo guardado sin salir de la página → 204
+    public ResponseEntity<Void> saveThemeInPlace(@RequestParam("theme") String theme,
+                                                 Authentication authentication) { ... }
 }
 ```
 

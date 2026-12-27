@@ -116,6 +116,7 @@ public class UnknownRouteSecurityTest {
       "POST, /notifications/read-all",
       "POST, /profile",
       "POST, /profile/theme",
+      "PUT, /profile/theme",
       "POST, /users/" + ID + "/follow",
       "POST, /for-you",
       "POST, /api/plans/" + ID + "/places",

@@ -247,10 +247,11 @@
   <script th:src="@{/js/user-search.js}" defer></script>
   <!-- [PROF+THEME] Toggle de tema: solo con sesion iniciada. Es un form POST a
        /profile/theme (CSRF incluido) porque la preferencia manda sobre localStorage: un
-       toggle que solo escriba el storage se revierte en la proxima carga. El hidden del
-       tema arranca en el opuesto del modo preferido para que el form funcione sin JS; el
+       toggle que solo escriba el storage se revierte en la proxima carga. js/theme-toggle.js
+       lo guarda sin salir de la pagina y el form queda para cuando no hay JS o no se pudo. El
+       hidden del tema arranca en el opuesto del modo preferido para que funcione sin JS; el
        script de layouts/base lo recalcula al enviar desde data-theme, que es el modo real
-       ya aplicado. El redirect vuelve a la pagina actual (admin incluido) y el controller
+       ya aplicado. role=status: sin recarga, el cambio se lee en voz alta desde ahi. El redirect vuelve a la pagina actual (admin incluido) y el controller
        lo valida. Hijo directo del nav y order-last: en mobile queda en la fila del logo,
        pegado a la hamburguesa, y en desktop md:order-none lo deja junto al cluster de la
        derecha. El sr-only es el nombre accesible y el texto que leen los helpers E2E.
@@ -276,5 +277,6 @@
       </svg>
       <span class="sr-only">Cambiar tema</span>
     </button>
+    <span role="status" class="sr-only"></span>
   </form>
 </nav>

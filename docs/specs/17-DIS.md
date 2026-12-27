@@ -128,8 +128,8 @@ test.
 ### E2E de contraste en oscuro (AC-19)
 
 `e2e/ExploreDarkContrastE2E` tiene un test, `keepsCategoryLabelsAndPermissionOptionsReadableInDarkMode`:
-entra a `/explore` con la sesión del seed, enciende el tema oscuro con el toggle del navbar
-(espera el reload), abre el panel de "Crear plan" y, desde el navegador, calcula el contraste
+entra a `/explore` con la sesión del seed, enciende el tema oscuro con el toggle del navbar,
+abre el panel de "Crear plan" y, desde el navegador, calcula el contraste
 real con un canvas de 1×1 (normaliza `oklch`, `color(srgb)`, `rgba`, etc. a píxeles sRGB):
 
 - exige `color-scheme: dark` calculado en `<html>`, que es lo que hace que el popup nativo del
