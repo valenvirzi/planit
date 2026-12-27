@@ -15,10 +15,6 @@ const REMOVED = 'Plan quitado de Guardados.';
 const GENERIC_ERROR = 'No se pudo actualizar Guardados. Intentá de nuevo.';
 const GONE_ERROR = 'No se pudo guardar: el plan ya no está disponible.';
 
-function labelFor(bookmarked) {
-  return bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados';
-}
-
 function messageFor(error) {
   if (error.status === 401) return error.message;
   if (error.status === 404) return GONE_ERROR;
@@ -37,25 +33,22 @@ function showAlert(message) {
   alert.classList.remove('hidden');
 }
 
-/** Pinta el estado final en el boton y deja el form coherente si el JS se desactiva despues. */
+/**
+ * Pinta el estado final en el boton, que se llama igual guardado o no: el estado lo dice
+ * aria-pressed. Deja el form coherente si el JS se desactiva despues.
+ */
 function paint(button, bookmarked) {
   const planId = button.dataset.planId;
-  const label = labelFor(bookmarked);
 
   button.dataset.bookmarked = String(bookmarked);
   // El color sale de .cover-action[aria-pressed] en brand.css.
   button.setAttribute('aria-pressed', String(bookmarked));
-  button.setAttribute('aria-label', label);
-  button.setAttribute('title', label);
   button
     .querySelector('[data-bookmark-icon="filled"]')
     ?.classList.toggle('hidden', !bookmarked);
   button
     .querySelector('[data-bookmark-icon="outline"]')
     ?.classList.toggle('hidden', bookmarked);
-
-  const srOnly = button.querySelector('.sr-only');
-  if (srOnly) srOnly.textContent = label;
 
   const form = button.closest('form');
   if (!form || !planId) return;

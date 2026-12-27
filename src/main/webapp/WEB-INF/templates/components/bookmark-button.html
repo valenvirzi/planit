@@ -1,9 +1,11 @@
 <!-- [MARK] Toggle de "Guardados": un unico boton que guarda o quita un plan publico.
      El estado lo resuelve el controller por request (bookmarked), no JavaScript: sin JS el form
-     POST sigue funcionando. El icono cambia de contorno a relleno y el aria-pressed lo anuncia.
+     POST sigue funcionando. El icono cambia de contorno a relleno y el aria-pressed lo anuncia: el
+     nombre accesible es siempre "Guardar {plan}", guardado o no.
 
-     Parametros: toggle(planId, bookmarked, returnTo, bookmarkCount)
+     Parametros: toggle(planId, planName, bookmarked, returnTo, bookmarkCount)
        - planId:    UUID del plan.
+       - planName:  nombre del plan, para el nombre accesible. Lo escribio otra persona.
        - bookmarked: boolean, estado para el usuario de la sesion.
        - bookmarkCount: [SAVES] cantidad global de guardados; cero no pinta la cifra.
        - returnTo:  ruta interna a la que volver despues del POST. El controller la valida y, si no
@@ -13,7 +15,7 @@
 
      Sin sesion este fragmento no se monta en ninguna vista (AC-05): no hay soft gate ni boton que
      rebote al login. -->
-<div th:fragment="toggle(planId, bookmarked, returnTo, bookmarkCount)"
+<div th:fragment="toggle(planId, planName, bookmarked, returnTo, bookmarkCount)"
   xmlns:th="http://www.thymeleaf.org" class="inline-flex">
   <form method="post"
     th:action="${bookmarked} ? @{'/bookmarks/{id}/remove'(id=${planId})} : @{'/bookmarks/{id}'(id=${planId})}"
@@ -22,7 +24,8 @@
     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}"
       th:value="${_csrf.token}" />
     <button type="submit" data-bookmark-toggle="true"
-      th:attr="data-plan-id=${planId}, data-bookmarked=${bookmarked}, aria-pressed=${bookmarked}, aria-label=${bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'}, title=${bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'}"
+      th:attr="data-plan-id=${planId}, data-bookmarked=${bookmarked}, aria-pressed=${bookmarked}, aria-label=|Guardar ${planName}|"
+      title="Guardados"
       class="cover-action">
       <!-- Relleno: ya esta guardado. Los dos iconos viajan siempre para que el JS pueda
            intercambiarlos sin reconstruir el boton. -->
@@ -40,8 +43,7 @@
       <!-- [SAVES] Cifra global junto al icono. Con cero guardados no hay span: solo el icono. -->
       <span v-pre th:if="${bookmarkCount != null and bookmarkCount > 0}" data-bookmark-count="true"
         class="text-xs font-semibold tabular-nums" th:text="${bookmarkCount}">0</span>
-      <span v-pre class="sr-only"
-        th:text="${bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'}">Guardar en Guardados</span>
+      <span v-pre class="sr-only" th:text="|Guardar ${planName}|">Guardar Finde en Palermo</span>
     </button>
   </form>
 </div>

@@ -320,7 +320,8 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("data-bookmark-toggle=\"true\"")))
       .andExpect(content().string(containsString("action=\"/bookmarks/")))
-      .andExpect(content().string(containsString("aria-label=\"Guardar en Guardados\"")));
+      .andExpect(content().string(containsString("aria-label=\"Guardar Plan publico de Ada\"")))
+      .andExpect(content().string(containsString("aria-label=\"Compartir Plan publico de Ada\"")));
   }
 
   @Test

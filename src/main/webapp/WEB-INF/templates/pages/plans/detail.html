@@ -397,7 +397,7 @@
                     data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span v-pre class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
             <!-- [MARK] Guardar para clonar despues: solo planes publicos y con sesion. -->
             <th:block th:if="${canBookmark}">
-                <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${isBookmarked}, ${currentPath}, 0)}"></div>
+                <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${plan.name}, ${isBookmarked}, ${currentPath}, 0)}"></div>
             </th:block>
             </div>
         </div>

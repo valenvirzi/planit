@@ -31,6 +31,7 @@ import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import jakarta.servlet.Filter;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,9 @@ public class BookmarkControllerIntegrationTest {
 
   private static final String SELF_EMAIL = "mark.self@test.com";
   private static final String OTHER_EMAIL = "mark.owner@test.com";
+
+  /** Un nombre escrito para que se note si alguien lo interpreta en vez de mostrarlo. */
+  private static final String WRITTEN_NAME = "<b>Finde</b> {{ 7 * 7 }} en Palermo";
   private static final String PASSWORD = "la-password-de-siempre";
   private static final String PLAN_NAME = "Plan publico de Grace";
   private static final String PRIVATE_PLAN_NAME = "Plan privado de Grace";
@@ -343,7 +347,56 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("data-bookmarked=\"true\"")))
       .andExpect(content().string(containsString("data-bookmark-icon=\"filled\"")))
       .andExpect(content().string(containsString("data-bookmark-icon=\"outline\"")))
-      .andExpect(content().string(containsString("aria-label=\"Quitar de Guardados\"")));
+      .andExpect(content().string(containsString("aria-label=\"Guardar " + PLAN_NAME + "\"")));
+  }
+
+  // --- I-22: el boton se llama igual guardado o no ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void I22_theToggleIsNamedAfterItsPlanWhetherOrNotItIsSaved() throws Exception {
+    UUID planId = givenPublicPlan(WRITTEN_NAME, 1);
+    List<String> pages = List.of(
+      "/for-you",
+      "/plans/" + planId + "/public",
+      "/profile/" + this.otherId
+    );
+
+    for (String path : pages) assertToggle(path, false);
+    this.planBookmarkService.save(planId, SELF_EMAIL);
+    for (String path : pages) assertToggle(path, true);
+  }
+
+  @Test
+  @WithMockUser(username = OTHER_EMAIL)
+  public void I22b_theToggleOfTheDetailIsNamedAfterItsPlanToo() throws Exception {
+    UUID planId = givenPublicPlan(WRITTEN_NAME, 1);
+
+    assertToggle("/plans/" + planId, false);
+    this.planBookmarkService.save(planId, OTHER_EMAIL);
+    assertToggle("/plans/" + planId, true);
+  }
+
+  /** El unico boton de Guardados de la pagina: mismo nombre siempre, y el estado en aria-pressed. */
+  private void assertToggle(String path, boolean saved) throws Exception {
+    String html =
+      this.mockMvc.perform(get(path))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+    assertThat(path, countOf(html, "data-bookmark-toggle"), is(1));
+    int start = html.lastIndexOf("<button", html.indexOf("data-bookmark-toggle"));
+    String button = html.substring(start, html.indexOf("</button>", start));
+
+    assertThat(
+      path,
+      button,
+      containsString("aria-label=\"Guardar &lt;b&gt;Finde&lt;/b&gt; {{ 7 * 7 }} en Palermo\"")
+    );
+    assertThat(path, button, containsString("title=\"Guardados\""));
+    assertThat(path, button, containsString("aria-pressed=\"" + saved + "\""));
+    assertThat(path, button, not(containsString("Quitar")));
   }
 
   // --- I-13: el toggle REST del sidebar ---

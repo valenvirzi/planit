@@ -522,8 +522,7 @@
                   :disabled="plan.bookmarking === true"
                   :aria-busy="plan.bookmarking ? 'true' : 'false'"
                   :aria-pressed="plan.bookmarked ? 'true' : 'false'"
-                  :aria-label="plan.bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'"
-                  :title="plan.bookmarked ? 'Quitar de Guardados' : 'Guardar en Guardados'"
+                  :aria-label="'Guardar ' + plan.name" title="Guardados"
                   class="cover-action"
                   data-bookmark-toggle="true" :data-bookmarked="plan.bookmarked ? 'true' : 'false'">
                   <svg v-if="plan.bookmarked" data-bookmark-icon="filled" class="h-4 w-4"

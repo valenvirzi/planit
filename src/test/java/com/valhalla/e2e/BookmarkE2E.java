@@ -105,9 +105,13 @@ public class BookmarkE2E extends E2eBase {
     Locator card = feedCard();
     Locator toggle = card.locator("[data-bookmark-toggle]");
     assertThat(card.locator("[data-bookmark-count]")).hasCount(0);
+    assertThat(toggle).hasAccessibleName("Guardar " + PLAN_NAME);
+    assertThat(toggle).hasAttribute("aria-pressed", "false");
 
     page.evaluate("window.__markNoReload = true");
     clickAndAwaitBookmark(toggle);
+    assertThat(toggle).hasAccessibleName("Guardar " + PLAN_NAME);
+    assertThat(toggle).hasAttribute("title", "Guardados");
     assertThat(toggle).hasAttribute("data-bookmarked", "true");
     assertThat(toggle).hasAttribute("aria-pressed", "true");
     assertThat(toggle.locator("[data-bookmark-icon='filled']")).isVisible();
@@ -207,9 +211,15 @@ public class BookmarkE2E extends E2eBase {
     PlansPage plans = new PlansPage(page);
     plans.navigateToExplore();
     Locator toggle = exploreCard().locator("[data-bookmark-toggle]");
+    assertThat(exploreCard().locator("[data-share-plan]"))
+      .hasAccessibleName("Compartir " + PLAN_NAME);
+    assertThat(toggle).hasAccessibleName("Guardar " + PLAN_NAME);
+    assertThat(toggle).hasAttribute("aria-pressed", "false");
 
     page.evaluate("window.__markNoReload = true");
     clickAndAwaitBookmark(toggle);
+    assertThat(toggle).hasAccessibleName("Guardar " + PLAN_NAME);
+    assertThat(toggle).hasAttribute("title", "Guardados");
     assertThat(toggle).hasAttribute("data-bookmarked", "true");
     assertThat(toggle).hasAttribute("aria-pressed", "true");
     assertThat(toggle.locator("[data-bookmark-icon='filled']")).isVisible();
