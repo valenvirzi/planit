@@ -455,7 +455,12 @@
         revealed = true;
         stylesWatcher.disconnect();
         document.documentElement.classList.remove("awaiting-styles");
-        restoreAutofocus();
+        /* Con la hoja ya compilada esto corre en el <head>, antes de que exista el form. */
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", restoreAutofocus, { once: true });
+        } else {
+          restoreAutofocus();
+        }
         setTimeout(clearCloakFallback, 10000);
       };
 
