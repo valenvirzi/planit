@@ -63,6 +63,9 @@ public class TranslationTest {
     "(?s)/\\*.*?\\*/|//[^\\n]*+|\"\"\"(.*?)\"\"\"|\"([^\"\\\\\\n]*+(?:\\\\.[^\"\\\\\\n]*+)*+)\"" +
     "|'([^'\\\\\\n]*+(?:\\\\.[^'\\\\\\n]*+)*+)'|`([^`\\\\]*+(?:\\\\.[^`\\\\]*+)*+)`"
   );
+  private static final Pattern SCRIPT_PAIR = Pattern.compile(
+    "(?s)[{,]\\s*(es):\\s*+(?!\"\").*?,\\s*en:\\s*+(?!\"\")"
+  );
   private static final Pattern SPANISH = Pattern.compile(
     "(?iu)[áéíóúñ¿¡]|(?<![\\w.-])(el|la|los|las|del|de|sin|con|para|que|una|un|tu|tus|por|se)(?![\\w.-])" +
     "|^(guardar|cancelar|cerrar|editar|eliminar|borrar|buscar|volver|quitar|lugar|lugares|planes|gratis" +
@@ -141,10 +144,10 @@ public class TranslationTest {
   public void everyScriptTextIsInBothLanguages() throws IOException {
     List<String> problems = new ArrayList<>();
     for (Path file : filesIn(SCRIPTS.resolve("texts"), ".js")) {
-      String code = Files.readString(file);
-      long pairs = matches(Pattern.compile("(?s)\\b(es: .*?,\\s+en: )"), code).size();
-      long spanish = matches(Pattern.compile("\\b(es: )"), code).size();
-      long english = matches(Pattern.compile("\\b(en: )"), code).size();
+      String code = withoutContents(Files.readString(file));
+      long pairs = matches(SCRIPT_PAIR, code).size();
+      long spanish = matches(Pattern.compile("[{,]\\s*(es):"), code).size();
+      long english = matches(Pattern.compile("[{,]\\s*(en):"), code).size();
       if (pairs != spanish || pairs != english) {
         problems.add("%s: cada clave lleva { es: ..., en: ... }".formatted(file.getFileName()));
       }
@@ -233,6 +236,18 @@ public class TranslationTest {
   /** Lo que va al registro lo lee quien mantiene el sitio. */
   private static String withoutLogs(String code) {
     return Pattern.compile("(?s)LOGGER\\s*\\.\\w+\\(.*?\\);").matcher(code).replaceAll("");
+  }
+
+  /** Solo la estructura: sin comentarios, y con una x en cada texto que dice algo. */
+  private static String withoutContents(String code) {
+    return COMMENT_OR_LITERAL
+      .matcher(code)
+      .replaceAll(match -> {
+        if (match.group().startsWith("/")) {
+          return "";
+        }
+        return match.group().length() == 2 ? "\"\"" : "\"x\"";
+      });
   }
 
   private static Set<String> placeholders(String text) {
