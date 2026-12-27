@@ -2,7 +2,10 @@ package com.valhalla.e2e;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.valhalla.e2e.views.ResetPasswordPage;
+import com.valhalla.e2e.views.WebPage;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,12 +18,13 @@ import org.junit.jupiter.api.Test;
 public class ApiAnswersE2E extends E2eBase {
 
   private static final String SESSION_ENDED = "401 Tu sesión venció. Iniciá sesión de nuevo.";
+  private static final String EMAIL = "respuestas@unlam.edu.ar";
   private static final String PLAN = "00000000-0000-0000-0000-000000000000";
   private static final String STUBBED = "/api/places";
 
   @BeforeEach
   void openAPageWithASession() {
-    arrange().registerUser("Ana", "Respuesta", "respuestas@unlam.edu.ar");
+    arrange().registerUser("Ana", "Respuesta", EMAIL);
     open("/for-you");
   }
 
@@ -57,6 +61,29 @@ public class ApiAnswersE2E extends E2eBase {
 
     context.clearCookies();
     assertEquals(SESSION_ENDED, apiFetch("GET", "/notifications"), "redirigido al login");
+  }
+
+  /**
+   * Con la sesión cerrada desde otro lado el pedido se repite como invitado, y lo que era de esa
+   * cuenta contesta que no existe: sigue siendo la sesión lo que falta.
+   */
+  @Test
+  void loQueYaNoSePuedeLeerConLaSesionCerradaTambienLoEs() {
+    String itinerary = "/api/plans/" + PLAN + "/places";
+    assertEquals(
+      "404 No encontramos ese plan o esa parada. Recargá la página.",
+      apiFetch("GET", itinerary)
+    );
+
+    // Solo el primer pedido se entera, y la recarga automática de desarrollo no tiene que ser él.
+    page.route("**/reload/version*", Route::abort);
+    ResetDatabase.seedPasswordReset(EMAIL, "token-de-las-respuestas");
+    Page otherDevice = browser.newContext().newPage();
+    new ResetPasswordPage(otherDevice, "token-de-las-respuestas")
+      .choosePassword("la-nueva-clave", "la-nueva-clave");
+    new WebPage(otherDevice).waitForPath("/auth/login");
+
+    assertEquals(SESSION_ENDED, apiFetch("GET", itinerary));
   }
 
   private void answerWithAPage(int status) {

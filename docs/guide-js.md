@@ -165,10 +165,11 @@ export async function apiFetch(url, { method, body, headers, signal } = {}) { /*
 throws `ApiError` in three cases:
 
 - the session ended, as status 401. An expired session answers `/api/*` with the login page and
-  **status 200**, redirected or not, which is what used to reach the user as a parse error. A write
-  gets a 403 instead, because its CSRF token went away with the session: with no body, or with the
-  page Jetty adds to a `POST`. So a 403 with an HTML body is an ended session for a write, and a
-  refusal like any other for a `GET`, which carries no token;
+  **status 200**, redirected or not, which is what used to reach the user as a parse error. Any
+  redirect counts, whatever its final status: a session closed elsewhere repeats a `GET` as a guest,
+  who may get a 404. A write gets a 403 instead, because its CSRF token went away with the session:
+  with no body, or with the page Jetty adds to a `POST`. So a 403 with an HTML body is an ended
+  session for a write, and a refusal like any other for a `GET`, which carries no token;
 - any other `!response.ok`, with the API's `message` when the body has one, or the status otherwise.
   An error page from the server or a proxy is here: `text/html` alone does not mean the login;
 - there was no response at all: `status` is 0 and the message is "Sin conexión. Probá de nuevo.",
