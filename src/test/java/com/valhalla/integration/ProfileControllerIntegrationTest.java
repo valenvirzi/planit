@@ -274,6 +274,37 @@ public class ProfileControllerIntegrationTest {
     assertThat(html, containsString("/js/share-plan.js"));
   }
 
+  // --- I-34 (AC-13): el titulo de la pagina lleva el nombre de la persona ---
+
+  @Test
+  public void thePublicProfileTitleNamesThePerson() throws Exception {
+    String html = publicProfileOf("Ada", "Lovelace");
+
+    assertThat(html, containsString("<title>Ada Lovelace - PlanIt</title>"));
+    assertThat(html, containsString("property=\"og:title\" content=\"Ada Lovelace\""));
+  }
+
+  @Test
+  public void thePublicProfileTitleEscapesTheName() throws Exception {
+    String html = publicProfileOf("</title><b>Ada", "Lovelace");
+
+    assertThat(html, containsString("<title>&lt;/title&gt;&lt;b&gt;Ada Lovelace - PlanIt</title>"));
+    assertThat(html, not(containsString("<b>Ada")));
+  }
+
+  @Test
+  public void thePublicProfileTitleStaysGenericWithoutAName() throws Exception {
+    assertThat(publicProfileOf(null, null), containsString("<title>Perfil - PlanIt</title>"));
+  }
+
+  private String publicProfileOf(String firstName, String lastName) throws Exception {
+    User owner = userRepository.findById(selfId).orElseThrow();
+    owner.setFirstName(firstName);
+    owner.setLastName(lastName);
+    userRepository.save(owner);
+    return pageHtml("/profile/" + selfId);
+  }
+
   // --- [MARK] toggle de Guardados en las cards del perfil publico ---
 
   @Test

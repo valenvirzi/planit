@@ -94,7 +94,7 @@ futuro.
 | AC-10 | El navbar, con sesión `USER`, tiene acceso al perfil vía el modal del avatar |
 | AC-11 | `plans/detail.html` deja de renderizar `firstName`/`lastName` en null para un usuario que completó su perfil |
 | AC-12 | `GET /profile` con sesión redirige (302) a `/profile/{id}` del usuario de la sesión — la URL canónica siempre lleva el id |
-| AC-13 | `GET /profile/{id}` sobre OTRO usuario (con o sin sesión) muestra vista read-only: nombre, avatar/iniciales, placeholder de seguidores y los planes públicos del dueño. Nunca renderiza email, rol ni nada de edición (form, cambio de contraseña) — sin sesión el `isSelf` es imposible y la brecha queda garantizada |
+| AC-13 | `GET /profile/{id}` sobre OTRO usuario (con o sin sesión) muestra vista read-only: nombre, avatar/iniciales, placeholder de seguidores y los planes públicos del dueño. Nunca renderiza email, rol ni nada de edición (form, cambio de contraseña) — sin sesión el `isSelf` es imposible y la brecha queda garantizada. El título de la página es `<nombre> - PlanIt`, o `Perfil - PlanIt` si la cuenta no tiene nombre |
 | AC-14 | `GET /profile/{id}` sobre el PROPIO id muestra la superficie de edición del propio perfil (form de nombres/avatar, email read-only, rol, link a cambio de contraseña) |
 | AC-15 | La vista pública lista los planes **públicos** del dueño; los privados no aparecen |
 | AC-16 | `avatarUrl` es opcional: con valor se renderiza la imagen; vacío, o si la imagen no carga, queda el avatar de iniciales (patrón actual). El navbar (trigger del modal, `#navbar-avatar`) y el header del modal lo reflejan al vuelo — el avatar se guarda y la render siguiente ya muestra la imagen, sin JS ni cache |
@@ -182,6 +182,7 @@ infra de upload).
 | I-31 | El menú ofrece "Panel de admin" a un admin en el sitio, y ninguno de los dos links a un USER | AC-27 |
 | I-32 | `POST /profile` con nombre en blanco y un avatar que no sirve → los dos errores, el valor rechazado en su campo enlazado con el error, el apellido escrito y el preview sin esa dirección; un avatar de galería elegido se conserva | AC-30 |
 | I-33 | La navegación principal tiene nombre; en `/plans` el menú marca solo "Mis planes", en `/admin/users` solo "Usuarios" y en `/notifications` ninguno | AC-17 |
+| I-34 | El título de la vista pública lleva el nombre de la persona, escapado; sin nombre queda "Perfil - PlanIt" | AC-13 |
 
 ### Tests Unitarios (`presentation/profile/ProfileControllerTest.java`)
 
