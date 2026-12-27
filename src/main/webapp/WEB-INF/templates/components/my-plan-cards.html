@@ -5,7 +5,7 @@
      sola tarjeta para los planes propios y para los que organiza otra persona, que lo dice. Solo
      los propios se comparten y se eliminan desde acá. -->
 <body>
-  <ul th:fragment="grid(cards)" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <ul th:fragment="grid(cards)" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
     <li th:each="card : ${cards}" th:with="plan=${card.plan},owned=${card.owned}" class="plan-card"
       th:attr="data-plan-card=${owned ? 'own' : 'participating'}">
       <a th:href="@{/plans/{id}(id=${plan.id})}" class="absolute inset-0 z-0">
@@ -21,8 +21,8 @@
       <img th:with="cover=${@planCovers.of(plan)}" th:src="@{${cover}}" th:alt="${plan.name}" loading="lazy"
         class="plan-card-cover" />
       <div class="flex flex-1 flex-col p-4">
-        <div class="flex items-start justify-between gap-3">
-          <h3 class="min-w-0 break-words text-lg font-semibold text-gray-900" th:text="${plan.name}">nombre</h3>
+        <div class="flex items-start justify-between gap-3 max-[20rem]:flex-wrap max-[20rem]:gap-y-1">
+          <h3 class="min-w-0 max-[20rem]:basis-full break-words text-lg font-semibold text-gray-900" th:text="${plan.name}">nombre</h3>
           <span th:if="${plan.active and plan.isPublic}" class="badge-app badge-app--ok mt-0.5 shrink-0">Público</span>
           <span th:if="${plan.active and !plan.isPublic}" class="badge-app mt-0.5 shrink-0">Privado</span>
         </div>

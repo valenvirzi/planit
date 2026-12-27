@@ -45,7 +45,7 @@
               <textarea id="description" th:field="*{description}" rows="4"
                 class="field"></textarea>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div class="min-w-0">
                 <label for="eventDate" class="field-label">Fecha</label>
                 <input id="eventDate" th:field="*{eventDate}" type="date" required th:attr="min=${today}"
@@ -112,7 +112,7 @@
               class="btn-app btn-app--neutral">
               Cancelar
             </a>
-            <div class="ml-auto flex gap-2">
+            <div class="ml-auto flex flex-wrap justify-end gap-2">
               <button id="plan-prev" type="button" hidden
                 class="btn-app btn-app--neutral">
                 Atrás
@@ -161,7 +161,7 @@
             </div>
             <!-- [DIS] Apilados en celular: el control nativo de fecha tiene un ancho minimo y a 320px
                  empujaba la hora fuera de la tarjeta. -->
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div class="min-w-0">
                 <label for="eventDate" class="field-label">Fecha</label>
                 <input id="eventDate" th:field="*{eventDate}" type="date" required
@@ -209,7 +209,7 @@
             </div>
 
             <p class="mt-6"><span data-draft-badge hidden class="badge-app badge-app--warn">Sin guardar</span></p>
-            <div class="mt-3 flex gap-3">
+            <div class="mt-3 flex flex-wrap gap-3">
               <button type="submit"
                 class="btn-app flex-1">
                 Guardar datos
@@ -306,7 +306,7 @@
             class="mt-6 flex scroll-mt-24 flex-wrap items-end gap-3 border-t border-gray-200 pt-4">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-            <div class="min-w-[12rem] flex-1">
+            <div class="min-w-[min(12rem,100%)] flex-1">
               <label for="invite-email" class="field-label">Correo de la persona</label>
               <!-- [DIS] Un rechazo vuelve acá, con lo escrito: el foco (layouts/base) baja solo hasta
                    el campo, que está lejos del inicio de la página. -->
@@ -335,7 +335,7 @@
           <div th:unless="${#lists.isEmpty(plan.invitations)}" class="mt-6">
             <h3 class="mb-2 font-semibold text-gray-900">Invitaciones pendientes</h3>
             <ul class="divide-y divide-gray-200 text-sm">
-              <li th:each="invitation : ${plan.invitations}" class="flex items-center justify-between gap-3 py-2">
+              <li th:each="invitation : ${plan.invitations}" class="flex items-center justify-between gap-x-3 gap-y-1 py-2 max-[20rem]:flex-wrap">
                 <span class="min-w-0 break-words text-gray-900" th:text="${invitation.recipient.email}">correo</span>
                 <span class="badge-app" th:text="${invitation.role == 'editor' ? 'Editor' : 'Participante'}">rol</span>
               </li>
@@ -364,7 +364,7 @@
                       th:text="${@categoryLabels.of(entry.place.category)}">categoría</p>
                   </div>
                 </div>
-                <div class="ml-auto flex shrink-0 items-center gap-2">
+                <div class="ml-auto flex shrink-0 items-center gap-2 max-[20rem]:shrink max-[20rem]:flex-wrap">
                   <!-- Orden: primera/ultima fila deshabilitada -->
                   <form th:action="@{/admin/plans/{id}/places/{placeId}/move-up(id=${plan.id}, placeId=${entry.id})}"
                     method="POST">
@@ -404,7 +404,7 @@
               <form
                 th:action="@{/admin/plans/{id}/places/{placeId}/update(id=${plan.id}, placeId=${entry.id})}"
                 th:id="|stop-${entry.id}|" th:data-draft="|${entry.place.name} (parada ${stat.count})|"
-                method="POST" class="mt-4 grid scroll-mt-40 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                method="POST" class="mt-4 grid scroll-mt-40 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                 <div>

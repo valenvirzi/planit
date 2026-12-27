@@ -32,7 +32,7 @@
      El sidebar de /explore renderiza sus cards con Vue (pages/places/list.html), ahi el
      fragment no aplica: existe una copia del mismo markup como template de Vue, espejo de
      :: indicator con los mismos estilos de base.html. Si cambia aca, cambia alla. -->
-<span class="inline-flex items-center gap-2" th:if="${average != null}"
+<span class="inline-flex items-center gap-2 max-[20rem]:flex-wrap" th:if="${average != null}"
   th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
   th:fragment="indicator(average, count, starSize, textSize, showText)">
 
@@ -48,7 +48,7 @@
   </span>
 
   <th:block th:if="${showText}">
-    <span class="whitespace-nowrap" th:classappend="${textSize}">
+    <span class="whitespace-nowrap max-[20rem]:whitespace-normal" th:classappend="${textSize}">
       <strong class="text-gray-700" th:text="${averageText}">4,5</strong>
       <span aria-hidden="true">·</span>
       <span th:text="${count}">12</span>
@@ -62,7 +62,7 @@
   th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
   th:fragment="average(average, count)">
   <span class="text-gray-600">Promedio del plan</span>
-  <span class="whitespace-nowrap text-gray-700">
+  <span class="whitespace-nowrap max-[20rem]:whitespace-normal text-gray-700">
     <span class="rating-star-single mr-0.5 text-base leading-none" aria-hidden="true"
       th:insert="~{components/stars :: star}"></span>
     <strong th:text="${averageText}">4,5</strong>
@@ -156,7 +156,7 @@
 
   <p class="flex flex-wrap items-center gap-x-1.5 text-sm" th:if="${average != null}" data-rating-average>
     <span class="text-gray-600">Promedio</span>
-    <span class="whitespace-nowrap text-gray-700">
+    <span class="whitespace-nowrap max-[20rem]:whitespace-normal text-gray-700">
       <span class="rating-star-single mr-0.5 text-base leading-none" aria-hidden="true"
         th:insert="~{components/stars :: star}"></span>
       <strong th:text="${averageText}">4,5</strong>

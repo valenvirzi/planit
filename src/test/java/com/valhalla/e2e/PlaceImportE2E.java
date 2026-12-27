@@ -7,7 +7,9 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.lessThan;
 
+import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.PlaceFormPage;
 import com.valhalla.e2e.views.PlaceImportPage;
@@ -572,12 +574,14 @@ public class PlaceImportE2E extends E2eBase {
     view.waitForPois(3);
     assertThat("arranca en la lista", view.isListVisible(), is(true));
     assertThat(view.isMapVisible(), is(false));
+    assertTitled("con la lista a la vista");
 
     view.selectPoi(PARRILLA);
     view.waitForPreview();
     view.waitForRingInSight();
     assertThat("la fila abre el mapa", view.isMapVisible(), is(true));
     assertThat(view.isListVisible(), is(false));
+    assertTitled("con el mapa a la vista");
 
     view.closePreview();
     assertThat(
@@ -588,6 +592,18 @@ public class PlaceImportE2E extends E2eBase {
     view.openTab("list");
     assertThat(view.isListVisible(), is(true));
     assertThat("la lista sigue como estaba", view.poiCount(), is(3));
+
+    page.setViewportSize(1280, 720);
+    assertTitled("en escritorio");
+  }
+
+  /** Un título principal, y uno solo, para quien recorre la página por encabezados. */
+  private void assertTitled(String when) {
+    assertThat(
+      "el título " + when,
+      page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setLevel(1)).allTextContents(),
+      contains("Importar del mapa")
+    );
   }
 
   /**

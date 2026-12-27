@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
@@ -241,15 +243,29 @@ public class ProfileController {
     @RequestParam(value = "redirect", required = false) String redirect,
     Authentication authentication
   ) {
+    saveTheme(theme, authentication);
+    String target = LoginRedirects.isSafeInternalPath(redirect)
+      ? redirect
+      : LoginRedirects.landingFor(authentication);
+    return LoginRedirects.viewOf(target);
+  }
+
+  /** Lo mismo sin salir de la página: es lo que usa el botón cuando hay JavaScript. */
+  @PutMapping("/theme")
+  public ResponseEntity<Void> saveThemeInPlace(
+    @RequestParam("theme") String theme,
+    Authentication authentication
+  ) {
+    saveTheme(theme, authentication);
+    return ResponseEntity.noContent().build();
+  }
+
+  private void saveTheme(String theme, Authentication authentication) {
     User me = sessionUser(authentication);
     if (!User.isValidTheme(theme)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese tema no es válido.");
     }
     userService.updateThemePreference(me.getId(), theme);
-    String target = LoginRedirects.isSafeInternalPath(redirect)
-      ? redirect
-      : LoginRedirects.landingFor(authentication);
-    return LoginRedirects.viewOf(target);
   }
 
   /** Usuario en sesion. En autenticado real el principal es {@code UserDetails} y su nombre es

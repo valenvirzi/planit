@@ -50,7 +50,7 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 | AC-03 | Cada card de Preguntas Frecuentes del landing muestra un indicador visual de que el contenido es abrible (ícono bien visible y estado abierto marcado), y el indicador funciona también sin JavaScript |
 | AC-04 | Las cards de la sección de beneficios del landing muestran sus íconos (clock, copy, printer, lock) como SVG inline: ningún círculo de ícono queda vacío y la página no carga `lucide.min.js` |
 | AC-05 | El tag "Público" del hero del landing renderiza su ícono (users) como SVG inline, sin depender de JavaScript |
-| AC-06 | El navbar superior queda fijo durante el scroll (sticky) en landing y app, sin tapar contenido ni perder accesibilidad (el skip-link sigue siendo alcanzable al navegar con teclado) |
+| AC-06 | El navbar superior queda fijo durante el scroll (sticky) en landing y app, sin tapar contenido ni perder accesibilidad: en toda página del layout la primera parada del teclado es "Saltar al contenido", que deja el foco justo antes del contenido, y el Tab siguiente cae en su primer control, sin que la barra lo tape. El detalle del plan lleva directo al recorrido ("Ir a tu recorrido") |
 | AC-07 | La letra P del logo (`resources/images/logo.svg`) se traza con una tipografía cercana a la usada en el resto del sitio (la serif de `brand.css` o la sans de la app), de modo que el logo no se lea como tipografía ajena. *Revertido en revisión: se implementó (re-trace con Bree Serif) y en la revisión final la usuaria prefirió el vector original, así que el logo vuelve al anterior* |
 | AC-08 | En la página de edición de un plan (`/plans/{id}`), el título del plan y los botones de acción (Eliminar plan / Salir del plan / Clonar plan) comparten la misma fila: título a la izquierda, botones a la derecha, con separación visible entre botones |
 | AC-09 | Los tiles del resumen del plan (DESCRIPCIÓN, FECHA, HORA, VISIBILIDAD, ADMINISTRADOR, CÓDIGO) muestran separación entre sí (vertical y horizontal); ningún tile toca al siguiente |
@@ -92,7 +92,7 @@ verificación automatizada de AC-15..AC-19.
 | V-03 | Preguntas Frecuentes: cada summary muestra el indicador; con JS deshabilitado sigue habiendo indicador y el `<details>` abre | AC-03 |
 | V-04 | Íconos de beneficios renderizan (los 4 círculos tienen un SVG adentro) | AC-04 |
 | V-05 | Tag "Público" del hero: SVG dentro del tag | AC-05 |
-| V-06 | Navbar: `getComputedStyle(nav).position == "sticky"`, scrolleando la landing y `/plans`; skip-link sigue operable con teclado | AC-06 |
+| V-06 | Navbar: `getComputedStyle(nav).position == "sticky"`, scrolleando la landing y `/plans`; skip-link operable con teclado en cada página (`SkipLinkE2E`) | AC-06 |
 | V-07 | Logo en navbar y favicon: la P se lee más vecina a la tipografía del sitio que al vector actual | AC-07 |
 | V-08 | Header de `/plans/{id}`: título y botones en la misma fila; hay gap calculado entre "Eliminar plan" y "Clonar plan" (no se tocan) | AC-08 |
 | V-09 | Tiles del resumen del plan: distancia visible entre todos, sin superposición de bordes redondeados | AC-09 |
@@ -128,8 +128,8 @@ test.
 ### E2E de contraste en oscuro (AC-19)
 
 `e2e/ExploreDarkContrastE2E` tiene un test, `keepsCategoryLabelsAndPermissionOptionsReadableInDarkMode`:
-entra a `/explore` con la sesión del seed, enciende el tema oscuro con el toggle del navbar
-(espera el reload), abre el panel de "Crear plan" y, desde el navegador, calcula el contraste
+entra a `/explore` con la sesión del seed, enciende el tema oscuro con el toggle del navbar,
+abre el panel de "Crear plan" y, desde el navegador, calcula el contraste
 real con un canvas de 1×1 (normaliza `oklch`, `color(srgb)`, `rgba`, etc. a píxeles sRGB):
 
 - exige `color-scheme: dark` calculado en `<html>`, que es lo que hace que el popup nativo del
@@ -146,6 +146,13 @@ entra con el resto de `e2e/`.
 > Los selectores de los dos tests nuevos se anclan por `aria-labelledby=place-detail-title`, no
 > por `document.querySelector('dialog')`: desde el merge de `main` hay otro `<dialog>`
 > (`banned-participants`) antes en el DOM del detalle y el selector genérico lo agarra a él.
+
+### E2E del skip link (AC-06)
+
+`e2e/SkipLinkE2E` recorre páginas de invitado, de usuario y de administrador (incluidas `/explore` y
+la importación, que ocupan la pantalla entera, y la de error) en escritorio y en 390px: el primer Tab
+es el skip link y se ve, y después de usarlo el Tab siguiente es el primer control de `main`, a la
+vista. Un caso aparte clava el del detalle del plan.
 
 ### Puerta
 
@@ -171,8 +178,11 @@ El cierre de la card es el gate completo en verde con los counts escritos en el 
   marcado (`details[open]`).
 - **Sticky es global, no por página.** El navbar es un fragmento único incluido por
   `layouts/base :: layout`: la clase sticky va en `components/navbar.html` y cubre landing y app de
-  una vez. `top-0` + un z-index alto, cuidando que el skip-link del landing (mismo orden fuente)
+  una vez. `top-0` + un z-index alto, cuidando que el skip-link (mismo orden fuente)
   siga quedando arriba al scrollear.
+- **Un solo destino para el skip link.** `#contenido` es un bloque vacío que pone el layout justo
+  antes del contenido: ninguna página tiene que acordarse de ponerlo, y no cambia la altura de las
+  que ocupan la pantalla entera.
 - **La P del logo no es texto: son paths dibujados a mano.** Cambiar "la fuente" del logo es
   re-tracear los paths desde la fuente elegida (o regenerar el SVG con un text-to-path de la misma
   familia), no escribir `<text>`: el SVG tiene que verse igual aunque la fuente web no cargue.

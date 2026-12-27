@@ -24,7 +24,8 @@ escritorio.
 
 - **AC-01:** el navbar es usable desde 320 px en una sola fila, con y sin sesión, sin scroll
   horizontal, y su alto es siempre el que publica `--nav-h` (48 px; 72 px desde 768). Si no entra
-  todo, se recorta el nombre de la marca y queda el logo: la barra nunca envuelve.
+  todo, se recorta el nombre de la marca y queda el logo. Con la letra del navegador agrandada
+  envuelve (AC-10).
 - **AC-02:** ninguna vista tiene scroll **horizontal** del documento a ≥320 px; las tablas
   del admin (usuarios, lugares, planes y participantes) muestran **cada fila como tarjeta** debajo
   de 640 px, con todas sus acciones a la vista y de ≥44 px de alto. Desde 640 px son tablas y, si
@@ -52,6 +53,11 @@ escritorio.
   existente se limitan a guards defensivos (ver "Notas / decisiones de diseño").
 - **AC-09:** el menú del navbar nunca es más alto que la pantalla debajo de la barra: cuando sus
   entradas no entran, scrollea por dentro y todas se alcanzan con el dedo y con el teclado.
+- **AC-10:** con la letra agrandada desde la configuración del navegador (20, 24 y 32 px en lugar de
+  16) ninguna vista de la barra, la cuenta, los planes propios, la entrada, la landing y el panel
+  tiene scroll horizontal a 320 y 390 px, y ningún texto queda cortado contra el borde: los renglones
+  de botones, datos y links envuelven. La barra crece los renglones que necesita, `--nav-h` publica
+  ese alto y de ahí cuelga el menú. Con la letra de siempre nada cambia de lugar.
 
 ## Escenarios de Test
 
@@ -101,8 +107,20 @@ al medir boxes.
 - **T-MOB-013 — el primer paso de "Crear plan":** a 390×844 se ven todos los campos; a 320×640
   "Siguiente" queda a la vista y la flecha avisa que hay más hasta llegar al final (AC-05,
   `PlanWizardE2E` E20).
+- **T-MOB-014 — la letra agrandada:** en un navegador con letra de 20, 24 y 32 px, a 320 y 390 px,
+  las vistas de la AC-10 no tienen scroll horizontal ni texto fuera de la pantalla; a 32 px el menú
+  cuelga de donde termina la barra, entra en la pantalla y se llega a "Cerrar sesión"
+  (`LargeTextE2E`).
 
 ## Notas / decisiones de diseño
+
+- **Letra agrandada (AC-10).** La app mide en `rem`, también los breakpoints: con la letra al doble,
+  un celular de 320 px se comporta como uno de 160. Lo que ajusta ese caso vive debajo de `20rem`
+  (`max-[20rem]:` en las plantillas y `@media (width < 20rem)` en `brand.css`), un ancho que con la
+  letra de siempre no existe desde 320 px. Las grillas de una columna llevan `grid-cols-1`: la
+  columna implícita mide lo que su contenido más ancho y empuja la página. El alto de la barra con
+  más de un renglón no se puede saber en CSS: un `ResizeObserver` en `components/navbar.html` lo
+  escribe en `--nav-h`, y con un renglón no escribe nada.
 
 - **Barra anónima angosta.** Debajo de 384 px se achican los huecos. No hay un ancho fijo para la
   marca: si el nombre no entra al lado de los links queda recortado y se ve solo el logo ("PlanIt"

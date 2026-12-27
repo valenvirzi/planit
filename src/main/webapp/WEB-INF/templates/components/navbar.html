@@ -13,8 +13,9 @@
      un flex que envuelve con alto fijo y overflow-hidden, así que sin lugar "PlanIt" baja a una
      segunda línea recortada y queda el logo solo (el nombre sigue para el lector de pantalla).
      Depende del ancho real del texto y no de un breakpoint: con la tipografía de respaldo, más
-     ancha, cede antes. El ghost de registro se esconde debajo de
-     md: caía solo a una segunda línea, huérfano contra el canto derecho, y duplicaba el CTA del hero,
+     ancha, cede antes. Debajo de 20rem, adonde solo se llega agrandando la letra del navegador, no
+     cede nada: la marca queda entera y los links o los botones bajan de renglón. El ghost de registro
+     se esconde debajo de md: caía solo a una segunda línea, huérfano contra el canto derecho, y duplicaba el CTA del hero,
      que 400px más abajo lleva al mismo /auth/register. El aire que ahorra la barra es el que
      dejan el titular y el CTA dentro del primer viewport.
      [NAV] El landing anónimo es la referencia de toda la barra: una sola acción con énfasis
@@ -26,7 +27,7 @@
      columna de alto fijo y, sin él, la barra se aplastaba antes que el mapa. -->
 <nav th:fragment="navbar" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security" aria-label="Principal"
-  class="z-50 flex shrink-0 flex-nowrap items-center justify-between gap-x-2 bg-black px-3 text-white shadow min-[24rem]:gap-x-4 min-[24rem]:px-4 md:sticky md:top-0">
+  class="z-50 flex shrink-0 flex-nowrap items-center justify-between gap-x-2 bg-black px-3 text-white shadow max-[20rem]:flex-wrap min-[24rem]:gap-x-4 min-[24rem]:px-4 md:sticky md:top-0">
 
   <!-- Logo principal: a /admin/home cuando el navbar rinde la variante admin (rol ADMIN
        dentro de /admin/**), a / en el resto. La variante se decide por rol Y por el área que se
@@ -36,7 +37,7 @@
        se conserva porque es el hook que leen los tests del navbar. El anillo de foco lo pone
        .focus-ring (--secondary, 4.25:1 sobre el negro de la barra) y no el del navegador, que
        ahí mide 1.07:1: la marca es el segundo tab stop y se enfocaba sin señal. -->
-  <a class="navbar-brand flex h-12 min-w-9 flex-wrap content-start items-center gap-x-1.5 gap-y-3 overflow-hidden py-1.5 font-serif text-xl font-bold text-secondary hover:text-white md:h-18 md:min-w-12 md:gap-x-2 md:py-3 focus-ring rounded"
+  <a class="navbar-brand flex h-12 min-w-9 flex-wrap content-start items-center gap-x-1.5 gap-y-3 overflow-hidden py-1.5 font-serif text-xl font-bold text-secondary hover:text-white max-[20rem]:shrink-0 max-[14.5rem]:w-full md:h-18 md:min-w-12 md:gap-x-2 md:py-3 focus-ring rounded"
     th:if="${showAdminNav}" th:href="@{/admin/home}">
     <!-- [FLASH] width/height fijos: logo.svg declara 1366x768 y sin width/height el browser
          lo pinta a su tamano intrínseco hasta que Tailwind aplica las clases. Los atributos
@@ -49,7 +50,7 @@
       class="navbar-logo h-9 w-9 object-contain md:h-12 md:w-12" />
     <span>PlanIt</span>
   </a>
-  <a class="navbar-brand flex h-12 min-w-9 flex-wrap content-start items-center gap-x-1.5 gap-y-3 overflow-hidden py-1.5 font-serif text-xl font-bold text-secondary hover:text-white md:h-18 md:min-w-12 md:gap-x-2 md:py-3 focus-ring rounded"
+  <a class="navbar-brand flex h-12 min-w-9 flex-wrap content-start items-center gap-x-1.5 gap-y-3 overflow-hidden py-1.5 font-serif text-xl font-bold text-secondary hover:text-white max-[20rem]:shrink-0 max-[14.5rem]:w-full md:h-18 md:min-w-12 md:gap-x-2 md:py-3 focus-ring rounded"
     th:unless="${showAdminNav}" th:href="@{/}">
     <img th:src="@{/images/logo.svg}" alt="" width="48" height="48"
       class="navbar-logo h-9 w-9 object-contain md:h-12 md:w-12" />
@@ -223,7 +224,7 @@
        (AuthController). -->
   <div sec:authorize="!isAuthenticated()"
     th:with="returnPath=${#strings.isEmpty(currentPath) ? destination : currentPath}"
-    class="ml-auto flex shrink-0 flex-nowrap items-center justify-end text-sm min-[24rem]:gap-x-2">
+    class="ml-auto flex shrink-0 flex-nowrap items-center justify-end text-sm max-[20rem]:-mx-2 max-[20rem]:shrink max-[20rem]:flex-wrap max-[20rem]:justify-start min-[24rem]:gap-x-2">
     <a th:href="@{/for-you}"
       th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
       class="navbar-link focus-ring">
@@ -245,12 +246,27 @@
   <!-- [USEARCH] /js/user-search.js repone la consulta vigente en el input de escritorio y en el
        del menú mobile, que es un hermano posterior del nav: por eso carga con defer. -->
   <script th:src="@{/js/user-search.js}" defer></script>
+  <!-- [MOBILE] Con la letra del navegador muy grande la barra pasa a dos o tres renglones, y el menú y lo
+       que se apila debajo de ella leen su alto de --nav-h. En un renglón vale el de brand.css. -->
+  <script>
+    (function () {
+      const bar = document.currentScript.parentElement;
+      const brand = bar.querySelector(".navbar-brand");
+      const root = document.documentElement;
+      new ResizeObserver(function () {
+        const height = bar.offsetHeight;
+        if (height > brand.offsetHeight + 1) root.style.setProperty("--nav-h", height + "px");
+        else root.style.removeProperty("--nav-h");
+      }).observe(bar);
+    })();
+  </script>
   <!-- [PROF+THEME] Toggle de tema: solo con sesion iniciada. Es un form POST a
        /profile/theme (CSRF incluido) porque la preferencia manda sobre localStorage: un
-       toggle que solo escriba el storage se revierte en la proxima carga. El hidden del
-       tema arranca en el opuesto del modo preferido para que el form funcione sin JS; el
+       toggle que solo escriba el storage se revierte en la proxima carga. js/theme-toggle.js
+       lo guarda sin salir de la pagina y el form queda para cuando no hay JS o no se pudo. El
+       hidden del tema arranca en el opuesto del modo preferido para que funcione sin JS; el
        script de layouts/base lo recalcula al enviar desde data-theme, que es el modo real
-       ya aplicado. El redirect vuelve a la pagina actual (admin incluido) y el controller
+       ya aplicado. role=status: sin recarga, el cambio se lee en voz alta desde ahi. El redirect vuelve a la pagina actual (admin incluido) y el controller
        lo valida. Hijo directo del nav y order-last: en mobile queda en la fila del logo,
        pegado a la hamburguesa, y en desktop md:order-none lo deja junto al cluster de la
        derecha. El sr-only es el nombre accesible y el texto que leen los helpers E2E.
@@ -276,5 +292,6 @@
       </svg>
       <span class="sr-only">Cambiar tema</span>
     </button>
+    <span role="status" class="sr-only"></span>
   </form>
 </nav>

@@ -74,7 +74,7 @@ const zoneFromUrl = () => {
   return { center: [lat, lng], zoom, query };
 };
 
-const isPhone = () => matchMedia('(max-width: 767.98px)').matches;
+const isPhone = () => matchMedia('(width < 48rem)').matches;
 
 /* El mapa de un celular muestra tan poca ciudad que puede no tener ningún punto a la vista. Sin una
    zona pedida, ahí se abre donde ya hay algo cargado: { query, bounds }, o undefined si no hay nada. */

@@ -73,7 +73,7 @@
           <tr th:each="p : ${list.items()}" th:with="plans=${planCounts[p.id]}">
             <td class="table-app-primary font-medium text-gray-900 lg:min-w-44" th:text="${p.name}">name</td>
             <td data-label="Categoría">
-              <span class="place-category-label whitespace-nowrap font-medium" th:style="${@categoryLabels.colorStyle(p.category)}"
+              <span class="place-category-label font-medium sm:whitespace-nowrap" th:style="${@categoryLabels.colorStyle(p.category)}"
                 th:text="${@categoryLabels.of(p.category)}">category</span>
             </td>
             <td data-label="Dirección" class="text-gray-700 lg:min-w-44" th:text="${#strings.isEmpty(p.address) ? '—' : p.address}">address</td>

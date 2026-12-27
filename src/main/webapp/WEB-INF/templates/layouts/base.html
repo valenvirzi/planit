@@ -85,21 +85,33 @@
        de brand.css, y data-bs-theme es la misma llave con el nombre que usaba Bootstrap (ya no se
        carga en ninguna vista; brand.css todavía cuelga de ella el borde claro). El click del toggle del navbar (solo sesión
        iniciada) se atiende por delegación de eventos: el botón se renderiza después y así el
-       script no se repite en el body. Ese toggle no persiste acá: su form hace un POST a
-       /profile/theme, porque la preferencia del servidor manda sobre localStorage. El handler
-       solo aplica el modo y deja el valor en el hidden del form antes del submit. Claves de
-       icono y overrides viven en brand.css y components/navbar.html. -->
+       script no se repite en el body. Ese toggle no persiste acá: la preferencia del servidor
+       manda sobre localStorage. El handler solo aplica el modo y deja el valor en el hidden del
+       form, que guarda js/theme-toggle.js sin salir de la página. Mientras no lo guardó, ese
+       valor gana sobre el del servidor. Las otras pestañas, y la página que vuelve con "Atrás",
+       toman el cambio de localStorage. Claves de icono y overrides viven en brand.css y
+       components/navbar.html. -->
   <meta name="theme-preference" th:if="${userThemePreference != null}"
     th:content="${userThemePreference}">
   <script>
     (function () {
-      let stored = null;
-      try { stored = localStorage.getItem("planit-theme"); } catch (e) { /* sin storage */ }
+      const read = function () {
+        try { return localStorage.getItem("planit-theme"); } catch (e) { return null; }
+      };
+      let stored = read();
+      let unsaved = null;
+      try { unsaved = sessionStorage.getItem("planit-theme-unsaved"); } catch (e) { /* sin storage */ }
       const meta = document.querySelector('meta[name="theme-preference"]');
-      const preferred = meta ? meta.getAttribute("content") : null;
+      const preferred = unsaved || (meta ? meta.getAttribute("content") : null);
       let initial;
       if (preferred === "dark" || preferred === "light") {
         initial = preferred;
+        // El de otro dispositivo o de otra cuenta: si queda, elegirlo de nuevo no sería un cambio y las
+        // otras pestañas no se enterarían. Se borra en vez de pisarlo, que ellas tomarían como elección.
+        if (stored && stored !== preferred) {
+          try { localStorage.removeItem("planit-theme"); } catch (e) { /* sin storage */ }
+          stored = null;
+        }
       } else if (stored === "dark" || stored === "light") {
         initial = stored;
       } else {
@@ -116,12 +128,21 @@
         const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
         apply(next);
         try { localStorage.setItem("planit-theme", next); } catch (e) { /* sin storage */ }
+        stored = next;
         // [PROF+THEME] El toggle del navbar es type=submit dentro de #navbar-theme-form: el
-        // submit nativo sigue despues de este handler y serializa sus hidden. Poner el valor
-        // aca hace que el POST lleve el modo que el usuario acaba de ver aplicado.
+        // submit sigue despues de este handler. Poner el valor aca hace que se guarde el modo
+        // que el usuario acaba de ver aplicado.
         const field = document.getElementById("navbar-theme-value");
         if (field) field.value = next;
       });
+      const follow = function () {
+        const now = read();
+        if (now === stored || (now !== "dark" && now !== "light")) return;
+        stored = now;
+        apply(now);
+      };
+      window.addEventListener("storage", follow);
+      window.addEventListener("pageshow", function (event) { if (event.persisted) follow(); });
     })();
   </script>
 
@@ -466,13 +487,11 @@
 
   <span hidden data-toast th:if="${successToast}" th:text="${successToast}"></span>
 
-  <!-- [A11Y] El skip link va acá, no dentro de <main>: el layout inserta el contenido después
-       del navbar, así que adentro de la página llegaba como cuarto tab stop (primero los tres
-       links del nav) y no salteaba nada. Cada destino existe en una sola vista: #contenido en la
-       landing y el recorrido en el detalle del plan, la única con participantEmails en el modelo.
-       En cualquier otra sería un ancla muerta. z-60: la barra es sticky con z-50 y va después. -->
-  <a th:if="${currentPath == '/' or participantEmails != null}"
-    th:href="${participantEmails != null ? '#itinerary-heading' : '#contenido'}"
+  <!-- [A11Y] La primera parada del teclado, en todas las páginas: saltea la barra y deja el foco justo
+       antes del contenido (#contenido, más abajo). Va acá y no dentro de <main> porque el layout
+       inserta el contenido después de la barra. El detalle del plan, el único con participantEmails
+       en el modelo, lleva directo al recorrido. z-60: la barra es sticky con z-50 y va después. -->
+  <a th:href="${participantEmails != null ? '#itinerary-heading' : '#contenido'}"
     class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-60 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-base focus:font-semibold focus:text-primary focus-ring">
     <th:block th:text="${participantEmails != null ? 'Ir a tu recorrido' : 'Saltar al contenido'}">Saltar al contenido</th:block>
   </a>
@@ -500,6 +519,10 @@
     </div>
   </div>
 
+  <!-- [A11Y] Destino del skip link: vacío y justo antes del contenido, así el Tab siguiente cae en su primer
+       control y ninguna página tiene que ponerlo. No ocupa lugar ni es una parada más. -->
+  <div id="contenido" tabindex="-1" class="outline-none!"></div>
+
   <th:block th:replace="${content}"></th:block>
 
   <!-- [MARK] Toggle de Guardados: intercepta el submit de las vistas server-rendered y usa la API
@@ -508,6 +531,10 @@
   <link rel="modulepreload" th:href="@{/js/lib/api.js}">
   <link rel="modulepreload" th:href="@{/js/lib/plan-draft.js}">
   <script type="module" th:src="@{/js/bookmark-toggle.js}"></script>
+
+  <!-- [PROF+THEME] El tema se cambia sin recargar. Va en todas: la página que sigue a un cambio termina
+       de guardarlo si hizo falta. -->
+  <script type="module" th:src="@{/js/theme-toggle.js}"></script>
 
   <!-- [AUT] Va en todas: la página que sigue a un envío es la que dice si lo escrito se guardó. -->
   <script type="module" th:src="@{/js/lib/kept-form.js}"></script>

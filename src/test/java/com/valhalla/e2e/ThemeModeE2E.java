@@ -1,10 +1,19 @@
 package com.valhalla.e2e;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Response;
+import com.microsoft.playwright.Route;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.valhalla.e2e.views.WebPage;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -12,8 +21,7 @@ import org.junit.jupiter.api.Test;
  * completo en browser: el botón cambia los dos atributos que encienden la capa oscura
  * (data-theme, que lee brand.css, y data-bs-theme, que lee Bootstrap en detail.html), la página
  * se repinta de verdad —el body pasa del gris-100 claro a la superficie oscura— y la elección
- * sobrevive al reload y a una sesión nueva porque el toggle POSTea a /profile/theme y la
- * preferencia queda en el usuario. Un toggle que solo escribiera localStorage se revertiría en
+ * sobrevive al reload y a una sesión nueva porque el toggle la guarda en el usuario. Un toggle que solo escribiera localStorage se revertiría en
  * la carga siguiente: el meta del servidor manda sobre el storage.
  *
  * <p>El contexto de Playwright arranca con colorScheme light: sin decisión guardada el sistema
@@ -22,6 +30,8 @@ import org.junit.jupiter.api.Test;
 public class ThemeModeE2E extends E2eBase {
 
   private static final String TOGGLE = "body > nav button[data-theme-toggle]";
+  private static final String ANNOUNCEMENT = "#navbar-theme-form [role=status]";
+  private static final String THEME_ADDRESS = "**/profile/theme*";
   private static final String DARK_BODY = "rgb(3, 7, 18)";
   private static final String LIGHT_TEXT = "rgb(249, 250, 251)";
 
@@ -47,10 +57,7 @@ public class ThemeModeE2E extends E2eBase {
     String lightText = bodyTextColor();
     assertThat("arranca en la superficie clara de Tailwind", lightSurface, not(is(DARK_BODY)));
 
-    // El click dispara el submit nativo del form y el POST a /profile/theme: Playwright espera
-    // la navegacion de vuelta al origen antes de que sigan las aserciones.
-    page.click(TOGGLE);
-    waitUntilTheBodyIsPainted();
+    toggleAndWaitUntilItIsSaved();
 
     assertThat(
       "el click enciende la capa oscura",
@@ -87,8 +94,7 @@ public class ThemeModeE2E extends E2eBase {
       is("dark")
     );
 
-    page.click(TOGGLE);
-    waitUntilTheBodyIsPainted();
+    toggleAndWaitUntilItIsSaved();
 
     assertThat(
       "el segundo click vuelve al claro",
@@ -99,14 +105,175 @@ public class ThemeModeE2E extends E2eBase {
     assertThat("y al texto del navegador de antes", bodyTextColor(), is(lightText));
   }
 
+  /** Nada de lo que la persona estaba haciendo se pierde: ni el lugar, ni el foco, ni lo escrito. */
+  @Test
+  void theToggleLeavesThePageAsItWas() {
+    arrange().signInAsAdmin();
+    openAndMark("/profile");
+    page.fill("#firstName", "A medio escribir");
+    // El foco primero: llevarlo a la barra, que es sticky, ya corre la página por su cuenta.
+    page.focus(TOGGLE);
+    page.evaluate("() => window.scrollTo(0, 200)");
+    int before = scrolled();
+    assertThat("la página se puede correr", before, greaterThan(0));
+
+    Response saved = page.waitForResponse(THEME_ADDRESS, () -> page.keyboard().press("Enter"));
+
+    assertThat("se guarda en la cuenta", saved.status(), is(204));
+    assertThat("cambia", theme(), is("dark"));
+    assertStillTheSamePage();
+    assertThat("no salta", scrolled(), is(before));
+    assertThat("lo escrito sigue", page.inputValue("#firstName"), is("A medio escribir"));
+    assertThat(
+      "el foco sigue en el botón",
+      page.evaluate("() => document.activeElement.hasAttribute('data-theme-toggle')"),
+      is(true)
+    );
+    PlaywrightAssertions.assertThat(page.locator(ANNOUNCEMENT)).hasText("Tema oscuro");
+
+    toggleAndWaitUntilItIsSaved();
+    PlaywrightAssertions.assertThat(page.locator(ANNOUNCEMENT)).hasText("Tema claro");
+  }
+
+  /** Con la red lenta, el que vale es el último click, y se guarda aunque ya se esté en otra página. */
+  @Test
+  void theLastOfSeveralClicksIsTheOneThatStays() {
+    arrange().signInAsAdmin();
+    openAndMark("/plans");
+    List<Route> waiting = new CopyOnWriteArrayList<>();
+    page.route(THEME_ADDRESS, waiting::add);
+
+    page.click(TOGGLE);
+    page.click(TOGGLE);
+    page.click(TOGGLE);
+    page.waitForCondition(() -> !waiting.isEmpty());
+    assertStillTheSamePage();
+    assertThat("el tercero deja el oscuro", theme(), is("dark"));
+    page.click(TOGGLE);
+    page.click(TOGGLE);
+    page.click(TOGGLE);
+    assertThat("y el sexto, el claro", theme(), is("light"));
+    page.click(TOGGLE);
+
+    page.unroute(THEME_ADDRESS);
+    page.waitForResponse(
+      response -> response.url().contains("/profile/theme") && response.status() == 204,
+      () -> open("/for-you")
+    );
+    assertThat("la página siguiente ya abre con el último", theme(), is("dark"));
+
+    newContext();
+    arrange().signInAsAdmin();
+    open("/for-you");
+    assertThat("y quedó en la cuenta", theme(), is("dark"));
+  }
+
+  /** Si no se pudo guardar así, se envía el form de siempre: vuelve a la misma página y queda. */
+  @Test
+  void aFailedSaveFallsBackToTheForm() {
+    arrange().signInAsAdmin();
+    open("/plans");
+    awaitStyles();
+    page.route(
+      THEME_ADDRESS,
+      route -> {
+        if ("PUT".equals(route.request().method())) {
+          route.fulfill(new Route.FulfillOptions().setStatus(500));
+        } else {
+          route.resume();
+        }
+      }
+    );
+
+    page.waitForNavigation(() -> page.click(TOGGLE));
+    PlaywrightAssertions.assertThat(page).hasURL(Pattern.compile("/plans$"));
+    assertThat(theme(), is("dark"));
+
+    newContext();
+    arrange().signInAsAdmin();
+    open("/plans");
+    assertThat("quedó en la cuenta", theme(), is("dark"));
+  }
+
+  /** Volver atrás o mirar otra pestaña no muestra el tema de antes. */
+  @Test
+  void theOtherPagesOfTheBrowserFollow() {
+    arrange().signInAsAdmin();
+    open("/for-you");
+    Page other = context.newPage();
+    other.navigate(WebPage.serverUrl() + "/plans");
+    open("/plans");
+    awaitStyles();
+
+    toggleAndWaitUntilItIsSaved();
+    other.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+
+    page.goBack();
+    page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+  }
+
+  /** Lo mismo si el navegador recordaba otro tema, de otra cuenta o de antes de cambiarlo en el celular. */
+  @Test
+  void theOtherPagesFollowEvenIfTheBrowserRememberedAnotherTheme() {
+    arrange().signInAsAdmin();
+    open("/plans");
+    awaitStyles();
+    toggleAndWaitUntilItIsSaved();
+    toggleAndWaitUntilItIsSaved();
+    page.evaluate("() => localStorage.setItem('planit-theme', 'dark')");
+    open("/for-you");
+    Page other = context.newPage();
+    other.navigate(WebPage.serverUrl() + "/plans");
+    open("/plans");
+    awaitStyles();
+    assertThat("manda el de la cuenta", theme(), is("light"));
+
+    toggleAndWaitUntilItIsSaved();
+    other.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+
+    page.goBack();
+    page.waitForFunction("() => document.documentElement.dataset.theme === 'dark'");
+  }
+
+  @Test
+  void withoutScriptsTheFormStillChangesTheTheme() {
+    newContext(new Browser.NewContextOptions().setJavaScriptEnabled(false));
+    arrange().signInAsAdmin();
+    open("/plans");
+    page.click(TOGGLE);
+    PlaywrightAssertions.assertThat(page).hasURL(Pattern.compile("/plans$"));
+    PlaywrightAssertions
+      .assertThat(page.locator("meta[name='theme-preference']"))
+      .hasAttribute("content", "dark");
+  }
+
+  private void toggleAndWaitUntilItIsSaved() {
+    page.waitForResponse(THEME_ADDRESS, () -> page.click(TOGGLE));
+  }
+
+  /** Abre la página y le deja una marca, que una recarga borraría. */
+  private void openAndMark(String path) {
+    open(path);
+    awaitStyles();
+    page.evaluate("() => { window.sameVisit = true; }");
+  }
+
+  private void assertStillTheSamePage() {
+    assertThat("no recarga", page.evaluate("() => window.sameVisit === true"), is(true));
+  }
+
+  private String theme() {
+    return page.locator("html").getAttribute("data-theme");
+  }
+
+  private int scrolled() {
+    return ((Number) page.evaluate("() => Math.round(window.scrollY)")).intValue();
+  }
+
   /**
    * El body arranca transparente hasta que Tailwind inyecta las utilidades compiladas (el mismo
    * criterio que usa el reveal de layouts/base). Medir el color antes de ese estilo sería medir
    * la página sin compilar.
-   *
-   * <p>El toggle es un submit: el click navega a /profile/theme y vuelve, y el predicate puede
-   * caer en el documento nuevo antes de que exista su body. Sin el guard, getComputedStyle(null)
-   * lanza TypeError en vez de devolver false y reintentar.
    */
   private void waitUntilTheBodyIsPainted() {
     page.waitForFunction(

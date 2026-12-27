@@ -1,7 +1,7 @@
 <div th:fragment="navbar-menu" id="navbar-menu" hidden xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
   role="navigation" aria-label="Menú" tabindex="-1"
-  class="fixed right-2 top-[var(--nav-h)] z-[1100] max-h-[calc(100dvh-var(--nav-h)-8px)] w-64 overflow-y-auto overscroll-contain rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
+  class="fixed right-2 top-[var(--nav-h)] z-[1100] max-h-[calc(100dvh-var(--nav-h)-8px)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
 
   <!-- [PROF] Menú modal del navbar (AC-17/AC-18). Renderizado como hermano del <nav> en
        base.html: los helpers E2E cuentan "body > nav a, body > nav button", y este panel no
@@ -38,7 +38,7 @@
           onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover" />
       </span>
       <div class="min-w-0">
-        <span class="block truncate font-medium text-gray-900" th:text="${userDisplayName}">Nombre</span>
+        <span class="block truncate font-medium text-gray-900 max-[20rem]:whitespace-normal max-[20rem]:break-words" th:text="${userDisplayName}">Nombre</span>
       </div>
     </div>
 
@@ -161,7 +161,7 @@
            solo iconos y el acceso real vive en el modal. -->
       <li>
         <a th:href="@{/notifications}" id="menu-notifications" data-menu-item
-          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
+          class="flex min-h-11 flex-wrap items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>

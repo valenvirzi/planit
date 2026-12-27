@@ -35,7 +35,7 @@ sin sesión redirigen a `/auth/login`.
 | AC-11 | Rutas protegidas de usuario (`/plans`, `/plans/**`) sin sesión → redirigen a `/auth/login` (no a `/admin/login`). Si lo que se abrió es una página, el login la lleva como destino y entrar o crear la cuenta termina ahí (AC-15). Un pedido que no abre una página (un `POST`, la API, un `fetch`, una ruta que no contesta a `GET`) va al login sin destino. Una URL que ningún controller atiende responde 404, no el login |
 | AC-12 | `/admin/**` requiere rol `ADMIN` **sin excepción**, `/admin/home` incluido. Solo `/admin/login` y `/admin/validate-login` quedan abiertos, porque son el punto de entrada. Sin sesión, una página de `/admin/**` pasa por `/admin/login` y vuelve a la que se abrió, también después de un login fallido |
 | AC-13 | Navbar sin sesión: link "Login" → `/auth/login` y "Register" → `/auth/register`. Con sesión: logout. Los items de menú (brand, "Users", "Explore", "Plans") se deciden por el **área** visitada: la variante admin solo dentro de `/admin/**`, la de usuario en el resto, aunque la sesión sea de `ADMIN`. El logout sigue decidido por rol |
-| AC-14 | Un `ADMIN` que entre a `/admin/**` funciona normal; un `USER` y un `ADMIN` que cruzan la línea entre las dos superficies (**no** un anónimo: `/admin/login` tiene que seguir rindiendo) son devueltos a su propio home, no con un 403. Por lo mismo, un destino dentro de `/admin/**` solo se sigue si quien entra es `ADMIN`: el resto va directo a su landing |
+| AC-14 | Un `ADMIN` que entre a `/admin/**` funciona normal; un `USER` y un `ADMIN` que cruzan la línea entre las dos superficies (**no** un anónimo: `/admin/login` tiene que seguir rindiendo) son devueltos a su propio home, no con un 403. Quien no es `ADMIN` y abre cualquier dirección de `/admin/**` lee ahí "Esa sección no está disponible para tu cuenta.", una sola vez y con la misma respuesta exista o no esa dirección; el `ADMIN` que vuelve de `/auth/**` y lo que pide un script no llevan aviso. Por lo mismo, un destino dentro de `/admin/**` solo se sigue si quien entra es `ADMIN`: el resto va directo a su landing |
 | AC-15 | El destino (`?redirect=`) sobrevive a cada salto: los links entre login y registro, los dos links de acceso del navbar, un login fallido, un registro con errores de validación, uno con el email duplicado y la ida y vuelta por la recuperación de contraseña (el link que llega por correo no lo lleva). Entrar o crear la cuenta termina en ese destino; con sesión activa, `/auth/login` también lo sigue. Solo se aceptan rutas internas (`LoginRedirects.isSafeInternalPath`): con cualquier otra cosa el parámetro se descarta y manda el landing. Las páginas de login y registro no son un destino |
 | AC-16 | Si el destino es un plan compartido (`/plans/{id}/public`), login y registro explican por qué se está ahí. Plan público: lo nombran y dicen qué sigue (sumarse, clonar o solo volver). Plan privado: "Este plan es privado. Iniciá sesión o creá una cuenta para ver el resumen y pedir acceso.", sin el nombre ni ningún otro dato. Plan inexistente u otra página: sin aviso y sin error. Un plan desactivado cuenta como inexistente (25-PABM, AC-14) |
 | AC-17 | Abrir el link no lo gasta ni inicia sesión: muestra de qué cuenta es y pide la contraseña nueva dos veces. El token sale de la dirección apenas se abre |
@@ -182,6 +182,13 @@ y un buzón en memoria en lugar del SMTP:
 | S-08 | `GET /auth/register` y `/auth/forgot-password` con rol `USER` → 200 | AC-10 |
 | S-09 | `POST /admin/validate-login` sin CSRF → 403 (el handler compartido no convierte un fallo de CSRF en un redirect) | AC-06 |
 
+### Tests de Integracion (`integration/AdminAreaNoticeTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-44 | `USER` en cualquier dirección de `/admin/**`, exista o no, abierta o mandada con un form → el feed con el aviso, que se muestra una vez | AC-14 |
+| I-45 | Lo que pide un script no deja aviso, y sin token conserva su 403; un `ADMIN` en `/auth/**` y un anónimo en `/admin/**` siguen igual, sin aviso | AC-06, AC-12, AC-14 |
+
 ### E2E (`UserAuthViewE2E.java`)
 
 Happy path completo, más los errores que un usuario puede alcanzar desde el navegador. La
@@ -206,6 +213,7 @@ sobre el email mal formado).
 | E-14 | `shouldRecoverWhatWasTypedWhenThePageWentStale` | registro con la página vieja → "La página quedó vieja" → volver al form sin esperar a que termine de cargar → todo escrito menos las contraseñas → cuenta creada | AC-06, AC-24 |
 | E-15 | `shouldKeepTheProfileChangesWhenTheSessionEnds` | perfil a medio editar con la sesión terminada → "Tu sesión se cerró" → login → el perfil con los cambios sin guardar; otra cuenta en la misma pestaña no los ve | AC-06, AC-24 |
 | E-16 | `shouldTellADeactivatedAccountOnlyWithItsPassword` | cuenta desactivada: con otra contraseña, el error de siempre; con la suya, que está desactivada, y al recargar no se repite | AC-05 |
+| E-17 | `shouldExplainThatThePanelIsNotForThisAccount` | un `USER` abre `/admin/users` y una dirección del panel que no existe → el feed con el mismo aviso, que al recargar no se repite | AC-14 |
 
 E-02 y E-10 no leen el correo: `ResetDatabase.seedPasswordReset` guarda por JDBC un link de token
 conocido, así que la app no tiene ninguna puerta para los tests.
@@ -237,7 +245,9 @@ El navbar del ADMIN en `/explore` (AC-13, la otra mitad del cambio) vive en
   regla que ya define dónde aterriza una sesión recién iniciada. Un 403 con la página de error
   genérica le decía "no tenés permiso" sin decirle por dónde seguir, y en el caso inverso le
   mostraba el mismo error por haber tipeado mal una URL. Solo se instala en las cadenas 1 y 2: la
-  cadena 3 (`/`, `/places`, `/plans`, `/api/**`) contesta 403.
+  cadena 3 (`/`, `/places`, `/plans`, `/api/**`) contesta 403. El aviso de quien no es admin viaja como
+  atributo flash hasta el feed, donde lo muestra el toast del layout. No mira la dirección pedida: así no
+  cuenta cuáles existen.
 - **El handler tiene que respetar CSRF**: `CsrfFilter` corre antes que los filtros de
   autorización, así que un POST sin token va directo al `AccessDeniedHandler` sin pasar por
   `ExceptionTranslationFilter` (el orden de los filtros lo decide `CsrfFilter`, no el orden del

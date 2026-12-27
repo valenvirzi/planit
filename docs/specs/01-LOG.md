@@ -175,7 +175,8 @@ Los textos según cuántos planes públicos tiene la cuenta: `presentation/user/
   Editar, desactivar, borrar, listar y recuperar clave son de `/admin`; registrarse, recuperar
   clave propia y el logout de usuario son de `/auth`. Además son **disjuntas por rol** desde AUT:
   `/admin/**` es de `ADMIN` y `/auth/**` es de `USER`, y cruzar la línea con sesión abierta devuelve
-  al principal a su home (`/admin/home` para el admin, `/` para el user). Antes `/admin/home`
+  al principal a su home (`/admin/home` para el admin, `/` para el user; quien abre una página del
+  panel sin ser admin va al feed, con un aviso). Antes `/admin/home`
   estaba en `authenticated()` y dejaba entrar a cualquier `USER`; y `/admin/users` contestaba 403
   con la página de error genérica. Ver 08-AUT.md (AC-10/12/14) y `HomeOnAccessDeniedHandler`.
 - **Logout simétrico**: las dos cadenas pasan `?logout=true` al login

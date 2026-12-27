@@ -43,7 +43,7 @@
         <!-- [FOLLOW] AC-07: dos scopes del mismo feed. El scope viaja en la URL (compartible) y
              "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana (AC-10).
              Sin sesion no hay a quien seguir: las pestañas no se muestran. -->
-        <nav sec:authorize="isAuthenticated()" class="mb-4 flex gap-2" aria-label="Alcance del feed">
+        <nav sec:authorize="isAuthenticated()" class="mb-4 flex flex-wrap gap-2" aria-label="Alcance del feed">
           <a th:href="@{/for-you}" th:attr="aria-current=${followingScope ? null : 'page'}" class="pill">
             Todos
           </a>
@@ -91,7 +91,7 @@
             </button>
 
             <div id="feed-filters" class="contents max-md:hidden">
-            <label class="field-label mb-0!">
+            <label class="field-label mb-0! max-[15rem]:col-span-2">
               Categoría
               <select name="category" class="field mt-1">
                 <option value="">Todas</option>
@@ -101,7 +101,7 @@
               </select>
             </label>
 
-            <label class="field-label mb-0!">
+            <label class="field-label mb-0! max-[15rem]:col-span-2">
               Fecha
               <select name="when" class="field mt-1">
                 <option value="all" th:selected="${selectedWhen == 'all'}">Cualquier fecha</option>
@@ -110,7 +110,7 @@
               </select>
             </label>
 
-            <label class="field-label mb-0!">
+            <label class="field-label mb-0! max-[15rem]:col-span-2">
               Ordenar por
               <select name="sort" class="field mt-1">
                 <option value="popular" th:selected="${selectedSort == 'popular'}">Populares</option>
