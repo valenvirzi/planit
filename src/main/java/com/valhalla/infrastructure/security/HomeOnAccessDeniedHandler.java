@@ -11,6 +11,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.FlashMap;
+import org.springframework.web.servlet.FlashMapManager;
+import org.springframework.web.servlet.support.SessionFlashMapManager;
 
 /**
  * Cuando un principal con sesión cruza la línea entre las dos superficies (/admin/** para un ADMIN,
@@ -23,11 +26,18 @@ import org.springframework.stereotype.Component;
  * autorización, así que un POST sin token nunca pasa por {@code ExceptionTranslationFilter}: va
  * directo a este handler. Acá tiene que seguir siendo 403 ({@link StalePageHandler}), o un login sin
  * token se contestaría con un 302 y el AC-06 de 08-AUT quedaría reescrito por un redirect.
+ *
+ * <p>[AUT] AC-14: quien no es admin y abre una página del panel lee en el feed por qué terminó ahí. El
+ * aviso no mira qué dirección era, así que no dice cuáles existen.
  */
 @Component
 public class HomeOnAccessDeniedHandler implements AccessDeniedHandler {
 
   private static final String PUBLIC_LANDING = "/";
+  private static final String NO_PANEL = "Esa sección no está disponible para tu cuenta.";
+
+  /** El mismo que usa Spring MVC, que todavía no corrió: lo que se deja acá lo lee la página de llegada. */
+  private static final FlashMapManager FLASH = new SessionFlashMapManager();
 
   private final StalePageHandler stalePageHandler;
 
@@ -50,6 +60,25 @@ public class HomeOnAccessDeniedHandler implements AccessDeniedHandler {
     String target = LoginRedirects.isSignedIn(authentication)
       ? LoginRedirects.landingFor(authentication)
       : PUBLIC_LANDING;
+    // A /auth/** solo se le niega a un admin: el que llega acá sin serlo pidió algo del panel.
+    if (
+      LoginRedirects.isSignedIn(authentication) &&
+      !LoginRedirects.isAdmin(authentication) &&
+      ReturningLoginEntryPoint.navigates(request)
+    ) {
+      explainAt(target, request, response);
+    }
     response.sendRedirect(request.getContextPath() + target);
+  }
+
+  private static void explainAt(
+    String target,
+    HttpServletRequest request,
+    HttpServletResponse response
+  ) {
+    var flash = new FlashMap();
+    flash.put("successToast", NO_PANEL);
+    flash.setTargetRequestPath(request.getContextPath() + target);
+    FLASH.saveOutputFlashMap(flash, request, response);
   }
 }

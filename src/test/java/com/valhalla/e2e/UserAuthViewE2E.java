@@ -12,6 +12,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Dialog;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.valhalla.e2e.views.ForgotPasswordPage;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.RegisterPage;
@@ -26,7 +27,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the public auth flow. Scenario ids E-01..E-16 of docs/specs/08-AUT.md.
+ * Browser coverage of the public auth flow. Scenario ids E-01..E-17 of docs/specs/08-AUT.md.
  *
  * <p>E2eBase wipes the database before each test, so the single admin seed is all that exists
  * beforehand and a fixed email per test cannot collide with a previous run.
@@ -398,6 +399,29 @@ public class UserAuthViewE2E extends E2eBase {
       if ("POST".equals(request.method())) sent.incrementAndGet();
     });
     return sent;
+  }
+
+  /** [AUT] AC-14: el aviso llega con el feed, se anuncia y no vuelve al recargar. */
+  @Test
+  void shouldExplainThatThePanelIsNotForThisAccount() throws MalformedURLException {
+    givenUserRegisters(EMAIL, PASSWORD);
+
+    for (String address : new String[] { "/admin/users", "/admin/esto-no-existe" }) {
+      open(address);
+
+      thenShouldBeOnPath(LoginRedirects.USER_LANDING);
+      PlaywrightAssertions
+        .assertThat(page.locator("[aria-live] .planit-toast[role='status']"))
+        .containsText("Esa sección no está disponible para tu cuenta.");
+
+      page.reload();
+      page.waitForFunction("() => typeof window.planitToast === 'function'");
+      assertThat(
+        address + ": al recargar ya no está",
+        page.locator(".planit-toast").count(),
+        is(0)
+      );
+    }
   }
 
   private void whenTheSessionEndsWhileEditingTheProfile(String firstName) {
