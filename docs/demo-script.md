@@ -41,8 +41,8 @@ Los datos salen de los seeders (`.\scripts\gate.ps1 seed`, ver `docs/setup.md`).
 3. Ventana de **incógnito** para la sesión demo, que arranca **sin sesión**: el login se
    hace en vivo en el bloque 1. Ventana **normal** con el admin ya logueado, para el bloque 5.
 4. **Precalentá las dos ventanas** abriendo `/` una vez: la landing compila Tailwind en el
-   navegador y baja las tipografías de Google, así que la primera pintura en frío puede
-   demorar. Después del precalentado, arrancá la demo.
+   navegador, así que la primera pintura en frío puede demorar. Las tipografías las sirve la
+   app. Después del precalentado, arrancá la demo.
 5. Video de respaldo listo en otra pestaña.
 
 | Cuenta | Usuario | Clave | Uso |
