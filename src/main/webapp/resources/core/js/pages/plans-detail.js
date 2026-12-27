@@ -1397,6 +1397,13 @@ createApp({
             return planPlaces.value.indexOf(previous) + 1;
         };
 
+        /* Un plan puede pasar dos veces por el mismo lugar. De cada parada quitada se guarda cuántas
+           veces estaba su lugar, contando las que ya se habían quitado y se pueden deshacer: si
+           después hay más, alguien lo volvió a agregar. */
+        const copiesBefore = new Map();
+        const copiesOf = ({ id }) =>
+            [...planPlaces.value, ...copiesBefore.keys()].filter((stop) => stop.id === id).length;
+
         const removePlace = (index, event) => {
             // Un clic sin puntero es del teclado o de un lector de pantalla.
             if (!saving.value) removeStop(planPlaces.value[index], event.detail === 0);
@@ -1406,6 +1413,7 @@ createApp({
                 await itineraryRequest('/' + item.entryId, { method: 'DELETE' });
                 const index = planPlaces.value.indexOf(item);
                 delete failures.value[draftKey(item, 'remove')];
+                copiesBefore.set(item, copiesOf(item));
                 forgetPlace(index);
                 offerUndo(item, index, byKeyboard);
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
@@ -1437,7 +1445,7 @@ createApp({
 
         const undoRemoval = (item, index) => {
             save(async () => {
-                if (planPlaces.value.some((stop) => stop.id === item.id)) {
+                if (copiesOf(item) > copiesBefore.get(item)) {
                     requestNotice.value = item.name + ' ya está en el recorrido.';
                     return;
                 }
@@ -1452,6 +1460,7 @@ createApp({
                     })
                 });
                 removedAfter.delete(item);
+                copiesBefore.delete(item);
                 item.entryId = entry.id;
                 applyEntry(item, entry);
                 planPlaces.value.splice(position, 0, item);

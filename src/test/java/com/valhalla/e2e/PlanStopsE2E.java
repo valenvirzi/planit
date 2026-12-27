@@ -22,6 +22,7 @@ public class PlanStopsE2E extends E2eBase {
   private static final String CLOCK_RANGE = "\\d{2}:\\d{2} – \\d{2}:\\d{2}";
 
   private String planDate;
+  private String firstPlaceId;
 
   @BeforeEach
   void openACarPlan() {
@@ -318,6 +319,63 @@ public class PlanStopsE2E extends E2eBase {
     assertThat(page.locator(".stop-title")).hasText(before.toArray(String[]::new));
   }
 
+  /** [SCH] AC-30: un plan puede pasar dos veces por el mismo lugar, y cada parada vuelve a la suya. */
+  @Test
+  void unaParadaDeUnLugarRepetidoSePuedeDeshacer() {
+    returnToTheFirstPlace();
+    openStop(3);
+    saving(() -> commit("visit-duration", "50"));
+    saving(() -> {
+      page.locator("textarea[id^='visit-note']").fill("Cerrar donde empezamos");
+      page.keyboard().press("Tab");
+    });
+    page.keyboard().press("Escape");
+    List<String> before = page.locator(".place-item").allInnerTexts();
+    Locator undo = page.locator(".planit-toast-action");
+
+    removeStop(3);
+    page.route("**/places/restore", Route::abort);
+    undo.click();
+    assertThat(undo).hasText("Reintentar");
+    page.unrouteAll();
+    undo.click();
+    assertThat(page.locator(".place-item")).hasCount(4);
+    awaitIdle();
+    assertEquals(before, page.locator(".place-item").allInnerTexts());
+
+    // Sin ninguna de las dos en el recorrido, se deshacen en un orden y en el otro.
+    for (int firstUndone : new int[] { 0, 1 }) {
+      removeStop(3);
+      removeStop(0);
+      undo.nth(firstUndone).click();
+      assertThat(page.locator(".place-item")).hasCount(3);
+      awaitIdle();
+      undo.click();
+      assertThat(page.locator(".place-item")).hasCount(4);
+      awaitIdle();
+      assertEquals(before, page.locator(".place-item").allInnerTexts());
+    }
+    page.reload();
+    assertThat(page.locator(".place-item")).hasCount(4);
+    assertEquals(before, page.locator(".place-item").allInnerTexts());
+  }
+
+  /** [SCH] AC-30: si mientras tanto alguien volvió a agregar ese lugar, deshacer no lo duplica. */
+  @Test
+  void deshacerNoRepiteUnLugarQueOtroVolvioAAgregar() {
+    returnToTheFirstPlace();
+    String name = page.locator(".stop-title").first().innerText();
+    removeStop(0);
+    addTheFirstPlaceElsewhere();
+    // La página se entera de lo que agregó el otro con el próximo cambio propio.
+    removeStop(0);
+    assertThat(page.locator(".place-item")).hasCount(3);
+
+    page.locator(".planit-toast-action").first().click();
+    assertThat(page.locator("#plan-summary")).containsText(name + " ya está en el recorrido.");
+    assertThat(page.locator(".place-item")).hasCount(3);
+  }
+
   /** [STD] AC-24: con el scroll propio de la columna, un pie dice que hay más, y no tapa nada. */
   @Test
   void elRecorridoDiceQueSigueMasAbajo() {
@@ -400,6 +458,34 @@ public class PlanStopsE2E extends E2eBase {
     awaitStyles();
     assertThat(page.locator(".place-item")).hasCount(3);
     assertThat(page.locator("#eventDate")).hasValue(isoDate);
+  }
+
+  /** Suma al final, por la API, el lugar de la primera parada. */
+  private void addTheFirstPlaceElsewhere() {
+    page.evaluate(
+      """
+      async (placeId) => {
+        const token = document.querySelector('meta[name="_csrf"]').content;
+        await fetch(PLAN_DETAIL_SEED.itineraryUrl + '?placeId=' + placeId,
+          { method: 'POST', headers: { 'X-CSRF-TOKEN': token } });
+      }
+      """,
+      this.firstPlaceId
+    );
+  }
+
+  private void returnToTheFirstPlace() {
+    this.firstPlaceId = (String) page.evaluate(
+      "async () => (await (await fetch(PLAN_DETAIL_SEED.itineraryUrl)).json())[0].placeId"
+    );
+    addTheFirstPlaceElsewhere();
+    page.reload();
+    awaitStyles();
+    assertThat(page.locator(".place-item")).hasCount(4);
+  }
+
+  private void removeStop(int index) {
+    saving(() -> page.locator(".stop-remove").nth(index).click());
   }
 
   private static String dayMonth(int daysAhead) {
