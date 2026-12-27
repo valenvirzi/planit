@@ -9,7 +9,7 @@ import com.valhalla.domain.user.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** [STD] `POST /api/plans/{id}/publish`: quién puede hacer público un plan al compartirlo. */
+/** `POST /api/plans/{id}/publish`: quién puede hacer público un plan al compartirlo. */
 class PlanPublishSecurityTest extends PlanPlaceWebFixture {
 
   @Test

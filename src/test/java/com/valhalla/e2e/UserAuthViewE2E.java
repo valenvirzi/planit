@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the public auth flow. Scenario ids E-01..E-17 of docs/specs/08-AUT.md.
+ * Browser coverage of the public auth flow.
  *
  * <p>E2eBase wipes the database before each test, so the single admin seed is all that exists
  * beforehand and a fixed email per test cannot collide with a previous run.
@@ -69,14 +69,14 @@ public class UserAuthViewE2E extends E2eBase {
     // Naming the whole set, not just the presence of the items: the navbar used to offer a
     // "Planes" link to /plans, which had no controller. It rendered fine, so no other assertion
     // could see the difference between a live item and a 404 waiting to be clicked. PlanController
-    // landed in 03-PLN, so the plans link belongs back in the set and now has somewhere to resolve
+    // exists now, so the plans link belongs back in the set and now has somewhere to resolve
     // to; su label pasó de "Plans" a "Mis planes" cuando el navbar dejó de mezclar idiomas. The
-    // catalog link arrived with the map feature in 03-PLC and resolves to /explore: ahora dice
+    // catalog link arrived with the map feature and resolves to /explore: ahora dice
     // "Explorar lugares", que es el único destino que se llama así. "Planes públicos" resuelve a
     // /for-you, el feed que es home del usuario (visible con y sin sesión) y la misma ruta que el
     // hero llama igual; cuando el feed pasó a mostrar solo planes ajenos el label fue "Para vos" y
     // volvió a "Planes públicos" para que la ruta tenga un solo nombre en toda la página.
-    // [PROF+THEME] El toggle "Cambiar
+    // El toggle "Cambiar
     // tema" vive en el navbar con sesión iniciada (form POST a /profile/theme): su sr-only lo hace
     // el último item del set.
     assertThat(
@@ -427,7 +427,7 @@ public class UserAuthViewE2E extends E2eBase {
     return sent;
   }
 
-  /** [AUT] AC-14: el aviso llega con el feed, se anuncia y no vuelve al recargar. */
+  /** El aviso llega con el feed, se anuncia y no vuelve al recargar. */
   @Test
   void shouldExplainThatThePanelIsNotForThisAccount() throws MalformedURLException {
     givenUserRegisters(EMAIL, PASSWORD);
@@ -487,7 +487,7 @@ public class UserAuthViewE2E extends E2eBase {
     registerPage.clickRegister();
 
     // Registrarse deja la sesión abierta: el mismo redirect que haría un login normal, sin pasar
-    // por el formulario de login (AC-01).
+    // por el formulario de login.
     thenShouldBeOnPath(LoginRedirects.USER_LANDING);
   }
 

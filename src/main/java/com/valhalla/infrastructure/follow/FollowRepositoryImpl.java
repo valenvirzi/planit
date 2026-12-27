@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-/** [FOLLOW] Adaptador del puerto de dominio sobre Spring Data. */
+/** Adaptador del puerto de dominio sobre Spring Data. */
 @Repository
 public class FollowRepositoryImpl implements FollowRepository {
 

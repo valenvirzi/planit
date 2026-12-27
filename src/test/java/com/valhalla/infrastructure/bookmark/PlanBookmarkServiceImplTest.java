@@ -40,7 +40,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-/** [MARK] Unit tests of {@link PlanBookmarkServiceImpl} against mocked ports (20-MARK.md). */
+/** Unit tests of {@link PlanBookmarkServiceImpl} against mocked ports. */
 public class PlanBookmarkServiceImplTest {
 
   private static final String EMAIL = "guardador@test.com";
@@ -275,7 +275,7 @@ public class PlanBookmarkServiceImplTest {
     assertThat(entry.openable(), is(false));
   }
 
-  /** [PABM] AC-14: para quien no es parte, desactivado se ve como borrado; para el resto, igual. */
+  /** Para quien no es parte, desactivado se ve como borrado; para el resto, igual. */
   @Test
   public void T_MARK_013b_getBookmarks_deUnPlanDesactivado() {
     Plan inactive = publicPlan(PLAN_ID);
@@ -482,7 +482,7 @@ public class PlanBookmarkServiceImplTest {
     verify(this.planBookmarkRepositoryMock, never()).save(any(PlanBookmark.class));
   }
 
-  // --- [SAVES] contador global de guardados por plan ---
+  // --- Contador global de guardados por plan ---
 
   @Test
   public void T_SAVES_001_getBookmarkCounts_agrupaPorPlanYOmiteLosQueNoTienenGuardados() {

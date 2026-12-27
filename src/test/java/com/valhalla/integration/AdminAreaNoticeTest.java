@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [AUT] AC-14: quien no es admin y abre una dirección del panel termina en el feed y lee por qué. Se
+ * Quien no es admin y abre una dirección del panel termina en el feed y lee por qué. Se
  * sigue el pedido hasta la página de llegada, con la misma sesión, como lo hace el navegador.
  */
 @WebIntegrationTest

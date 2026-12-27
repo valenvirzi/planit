@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests of {@link RatedPlanCards}: la fila de "Mis calificaciones" lleva el puntaje propio, el
- * agregado global redondeado y el badge solo cuando el plan dejo de ser accesible (AC-05/AC-06).
+ * agregado global redondeado y el badge solo cuando el plan dejo de ser accesible.
  */
 public class RatedPlanCardsTest {
 

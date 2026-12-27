@@ -175,7 +175,7 @@ public class CurrentUserControllerAdviceTest {
     assertThat(advice.showAdminNav(null, requestFor("/admin/home")), is(false));
   }
 
-  // --- [NAV] navSection: qué link del navbar lleva aria-current ---
+  // --- navSection: qué link del navbar lleva aria-current ---
 
   @Test
   public void NAV_shouldMarkTheSectionOfTheCurrentPageBySegment() {
@@ -253,7 +253,7 @@ public class CurrentUserControllerAdviceTest {
     assertThat(advice.themeRedirectUrl(request), is("/explore"));
   }
 
-  // --- [NOTIF] unreadNotificationCount: el badge de la campana ---
+  // --- unreadNotificationCount: el badge de la campana ---
 
   @Test
   public void NOTIF_shouldExposeTheUnreadCountOfTheSignedInUser() {

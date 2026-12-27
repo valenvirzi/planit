@@ -79,7 +79,7 @@ cp .env.example .env
 
 ## Email
 
-The app sends mail for two things: plan invitations and password recovery (`08-AUT`). Both use the
+The app sends mail for two things: plan invitations and password recovery. Both use the
 same variables, which `docker compose` passes to the app and a host-side JVM reads from its own
 environment:
 
@@ -151,11 +151,10 @@ column — including the primary key, when the id column itself is the one that 
 become unreachable through the app: nothing selects them, nothing deletes them, and the orphan
 tables and columns accumulate for every such change.
 
-On a database created before ticket `02-PLN`, the stale `plans` columns `id_plan`,
+On a database created before plans were redone, the stale `plans` columns `id_plan`,
 `event_date_created`, `start_time`, `end_time`, `codigo` and `selected_place_id` are still there,
 and so is the whole `plan_places` table — **including its `position NOT NULL` column**. A fresh
-database has neither. That difference is the time bomb for whoever implements the itinerary under
-`04-APL-BE`: the same insert succeeds locally and fails against a database that predates it, with
+database has neither. That difference is the time bomb for the itinerary: the same insert succeeds locally and fails against a database that predates it, with
 a constraint violation on a column the code no longer even mentions.
 
 **2026-10: databases created before commit `af0f96f` have `places.description` as an `oid`

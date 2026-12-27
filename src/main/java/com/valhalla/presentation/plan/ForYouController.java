@@ -28,19 +28,19 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * [PPV] Feed "Planes públicos" en {@code GET /for-you}: planes publicos para descubrir, con o sin sesion.
+ * Feed "Planes públicos" en {@code GET /for-you}: planes publicos para descubrir, con o sin sesion.
  *
  * <p>Esta ruta vive fuera de {@code PlanController} porque ese controller esta amarrado a
  * {@code @RequestMapping("/plans")} y el feed ya no es una subruta de /plans. Sin sesion se muestran
  * todos los planes publicos (el filtro de propios no aplica: el anonimo no tiene planes propios);
  * con sesion los propios quedan fuera, porque el feed es para descubrir planes de otros.
  *
- * <p>[FOLLOW] El scope {@code following} es el mismo feed restringido a los autores que el usuario
- * sigue (AC-07, AC-08): mismo conjunto publico, mismos filtros y mismo orden, y solo con sesion
- * (AC-10). Los dos estados vacios propios viajan al modelo como {@code followingScope} y
- * {@code followsNobody} (AC-09).
+ * <p>El scope {@code following} es el mismo feed restringido a los autores que el usuario
+ * sigue: mismo conjunto publico, mismos filtros y mismo orden, y solo con sesion. Los dos estados
+ * vacios propios viajan al modelo como {@code followingScope} y
+ * {@code followsNobody}.
  *
- * <p>[PAGE] El feed se sirve de a paginas despues de filtrar y ordenar, para que la pagina 2
+ * <p>El feed se sirve de a paginas despues de filtrar y ordenar, para que la pagina 2
  * respete el ranking de la 1. El endpoint parcial {@code /for-you?partial} devuelve el mismo
  * fragmento de cards que usa la pagina completa: "Cargar mas" lo pide y lo agrega sin recargar.
  */
@@ -80,15 +80,15 @@ public class ForYouController {
   }
 
   /**
-   * [SEARCH] Feed filtrado y ordenado: {@code q}, {@code category}, {@code when} y {@code sort}
+   * Feed filtrado y ordenado: {@code q}, {@code category}, {@code when} y {@code sort}
    * viajan en el query string y se parsean de forma tolerante, asi un parametro invalido nunca
    * rompe la pagina. Los valores aplicados vuelven en el modelo para que el formulario los refleje.
    *
-   * <p>[FOLLOW] {@code scope=following} (sin distinguir mayusculas) elige los planes publicos de
+   * <p>{@code scope=following} (sin distinguir mayusculas) elige los planes publicos de
    * los autores seguidos; cualquier otro valor cae al feed completo. Sin sesion, el scope
-   * Siguiendo rebota al login con vuelta a la misma URL (AC-10).
+   * Siguiendo rebota al login con vuelta a la misma URL.
    *
-   * <p>[PAGE] {@code page} y {@code size} tienen default 1/12 y parseo tolerante. La paginacion
+   * <p>{@code page} y {@code size} tienen default 1/12 y parseo tolerante. La paginacion
    * conserva los filtros en la URL: el link sin JS y el endpoint parcial llevan los mismos valores.
    */
   @GetMapping(FEED_PATH)
@@ -116,7 +116,7 @@ public class ForYouController {
   }
 
   /**
-   * [PAGE] La misma pagina sin layout, para "Cargar mas": devuelve solo las cards de la ventana
+   * La misma pagina sin layout, para "Cargar mas": devuelve solo las cards de la ventana
    * pedida y los datos de la siguiente. El script lo agrega al grid existente.
    */
   @GetMapping(value = FEED_PATH, params = "partial")
@@ -143,7 +143,7 @@ public class ForYouController {
     );
   }
 
-  /** Compatibilidad con los llamadores previos a [PAGE]: pagina 1 y doce por pagina. */
+  /** Compatibilidad con los llamadores previos a la paginacion: pagina 1 y doce por pagina. */
   ModelAndView forYou(
     Authentication authentication,
     String queryText,
@@ -205,12 +205,12 @@ public class ForYouController {
       ? rankPopularIds(filtered)
       : PlanDiscovery.discover(filtered, Map.of(), Map.of(), query, today);
     List<Plan> open = ranked.stream().filter(plan -> !plan.isBanned(currentEmail)).toList();
-    // [PABM] Se destaca despues de sacar los baneados: el destacado es uno que la persona puede abrir.
+    // Se destaca despues de sacar los baneados: el destacado es uno que la persona puede abrir.
     List<Plan> discovered = query.sort() == PlanDiscoveryQuery.Sort.POPULAR
       ? PlanDiscovery.highlightOnePlanIt(open)
       : open;
 
-    // [PAGE] Se recorta DESPUES del ranking y de excluir baneados: total/hasMore describen el
+    // Se recorta DESPUES del ranking y de excluir baneados: total/hasMore describen el
     // feed visible, no la lista intermedia. Una pagina fuera de rango cae en la ultima, para que
     // F5 y el fragmento parcial pinten lo mismo.
     int total = discovered.size();
@@ -219,15 +219,15 @@ public class ForYouController {
     List<Plan> pagePlans = pageOf(discovered, currentPage, query.size());
     List<UUID> pagePlanIds = planIds(pagePlans);
 
-    // [PAGE-008] Todos los agregados presentados se limitan a la ventana visible. El ranking
+    // Todos los agregados presentados se limitan a la ventana visible. El ranking
     // popular se resuelve en persistencia y solo devuelve IDs, sin cargar agregados globales.
     Map<UUID, RatingSummary> summaries = pagePlanIds.isEmpty()
       ? Map.of()
       : this.planRatingService.getSummariesByPlanId(pagePlanIds);
-    // [MARK] Un solo lookup alimenta el icono de todas las cards. Sin sesion no hay nada que
-    // preguntar y el toggle no se renderiza (AC-05): no es un soft gate, es ausencia de control.
+    // Un solo lookup alimenta el icono de todas las cards. Sin sesion no hay nada que
+    // preguntar y el toggle no se renderiza: no es un soft gate, es ausencia de control.
     boolean signedIn = signedIn(authentication);
-    // [SAVES] Un solo agregado global para toda la pagina: mismo criterio que los summaries, sin
+    // Un solo agregado global para toda la pagina: mismo criterio que los summaries, sin
     // N+1 por card. La cifra es publica y se consulta tambien sin sesion.
     Map<UUID, Long> bookmarkCounts = bookmarkCounts(pagePlanIds);
     Set<UUID> bookmarkedPlanIds = bookmarkedPlanIds(authentication);
@@ -243,7 +243,7 @@ public class ForYouController {
     model.put("selectedSort", query.sort().name().toLowerCase(Locale.ROOT));
     model.put("filtersApplied", query.hasFilters());
     model.put("categories", PlaceCategory.values());
-    // [PAGE] Datos de la ventana y URLs que conservan todos los filtros aplicados.
+    // Datos de la ventana y URLs que conservan todos los filtros aplicados.
     model.put("page", currentPage);
     model.put("size", query.size());
     model.put("total", total);
@@ -251,13 +251,13 @@ public class ForYouController {
     model.put("feedCurrentUrl", feedUrl(currentPage, query, followingScope, false));
     model.put("nextPageUrl", feedUrl(currentPage + 1, query, followingScope, false));
     model.put("nextPartialUrl", feedUrl(currentPage + 1, query, followingScope, true));
-    // [FOLLOW] El template elige pestana y estado vacio con estas dos banderas (AC-09).
+    // El template elige pestana y estado vacio con estas dos banderas.
     model.put("followingScope", followingScope);
     model.put("followsNobody", followingScope && followedIds.isEmpty());
     return new ModelAndView(viewName, model);
   }
 
-  /** [SAVES] Conteos de la ventana visible, en una sola consulta; vacia no toca la base. */
+  /** Conteos de la ventana visible, en una sola consulta; vacia no toca la base. */
   private Map<UUID, Long> bookmarkCounts(List<UUID> pagePlanIds) {
     if (pagePlanIds.isEmpty()) {
       return Map.of();
@@ -323,7 +323,7 @@ public class ForYouController {
     return Math.max(1, (int) (((long) total + size - 1) / size));
   }
 
-  /** [PAGE] Ventana 1-based; el desborde de `page * size` no puede volverse un indice negativo. */
+  /** Ventana 1-based; el desborde de `page * size` no puede volverse un indice negativo. */
   private static List<Plan> pageOf(List<Plan> plans, int page, int size) {
     long offset = (long) (page - 1) * size;
     if (offset >= plans.size()) {
@@ -339,7 +339,7 @@ public class ForYouController {
   }
 
   /**
-   * [PAGE] URL del feed con la ventana y los filtros aplicados. {@code partial} agrega el parametro
+   * URL del feed con la ventana y los filtros aplicados. {@code partial} agrega el parametro
    * que sirve solo las cards; sin el, el link es la pagina completa que funciona sin JavaScript.
    */
   private static String feedUrl(
@@ -383,8 +383,8 @@ public class ForYouController {
   }
 
   /**
-   * [MARK] Planes guardados del visitante. Sin sesion no hay nada que preguntar y el toggle no se
-   * renderiza (AC-05): el conjunto vacio no es un soft gate, es ausencia de control.
+   * Planes guardados del visitante. Sin sesion no hay nada que preguntar y el toggle no se
+   * renderiza: el conjunto vacio no es un soft gate, es ausencia de control.
    */
   private Set<UUID> bookmarkedPlanIds(Authentication authentication) {
     return signedIn(authentication)

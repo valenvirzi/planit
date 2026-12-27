@@ -25,7 +25,7 @@ Changing `ADMIN_PASSWORD` later does not change an account that already exists.
 - **Admin account.** The credentials in the README are created only when the app runs from the source
   tree.
 - **Sign-in limit.** 20 submissions every 10 minutes per visitor on each sign-in, sign-up and recovery
-  form ([08-AUT](specs/08-AUT.md), AC-25). It reads the visitor from the last entry of
+  form. It reads the visitor from the last entry of
   `X-Forwarded-For`, so the app must sit behind the host's proxy and not be reachable around it.
 - **Styles.** `scripts/compile-styles.sh` compiles them from the same block of `layouts/base.html`
   the browser compiles in development.

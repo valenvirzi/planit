@@ -45,7 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 /**
- * [OG-JPG] El preview del scraper es la MISMA portada que pinta la card del plan, rasterizada y
+ * El preview del scraper es la MISMA portada que pinta la card del plan, rasterizada y
  * codificada a JPEG canvas: se verifica que se pide exactamente el coverFor(id) de la card (sin
  * tocar el itinerario, asi un plan privado con el lazy sin calentar no puede fallar), la bajada
  * a la imagen de marca cuando la portada no esta, el empty (404 del endpoint) sin ninguno de los

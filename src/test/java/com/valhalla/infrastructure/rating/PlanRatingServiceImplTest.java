@@ -26,7 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** [CAL] Unit tests of {@link PlanRatingServiceImpl} against mocked ports (16-CAL.md). */
+/** Unit tests of {@link PlanRatingServiceImpl} against mocked ports. */
 public class PlanRatingServiceImplTest {
 
   private static final String EMAIL = "votante@test.com";
@@ -82,7 +82,7 @@ public class PlanRatingServiceImplTest {
     PlanRating updated = this.ratingService.rate(PLAN_ID, EMAIL, 5);
 
     assertThat(updated.getScore(), is(5));
-    // Reemplazo: un save sobre la misma fila, no hay creacion de una segunda (AC-04).
+    // Reemplazo: un save sobre la misma fila, no hay creacion de una segunda.
     verify(this.planRatingRepositoryMock, times(1)).save(existing);
   }
 
@@ -182,7 +182,7 @@ public class PlanRatingServiceImplTest {
     assertThat(this.ratingService.getMyRating(PLAN_ID, EMAIL), is(nullValue()));
   }
 
-  // --- [MYRAT] getRatingsByUser: filas del perfil ---
+  // --- getRatingsByUser: filas del perfil ---
 
   @Test
   public void T_MYRAT_001_getRatingsByUser_devuelveSoloLasDelUsuarioYEnOrdenEstable() {

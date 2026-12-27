@@ -2,7 +2,7 @@ package com.valhalla.e2e.views;
 
 import com.microsoft.playwright.Page;
 
-/** Password recovery request form (AC-07) and the answer it turns into (AC-08). */
+/** Password recovery request form and the answer it turns into. */
 public class ForgotPasswordPage extends WebPage {
 
   public ForgotPasswordPage(Page page) {

@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<!-- Ficha publica de un lugar [PSHARE]: es el destino de /places/{id} y la pagina que se
+<!-- Ficha publica de un lugar: es el destino de /places/{id} y la pagina que se
      comparte por URL. El modelo lo arma PlaceController: @place (direccion, coordenadas y
      foto) + publicPlans (los planes PUBLICOS que lo incluyen) + los metas de compartir
      (pageTitle, og*, pageDescription).
@@ -35,7 +35,7 @@
       <span class="place-category-label font-semibold" th:style="${@categoryLabels.colorStyle(place.category)}"
         th:text="${@categoryLabels.of(place.category)}">Categoría</span>
       <span th:if="${place.address}" th:text="${place.address}">Dirección</span>
-      <!-- [PSHARE-005] El mismo destino que en un plan y en /explore (Directions). -->
+      <!-- El mismo destino que en un plan y en /explore (Directions). -->
       <a th:if="${directionsUrl != null}" th:href="${directionsUrl}"
         target="_blank" rel="noopener"
         class="link link--alone inline-block py-1 font-medium">Cómo llegar</a>
@@ -48,7 +48,7 @@
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
         Sumar a un plan
       </a>
-      <!-- [PSHARE-003] Compartir: reusa share-plan.js tal cual los planes, con la URL de esta
+      <!-- Compartir: reusa share-plan.js tal cual los planes, con la URL de esta
            ficha en data-share-url. El script la absolutiza contra el meta public-base-url. -->
       <button type="button" data-share-plan
         th:attr="data-share-url=@{/places/{id}(id=${place.id})}"
@@ -70,7 +70,7 @@
     <p class="mt-4 max-w-prose leading-6 text-gray-700" th:if="${place.description}"
       th:text="${place.description}">Descripción</p>
 
-    <!-- [PSHARE-001] Mapa del lugar: Leaflet vendorizado con un solo marker. El seed lo
+    <!-- Mapa del lugar: Leaflet vendorizado con un solo marker. El seed lo
          serializa Thymeleaf (th:inline, guide-js R3); place-detail.js solo lo consume. Con el dedo
          se mueve de a dos (map-gestures.js): uno solo desplaza la pagina, y el texto lo dice donde
          hay pantalla tactil. -->
@@ -79,7 +79,7 @@
       <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">Usá dos dedos para mover el mapa.</p>
     </div>
 
-    <!-- [PSHARE-001] Los planes PUBLICOS que incluyen el lugar, linkeados a su vista publica. -->
+    <!-- Los planes PUBLICOS que incluyen el lugar, linkeados a su vista publica. -->
     <section class="mt-8">
       <h2 class="text-lg font-semibold text-gray-900">Planes públicos que incluyen este lugar</h2>
       <ul th:if="${!publicPlans.isEmpty()}" class="mt-3 grid gap-3 sm:grid-cols-2">

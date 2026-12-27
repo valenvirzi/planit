@@ -15,7 +15,7 @@ public class JpaConfig extends BaseJpaConfig {
   private static final int MAX_POOL_SIZE = 10;
 
   /**
-   * [NOTIF] Hibernate crea la tabla con un CHECK que enumera los tipos de ese momento, y
+   * Hibernate crea la tabla con un CHECK que enumera los tipos de ese momento, y
    * {@code hbm2ddl.auto=update} no lo actualiza: en una base anterior a un tipo nuevo, guardar ese
    * aviso fallaría. Se suelta antes de que arranque Hibernate; los valores los garantiza el enum.
    */

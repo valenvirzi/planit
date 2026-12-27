@@ -61,7 +61,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 /**
- * [PABM] Unit tests of {@link PlanAdminController} (U-01 a U-10 de 25-PABM.md) con el servicio
+ * Unit tests of {@link PlanAdminController} con el servicio
  * mockeado. Se prueba la vista, el redirect, el toast y lo que el controller le entrega al servicio.
  */
 public class PlanAdminControllerTest {
@@ -94,8 +94,6 @@ public class PlanAdminControllerTest {
     request.setAttribute(DispatcherServlet.OUTPUT_FLASH_MAP_ATTRIBUTE, new FlashMap());
     RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
   }
-
-  // --- U-01 ---
 
   @Test
   public void listPlansPassesTheFiltersAndCountsTheOwnerAsParticipant() {
@@ -166,8 +164,6 @@ public class PlanAdminControllerTest {
     return stop;
   }
 
-  // --- U-02 ---
-
   @Test
   public void showNewPlanFormRendersAnEmptyCreateForm() {
     ModelAndView view = controller.showNewPlanForm();
@@ -178,8 +174,6 @@ public class PlanAdminControllerTest {
     assertThat(view.getModel(), hasKey("defaultPlanSettings"));
   }
 
-  // --- U-03 ---
-
   @Test
   public void createPlanRedirectsToTheDetailAndSendsTheDefaultDayEnd() {
     when(planServiceMock.createAdminPlan(any())).thenReturn(plan(PLAN_ID, "Nuevo"));
@@ -189,12 +183,10 @@ public class PlanAdminControllerTest {
 
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID)));
     assertThat(toast(), is(equalTo("Plan creado.")));
-    // AC-21: el alta admin usa el default del planificador, no un valor del form.
+    // El alta admin usa el default del planificador, no un valor del form.
     Plan sent = capturedCreate();
     assertThat(sent.getDayEndTime(), is(equalTo(LocalTime.of(23, 0))));
   }
-
-  // --- U-04 ---
 
   @Test
   public void createPlanWithABlankNameRendersTheFormWithTheError() {
@@ -208,8 +200,6 @@ public class PlanAdminControllerTest {
     assertThat(view.getModel().get("error"), is(equalTo("El nombre del plan es obligatorio")));
     verify(planServiceMock, never()).createAdminPlan(any());
   }
-
-  // --- U-05 ---
 
   @Test
   public void showEditPlanFormPreloadsTheStoredPlan() {
@@ -227,8 +217,6 @@ public class PlanAdminControllerTest {
     assertThat(form.getTransportMode(), is(equalTo(TransportMode.BUS)));
     assertThat(view.getModel().get("plan"), is(equalTo(plan)));
   }
-
-  // --- U-06 ---
 
   @Test
   public void updatePlanRedirectsBackToTheEditAndKeepsTheDayEndDefault() {
@@ -254,8 +242,6 @@ public class PlanAdminControllerTest {
     assertThat(capturedUpdate().getActive(), is(false));
   }
 
-  // --- U-07 ---
-
   @Test
   public void deletePlanDeletesAndRedirectsToTheList() {
     ModelAndView view = controller.deletePlan(PLAN_ID);
@@ -264,8 +250,6 @@ public class PlanAdminControllerTest {
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans")));
     assertThat(toast(), is(equalTo("Plan eliminado.")));
   }
-
-  // --- U-08 / U-09 ---
 
   @Test
   public void toggleActiveReactivatesAndRedirectsToTheList() {
@@ -319,8 +303,6 @@ public class PlanAdminControllerTest {
 
     assertThat(capturedUpdate().getDeactivationReason(), is(equalTo("Un motivo")));
   }
-
-  // --- U-10 ---
 
   @Test
   public void showPlanDetailRendersTheReadOnlyView() {

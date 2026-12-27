@@ -26,17 +26,17 @@ public class PlanBanE2E extends E2eBase {
       guest.locator("button:has-text('Solicitar participación')").click();
       new WebPage(guest).waitForPath("/plans");
       page.navigate(detailUrl);
-      // [STD] Las solicitudes se responden en su card centrada.
+      // Las solicitudes se responden en su card centrada.
       plans.openRequests();
       page.locator("form[action*='/join-requests/'] button[value='accept']").click();
       guest.navigate(detailUrl);
       assertThat(guest.locator(".plan-header h1")).containsText("Plan BAN");
       // El invitado no tiene el botón de baneados (vive en Participantes con th:if de edición).
       assertThat(guest.locator("[aria-controls='banned-participants']")).hasCount(0);
-      // [STD-009/AC-09] "Más opciones" salió de la cabecera: ni menú, ni su trigger.
+      // "Más opciones" salió de la cabecera: ni menú, ni su trigger.
       assertThat(page.locator("#plan-options-menu")).hasCount(0);
       assertThat(page.locator("[aria-controls='plan-options-menu']")).hasCount(0);
-      // [STD] Banear vive en la card centrada de Participantes.
+      // Banear vive en la card centrada de Participantes.
       plans.openParticipants();
       Locator ban = page.locator("form[action$='/participants/ban'] button");
       Locator question = page.locator("#confirm-dialog");
@@ -64,7 +64,7 @@ public class PlanBanE2E extends E2eBase {
       assertThat(page.locator("#banned-participants"))
         .not()
         .containsText("visitante.ban@unlam.edu.ar");
-      // [STD-010] Escape cierra el diálogo y devuelve el foco al botón de Participantes.
+      // Escape cierra el diálogo y devuelve el foco al botón de Participantes.
       page.locator("#banned-participants").press("Escape");
       assertThat(page.locator("#banned-participants")).isHidden();
       assertThat(page.locator("[aria-controls='banned-participants']")).isFocused();

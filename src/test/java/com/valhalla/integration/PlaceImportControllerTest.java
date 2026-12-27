@@ -62,8 +62,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * I-15..I-19 + el leftover de S-04. {@link OverpassClient} se reemplaza por un mock: ninguna
- * suite golpea Overpass ni Nominatim (AC-10).
+ * El importador. {@link OverpassClient} se reemplaza por un mock: ninguna
+ * suite golpea Overpass ni Nominatim.
  */
 @WebIntegrationTest
 @Transactional
@@ -112,8 +112,6 @@ public class PlaceImportControllerTest {
     this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).apply(springSecurity()).build();
   }
 
-  // --- I-15 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldRenderTheImportMapView() throws Exception {
@@ -137,8 +135,6 @@ public class PlaceImportControllerTest {
 
     verifyNoInteractions(this.overpassClient);
   }
-
-  // --- I-49 ---
 
   /** El celular abre encuadrado en lo cargado: cuenta lo que el importador puede mostrar. */
   @Test
@@ -173,8 +169,6 @@ public class PlaceImportControllerTest {
       )
       .andExpect(content().string(containsString("\"north\":-34.58")));
   }
-
-  // --- I-16 ---
 
   /**
    * Leer pinta lo que ya esta guardado. Es el punto del cambio: entrar al importador o mover el
@@ -368,8 +362,6 @@ public class PlaceImportControllerTest {
     assertThat(stored.getFirst().getStatus(), is(PoiStatus.ACTIVE));
   }
 
-  // --- I-44 ---
-
   /** Los datos salen de la fila guardada: lo demas que mande el pedido no se lee. */
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -398,8 +390,6 @@ public class PlaceImportControllerTest {
     assertThat(savedPlaceIdOf(pois, "osm:way/1"), is(created.getId()));
     verifyNoInteractions(this.overpassClient);
   }
-
-  // --- I-45 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -439,8 +429,6 @@ public class PlaceImportControllerTest {
     );
   }
 
-  // --- I-46 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldRejectARequestWithoutPointsOrWithTooMany() throws Exception {
@@ -457,8 +445,6 @@ public class PlaceImportControllerTest {
     this.mockMvc.perform(get("/admin/places/import"))
       .andExpect(model().attribute("maxPlaces", 300));
   }
-
-  // --- I-17 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -498,7 +484,7 @@ public class PlaceImportControllerTest {
       .andExpect(content().string(containsString("Parrilla del Puerto")));
   }
 
-  /** [SCH] OSM no trae duracion: una basura en el param no rompe el form, queda vacia. */
+  /** OSM no trae duracion: una basura en el param no rompe el form, queda vacia. */
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void ignorarUnaDuracionTipicaQueNoEsUnNumero() throws Exception {
@@ -552,8 +538,6 @@ public class PlaceImportControllerTest {
       .andExpect(model().attribute("placeForm", hasProperty("latitude", nullValue())));
   }
 
-  // --- I-18 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldCreateThePlaceWithThePrefilledValues() throws Exception {
@@ -586,8 +570,6 @@ public class PlaceImportControllerTest {
     assertThat(stored.getPhone(), is("+54 11 4444-5555"));
     assertThat(stored.getWebsite(), is("https://parrilla.example.com"));
   }
-
-  // --- I-19 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -658,8 +640,6 @@ public class PlaceImportControllerTest {
     verifyNoInteractions(this.overpassClient);
   }
 
-  // --- S-05 ---
-
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
   public void shouldNotLetACommonUserCreatePlaces() throws Exception {
@@ -683,7 +663,7 @@ public class PlaceImportControllerTest {
     assertThat(placeRepository.findByExternalId("osm:way/1").isPresent(), is(false));
   }
 
-  // --- S-04 (leftover): el proxy nuevo tampoco esta al alcance de un USER ---
+  // --- leftover: el proxy nuevo tampoco esta al alcance de un USER ---
 
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })

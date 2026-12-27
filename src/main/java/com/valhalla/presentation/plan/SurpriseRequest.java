@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 
-/** [SURPRISE] Formulario del botón "Sorprendeme" del feed. */
+/** Formulario del botón "Sorprendeme" del feed. */
 public class SurpriseRequest {
 
   @NotNull(message = "El presupuesto es obligatorio")

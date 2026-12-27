@@ -50,7 +50,7 @@ public class PublicPlanViewE2E extends E2eBase {
     assertThat(page.locator("ol li").count() > 0, is(true));
 
     // El mapa del itinerario se renderiza con los tiles de OpenStreetMap y marcadores con el
-    // estilo del detalle (13-PVP): circulo por categoria, numerado por parada y con la clase
+    // estilo del detalle: circulo por categoria, numerado por parada y con la clase
     // in-itinerary (borde amarillo). Con las dos paradas del plan hay linea de itinerario.
     Locator map = page.locator("#plan-map");
     assertThat(map.isVisible(), is(true));

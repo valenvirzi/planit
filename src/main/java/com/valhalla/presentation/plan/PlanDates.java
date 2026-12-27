@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * [PVP] La fecha de un plan en palabras, con el día de la semana: es lo primero que mira un grupo.
+ * La fecha de un plan en palabras, con el día de la semana: es lo primero que mira un grupo.
  * El año se escribe solo cuando no es el corriente. Los templates la piden como
  * {@code @planDates.day(...)}: la vista pública, las tarjetas de plan, la solicitud para sumarse y
  * el panel de planes de /explore dicen la fecha igual.

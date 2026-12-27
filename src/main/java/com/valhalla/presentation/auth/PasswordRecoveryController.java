@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * [AUT] Recuperación de contraseña: pedir el link, abrirlo y elegir la contraseña nueva.
+ * Recuperación de contraseña: pedir el link, abrirlo y elegir la contraseña nueva.
  *
  * <p>El token pasa a la sesión apenas se abre el link y la dirección queda limpia, así que no
  * termina en el historial, en un form ni en el Referer. Abrir el link no lo gasta: hay programas de
@@ -70,7 +70,7 @@ public class PasswordRecoveryController {
     return FORGOT_VIEW;
   }
 
-  /** Con un correo bien escrito la respuesta es siempre la misma pantalla (AC-08). */
+  /** Con un correo bien escrito la respuesta es siempre la misma pantalla. */
   @PostMapping("/recover")
   public String handleForgotPassword(
     @Valid @ModelAttribute("recoverPasswordRequest") RecoverPasswordRequest form,
@@ -86,7 +86,7 @@ public class PasswordRecoveryController {
     return SENT_VIEW;
   }
 
-  /** La vuelta que traía el login sigue en el form y en los links de regreso (AC-15). */
+  /** La vuelta que traía el login sigue en el form y en los links de regreso. */
   private static void addDestination(Model model, String redirect) {
     if (LoginRedirects.isSafeInternalPath(redirect)) {
       model.addAttribute("destination", redirect);

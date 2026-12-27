@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PABM] E-01 a E-12 de 25-PABM.md: el admin crea un plan desde el alta de tres pasos, lo ve en el
+ * El admin crea un plan desde el alta de tres pasos, lo ve en el
  * listado, revisa el detalle de solo lectura, lo edita por partes y lo desactiva y borra desde la
  * lista.
  *
@@ -39,7 +39,7 @@ public class AdminPlansE2E extends E2eBase {
     page.waitForURL(DETAIL_URL);
     assertTrue(page.locator("main").textContent().contains(name));
 
-    // AC-08: el detalle no tiene formularios; la edicion vive en /edit.
+    // El detalle no tiene formularios; la edicion vive en /edit.
     assertEquals(0, page.locator("main form").count(), "the detail page must not post anything");
     assertEquals(
       1,
@@ -69,7 +69,7 @@ public class AdminPlansE2E extends E2eBase {
     page.getByText("Plan desactivado.").waitFor();
     assertEquals(url("/admin/plans"), page.url());
 
-    // AC-25: el dueño se entera, lee por qué y no tiene un link para compartir.
+    // El dueño se entera, lee por qué y no tiene un link para compartir.
     for (String path : List.of("/notifications", "/plans", "/plans/" + planId)) {
       owner.navigate(url(path));
       assertTrue(owner.locator("main").textContent().contains("Motivo: " + reason), path);
@@ -81,7 +81,7 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(0, rowFor(name).count(), "the deleted plan must be gone from the list");
   }
 
-  /** AC-23: guardar una parte del plan conserva lo escrito en las demas y dice cuales faltan. */
+  /** Guardar una parte del plan conserva lo escrito en las demas y dice cuales faltan. */
   @Test
   void E04_savingOnePartOfThePlanKeepsTheUnsavedEditsOfTheOthers() {
     openEditOfANewPlan("Plan admin E2E partes");
@@ -130,7 +130,7 @@ public class AdminPlansE2E extends E2eBase {
     assertFalse(page.locator("#plan-edit-unsaved").isVisible());
   }
 
-  /** AC-23: salir avisa si hay algo sin guardar, tambien despues de un rechazo, y solo entonces. */
+  /** Salir avisa si hay algo sin guardar, tambien despues de un rechazo, y solo entonces. */
   @Test
   void E05_leavingTheEditPageAsksOnlyWhenSomethingIsUnsaved() {
     String path = openEditOfANewPlan("Plan admin E2E salida");
@@ -163,7 +163,7 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(1, questions.size(), "saving one part never asks");
   }
 
-  /** AC-20: un correo rechazado vuelve escrito, con el motivo al lado y el foco puesto. */
+  /** Un correo rechazado vuelve escrito, con el motivo al lado y el foco puesto. */
   @Test
   void E06_aRejectedInvitationReturnsToItsField() {
     openEditOfANewPlan("Plan admin E2E invitar");
@@ -179,7 +179,7 @@ public class AdminPlansE2E extends E2eBase {
     assertTrue(page.locator("#plan-invite [data-draft-badge]").isVisible());
   }
 
-  /** AC-19: el picker distingue "ya lo agregaste" de "no hay", y cada campo de la parada tiene rotulo. */
+  /** El picker distingue "ya lo agregaste" de "no hay", y cada campo de la parada tiene rotulo. */
   @Test
   void E07_theWizardNamesEveryStopFieldAndSaysWhenEveryMatchIsAdded() {
     arrange().signInAsAdmin();
@@ -223,7 +223,7 @@ public class AdminPlansE2E extends E2eBase {
     }
   }
 
-  /** AC-01: la busqueda llega hasta la edicion y vuelve de ella. */
+  /** La busqueda llega hasta la edicion y vuelve de ella. */
   @Test
   void E08_theSearchSurvivesTheDetailTheEditAndTheRowActions() {
     arrange().signInAsAdmin();
@@ -249,7 +249,7 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(1, page.locator("tbody tr").count());
   }
 
-  /** AC-10, AC-19 y AC-23: quitar pregunta primero, y no se lleva lo escrito en el resto de la página. */
+  /** Quitar pregunta primero, y no se lleva lo escrito en el resto de la página. */
   @Test
   void E09_removingAStopOrAPersonAsksFirstAndKeepsTheUnsavedEdits() {
     String path = openEditOfANewPlan("Plan admin E2E quitar");
@@ -303,7 +303,7 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(List.of("beforeunload"), questions);
   }
 
-  /** AC-19: la última parada no pide el traslado, y lo que tenía guardado vuelve si deja de serlo. */
+  /** La última parada no pide el traslado, y lo que tenía guardado vuelve si deja de serlo. */
   @Test
   void E10_theLastStopHidesItsTravelWithoutLosingIt() {
     openEditOfANewPlan("Plan admin E2E traslado");
@@ -339,7 +339,7 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(List.of(false), travelShownByStop(), "the only stop is the last one");
   }
 
-  /** AC-23: con "Activo" tildado el motivo no viaja, así que tampoco cuenta como sin guardar. */
+  /** Con "Activo" tildado el motivo no viaja, así que tampoco cuenta como sin guardar. */
   @Test
   void E11_aReasonThatWillNotBeSentIsNotUnsaved() {
     String path = openEditOfANewPlan("Plan admin E2E motivo");
@@ -372,7 +372,7 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals(List.of(), questions);
   }
 
-  /** AC-02: cambiar de paso lleva el foco a la línea del paso nuevo; la carga inicial no lo mueve. */
+  /** Cambiar de paso lleva el foco a la línea del paso nuevo; la carga inicial no lo mueve. */
   @Test
   void E12_changingStepMovesFocusToTheNewStepLabel() {
     arrange().signInAsAdmin();

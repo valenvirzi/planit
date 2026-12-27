@@ -5,8 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * [PROF] Input del cambio self-service de contrasena. {@code @Size(min = 8)} es el mismo
- * minimo del registro y de la recuperacion (AC-08). La coincidencia de la confirmacion es validacion
+ * Input del cambio self-service de contrasena. {@code @Size(min = 8)} es el mismo
+ * minimo del registro y de la recuperacion. La coincidencia de la confirmacion es validacion
  * cross-field: anotada en el getter y remarcada para {@code th:errors}.
  */
 public class ChangePasswordForm {

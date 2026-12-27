@@ -27,7 +27,7 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * [DEMO] Siembra los estados de interaccion que una base recien reseteada no alcanza clickeando:
+ * Siembra los estados de interaccion que una base recien reseteada no alcanza clickeando:
  * los tres estados de un guardado (disponible, privado, borrado), la matriz de permisos de un
  * plan, los layouts que solo se rompen con datos raros y las cuentas fuera de lo normal.
  *

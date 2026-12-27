@@ -12,7 +12,7 @@ import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** El orden y los grupos de Mis planes (docs/specs/03-PLN.md, AC-23). */
+/** El orden y los grupos de Mis planes. */
 class PlanAgendaTest {
 
   private static final LocalDate TODAY = LocalDate.of(2026, 12, 25);

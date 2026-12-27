@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.servlet.ModelAndView;
 
-/** [MARK] Unit tests of {@link BookmarkController}: session email and safe redirects. */
+/** Unit tests of {@link BookmarkController}: session email and safe redirects. */
 public class BookmarkControllerTest {
 
   private static final String EMAIL = "guardador@test.com";

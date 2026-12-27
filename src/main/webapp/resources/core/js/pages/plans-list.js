@@ -1,5 +1,5 @@
 /**
- * [STD] AC-22 en Mis planes: compartir un plan privado dice antes qué va a necesitar quien reciba el
+ * En Mis planes: compartir un plan privado dice antes qué va a necesitar quien reciba el
  * link. share-plan.js avisa con el evento `share-plan`; acá se cancela y se comparte desde el clic
  * en el diálogo, que es el gesto que piden el menú del sistema y el portapapeles.
  */

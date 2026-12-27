@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Puerto del importador hacia Overpass API. La implementacion con red vive en infrastructure, asi
- * los tests de integracion la sustituyen por un doble y ninguna suite depende de internet (AC-10);
+ * los tests de integracion la sustituyen por un doble y ninguna suite depende de internet;
  * cambiar el proveedor (por ejemplo a Photon) tampoco toca la vista.
  */
 @FunctionalInterface

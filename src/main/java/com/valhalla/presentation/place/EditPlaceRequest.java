@@ -42,7 +42,7 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
   // Identidad del POI de origen cuando el alta viene del importador; null en un alta manual.
   private String externalId;
 
-  // [SCH] Duracion tipica de la visita, en minutos. Vacio (null) = "segun categoria": es lo que el
+  // Duracion tipica de la visita, en minutos. Vacio (null) = "segun categoria": es lo que el
   // planificador resuelve con PlanScheduleCalculator cuando la parada no trae duracion propia.
   // El piso de 5 minutos repite el min="5" del input; no hay techo, el form usa step="5".
   @Min(value = 5, message = "La duración debe ser de al menos 5 minutos")

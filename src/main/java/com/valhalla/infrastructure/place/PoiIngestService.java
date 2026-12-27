@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Guarda en la base lo que trae Overpass y aplica solo el diff contra lo anterior. [POI]
+ * Guarda en la base lo que trae Overpass y aplica solo el diff contra lo anterior.
  *
  * <p>La consulta a Overpass tarda 25–45 s, asi que {@link #ingest} es lo unico transaccional y la
  * llamada HTTP queda afuera, en el controller: sostener una conexion del pool durante medio minuto

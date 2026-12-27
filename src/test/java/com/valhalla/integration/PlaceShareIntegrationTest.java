@@ -33,8 +33,8 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
 
 /**
- * [PSHARE] La ficha publica de un lugar: T-PSHARE-001 (200 sin sesion con las etiquetas OG),
- * T-PSHARE-002 (404 para un id inexistente, sin el redirect del ABM) y PSHARE-007 (el sitemap
+ * La ficha publica de un lugar: abre (200 sin sesion con las etiquetas OG),
+ * un id inexistente da 404 (sin el redirect del ABM) y el sitemap la incluye (el sitemap
  * con los planes publicos junto a los lugares).
  *
  * <p>Los lugares y planes viven en DB real (HSQLDB) como en el resto de la suite: {@code
@@ -79,7 +79,7 @@ public class PlaceShareIntegrationTest {
         .build();
   }
 
-  // --- T-PSHARE-001: 200 sin sesion + etiquetas OG propias del lugar ---
+  // --- 200 sin sesion + etiquetas OG propias del lugar ---
 
   @Test
   public void placeSheetIsPublicAndDeclaresItsOwnSharePreview() throws Exception {
@@ -94,7 +94,7 @@ public class PlaceShareIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // [PSHARE-002] Vista previa propia: titulo, url absoluta y la FOTO del lugar como og:image.
+    // Vista previa propia: titulo, url absoluta y la FOTO del lugar como og:image.
     assertThat(html, containsString("property=\"og:title\" content=\"" + PLACE_NAME + "\""));
     assertThat(
       html,
@@ -116,19 +116,19 @@ public class PlaceShareIntegrationTest {
     );
     assertThat(html, containsString("name=\"twitter:card\" content=\"summary_large_image\""));
 
-    // [PSHARE-003] El boton de compartir reusa share-plan.js con la URL de la ficha.
+    // El boton de compartir reusa share-plan.js con la URL de la ficha.
     assertThat(html, containsString("data-share-plan"));
     assertThat(html, containsString("data-share-url=\"/places/" + place.getId() + "\""));
     assertThat(html, containsString("/js/share-plan.js"));
 
-    // [PSHARE-001] La ficha pinta los datos del lugar, su mapa y los planes publicos que lo
+    // La ficha pinta los datos del lugar, su mapa y los planes publicos que lo
     // incluyen, linkeados a la vista publica del plan.
     assertThat(html, containsString("Av. Siempreviva 742"));
     assertThat(html, containsString("id=\"place-map\""));
     assertThat(html, containsString(PLAN_NAME));
     assertThat(html, containsString("href=\"/plans/" + plan.getId() + "/public\""));
 
-    // [PSHARE-005] Como llegar a Google Maps con el nombre y la direccion, como en el resto de la
+    // Como llegar a Google Maps con el nombre y la direccion, como en el resto de la
     // app: en el catalogo la coordenada puede no coincidir con la direccion.
     assertThat(html, containsString("destination=Cafe%20de%20Prueba%20Av.%20Siempreviva%20742\""));
   }
@@ -182,7 +182,7 @@ public class PlaceShareIntegrationTest {
     assertThat(html, not(containsString("/auth/login")));
   }
 
-  // --- T-PSHARE-002: 404 para un lugar inexistente ---
+  // --- 404 para un lugar inexistente ---
 
   @Test
   public void unknownPlaceAnswers404InsteadOfARedirect() throws Exception {
@@ -195,7 +195,7 @@ public class PlaceShareIntegrationTest {
   /**
    * El otro lado de las etiquetas OG: un lugar sin descripcion y sin foto no declara un og:image
    * roto (cae en la imagen de marca) y su descripcion sale de un texto listo, no vacio. Cubre la
-   * rama en blanco del preview que T-PSHARE-001 (descripcion larga, con foto) no alcanza.
+   * rama en blanco del preview que el caso de descripcion larga y con foto no alcanza.
    */
   @Test
   public void blankDescriptionFallsBackToThePreviewTextAndTheBrandImage() throws Exception {
@@ -222,7 +222,7 @@ public class PlaceShareIntegrationTest {
     );
   }
 
-  // --- PSHARE-007: el sitemap suma los lugares junto a los planes ---
+  // --- El sitemap suma los lugares junto a los planes ---
 
   @Test
   public void sitemapListsThePublicPlansAndThePlaces() throws Exception {

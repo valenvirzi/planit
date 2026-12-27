@@ -1,11 +1,11 @@
 /**
  * Feed /for-you: los filtros y "Cargar mas", sin recargar la pagina.
  *
- * [SEARCH] Elegir en un select aplica el form entero, con el texto que haya escrito: pide la misma
+ * Elegir en un select aplica el form entero, con el texto que haya escrito: pide la misma
  * pagina que pediria "Buscar" y cambia solo sus partes ([data-feed-part]). Recargar sacaria del
  * control a quien recorre las opciones con las flechas, porque cada paso ya es un cambio.
  *
- * [PAGE] "Cargar mas" pide el endpoint parcial con la pagina siguiente y agrega las cards al grid
+ * "Cargar mas" pide el endpoint parcial con la pagina siguiente y agrega las cards al grid
  * existente. El link del template ya es un fallback real a la pagina completa; el fragmento y la
  * pagina completa comparten el mismo markup (components/feed-cards), asi no hay dos versiones de la
  * card.

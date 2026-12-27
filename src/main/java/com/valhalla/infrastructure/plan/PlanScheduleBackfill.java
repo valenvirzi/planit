@@ -16,7 +16,7 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * [SCH] Pone al dia la base que nacio antes que el planificador: completa la duracion tipica de
+ * Pone al dia la base que nacio antes que el planificador: completa la duracion tipica de
  * los lugares y las duraciones y horas de las paradas de los planes que ya existian.
  *
  * <p>Corre una sola vez por arranque, colgado del mismo evento que los seeders, y les pide el
@@ -24,11 +24,11 @@ import org.springframework.stereotype.Component;
  * listeners no esta garantizado. Sobre una base vacia no hace nada; el sembrado del demo solo
  * ocurre con la llave puesta, y este backfill no la necesita para completar lo que ya exista.
  *
- * <p>[SCH] La derivacion del horario no vive aca: la unica copia de la regla esta en
+ * <p>La derivacion del horario no vive aca: la unica copia de la regla esta en
  * {@link PlanScheduler}, que tambien usan el alta y la edicion. Este backfill solo elige que planes
  * necesitan la pasada y persiste el resultado.
  *
- * <p>[SCH] Descarta las horas viejas en vez de respetarlas (decision D-7): la base es contenido de
+ * <p>Descarta las horas viejas en vez de respetarlas: la base es contenido de
  * demo, y mezclar horas tipeadas a mano con las que calcula el planificador deja itinerarios
  * mixtos —una parada a las 19:00 porque alguien la movio, la siguiente encadenada desde ahi— que
  * se leen peor que un horario entero recalculado. Una vez que el form escribe el horario, el
@@ -102,7 +102,7 @@ public class PlanScheduleBackfill implements ApplicationListener<ContextRefreshe
    * Segunda pasada: planes con paradas sin duracion o sin la hora que les toca. Las horas se recalculan enteras, tambien las
    * de las paradas que ya tenian una.
    *
-   * <p>[SCH] La derivacion vive en {@link PlanScheduler}: esta pasada solo decide que planes
+   * <p>La derivacion vive en {@link PlanScheduler}: esta pasada solo decide que planes
    * entran y persiste el resultado.
    *
    * @return cuantos planes se recalcularon

@@ -62,7 +62,7 @@ public class GlobalExceptionHandler {
    * Un plan que no existe y uno ajeno que no se puede tocar responden lo mismo. Al abrir un link, lo
    * que falló es el link; al mandar un formulario desde la página de un plan, lo que falló es la
    * acción, y el plan puede seguir ahí. Un link a un plan desactivado no está mal: se dice que por
-   * ahora no abre, sin contar cuál es ni por qué ([PABM] AC-14).
+   * ahora no abre, sin contar cuál es ni por qué.
    */
   @ExceptionHandler(PlanNotFoundException.class)
   public ModelAndView handlePlanNotFound(

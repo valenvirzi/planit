@@ -717,7 +717,7 @@ public class PlanDiscoveryTest {
     assertThat(ordered, contains(soonerUserPlan, laterPlanItPlan));
   }
 
-  /** [PABM] Una entrada nula no es de PlanIt: el comparador nunca recibe un plan suelto del repo. */
+  /** Una entrada nula no es de PlanIt: el comparador nunca recibe un plan suelto del repo. */
   @Test
   public void isPlanItIsFalseForANullPlan() {
     assertThat(PlanDiscovery.isPlanIt(null), is(false));

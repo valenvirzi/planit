@@ -40,7 +40,7 @@ import org.springframework.web.util.UriComponentsBuilder;
  * Quien abre sin sesión una página protegida entra y llega a esa página. El destino viaja en el
  * mismo {@code redirect} que arman los links (SharedPlanLoginTest), y solo lo lleva la navegación a
  * una página: lo que pidió un script, un POST o una ruta que no se puede abrir va al login sin
- * vuelta. Escenarios I-27..I-33 de 08-AUT, e I-25..I-27 de 01-LOG.
+ * vuelta.
  */
 @WebIntegrationTest
 @Transactional

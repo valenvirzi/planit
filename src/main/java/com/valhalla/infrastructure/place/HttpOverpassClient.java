@@ -34,7 +34,7 @@ import org.springframework.stereotype.Component;
  * agujero innecesario.
  *
  * <p>El parseo vive en {@link #parsePois(String)}, un metodo estatico que recibe el body: los
- * tests lo alimentan con un fixture y no tocan la red (U-10..U-12, AC-10).
+ * tests lo alimentan con un fixture y no tocan la red.
  */
 @Component
 public class HttpOverpassClient implements OverpassClient {
@@ -309,7 +309,7 @@ public class HttpOverpassClient implements OverpassClient {
   /**
    * Espera entre reintentos: larga para el 429 (el limite es por IP) y corta para el endpoint
    * saturado. Las dos esperas vienen del constructor para que los tests las pongan en cero: ninguna
-   * suite duerme los 30 segundos reales (AC-10).
+   * suite duerme los 30 segundos reales.
    */
   private void waitBeforeRetry(int status) {
     long delay = status == RATE_LIMITED ? rateLimitDelayMillis : busyDelayMillis;

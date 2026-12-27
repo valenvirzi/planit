@@ -4,7 +4,7 @@ import com.valhalla.domain.place.PlaceCategory;
 import java.util.Locale;
 
 /**
- * [SEARCH] Filtros y orden del feed, ya normalizados. Los parametros crudos no llegan al dominio.
+ * Filtros y orden del feed, ya normalizados. Los parametros crudos no llegan al dominio.
  *
  * @param text texto libre de busqueda
  * @param category categoria a filtrar, o {@code null} sin filtro
@@ -54,7 +54,7 @@ public record PlanDiscoveryQuery(
     return value >= 1;
   }
 
-  /** Compatibilidad con el parseo anterior a [PAGE]: pagina 1, doce por pagina. */
+  /** Compatibilidad con el parseo anterior a la paginacion: pagina 1, doce por pagina. */
   public static PlanDiscoveryQuery parse(String text, String category, String when, String sort) {
     return parse(text, category, when, sort, null, null);
   }
@@ -78,7 +78,7 @@ public record PlanDiscoveryQuery(
     );
   }
 
-  /** Hay filtro activo (el orden no cuenta como filtro): decide el estado vacio de AC-09. */
+  /** Hay filtro activo (el orden no cuenta como filtro): decide que estado vacio se muestra. */
   public boolean hasFilters() {
     return !text.isEmpty() || category != null || when != When.ALL;
   }

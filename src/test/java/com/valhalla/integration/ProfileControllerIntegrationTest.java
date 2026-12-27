@@ -44,9 +44,9 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
 
 /**
- * [PROF] Superficie de perfil: atajo /profile, doble vista por id, edicion self-service, cambio
- * de contrasena, avatar y sus reglas. Escenarios docs/specs/11-PROF.md. [PROF+THEME] suma el POST
- * de tema (I-21, S-07) con la persistencia en {@code themePreference}.
+ * Superficie de perfil: atajo /profile, doble vista por id, edicion self-service, cambio
+ * de contrasena, avatar y sus reglas, y el POST
+ * de tema con la persistencia en {@code themePreference}.
  *
  * <p>Los usuarios viven en DB real (HSQLDB): {@code @WithMockUser} solo trae el email, el
  * controller lo cruza por {@code UserService.getByEmail}, asi que el usuario de sesion se crea
@@ -115,8 +115,6 @@ public class ProfileControllerIntegrationTest {
     return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4).encode(raw);
   }
 
-  // --- I-01 ---
-
   @Test
   @WithMockUser(username = SELF_EMAIL)
   public void shortcutRedirectsToTheOwnProfileUrl() throws Exception {
@@ -125,7 +123,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(redirectedUrl("/profile/" + selfId));
   }
 
-  // --- I-02: sin sesion, el atajo cae en la default chain (login) ---
+  // --- Sin sesion, el atajo cae en la default chain (login) ---
 
   @Test
   public void profileShortcutRequiresSession() throws Exception {
@@ -133,8 +131,6 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrlPattern("**/auth/login*"));
   }
-
-  // --- I-03 ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -151,8 +147,6 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("Mi perfil")));
   }
 
-  // --- I-04 ---
-
   @Test
   @WithMockUser(username = SELF_EMAIL)
   public void someoneElseProfileShowsThePublicView() throws Exception {
@@ -162,7 +156,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("Grace Hopper")));
   }
 
-  // --- I-28 / S-06 (v2.3): la vista publica es abierta para anonimos ---
+  // --- v2.3: la vista publica es abierta para anonimos ---
 
   @Test
   public void anonymousVisitorsSeeThePublicProfile() throws Exception {
@@ -172,7 +166,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("Ada Lovelace")));
   }
 
-  // --- EXPOSICION (S-04): la vista publica no sale con el email ---
+  // --- EXPOSICION: la vista publica no sale con el email ---
 
   @Test
   public void publicViewDoesNotExposeTheOwnerEmail() throws Exception {
@@ -180,7 +174,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(result.getResponse().getContentAsString(), not(containsString(SELF_EMAIL)));
   }
 
-  // --- PLANES (AC-15): solo los públicos del dueño, en ningún otro caso ---
+  // --- PLANES: solo los públicos del dueño, en ningún otro caso ---
 
   @Test
   public void publicViewListsOnlyTheOwnersPublicPlansAndHidesPrivateOnes() throws Exception {
@@ -206,7 +200,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(html, not(containsString("Plan privado de Ada")));
   }
 
-  // --- [META/SHARE] preview del perfil y boton en sus cards ---
+  // --- Preview del perfil y boton en sus cards ---
 
   @Test
   public void profileWithAvatarPreviewsWithTheAvatarNotTheBrandImage() throws Exception {
@@ -275,7 +269,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(html, containsString("/js/share-plan.js"));
   }
 
-  // --- I-34 (AC-13): el titulo de la pagina lleva el nombre de la persona ---
+  // --- El titulo de la pagina lleva el nombre de la persona ---
 
   @Test
   public void thePublicProfileTitleNamesThePerson() throws Exception {
@@ -306,7 +300,7 @@ public class ProfileControllerIntegrationTest {
     return pageHtml("/profile/" + selfId);
   }
 
-  // --- [MARK] toggle de Guardados en las cards del perfil publico ---
+  // --- Toggle de Guardados en las cards del perfil publico ---
 
   @Test
   @WithMockUser(username = OTHER_EMAIL)
@@ -339,7 +333,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(not(containsString("action=\"/bookmarks/"))));
   }
 
-  // --- [MARK] seccion Guardados del perfil propio ---
+  // --- Seccion Guardados del perfil propio ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -381,7 +375,7 @@ public class ProfileControllerIntegrationTest {
       );
   }
 
-  /** 13-PVP AC-20: la tarjeta dice que ya pasó, con el plan vivo o con lo que se guardó de él. */
+  /** La tarjeta dice que ya pasó, con el plan vivo o con lo que se guardó de él. */
   @Test
   @WithMockUser(username = SELF_EMAIL)
   public void aPastPlanSaysSoOnTheBookmarkAndOnTheAuthorsProfile() throws Exception {
@@ -453,7 +447,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(html, not(containsString("Plan publico de Ada")));
   }
 
-  // --- I-07: el POST valida y persiste el perfil ---
+  // --- El POST valida y persiste el perfil ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -474,7 +468,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(reloaded.getAvatarUrl(), is(equalTo(stack)));
   }
 
-  // --- I-08: un nombre vacio rechaza la edicion sin writer nada ---
+  // --- Un nombre vacio rechaza la edicion sin writer nada ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -492,7 +486,7 @@ public class ProfileControllerIntegrationTest {
     );
   }
 
-  // --- I-07 (avatar): la galeria se acepta y la URL https tambien (AC-25) ---
+  // --- avatar: la galeria se acepta y la URL https tambien ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -516,7 +510,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().is3xxRedirection());
   }
 
-  // --- I-29 (navbar): el avatar recien actualizado sale en la proxima render del navbar ---
+  // --- navbar: el avatar recien actualizado sale en la proxima render del navbar ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -538,7 +532,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("src=\"/images/avatars/avatar-2.svg\"")));
   }
 
-  // --- I-08 (avatar): javascript:, data: y http:// rechazan (AC-25) ---
+  // --- avatar: javascript:, data: y http:// rechazan ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -578,7 +572,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(reloaded.getFirstName(), is(equalTo("Ada")));
   }
 
-  // --- I-32 (AC-30): lo rechazado queda escrito, enlazado con su error y con el resto del form ---
+  // --- Lo rechazado queda escrito, enlazado con su error y con el resto del form ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -642,7 +636,7 @@ public class ProfileControllerIntegrationTest {
     return html.substring(html.lastIndexOf('<', at), html.indexOf('>', at));
   }
 
-  // --- I-13 / AC-20: un perfil inexistente responde como recurso no disponible, no como redirect ---
+  // --- Un perfil inexistente responde como recurso no disponible, no como redirect ---
 
   @Test
   public void unknownProfileReturnsNotFoundJsonSchema() throws Exception {
@@ -650,7 +644,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().isNotFound());
   }
 
-  // --- S-06: no hay POST sobre /profile/{id}: las escrituras viven en la sesion (AC-04) ---
+  // --- No hay POST sobre /profile/{id}: las escrituras viven en la sesion ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -662,7 +656,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(untouched.getFirstName(), is(equalTo("Grace")));
   }
 
-  // --- S-01/S-02: los POST del perfil exigen CSRF ---
+  // --- Los POST del perfil exigen CSRF ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -678,7 +672,7 @@ public class ProfileControllerIntegrationTest {
       )
       .andExpect(status().isForbidden());
 
-    // Nada se escribio (S-01/S-02: rechazo antes de llegar al servicio).
+    // Nada se escribio (el rechazo es antes de llegar al servicio).
     assertThat(
       new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(4)
         .matches(PASSWORD, userRepository.findById(selfId).orElseThrow().getPassword()),
@@ -686,7 +680,7 @@ public class ProfileControllerIntegrationTest {
     );
   }
 
-  // --- S-03: el ADMIN tambien ve su propio editor por la misma superficie ---
+  // --- El ADMIN tambien ve su propio editor por la misma superficie ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL, roles = { "ADMIN" })
@@ -697,7 +691,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(model().attributeExists("profileForm"));
   }
 
-  // --- I-22 apuntado: las cards del feed linkean al perfil del autor ---
+  // --- Las cards del feed linkean al perfil del autor ---
 
   @Test
   public void feedCardsLinkToTheAuthorsProfile() throws Exception {
@@ -714,12 +708,12 @@ public class ProfileControllerIntegrationTest {
         .getResponse()
         .getContentAsString();
 
-    // AC-22: "Por {autor}" linkea a /profile/{id} del dueno de la card.
+    // "Por {autor}" linkea a /profile/{id} del dueno de la card.
     assertThat(html, containsString("href=\"/profile/" + selfId + "\""));
     assertThat(html, containsString("Ada Lovelace"));
   }
 
-  // --- I-26: el avatar se elige en el perfil, no al crear la cuenta ---
+  // --- El avatar se elige en el perfil, no al crear la cuenta ---
 
   @Test
   public void registerDoesNotTakeAnAvatar() throws Exception {
@@ -739,7 +733,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(persisted.getAvatarUrl(), is(nullValue()));
   }
 
-  // --- I-09: el cambio de contraseÑa exige la actual ---
+  // --- El cambio de contraseÑa exige la actual ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -762,7 +756,7 @@ public class ProfileControllerIntegrationTest {
     );
   }
 
-  // --- AC-08: minimo 8 caracteres ---
+  // --- Minimo 8 caracteres ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -785,7 +779,7 @@ public class ProfileControllerIntegrationTest {
     );
   }
 
-  // --- I-10: la nueva contraseÑa se guarda codificado y deja de operar la vieja ---
+  // --- La nueva contraseÑa se guarda codificado y deja de operar la vieja ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -810,7 +804,7 @@ public class ProfileControllerIntegrationTest {
     );
   }
 
-  // --- AC-07: la confirmacion distinta rechaza ---
+  // --- La confirmacion distinta rechaza ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -827,7 +821,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(model().attributeHasFieldErrors("changePasswordForm", "passwordsMatch"));
   }
 
-  // --- El form de cambio de contraseÑa: sin id, solo sesion propia (AC-06) ---
+  // --- El form de cambio de contraseÑa: sin id, solo sesion propia ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -839,7 +833,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("Cambiar contraseña")));
   }
 
-  // --- [PROF+THEME] I-21: el item Tema persiste la preferencia y vuelve al origen ---
+  // --- El item Tema persiste la preferencia y vuelve al origen ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -866,13 +860,13 @@ public class ProfileControllerIntegrationTest {
       is(equalTo("dark"))
     );
 
-    // I-21: la render siguiente resuelve el modo server-side, sin esperar al JS.
+    // La render siguiente resuelve el modo server-side, sin esperar al JS.
     this.mockMvc.perform(get("/profile/" + selfId))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("name=\"theme-preference\" content=\"dark\"")));
   }
 
-  // --- [PROF+THEME] I-19: la sesion autenticada rinde el toggle del navbar y no el item Tema ---
+  // --- La sesion autenticada rinde el toggle del navbar y no el item Tema ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -889,7 +883,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("name=\"theme-preference\" content=\"dark\"")));
   }
 
-  // --- I-31 (AC-27): el link al panel sale solo para el admin ---
+  // --- El link al panel sale solo para el admin ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -910,7 +904,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(not(containsString("id=\"menu-view-site\""))));
   }
 
-  // --- [NAV] I-33 (AC-17): la navegacion tiene nombre y el menu marca la seccion actual ---
+  // --- La navegacion tiene nombre y el menu marca la seccion actual ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -954,7 +948,7 @@ public class ProfileControllerIntegrationTest {
       .toList();
   }
 
-  // --- [PROF+THEME] I-20: el anonimo no tiene control de tema ni menu autenticado ---
+  // --- El anonimo no tiene control de tema ni menu autenticado ---
 
   @Test
   public void anonymousProfileRendersNoNavbarThemeToggleAndNoMenu() throws Exception {
@@ -1005,7 +999,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(redirectedUrl("/admin/home"));
   }
 
-  // --- I-35: el cambio en el lugar guarda sin redirigir ---
+  // --- El cambio en el lugar guarda sin redirigir ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -1028,7 +1022,7 @@ public class ProfileControllerIntegrationTest {
     assertThat(userRepository.findById(selfId).orElseThrow().getThemePreference(), is(nullValue()));
   }
 
-  // --- S-07: el guardado del tema exige CSRF ---
+  // --- El guardado del tema exige CSRF ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)

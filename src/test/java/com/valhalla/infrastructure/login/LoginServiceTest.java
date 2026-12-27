@@ -132,7 +132,7 @@ public class LoginServiceTest {
     String password = "password123";
     when(this.userRepositoryMock.findByEmail(email)).thenReturn(Optional.empty());
 
-    // when: the self-service overload collects no personal data (AC-01)
+    // when: the self-service overload collects no personal data
     this.loginService.register(email, password);
 
     // then

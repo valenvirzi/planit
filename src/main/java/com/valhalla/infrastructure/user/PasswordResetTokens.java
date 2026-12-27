@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * [AUT] La vida de un link de recuperación en la base: emitirlo, reconocerlo y gastarlo. Cada
+ * La vida de un link de recuperación en la base: emitirlo, reconocerlo y gastarlo. Cada
  * método es una transacción; los correos y las sesiones los maneja {@link RecoverPasswordService},
  * cuando la transacción ya terminó.
  */
@@ -100,8 +100,7 @@ public class PasswordResetTokens {
 
   /**
    * Cualquier cuenta activa, administradores incluidos: quien recibe el correo es su dueño. La
-   * excepción es la cuenta de la plataforma, que existe solo para firmar planes y no tiene acceso
-   * (25-PABM, AC-18).
+   * excepción es la cuenta de la plataforma, que existe solo para firmar planes y no tiene acceso.
    */
   private static boolean canRecover(User user) {
     return (

@@ -35,8 +35,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 /**
- * [PABM] Unit tests of the admin operations of {@link PlanServiceImpl} (U-11 a U-20 de
- * 25-PABM.md) against mocked ports. Cada negativo prueba el efecto: un {@code never()} sobre la
+ * Unit tests of the admin operations of {@link PlanServiceImpl} against mocked ports. Cada negativo
+ * prueba el efecto: un {@code never()} sobre la
  * escritura destructiva, o la entidad sin tocar.
  */
 public class PlanServiceImplAdminTest {
@@ -74,8 +74,6 @@ public class PlanServiceImplAdminTest {
       );
   }
 
-  // --- U-11 ---
-
   @Test
   public void searchFoldsTheTextAndAddsNoOwnershipFilter() {
     Plan owned = ownedPlan(PLAN_ID, "Del usuario", OWNER_EMAIL);
@@ -85,8 +83,6 @@ public class PlanServiceImplAdminTest {
 
     assertThat(planService.search(" Café_100% ", true, false, 2, 25), is(equalTo(found)));
   }
-
-  // --- U-12 ---
 
   @Test
   public void getAnyPlanReturnsAPlanOwnedByAnotherUserWithoutCheckingOwnership() {
@@ -99,16 +95,12 @@ public class PlanServiceImplAdminTest {
     verify(planRepositoryMock).findById(PLAN_ID);
   }
 
-  // --- U-13 ---
-
   @Test
   public void getAnyPlanThrowsPlanNotFoundForAnUnknownId() {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.empty());
 
     assertThrows(PlanNotFoundException.class, () -> planService.getAnyPlan(PLAN_ID));
   }
-
-  // --- U-14 ---
 
   @Test
   public void createAdminPlanAssignsThePlanItSystemUserAsAdministrator() {
@@ -124,8 +116,6 @@ public class PlanServiceImplAdminTest {
     verify(planRepositoryMock).save(created);
   }
 
-  // --- U-15 ---
-
   @Test
   public void createAdminPlanGeneratesAUniqueShortCode() {
     when(userRepositoryMock.findByEmail(APP_EMAIL)).thenReturn(Optional.of(appUser()));
@@ -137,8 +127,6 @@ public class PlanServiceImplAdminTest {
     assertThat(created.getShortCode(), matchesPattern("[A-Z0-9]{8}"));
     verify(planRepositoryMock).existsByShortCode(created.getShortCode());
   }
-
-  // --- U-16 ---
 
   @Test
   public void createAdminPlanCreatesThePlanItUserWithAdminRoleWhenMissing() {
@@ -157,8 +145,6 @@ public class PlanServiceImplAdminTest {
     assertThat(created.getAdministrator(), is(equalTo(appUser)));
   }
 
-  // --- U-17 ---
-
   @Test
   public void updateAnyPlanCopiesTheFormFieldsAndKeepsTheStoredDayEnd() {
     Plan stored = ownedPlan(PLAN_ID, "Original", OWNER_EMAIL);
@@ -175,7 +161,7 @@ public class PlanServiceImplAdminTest {
     Plan updated = stored;
     assertThat(updated.getName(), is(equalTo("Editado")));
     assertThat(updated.getDescription(), is(equalTo("Nueva descripcion")));
-    // Un update del admin no pisa la ventana del dia guardada (AC-21).
+    // Un update del admin no pisa la ventana del dia guardada.
     assertThat(updated.getDayEndTime(), is(equalTo(LocalTime.of(22, 0))));
     verify(planRepositoryMock).save(stored);
   }
@@ -193,8 +179,6 @@ public class PlanServiceImplAdminTest {
     assertThat(updated.getAdministrator().getEmail(), is(equalTo(OWNER_EMAIL)));
     assertThat(updated.getShortCode(), is(equalTo("ABCD1234")));
   }
-
-  // --- U-18 ---
 
   @Test
   public void deleteAnyPlanRemovesRatingsFirstAndThenThePlan() {
@@ -216,8 +200,6 @@ public class PlanServiceImplAdminTest {
     verify(planRepositoryMock, never()).deleteById(any());
     verify(planRatingRepositoryMock, never()).deleteAllByPlanId(any());
   }
-
-  // --- U-19 ---
 
   @Test
   public void togglePlanActiveDeactivatesAndPersistsTheFlag() {
@@ -300,8 +282,6 @@ public class PlanServiceImplAdminTest {
     verify(notificationServiceMock).notifyPlanReactivated(admin, stored);
   }
 
-  // --- U-20 ---
-
   @Test
   public void togglePlanActiveWithAnUnknownPlanThrowsAndSavesNothing() {
     when(planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.empty());
@@ -321,8 +301,6 @@ public class PlanServiceImplAdminTest {
     when(userRepositoryMock.findByEmail(ADMIN_EMAIL)).thenReturn(Optional.of(admin));
     return admin;
   }
-
-  // --- AC-11 / AC-20 extras ---
 
   @Test
   public void updateAnySettingsWritesAllFourSettingsIncludingAutoSchedule() {

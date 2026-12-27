@@ -32,7 +32,7 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * [DEMO] Cuenta de presentacion para la demo final: {@code demo@planit.demo} con historia propia.
+ * Cuenta de presentacion para la demo final: {@code demo@planit.demo} con historia propia.
  *
  * <p>Los seeders anteriores dejan fantasmas y estados raros, pero la persona que presenta no tiene
  * nada: ni planes, ni solicitudes, ni invitaciones, ni notificaciones. Este seeder le arma el
@@ -186,14 +186,14 @@ public class DemoShowcaseSeeder implements ApplicationListener<ContextRefreshedE
       demo,
       true
     );
-    // [DEMO] El tope tiene que cubrir el costo estimado del propio recorrido (PlaceCostEstimator
+    // El tope tiene que cubrir el costo estimado del propio recorrido (PlaceCostEstimator
     // lo suma en el detalle): estas seis paradas dan ARS 40.750 por persona, asi que un tope de
     // 20.000 abria la demo con un "te pasas por ARS 17.000" en rojo.
     plan.setBudget(
       new PlanBudget(BigDecimal.valueOf(30000), BigDecimal.valueOf(45000), "Entradas y comida")
     );
     addStops(plan, catalogue, WEEKEND_STOPS);
-    // [SCH] El horario sale de la misma calculadora que usa la app, no de horas escritas a mano.
+    // El horario sale de la misma calculadora que usa la app, no de horas escritas a mano.
     PublicPlanDataSeeder.applyDerivedSchedule(plan);
     planRepository.save(plan);
   }
@@ -224,7 +224,7 @@ public class DemoShowcaseSeeder implements ApplicationListener<ContextRefreshedE
     plan.setBudget(
       new PlanBudget(BigDecimal.valueOf(15000), BigDecimal.valueOf(30000), "Carne y bebidas")
     );
-    // [DEMO] La parada de compras va antes del parque: el detalle estima el costo de cada lugar y
+    // La parada de compras va antes del parque: el detalle estima el costo de cada lugar y
     // un itinerario con una sola parada gratis (el parque) mostraba ARS 0,00 al lado de un
     // presupuesto de carne y bebidas.
     addStops(plan, catalogue, List.of("Plaza Serrano", "Parque Tres de Febrero"));

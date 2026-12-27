@@ -2,9 +2,9 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-  <!-- [PPV] Feed "Planes públicos", visible con y sin sesion: es el home del usuario
+  <!-- Feed "Planes públicos", visible con y sin sesion: es el home del usuario
        post-login y tambien la puerta de descubrimiento del visitante. Server-side con Thymeleaf,
-       sin endpoint REST nuevo (ver 14-PPV.md, notas). -->
+       sin endpoint REST nuevo. -->
 
   <head th:replace="~{layouts/base :: head('Planes públicos - PlanIt')}"></head>
 
@@ -21,7 +21,7 @@
           <!-- Como en un muro: si nada de lo que hay te interesa, armás el tuyo desde cero.
                La creacion vive en /explore: ?create la abre directamente. -->
           <div class="flex flex-wrap gap-2">
-          <!-- [SURPRISE] Atajo del feed: preguntas mínimas y plan privado generado. Es una accion y
+          <!-- Atajo del feed: preguntas mínimas y plan privado generado. Es una accion y
                no un alcance del feed, por eso va junto a "Crear plan" y no entre las pestañas. -->
           <a th:href="@{/plans/surprise}" sec:authorize="isAuthenticated()" class="btn-app btn-app--neutral">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -40,8 +40,8 @@
           </div>
         </div>
 
-        <!-- [FOLLOW] AC-07: dos scopes del mismo feed. El scope viaja en la URL (compartible) y
-             "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana (AC-10).
+        <!-- Dos scopes del mismo feed. El scope viaja en la URL (compartible) y
+             "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana.
              Sin sesion no hay a quien seguir: las pestañas no se muestran. -->
         <nav sec:authorize="isAuthenticated()" class="mb-4 flex flex-wrap gap-2" aria-label="Alcance del feed">
           <a th:href="@{/for-you}" th:attr="aria-current=${followingScope ? null : 'page'}" class="pill">
@@ -52,21 +52,21 @@
           </a>
         </nav>
 
-        <!-- [SEARCH] Busqueda, filtro y orden del feed: un form GET a la misma ruta, que funciona sin
+        <!-- Busqueda, filtro y orden del feed: un form GET a la misma ruta, que funciona sin
              JavaScript, asi la URL resultante se comparte. Con JavaScript, elegir en un select lo
              aplica en el momento y sin recargar (pages/for-you.js): cada [data-feed-part] se cambia
              por el suyo de la pagina nueva. El texto espera a "Buscar". El contenedor sticky mantiene los
              controles visibles mientras se recorre la grilla.
-             [NAV] Desde md la barra de navegación también es sticky: con top-0 los filtros se
+             Desde md la barra de navegación también es sticky: con top-0 los filtros se
              pegaban DEBAJO de ella y quedaban tapados. md:top-[var(--nav-h)] los cuelga del
              canto inferior de la barra; en phone la barra scrollea y top-0 sigue siendo el borde. -->
-        <!-- [DIS] En celular la barra no queda pegada, y a la vista quedan solo la busqueda y
+        <!-- En celular la barra no queda pegada, y a la vista quedan solo la busqueda y
              "Filtros": con todos los campos, la primera tarjeta empezaba a dos tercios de la
              pantalla. El boton dice cuantos hay aplicados. Desde md no hay nada que desplegar. -->
         <div class="sticky z-10 mb-6 bg-gray-100 pb-3 pt-1 max-md:static md:top-[var(--nav-h)]">
           <form method="get" th:action="@{/for-you}" data-feed-filters
             class="grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
-            <!-- [FOLLOW] El scope no se pierde al buscar: viaja como hidden en el mismo GET. -->
+            <!-- El scope no se pierde al buscar: viaja como hidden en el mismo GET. -->
             <input type="hidden" name="scope" value="following" th:if="${followingScope}" />
             <label class="field-label col-span-2 mb-0! md:min-w-48 md:flex-1">
               Buscar
@@ -129,7 +129,7 @@
               Buscar
             </button>
 
-            <!-- [SEARCH] Salida rapida mientras hay algo aplicado: vuelve a la misma pestaña, sin
+            <!-- Salida rapida mientras hay algo aplicado: vuelve a la misma pestaña, sin
                  filtros. No aparece cuando la URL ya es la default, para no ofrecer limpiar lo que
                  no esta sucio. -->
             <span data-feed-part="clear" class="contents">
@@ -143,14 +143,14 @@
           </form>
         </div>
 
-        <!-- [PAGE] Tarjetas: el markup vive en components/feed-cards, compartido con el endpoint
+        <!-- Tarjetas: el markup vive en components/feed-cards, compartido con el endpoint
              parcial. El wrapper data-feed-page lleva hasMore y las URLs de la pagina siguiente,
              que el script usa para agregar cards sin recargar. -->
         <div id="feed-results" data-feed-part="results" th:data-feed-total="${total}"
           class="transition-opacity aria-busy:opacity-60">
           <th:block th:replace="~{components/feed-cards :: feedPage(${publicPlans}, ${canBookmark}, ${feedCurrentUrl}, ${currentPath}, ${hasMore}, ${nextPageUrl}, ${nextPartialUrl})}"></th:block>
-          <!-- [FOLLOW] AC-09: estado vacio propio del scope Siguiendo, distinto del de filtros de
-               [SEARCH] y del historico de [PPV]. Sin seguidos el problema no son los filtros. -->
+          <!-- Estado vacio propio del scope Siguiendo, distinto del de filtros
+               y del de un feed sin planes. Sin seguidos el problema no son los filtros. -->
           <div th:if="${followingScope and followsNobody}"
             data-testid="following-empty" class="panel px-6 py-10 text-center">
             <p class="mb-4 text-lg text-gray-700">Todavía no seguís a nadie.</p>
@@ -163,14 +163,14 @@
             </div>
           </div>
 
-          <!-- [FOLLOW] AC-09: los seguidos existen pero no publicaron nada publico todavia. -->
+          <!-- Los seguidos existen pero no publicaron nada publico todavia. -->
           <div
             th:if="${publicPlans.isEmpty() and followingScope and !followsNobody and !filtersApplied}"
             data-testid="following-no-plans" class="panel px-6 py-10 text-center">
             <p class="text-lg text-gray-700">Los usuarios que seguís no tienen planes públicos.</p>
           </div>
 
-          <!-- Estado vacio con filtros activos (AC-09): no es lo mismo que una base sin planes
+          <!-- Estado vacio con filtros activos: no es lo mismo que una base sin planes
                publicos, asi que ofrece la salida de limpiar el query string. -->
           <div th:if="${publicPlans.isEmpty() and filtersApplied and !(followingScope and followsNobody)}"
             class="panel px-6 py-10 text-center">
@@ -181,7 +181,7 @@
             </a>
           </div>
 
-          <!-- Estado vacio historico (AC-06): amigable y con salida a la creacion, ya que quien llega
+          <!-- Estado vacio historico: amigable y con salida a la creacion, ya que quien llega
                aca tiene sesion y no necesita registrarse de nuevo. -->
           <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
             class="panel px-6 py-10 text-center">

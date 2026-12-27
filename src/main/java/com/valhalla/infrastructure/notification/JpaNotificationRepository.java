@@ -13,8 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * [NOTIF] Consultas de la tabla {@code notifications}. La paginacion y los conteos salen de la
- * base (AC-07); la ventana mas nueva primero la define {@code created_at}, que coincide con el
+ * Consultas de la tabla {@code notifications}. La paginacion y los conteos salen de la
+ * base; la ventana mas nueva primero la define {@code created_at}, que coincide con el
  * orden de UUIDv7 pero no depende de el.
  */
 public interface JpaNotificationRepository extends JpaRepository<Notification, UUID> {
@@ -30,7 +30,7 @@ public interface JpaNotificationRepository extends JpaRepository<Notification, U
 
   Optional<Notification> findByIdAndRecipientId(UUID id, UUID recipientId);
 
-  /** [NOTIF] Evita duplicados si el mismo actor ya notifico en la ventana. */
+  /** Evita duplicados si el mismo actor ya notifico en la ventana. */
   boolean existsByRecipientIdAndActorIdAndTypeAndCreatedAtAfter(
     UUID recipientId,
     UUID actorId,

@@ -12,7 +12,7 @@ public final class SuccessRedirects {
 
   private SuccessRedirects() {}
 
-  /** [CLO] La copia se llama igual que el original: el aviso dice de quien es y quien la ve. */
+  /** La copia se llama igual que el original: el aviso dice de quien es y quien la ve. */
   public static ModelAndView planCloned(UUID copyId) {
     return confirmed(
       "redirect:/plans/" + copyId,

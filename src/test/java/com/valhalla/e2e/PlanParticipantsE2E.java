@@ -11,7 +11,7 @@ import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PLN] AC-14/AC-15 (docs/specs/03-PLN.md): el dueño es el único que reasigna roles existentes y
+ * El dueño es el único que reasigna roles existentes y
  * el email de los participantes nunca se muestra como texto.
  *
  * <p>El editor se registra en un contexto aparte, acepta la invitación y comprueba que ve el rol
@@ -22,7 +22,7 @@ public class PlanParticipantsE2E extends E2eBase {
 
   private static final String PLAN_NAME = "Roles E2E";
   private static final String EDITOR_EMAIL = "editor.participantes@unlam.edu.ar";
-  // [STD] La lista completa vive en la card centrada de Participantes.
+  // La lista completa vive en la card centrada de Participantes.
   private static final String PARTICIPANTS = "#participants-dialog";
   private static final String ROLE_FORM = PARTICIPANTS + " button:has-text('Guardar rol')";
 
@@ -38,7 +38,7 @@ public class PlanParticipantsE2E extends E2eBase {
       String planId = arrange().createPlan(PlanDraft.named(PLAN_NAME));
       String detailUrl = plans.baseUrl() + "/plans/" + planId;
       page.navigate(detailUrl);
-      // [STD] Invitar es un accordion dentro de la card centrada de Participantes.
+      // Invitar es un accordion dentro de la card centrada de Participantes.
       plans.openParticipants();
       page.locator("button[aria-controls='invite-panel']").click();
       page.locator("#invitation-email").fill(EDITOR_EMAIL);
@@ -57,7 +57,7 @@ public class PlanParticipantsE2E extends E2eBase {
       editorPlans.waitForDetailPath();
       editorPlans.openParticipants();
 
-      // AC-14/AC-15: insignia visible, sin formulario de rol y sin email como texto.
+      // Insignia visible, sin formulario de rol y sin email como texto.
       Locator editorSection = editorPage.locator(PARTICIPANTS);
       assertThat(editorSection.locator("button:has-text('Guardar rol')")).hasCount(0);
       assertThat(editorSection.locator(".badge:has-text('Editor')")).hasCount(1);

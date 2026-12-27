@@ -25,7 +25,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
 
 /**
- * AC-03: la cadena /admin/** de SecurityConfig es la dueña del acceso a /admin/places*. Ninguna
+ * La cadena /admin/** de SecurityConfig es la dueña del acceso a /admin/places*. Ninguna
  * de estas requests llega al PlaceAdminController, así que además del redirect se prueba que no
  * persiste nada.
  */
@@ -53,8 +53,6 @@ public class PlaceAdminSecurityTest {
         .build();
   }
 
-  // --- S-01 ---
-
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
   public void shouldRedirectACommonUserAwayFromThePlacesAbm() throws Exception {
@@ -63,16 +61,12 @@ public class PlaceAdminSecurityTest {
       .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
   }
 
-  // --- S-02 ---
-
   @Test
   public void shouldRedirectAnonymousTrafficAwayFromThePlacesAbm() throws Exception {
     this.mockMvc.perform(get("/admin/places"))
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrlPattern("**/admin/login"));
   }
-
-  // --- S-03 ---
 
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
@@ -99,8 +93,6 @@ public class PlaceAdminSecurityTest {
 
     assertThat(placeRepository.findById(place.getId()).isPresent(), is(true));
   }
-
-  // --- S-04 ---
 
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })

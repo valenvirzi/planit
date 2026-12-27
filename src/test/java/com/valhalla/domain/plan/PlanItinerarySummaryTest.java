@@ -15,7 +15,7 @@ import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SCH] Tests del resumen del itinerario: paradas, tiempo total (visitas mas traslados) y
+ * Tests del resumen del itinerario: paradas, tiempo total (visitas mas traslados) y
  * kilometros. Todo sale de la misma calculadora que deriva el horario, asi que los numeros de
  * estos tests son los mismos que los del horario derivado para el mismo plan.
  */

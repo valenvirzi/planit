@@ -414,7 +414,7 @@ public class PlanServiceImplTest {
     assertThat(plan.getInvitations(), is(empty()));
   }
 
-  // --- changeParticipantRole: solo el dueño reasigna roles existentes (AC-14) ---
+  // --- changeParticipantRole: solo el dueño reasigna roles existentes ---
 
   @Test
   public void ownerChangesParticipantRole() {
@@ -715,7 +715,7 @@ public class PlanServiceImplTest {
     return request;
   }
 
-  // --- getSentJoinRequests [PET] AC-22 ---
+  // --- getSentJoinRequests ---
 
   @Test
   public void PET_U28_lasSolicitudesEnviadasVanDeLaMasRecienteALaMasVieja() {
@@ -805,7 +805,7 @@ public class PlanServiceImplTest {
     assertNothingWasMutated();
   }
 
-  /** 11-PROF AC-26: el perfil de una cuenta desactivada no abre, así que no hay a dónde linkear. */
+  /** El perfil de una cuenta desactivada no abre, así que no hay a dónde linkear. */
   @Test
   public void getPendingInvitations_traeElPerfilDeQuienInvitaSoloSiAbre() {
     Plan plan = invitationPlan(false);
@@ -1024,7 +1024,7 @@ public class PlanServiceImplTest {
     verify(this.planRepositoryMock, never()).findByAdministratorId(any());
   }
 
-  // --- getPublicPlans [PPV] ---
+  // --- getPublicPlans ---
 
   @Test
   public void U05_getPublicPlans_devuelveLosPlanesQueExponeElRepositorio() {
@@ -1052,7 +1052,7 @@ public class PlanServiceImplTest {
     // when
     List<Plan> result = this.planService.getPublicPlans();
 
-    // then: la base vacia es un caso normal, no una excepcion (AC-06)
+    // then: la base vacia es un caso normal, no una excepcion
     assertThat(result, is(empty()));
     verify(this.planRepositoryMock, times(1)).findByIsPublicTrue();
   }
@@ -1066,11 +1066,11 @@ public class PlanServiceImplTest {
     // when
     this.planService.getPublicPlans();
 
-    // then: es una lectura, el listado no escribe ni ordena nada (AC-05)
+    // then: es una lectura, el listado no escribe ni ordena nada
     assertNothingWasMutated();
   }
 
-  // --- getParticipantCounts [TOP] ---
+  // --- getParticipantCounts ---
 
   @Test
   public void U14_getParticipantCounts_mapeaLaListaDelRepositorioAMapDeUuidYLong() {
@@ -1312,7 +1312,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_035_clonePlan_conPlanPublicoLaCopiaTieneAlClonerComoDueno() {
-    // given (U-01)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     when(this.userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(cloner));
@@ -1330,7 +1330,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_036_clonePlan_generaUnShortCodeDistintoDelOriginal() {
-    // given (U-02): the source keeps its join key, the copy gets a fresh one
+    // given: the source keeps its join key, the copy gets a fresh one
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     when(this.userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(cloner));
@@ -1349,7 +1349,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_037_clonePlan_dejaLaCopiaPrivadaAunqueElOriginalSeaPublico() {
-    // given (U-03)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     when(this.userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(cloner));
@@ -1366,7 +1366,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_038_clonePlan_copiaNombreDescripcionFechaYHoraDelEvento() {
-    // given (U-04)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     when(this.userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(cloner));
     when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.of(publicPlan()));
@@ -1384,7 +1384,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_039_clonePlan_copiaElItinerarioConLosMismosLugaresYOrdenSecuencial() {
-    // given (U-05)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     Place beach = new Place();
@@ -1470,7 +1470,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_040_clonePlan_laCopiaNaceSinParticipantes() {
-    // given (U-06)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     source.getParticipants().add(owner(PARTICIPANT_ID, "participant@test.com"));
@@ -1488,7 +1488,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_041_clonePlan_planPrivadoAjenoLanzaPlanNotFoundExceptionYNoGuarda() {
-    // given (U-07): private plan, cloner is neither administrator nor participant
+    // given: private plan, cloner is neither administrator nor participant
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     source.setIsPublic(false);
@@ -1505,7 +1505,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_042_clonePlan_planPrivadoLoPuedeClonarUnParticipant() {
-    // given (U-08)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     source.setIsPublic(false);
@@ -1524,7 +1524,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_043_clonePlan_idInexistenteLanzaPlanNotFoundExceptionYNoGuarda() {
-    // given (U-09)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     when(this.userRepositoryMock.findByEmail(OTHER_EMAIL)).thenReturn(Optional.of(cloner));
     when(this.planRepositoryMock.findById(PLAN_ID)).thenReturn(Optional.empty());
@@ -1539,7 +1539,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_044_clonePlan_noModificaElPlanOriginal() {
-    // given (U-10)
+    // given
     User cloner = owner(CLONER_ID, OTHER_EMAIL);
     Plan source = publicPlan();
     source.addPlanPlace(itineraryEntry(new Place(), "desayuno", 1));
@@ -1562,7 +1562,7 @@ public class PlanServiceImplTest {
 
   @Test
   public void T_PLN_045_clonePlan_emailInexistenteLanzaUserNotFoundException() {
-    // given (U-11)
+    // given
     when(this.userRepositoryMock.findByEmail(UNKNOWN_EMAIL)).thenReturn(Optional.empty());
 
     // when and then: the cloner resolves first, so the plan is never even loaded
@@ -1573,7 +1573,7 @@ public class PlanServiceImplTest {
     verifyNoInteractions(this.planRepositoryMock);
   }
 
-  // --- [NOTIF] hooks de notificacion ---
+  // --- Hooks de notificacion ---
 
   @Test
   public void NOTIF_createPlanPublico_notificaUnPlanNuevo() {
@@ -1589,7 +1589,7 @@ public class PlanServiceImplTest {
     // when
     this.planService.createPlan(plan, OWNER_EMAIL);
 
-    // then: AC-03, los seguidores del autor se enteran
+    // then: los seguidores del autor se enteran
     verify(this.notificationServiceMock, times(1)).notifyNewPlan(owner, PLAN_ID, "Escapada");
   }
 
@@ -1625,13 +1625,13 @@ public class PlanServiceImplTest {
     // when: publicar
     this.planService.updatePlan(PLAN_ID, changes, OWNER_EMAIL);
 
-    // then: AC-03
+    // then
     verify(this.notificationServiceMock, times(1)).notifyNewPlan(owner, PLAN_ID, "Nombre viejo");
 
     // when: editar otra vez sobre un plan ya publico
     this.planService.updatePlan(PLAN_ID, changes, OWNER_EMAIL);
 
-    // then: no hay re-notificacion, el evento es la publicacion (AC-03)
+    // then: no hay re-notificacion, el evento es la publicacion
     verify(this.notificationServiceMock, times(1)).notifyNewPlan(any(), any(), any());
   }
 
@@ -1671,7 +1671,7 @@ public class PlanServiceImplTest {
     // when
     this.planService.joinPlan("ABCDEFGH", OTHER_EMAIL);
 
-    // then: AC-02, el dueno se entera del participante nuevo
+    // then: el dueno se entera del participante nuevo
     verify(this.notificationServiceMock, times(1))
       .notifyNewParticipant(participant, plan.getAdministrator(), PLAN_ID, "Viaje a Bariloche");
   }
@@ -1704,10 +1704,10 @@ public class PlanServiceImplTest {
     // when
     planService.respondToJoinRequest(PLAN_ID, request.getId(), "accept", OWNER_EMAIL);
 
-    // then: AC-02
+    // then
     verify(this.notificationServiceMock, times(1))
       .notifyNewParticipant(requester, plan.getAdministrator(), PLAN_ID, "Viaje a Bariloche");
-    // AC-16: el solicitante tambien cierra su pendiente
+    // El solicitante tambien cierra su pendiente
     verify(this.notificationServiceMock, times(1))
       .notifyJoinRequestResponse(
         plan.getAdministrator(),
@@ -1729,7 +1729,7 @@ public class PlanServiceImplTest {
     // when
     planService.requestToJoin(PLAN_ID, OTHER_EMAIL);
 
-    // then: AC-15
+    // then
     verify(this.notificationServiceMock, times(1))
       .notifyJoinRequest(requester, plan.getAdministrator(), PLAN_ID, "Viaje a Jujuy");
   }
@@ -1745,7 +1745,7 @@ public class PlanServiceImplTest {
     planService.requestToJoin(PLAN_ID, OTHER_EMAIL);
     planService.requestToJoin(PLAN_ID, OTHER_EMAIL);
 
-    // then: AC-15, una sola fila por solicitud abierta
+    // then: una sola fila por solicitud abierta
     verify(this.notificationServiceMock, times(1))
       .notifyJoinRequest(eq(requester), eq(plan.getAdministrator()), eq(PLAN_ID), any());
   }
@@ -1761,7 +1761,7 @@ public class PlanServiceImplTest {
     // when
     planService.respondToJoinRequest(PLAN_ID, request.getId(), "reject", OWNER_EMAIL);
 
-    // then: AC-16, el rechazo tambien es una respuesta; AC-02, nadie se sumo
+    // then: el rechazo tambien es una respuesta, y nadie se sumo
     verify(this.notificationServiceMock, never()).notifyNewParticipant(any(), any(), any(), any());
     verify(this.notificationServiceMock, times(1))
       .notifyJoinRequestResponse(
@@ -1791,7 +1791,7 @@ public class PlanServiceImplTest {
     // when
     planService.respondToInvitation(PLAN_ID, INVITATION_ID, true, OTHER_EMAIL);
 
-    // then: AC-02, por invitacion aceptada tambien se notifica
+    // then: por invitacion aceptada tambien se notifica
     verify(this.notificationServiceMock, times(1))
       .notifyNewParticipant(recipient, plan.getAdministrator(), PLAN_ID, "Viaje a Bariloche");
   }
@@ -1807,7 +1807,7 @@ public class PlanServiceImplTest {
     // when
     planService.inviteParticipant(PLAN_ID, OTHER_EMAIL, "guest", OWNER_EMAIL);
 
-    // then: AC-03 (extension), el invitado recibe la notificacion con el plan congelado
+    // then: el invitado recibe la notificacion con el plan congelado
     verify(this.notificationServiceMock, times(1))
       .notifyInvitation(plan.getAdministrator(), invited, PLAN_ID, "Cena secreta");
   }

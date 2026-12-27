@@ -5,7 +5,7 @@ import static org.hamcrest.Matchers.is;
 
 import org.junit.jupiter.api.Test;
 
-/** [LOG] AC-18: lo que se le dice al admin antes y después de desactivar una cuenta. */
+/** Lo que se le dice al admin antes y después de desactivar una cuenta. */
 class UserDeactivationTextsTest {
 
   @Test

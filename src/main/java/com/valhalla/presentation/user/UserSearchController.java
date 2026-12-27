@@ -23,7 +23,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * [USEARCH] Buscador de personas para seguir en {@code GET /users?q=}.
+ * Buscador de personas para seguir en {@code GET /users?q=}.
  *
  * <p>La ruta exige sesion por la cadena default de seguridad; sin sesion redirige al login. Una
  * consulta vacia no consulta la base ni lista a todos: la vista muestra el estado inicial. El

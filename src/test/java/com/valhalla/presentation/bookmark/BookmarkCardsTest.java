@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests of {@link BookmarkCards}: the Guardados card carries the badge and tooltip of the
- * state (AC-11/AC-12) and only an available plan is openable. The snapshot fields (name, date,
+ * state and only an available plan is openable. The snapshot fields (name, date,
  * place count, author) come straight from the read model.
  */
 public class BookmarkCardsTest {

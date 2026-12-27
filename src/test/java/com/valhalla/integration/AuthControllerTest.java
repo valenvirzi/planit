@@ -30,15 +30,14 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * End-to-end-ish coverage of the three security chains behind the public auth flow.
- * Scenario ids I-01..I-13 of docs/specs/08-AUT.md.
  *
- * <p>I-11 ({@code GET /explore} anonymous -> {@code /auth/login}) and I-12 ({@code GET /plans}
- * anonymous -> {@code /auth/login}) are already covered by
+ * <p>{@code GET /explore} anonymous -> {@code /auth/login} and {@code GET /plans}
+ * anonymous -> {@code /auth/login} are already covered by
  * {@code SecurityConfigTest#shouldRedirectToLoginWhenAccessingPlacesWithoutSession} and its
  * sibling, so they are not duplicated here.
  *
  * <p>The {@code SecurityConfig} permission checks for these same routes live in
- * {@code SecurityConfigTest} as S-01 and S-05, where the spec files them; this class owns what
+ * {@code SecurityConfigTest}; this class owns what
  * the routes render.
  */
 @WebIntegrationTest
@@ -74,8 +73,6 @@ public class AuthControllerTest {
     }
   }
 
-  // --- I-01 ---
-
   @Test
   public void shouldRenderTheRegisterPage() throws Exception {
     this.mockMvc.perform(get("/auth/register"))
@@ -84,11 +81,9 @@ public class AuthControllerTest {
       .andExpect(content().string(containsString("id=\"firstName\"")))
       .andExpect(content().string(containsString("id=\"lastName\"")))
       .andExpect(content().string(containsString("id=\"confirmPassword\"")))
-      // [PROF] El avatar se elige en el perfil: al crear la cuenta no se pide.
+      // El avatar se elige en el perfil: al crear la cuenta no se pide.
       .andExpect(content().string(not(containsString("avatar-picker"))));
   }
-
-  // --- I-17 ---
 
   @Test
   public void shouldRenderTheForgotPasswordPage() throws Exception {
@@ -98,8 +93,6 @@ public class AuthControllerTest {
       // The submit button only renders if Thymeleaf bound the recoverPasswordRequest form object.
       .andExpect(content().string(containsString("id=\"btn-recover\"")));
   }
-
-  // --- I-02 ---
 
   /**
    * Registrarse deja la sesión iniciada: el redirect al landing es solo la primera prueba, la real
@@ -127,8 +120,6 @@ public class AuthControllerTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("action=\"/auth/logout\"")));
   }
-
-  // --- I-03 ---
 
   @Test
   public void shouldReRenderRegisterWithAnErrorOnDuplicateEmail() throws Exception {
@@ -192,8 +183,6 @@ public class AuthControllerTest {
     );
   }
 
-  // --- I-04 ---
-
   @Test
   public void shouldLandOnPlansWhenAUserLogsIn() throws Exception {
     this.mockMvc.perform(
@@ -205,8 +194,6 @@ public class AuthControllerTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
   }
-
-  // --- I-05 ---
 
   @Test
   public void shouldRedirectToLoginWithErrorOnWrongPassword() throws Exception {
@@ -249,8 +236,6 @@ public class AuthControllerTest {
     assertThat(loginPage(session), containsString(USER_EMAIL));
     assertThat(loginPage(session), not(containsString(USER_EMAIL)));
   }
-
-  // --- I-06 ---
 
   @Test
   public void shouldTellADeactivatedAccountWhyItCannotSignIn() throws Exception {
@@ -295,7 +280,7 @@ public class AuthControllerTest {
     assertThat(pageAt("/admin/login", session), containsString(ACCOUNT_DEACTIVATED));
   }
 
-  /** Sin la contraseña correcta, la respuesta es la misma que para un correo sin cuenta (AC-05). */
+  /** Sin la contraseña correcta, la respuesta es la misma que para un correo sin cuenta. */
   @Test
   public void shouldNotTellThatAnAccountIsDeactivatedWithoutItsPassword() throws Exception {
     String email = deactivatedAccount();
@@ -308,8 +293,6 @@ public class AuthControllerTest {
     assertThat(page, not(containsString(ACCOUNT_DEACTIVATED)));
   }
 
-  // --- I-07 ---
-
   @Test
   public void shouldRejectLoginPostWithoutCsrf() throws Exception {
     this.mockMvc.perform(
@@ -317,8 +300,6 @@ public class AuthControllerTest {
       )
       .andExpect(status().isForbidden());
   }
-
-  // --- I-10 ---
 
   @Test
   public void shouldRedirectToLoginAndInvalidateTheSessionOnLogout() throws Exception {
@@ -369,16 +350,12 @@ public class AuthControllerTest {
       .andExpect(view().name("pages/auth/user/login"));
   }
 
-  // --- I-13 ---
-
   @Test
   public void shouldKeepAdminUsersBehindTheAdminLogin() throws Exception {
     this.mockMvc.perform(get("/admin/users"))
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrlPattern("**/admin/login"));
   }
-
-  // --- AC-13 ---
 
   @Test
   public void shouldShowRegisterLinkInNavbarWhenAnonymous() throws Exception {
@@ -414,8 +391,6 @@ public class AuthControllerTest {
       .andExpect(content().string(not(containsString("href=\"/explore\""))));
   }
 
-  // --- AC-04, AC-14 ---
-
   @Test
   public void shouldKeepAdminPermissionsAfterLoggingInThroughTheUserForm() throws Exception {
     String email = uniqueEmail();
@@ -427,7 +402,7 @@ public class AuthControllerTest {
 
   /**
    * El POST del form de usuario sigue autenticando a un ADMIN y lo deja en su home con los
-   * permisos intactos, aunque la página {@code /auth/login} ya no le sea alcanzable (S-07): la
+   * permisos intactos, aunque la página {@code /auth/login} ya no le sea alcanzable: la
    * página se niega en el filtro de autorización, que corre después de que el login ya autenticó y
    * cortó la cadena. Sin este assert, el test anterior probaría lo mismo con un 3xx cualquiera.
    */

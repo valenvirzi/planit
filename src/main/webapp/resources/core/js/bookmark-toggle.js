@@ -1,5 +1,5 @@
 /**
- * [MARK] Toggle de "Guardados" para las vistas server-rendered.
+ * Toggle de "Guardados" para las vistas server-rendered.
  *
  * El fragmento components/bookmark-button.html sigue siendo un form POST: sin JavaScript el
  * navegador guarda o quita y recarga. Este modulo intercepta ese submit y usa el endpoint REST

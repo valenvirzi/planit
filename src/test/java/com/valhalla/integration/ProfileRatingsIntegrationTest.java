@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [MYRAT] Integration coverage of "Mis calificaciones" (docs/specs/26-MYRAT.md, T-MYRAT-002..004):
+ * Integration coverage of "Mis calificaciones" :
  * la seccion del perfil propio contra la base real, el perfil ajeno que nunca la expone, el plan que
  * dejo de ser accesible y el estado vacio.
  *
@@ -77,7 +77,7 @@ public class ProfileRatingsIntegrationTest {
     this.otherId = other.getId();
   }
 
-  // --- T-MYRAT-002: el perfil propio muestra la seccion, el ajeno no la expone ---
+  // --- El perfil propio muestra la seccion, el ajeno no la expone ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -103,7 +103,7 @@ public class ProfileRatingsIntegrationTest {
       .andExpect(content().string(containsString("href=\"/plans/" + planId + "/public\"")))
       .andExpect(content().string(not(containsString(EMPTY_STATE))));
 
-    // AC-09: el perfil de otro usuario no renderiza la seccion ni expone calificaciones ajenas.
+    // El perfil de otro usuario no renderiza la seccion ni expone calificaciones ajenas.
     // El texto "Mis calificaciones" SI aparece: es el item del menu del navbar (global, linkea al
     // perfil propio). Lo que no puede aparecer es la seccion ni sus filas.
     this.mockMvc.perform(get("/profile/" + this.otherId))
@@ -115,7 +115,7 @@ public class ProfileRatingsIntegrationTest {
       .andExpect(content().string(not(containsString(EMPTY_STATE))));
   }
 
-  // --- T-MYRAT-003: un plan que paso a privado ajeno queda sin link y con badge ---
+  // --- Un plan que paso a privado ajeno queda sin link y con badge ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -136,7 +136,7 @@ public class ProfileRatingsIntegrationTest {
       .andExpect(content().string(not(containsString("href=\"/plans/" + planId + "/public\""))));
   }
 
-  // --- T-MYRAT-004: estado vacio cuando no califico ningun plan ---
+  // --- Estado vacio cuando no califico ningun plan ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -150,7 +150,7 @@ public class ProfileRatingsIntegrationTest {
       .andExpect(content().string(not(containsString("data-my-rating-row"))));
   }
 
-  // --- T-MYRAT-008: el indice del perfil linkea al ancla de la seccion ---
+  // --- El indice del perfil linkea al ancla de la seccion ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)

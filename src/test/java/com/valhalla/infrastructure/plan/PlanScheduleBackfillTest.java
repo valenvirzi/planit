@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * [SCH] Tests de integracion del backfill de horarios: un plan viejo, con paradas sin duracion ni
+ * Tests de integracion del backfill de horarios: un plan viejo, con paradas sin duracion ni
  * horas, queda con el itinerario armado como si se hubiera creado con el planificador.
  *
  * <p>Las dos paradas comparten coordenadas a proposito: el traslado cae al piso de cinco minutos y

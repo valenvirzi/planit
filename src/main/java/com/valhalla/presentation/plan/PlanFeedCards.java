@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * [PPV] Tarjetas del feed de planes publicos, compartidas entre el modelo de {@code GET /for-you} y
+ * Tarjetas del feed de planes publicos, compartidas entre el modelo de {@code GET /for-you} y
  * el payload JSON de {@code GET /api/plans/public} (el sidebar de /explore).
  *
  * <p>Ni shortCode, ni emails, ni participantes: solo los campos publicos de la tarjeta.
@@ -19,14 +19,14 @@ public final class PlanFeedCards {
   private PlanFeedCards() {}
 
   /**
-   * [PPV, AC-03/AC-09] Payload de la tarjeta: nombre, descripcion, fecha, cantidad de lugares del
+   * Payload de la tarjeta: nombre, descripcion, fecha, cantidad de lugares del
    * itinerario y nombre del administrador. {@code cover} es la portada ilustrada que elige
    * {@link PlanCovers}; a futuro, una columna {@code imageUrl} en Plan la reemplaza.
    *
-   * <p>[CAL] {@code ratingAverage}/{code ratingCount} es el agregado publico de calificaciones
-   * (16-CAL.md, AC-10): la autoria es interna, del feed solo sale el promedio y la cantidad.
+   * <p>{@code ratingAverage}/{code ratingCount} es el agregado publico de calificaciones: la
+   * autoria es interna, del feed solo sale el promedio y la cantidad.
    *
-   * <p>[MARK] {@code bookmarked} es el estado del usuario de la sesion sobre este plan. No es un
+   * <p>{@code bookmarked} es el estado del usuario de la sesion sobre este plan. No es un
    * dato del plan: viaja en la tarjeta para que el icono se pinte sin un pedido extra por card.
    *
    * @param id id del plan
@@ -75,12 +75,12 @@ public final class PlanFeedCards {
   /**
    * Misma tarjeta como mapa, con las claves en orden, para el modelo Thymeleaf de {@code /for-you}
    * (la vista y sus tests leen claves, no componentes de record). Los summaries de calificaciones
-   * arrive solo via ports/mocks: ver 16-CAL.md.
+   * arrive solo via ports/mocks.
    *
-   * <p>[SAVES] {@code bookmarkCount} es la cantidad global de usuarios que guardaron el plan, no el
+   * <p>{@code bookmarkCount} es la cantidad global de usuarios que guardaron el plan, no el
    * estado del visitante. Cero significa que nadie lo guardo y la vista no pinta la cifra.
    *
-   * <p>[PABM] {@code byPlanIt} marca los planes de la propia app, para que la tarjeta lo diga.
+   * <p>{@code byPlanIt} marca los planes de la propia app, para que la tarjeta lo diga.
    *
    * <p>{@code lastDay} es el día en que termina, en ISO o {@code null}: la tarjeta dice si ya pasó.
    */
@@ -102,7 +102,7 @@ public final class PlanFeedCards {
   }
 
   /**
-   * Modelo Thymeleaf plano de una Card ya armada: las claves base del feed. Los tests de [PPV]
+   * Modelo Thymeleaf plano de una Card ya armada: las claves base del feed. Los tests del feed
    * fijan la lista exacta; {@link #planCard} agrega {@code bookmarkCount}, {@code byPlanIt} y
    * {@code lastDay}.
    */
@@ -132,7 +132,7 @@ public final class PlanFeedCards {
 
   /**
    * El nombre de quien creo el plan, vacio si la cuenta no tiene o el plan no tiene autor. Nunca un
-   * email (14-PPV AC-09, 13-PVP AC-03): sin nombre, cada vista decide si lo dice o lo omite.
+   * email: sin nombre, cada vista decide si lo dice o lo omite.
    */
   static String authorName(Plan plan) {
     User author = plan.getAdministrator();

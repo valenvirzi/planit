@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SEC] El texto que escribe una persona se muestra tal cual en el navegador de las demás. Con
+ * El texto que escribe una persona se muestra tal cual en el navegador de las demás. Con
  * llaves dobles, Vue lo ejecutaba: el título decía 49 en vez de {@code {{ 7 * 7 }}}, y en lugar de
  * una cuenta podía ir cualquier código. {@code VueServerTextTest} cuida la regla en las fuentes;
  * esto comprueba el resultado en las dos páginas donde más duele.

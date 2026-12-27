@@ -12,8 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
- * [PROF] Cambios de perfil y de contrasena sobre el agregado User.
- * Escenarios docs/specs/11-PROF.md: U-01..U-06.
+ * Cambios de perfil y de contrasena sobre el agregado User.
  */
 public class UserProfileTest {
 
@@ -26,8 +25,6 @@ public class UserProfileTest {
     user.setRole("USER");
     user.setPassword("legacy-encoded-hash");
   }
-
-  // --- U-01 ---
 
   @Test
   public void updateProfileCopiesFirstNameAndLastName() {
@@ -55,16 +52,12 @@ public class UserProfileTest {
     return user.getFullName();
   }
 
-  // --- U-02 ---
-
   @Test
   public void updateProfileDoesNotTouchEmailOrRole() {
     user.updateProfile("Ada", "Lovelace", null);
     assertThat(user.getEmail(), is("owner@example.com"));
     assertThat(user.getRole(), is("USER"));
   }
-
-  // --- U-03, U-04 ---
 
   @Test
   public void changePasswordReencodesWithTheEncoderAndNeverStoresPlaintext() {
@@ -81,15 +74,11 @@ public class UserProfileTest {
     assertThat(user.getPassword(), is(not(nullValue())));
   }
 
-  // --- U-05 ---
-
   @Test
   public void updateProfileKeepsAnAvatarUrlWithAValue() {
     user.updateProfile("Ada", "Lovelace", "/images/avatars/avatar-2.svg");
     assertThat(user.getAvatarUrl(), is("/images/avatars/avatar-2.svg"));
   }
-
-  // --- U-06 ---
 
   @Test
   public void updateProfileNormalizesABlankAvatarUrlToNull() {
@@ -97,7 +86,7 @@ public class UserProfileTest {
     assertThat(user.getAvatarUrl(), is(nullValue()));
   }
 
-  // --- U-12: preferencia de tema ---
+  // --- Preferencia de tema ---
 
   @Test
   public void setThemePreferenceNormalizesTheTwoValidThemes() {

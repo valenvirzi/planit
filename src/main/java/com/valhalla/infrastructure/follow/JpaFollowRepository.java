@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * [FOLLOW] Consultas de la tabla {@code follows}. Las listas ya salen ordenadas por nombre (AC-05).
+ * Consultas de la tabla {@code follows}. Las listas ya salen ordenadas por nombre.
  */
 public interface JpaFollowRepository extends JpaRepository<Follow, UUID> {
   boolean existsByFollowerIdAndFollowedId(UUID followerId, UUID followedId);
@@ -30,7 +30,7 @@ public interface JpaFollowRepository extends JpaRepository<Follow, UUID> {
   )
   List<User> findFollowing(@Param("userId") UUID userId);
 
-  /** [FOLLOW] Una sola consulta alimenta el scope Siguiendo: sin N+1 por plan (AC-15). */
+  /** Una sola consulta alimenta el scope Siguiendo: sin N+1 por plan. */
   @Query("select follow.followed.id from Follow follow where follow.follower.id = :userId")
   List<UUID> findFollowedIds(@Param("userId") UUID userId);
 }

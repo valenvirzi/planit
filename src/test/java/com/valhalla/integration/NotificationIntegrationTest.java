@@ -37,9 +37,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [NOTIF] Centro de notificaciones contra la cadena real de seguridad y HSQLDB (T-NOTIF-B02):
+ * Centro de notificaciones contra la cadena real de seguridad y HSQLDB (T-NOTIF-B02):
  * alta por follow/participacion/plan nuevo, listado paginado, marcado individual y global, y la
- * regla de que nadie marca filas ajenas. Escenarios I-01..I-08 de docs/specs/25-NOTIF.md.
+ * regla de que nadie marca filas ajenas.
  */
 @WebIntegrationTest
 @Transactional
@@ -77,7 +77,7 @@ public class NotificationIntegrationTest {
     this.actorId = givenUser(ACTOR_EMAIL, "Ada", "Lovelace");
   }
 
-  // --- I-01/I-02: alta por follow y listado ---
+  // --- Alta por follow y listado ---
 
   @Test
   public void I01_followCreaLaNotificacionYElListadoLaMuestra() throws Exception {
@@ -93,13 +93,13 @@ public class NotificationIntegrationTest {
 
     assertThat(html, containsString("Ada Lovelace"));
     assertThat(html, containsString("te empezó a seguir"));
-    // AC-17: la fila recien creada se pinta como pendiente.
+    // La fila recien creada se pinta como pendiente.
     assertThat(html, containsString("notification-row--unread"));
     assertThat(this.notificationService.unreadCount(this.recipientId), is(1L));
     assertThat(this.notificationService.unreadCount(this.actorId), is(0L));
   }
 
-  // --- I-03: marcar una leida desde la lista ---
+  // --- Marcar una leida desde la lista ---
 
   @Test
   public void I03_markReadIndividualBajaElBadgeYEsIdempotente() throws Exception {
@@ -115,7 +115,7 @@ public class NotificationIntegrationTest {
     List<Notification> all = this.notificationService.list(this.recipientId, 0, 10);
     assertThat(all.getFirst().isRead(), is(true));
 
-    // AC-17: leida, la fila pierde el estado de pendiente.
+    // Leida, la fila pierde el estado de pendiente.
     String html =
       this.mockMvc.perform(get("/notifications").with(user(RECIPIENT_EMAIL)))
         .andExpect(status().isOk())
@@ -126,7 +126,7 @@ public class NotificationIntegrationTest {
     assertThat(html, not(containsString("notification-row--unread")));
   }
 
-  // --- I-04: no-leida y leida conviven en la vista ---
+  // --- No-leida y leida conviven en la vista ---
 
   @Test
   public void I04_dejarDeSeguirNoBorraNiMarcaLaNotificacion() throws Exception {
@@ -135,7 +135,7 @@ public class NotificationIntegrationTest {
     this.mockMvc.perform(
         post("/profile/" + this.recipientId + "/unfollow").with(user(ACTOR_EMAIL)).with(csrf())
       );
-    // [NOTIF] AC-02: dejar de seguir NO borra la notificacion ni la marca: la marca es del lector.
+    // Dejar de seguir NO borra la notificacion ni la marca: la marca es del lector.
     assertThat(this.notificationService.unreadCount(this.recipientId), is(1L));
   }
 
@@ -153,7 +153,7 @@ public class NotificationIntegrationTest {
     assertThat(this.notificationService.unreadCount(this.recipientId), is(1L));
   }
 
-  // --- I-05: marcar todas desde la vista ---
+  // --- Marcar todas desde la vista ---
 
   @Test
   public void I05_markAllReadVaciarElBadgeDeUnaAccion() throws Exception {
@@ -172,7 +172,7 @@ public class NotificationIntegrationTest {
     assertThat(this.notificationService.unreadCount(this.recipientId), is(0L));
   }
 
-  // --- I-06: paginacion ---
+  // --- Paginacion ---
 
   @Test
   public void I06_listadoPaginaDeDiezConVentanaSiguiente() throws Exception {
@@ -199,7 +199,7 @@ public class NotificationIntegrationTest {
         .getContentAsString();
 
     assertThat(this.notificationService.count(this.recipientId), is(11L));
-    // [NGRP] La pagina sigue siendo de 10 filas: las 10 primeras se dibujan como miembros del
+    // La pagina sigue siendo de 10 filas: las 10 primeras se dibujan como miembros del
     // grupo y la pagina siguiente trae la fila que sobra.
     assertThat(countOccurrences(firstPage, "data-testid=\"notification-group\""), is(1));
     assertThat(countOccurrences(firstPage, "data-testid=\"notification-group-member\""), is(10));
@@ -210,7 +210,7 @@ public class NotificationIntegrationTest {
     assertThat(secondPage, not(containsString("href=\"/notifications?page=2\"")));
   }
 
-  // --- I-07: nadie marca filas ajenas ---
+  // --- Nadie marca filas ajenas ---
 
   @Test
   public void I07_markReadSobreIdDeOtroDestinatarioEsNoOp() throws Exception {
@@ -225,12 +225,12 @@ public class NotificationIntegrationTest {
       )
       .andExpect(status().is3xxRedirection());
 
-    // la notificacion de Grace sigue pendiente: el id ajeno no la toco (AC-09)
+    // la notificacion de Grace sigue pendiente: el id ajeno no la toco
     assertThat(this.notificationService.unreadCount(this.recipientId), is(1L));
     assertThat(this.notificationService.unreadCount(strangerId), is(0L));
   }
 
-  // --- I-08: rutas propias del centro protegidas ---
+  // --- Rutas propias del centro protegidas ---
 
   @Test
   public void I08_listadoSinSesionRedirigeAlLogin() throws Exception {
@@ -239,7 +239,7 @@ public class NotificationIntegrationTest {
       .andExpect(redirectedUrlPattern("**/auth/login*"));
   }
 
-  // --- I-09/I-10: participante nuevo y plan publicado ---
+  // --- Participante nuevo y plan publicado ---
 
   @Test
   public void I09_joinPorShortCodeNotificaAlDuenoDelPlan() {
@@ -252,7 +252,7 @@ public class NotificationIntegrationTest {
     // when: Ada se une por short code al plan publico de Grace
     this.planService.joinPlan(created.getShortCode(), ACTOR_EMAIL);
 
-    // then: AC-02, Grace ve quien se sumo y a que plan
+    // then: Grace ve quien se sumo y a que plan
     List<Notification> notifications = this.notificationService.list(this.recipientId, 0, 10);
     assertThat("la mas nueva es el participante", notifications.getFirst().isRead(), is(false));
     assertThat(notifications.getFirst().getRelatedPlanName(), is("Viaje a Bariloche"));
@@ -268,7 +268,7 @@ public class NotificationIntegrationTest {
     plan.setIsPublic(true);
     this.planService.createPlan(plan, RECIPIENT_EMAIL);
 
-    // then: la seguidora recibe la notificacion de plan nuevo (AC-03)
+    // then: la seguidora recibe la notificacion de plan nuevo
     List<Notification> forAda = this.notificationService.list(this.actorId, 0, 10);
     assertThat(forAda, hasSize(1));
     assertThat(forAda.getFirst().getRelatedPlanName(), is("Escapada"));
@@ -284,7 +284,7 @@ public class NotificationIntegrationTest {
     Plan created = this.planService.createPlan(plan, RECIPIENT_EMAIL);
     this.planService.inviteParticipant(created.getId(), ACTOR_EMAIL, "guest", RECIPIENT_EMAIL);
 
-    // then: AC-03 (extension), Ada es la destinataria con el nombre del plan congelado
+    // then: Ada es la destinataria con el nombre del plan congelado
     List<Notification> forAda = this.notificationService.list(this.actorId, 0, 10);
     assertThat(forAda, hasSize(1));
     assertThat(forAda.getFirst().getRelatedPlanName(), is("Cena secreta"));
@@ -298,9 +298,9 @@ public class NotificationIntegrationTest {
         .getContentAsString();
     assertThat(html, containsString("te invitó al plan"));
     assertThat(html, containsString("Cena secreta"));
-    // AC-10: el destino es el aside de invitaciones pendientes, donde esta el Aceptar.
+    // El destino es el aside de invitaciones pendientes, donde esta el Aceptar.
     assertThat(html, containsString("href=\"/plans#pending-invitations-heading\""));
-    // AC-12: la fila no filtra el email del invitador
+    // La fila no filtra el email del invitador
     assertThat(html, not(containsString(RECIPIENT_EMAIL)));
   }
 
@@ -313,7 +313,7 @@ public class NotificationIntegrationTest {
     Plan created = this.planService.createPlan(plan, RECIPIENT_EMAIL);
     this.planService.requestToJoin(created.getId(), ACTOR_EMAIL);
 
-    // then: AC-15, el dueno ve la solicitud en el centro
+    // then: el dueno ve la solicitud en el centro
     List<Notification> forGrace = this.notificationService.list(this.recipientId, 0, 10);
     assertThat(forGrace, hasSize(1));
     assertThat(forGrace.getFirst().getActor().getId(), is(this.actorId));
@@ -327,7 +327,7 @@ public class NotificationIntegrationTest {
         .getContentAsString();
     assertThat(html, containsString("solicitó unirse a tu plan"));
     assertThat(html, containsString("Taller secreto"));
-    // AC-10: la solicitud se resuelve en la seccion Solicitudes del plan, no arriba de la pagina.
+    // La solicitud se resuelve en la seccion Solicitudes del plan, no arriba de la pagina.
     assertThat(html, containsString("/plans/" + created.getId() + "#join-requests-heading"));
   }
 
@@ -345,7 +345,7 @@ public class NotificationIntegrationTest {
     // when: Grace acepta
     this.planService.respondToJoinRequest(created.getId(), requestId, "accept", RECIPIENT_EMAIL);
 
-    // then: AC-16, Ada cierra su pendiente con la aprobacion (y Grace ademas ve el participante)
+    // then: Ada cierra su pendiente con la aprobacion (y Grace ademas ve el participante)
     List<Notification> forAda = this.notificationService.list(this.actorId, 0, 10);
     assertThat(forAda, hasSize(1));
     String html =
@@ -356,7 +356,7 @@ public class NotificationIntegrationTest {
         .getContentAsString();
     assertThat(html, containsString("aprobó tu solicitud para el plan"));
     assertThat(html, containsString("Coro"));
-    // AC-10: aprobada, la solicitud ya no corta: el link abre el plan.
+    // Aprobada, la solicitud ya no corta: el link abre el plan.
     assertThat(html, containsString("href=\"/plans/" + created.getId() + "\""));
 
     // when: otra solicitud, ahora rechazada
@@ -371,7 +371,7 @@ public class NotificationIntegrationTest {
     assertThat(forNewUser, hasSize(1));
     assertThat(forNewUser.getFirst().getRelatedPlanName(), is("Coro"));
 
-    // AC-10: sin acceso al plan, el unico destino que resuelve algo es el landing publico, donde
+    // Sin acceso al plan, el unico destino que resuelve algo es el landing publico, donde
     // se puede volver a solicitar.
     String rejectedHtml =
       this.mockMvc.perform(get("/notifications").with(user("notif.new@test.com")))
@@ -383,7 +383,7 @@ public class NotificationIntegrationTest {
     assertThat(rejectedHtml, containsString("/plans/" + created.getId() + "/public"));
   }
 
-  // --- I-14: tirar una fila ---
+  // --- Tirar una fila ---
 
   @Test
   public void I14_deleteSacaLaFilaPropiaYUnaAjenaNoHaceNada() throws Exception {
@@ -391,14 +391,14 @@ public class NotificationIntegrationTest {
     UUID notificationId = this.notificationService.list(this.recipientId, 0, 10).getFirst().getId();
     givenUser("notif.deleter@test.com", "Tercero", "Ajeno");
 
-    // AC-13: sin CSRF el centro no acepta escrituras
+    // Sin CSRF el centro no acepta escrituras
     this.mockMvc.perform(
         post("/notifications/" + notificationId + "/delete").with(user(RECIPIENT_EMAIL))
       )
       .andExpect(status().isForbidden());
     assertThat(this.notificationService.count(this.recipientId), is(1L));
 
-    // AC-09: un tercero tampoco puede tirar la fila de Grace
+    // Un tercero tampoco puede tirar la fila de Grace
     this.mockMvc.perform(
         post("/notifications/" + notificationId + "/delete")
           .with(user("notif.deleter@test.com"))
@@ -407,7 +407,7 @@ public class NotificationIntegrationTest {
       .andExpect(status().is3xxRedirection());
     assertThat(this.notificationService.count(this.recipientId), is(1L));
 
-    // AC-18: Grace si la borra, y la bandeja queda vacia
+    // Grace si la borra, y la bandeja queda vacia
     this.mockMvc.perform(
         post("/notifications/" + notificationId + "/delete")
           .with(user(RECIPIENT_EMAIL))
@@ -425,7 +425,7 @@ public class NotificationIntegrationTest {
     assertThat(html, containsString("Todavía no tenés notificaciones."));
   }
 
-  // --- [NGRP] agrupacion en lectura ---
+  // --- Agrupacion en lectura ---
 
   @Test
   public void I15_tresSeguidoresNuevosSeVenComoUnSoloGrupoYElBadgeCuentaFilas() throws Exception {
@@ -448,9 +448,9 @@ public class NotificationIntegrationTest {
     assertThat(countOccurrences(html, "data-testid=\"notification-group-read-form\""), is(1));
     assertThat(countOccurrences(html, "data-testid=\"notification-group-member-delete\""), is(3));
     assertThat(countOccurrences(html, "data-testid=\"notification-group-member-read\""), is(0));
-    // [NGRP-004] El badge sigue contando las tres filas, no el grupo.
+    // El badge sigue contando las tres filas, no el grupo.
     assertThat(countOccurrences(html, "data-notifications-count=\"3\""), is(2));
-    // AC-05: en el celular la campana no esta a la vista; lo dice la hamburguesa.
+    // En el celular la campana no esta a la vista; lo dice la hamburguesa.
     assertThat(html, containsString("aria-label=\"Abrir menú, 3 notificaciones sin leer\""));
     assertThat(this.notificationService.unreadCount(this.recipientId), is(3L));
   }

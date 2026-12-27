@@ -9,7 +9,7 @@ import com.valhalla.presentation.shared.LoginRedirects;
 import org.junit.jupiter.api.Test;
 
 /**
- * [TOP] E-01 (17-TOP.md): the feed ranks public plans by popularity, so a plan with real ratings
+ * The feed ranks public plans by popularity, so a plan with real ratings
  * leads one without any.
  *
  * <p>The test builds its own fixture, like {@link RatingE2E}: {@code E2eBase} wipes the database
@@ -52,7 +52,7 @@ public class PublicPlansRankingE2E extends E2eBase {
       containsString(RATED_PLAN)
     );
     assertThat(cards.nth(1).innerText(), containsString(UNRATED_PLAN));
-    // AC-07: the card keeps showing the aggregate that earned it the first place.
+    // The card keeps showing the aggregate that earned it the first place.
     assertThat(cards.first().innerText(), containsString("1 calificación"));
   }
 

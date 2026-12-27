@@ -37,7 +37,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Integration coverage of the printable itinerary (docs/specs/27-PRINT.md, I-PRINT-01..04): el boton
+ * Integration coverage of the printable itinerary : el boton
  * "Imprimir" existe en el detalle del dueno y en la vista publica y no en los listados, y la hoja
  * imprime cabecera, dias, paradas, tramos y pie sin depender del JS del detalle.
  */
@@ -109,7 +109,7 @@ public class PrintSheetIntegrationTest {
     assertThat(sheet, containsString(OWNER_NAME));
     assertThat(sheet, containsString("Día 1 · 12/11"));
     assertThat(sheet, containsString("/plans/" + planId + "/public"));
-    // PVP AC-04: la vista publica no expone el codigo corto en el HTML. La hoja de esa vista
+    // La vista publica no expone el codigo corto en el HTML. La hoja de esa vista
     // imprime la URL publica; el codigo solo viaja en la hoja del dueno.
     assertThat(sheet, not(containsString(SHORT_CODE)));
   }
@@ -135,7 +135,7 @@ public class PrintSheetIntegrationTest {
     assertThat(sheet, containsString("Este plan todavía no tiene lugares."));
   }
 
-  /** I-PRINT-05: la nota de cada visita sale en la hoja del detalle, escapada, y solo donde la hay. */
+  /** La nota de cada visita sale en la hoja del detalle, escapada, y solo donde la hay. */
   @Test
   public void theDetailSheetPrintsTheVisitNotes() throws Exception {
     UUID planId = givenPlanWithThreeStops(true);
@@ -148,7 +148,7 @@ public class PrintSheetIntegrationTest {
     assertThat(StringUtils.countOccurrencesOf(sheet, "print-stop-note"), is(1));
   }
 
-  /** I-PRINT-06: la vista publica no lleva las notas en ninguna parte: ni pantalla, ni mapa, ni hoja. */
+  /** La vista publica no lleva las notas en ninguna parte: ni pantalla, ni mapa, ni hoja. */
   @Test
   public void thePublicViewHasNoVisitNotes() throws Exception {
     UUID planId = givenPlanWithThreeStops(true);
@@ -162,7 +162,7 @@ public class PrintSheetIntegrationTest {
     assertThat(printSheet(html), not(containsString("print-stop-note")));
   }
 
-  /** I-PRINT-07: un solo renglon de presupuesto, el mismo en las dos vistas. */
+  /** Un solo renglon de presupuesto, el mismo en las dos vistas. */
   @Test
   public void bothSheetsPrintOneBudgetLine() throws Exception {
     UUID planId = givenPlanWithThreeStops(true);

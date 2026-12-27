@@ -12,16 +12,15 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [MARK] Happy path de "Guardados" (docs/specs/20-MARK.md, E-01) contra el Jetty real:
+ * Happy path de "Guardados" contra el Jetty real:
  *
  * <ol>
  *   <li>Un usuario normal guarda un plan publico desde su card de {@code /for-you}: el icono pasa
- *       de contorno a relleno sin recargar nada raro (AC-01, AC-02).
- *   <li>La entrada "Guardados" del modal del navbar lo lleva al ancla del perfil propio (AC-17).
- *   <li>La card aparece en {@code #bookmarks} y "Clonar plan" cae en el detalle de la copia
- *       (AC-07, AC-08, AC-13).
+ *       de contorno a relleno sin recargar nada raro.
+ *   <li>La entrada "Guardados" del modal del navbar lo lleva al ancla del perfil propio.
+ *   <li>La card aparece en {@code #bookmarks} y "Clonar plan" cae en el detalle de la copia.
  *   <li>"Quitar" saca la card en el momento, "Deshacer" la devuelve, y al final queda el estado
- *       vacio (AC-06).
+ *       vacio.
  * </ol>
  */
 public class BookmarkE2E extends E2eBase {
@@ -88,11 +87,11 @@ public class BookmarkE2E extends E2eBase {
   }
 
   /**
-   * [MARK] El toggle del feed es optimista y no recarga: guardar y quitar cambian el icono en el
+   * El toggle del feed es optimista y no recarga: guardar y quitar cambian el icono en el
    * lugar. La vista publica del plan usa el mismo modulo y el token del input oculto, porque no
    * hereda los metas de CSRF.
    *
-   * <p>[SAVES] La cifra global de la card acompaña en el lugar y coincide con la que pinta el
+   * <p>La cifra global de la card acompaña en el lugar y coincide con la que pinta el
    * servidor al recargar. Quitar no pregunta: el aviso ofrece "Deshacer".
    */
   @Test
@@ -167,7 +166,7 @@ public class BookmarkE2E extends E2eBase {
     assertThat(publicToggle).hasAttribute("data-bookmarked", "false");
   }
 
-  /** [MARK] Si la API falla, el estado optimista vuelve atras y el toast explica el motivo. */
+  /** Si la API falla, el estado optimista vuelve atras y el toast explica el motivo. */
   @Test
   void E03_aFailedToggleRevertsTheIconAndShowsTheToast() {
     givenAnAdminOwnsAPublicPlan();
@@ -202,7 +201,7 @@ public class BookmarkE2E extends E2eBase {
     assertTrue(attempts.get() > 0, "el toggle tiene que pegarle a la API");
   }
 
-  /** [MARK] El sidebar de /explore comparte el toggle optimista y su propio banner de error. */
+  /** El sidebar de /explore comparte el toggle optimista y su propio banner de error. */
   @Test
   void E04_theExploreSidebarSavesRemovesAndRollsBackWithoutReloading() {
     givenAnAdminOwnsAPublicPlan();

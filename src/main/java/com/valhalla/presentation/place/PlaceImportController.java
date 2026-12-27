@@ -31,9 +31,9 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * Vista "Importar del mapa" y sus endpoints JSON (AC-04, AC-05). La consulta la hace el backend
+ * Vista "Importar del mapa" y sus endpoints JSON. La consulta la hace el backend
  * a traves de {@link OverpassClient}: el navegador nunca habla con Overpass y ningun test depende de
- * la red (AC-10).
+ * la red.
  *
  * <p>El flujo tiene tres pasos y solo uno puede costar medio minuto, y solo la primera vez que
  * se mira una zona:
@@ -220,7 +220,7 @@ public class PlaceImportController {
 
   /**
    * Forma del pedido (un tag del allowlist, los cuatro bordes y ningun parametro de mas) y despues
-   * el trabajo. Cualquier otra forma responde 400 sin llamar al cliente (I-19); una vista fuera de
+   * el trabajo. Cualquier otra forma responde 400 sin llamar al cliente; una vista fuera de
    * CABA tambien, porque la consulta se recorta a la ciudad.
    *
    * @param refresh {@code true} cuando el pedido viene del boton y hay que ir a Overpass

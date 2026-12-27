@@ -2,7 +2,7 @@
 
 What to test at each layer, how to write tests, and the testing conventions used in this project.
 
-> Los escenarios de test de cada feature están definidos en las specs (`docs/specs/`). Cada spec incluye Test Scenarios agrupados por capa (unit, integration, security, E2E) con referencias a los Acceptance Criteria que cubren. Ver `docs/spec-format.md` para el formato completo.
+> Los tests describen lo que hace la app: el nombre de cada uno dice la regla que cuida.
 
 ## Test Pyramid
 

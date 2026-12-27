@@ -1,11 +1,11 @@
 # PET: primera versión funcional
 
 Esta entrega en `task-20-PET` implementa el pedido de acceso a planes privados.
-No incorpora la rama `task-19-BAN`. Spec: `docs/specs/21-PET.md`.
+No incorpora la rama `task-19-BAN`.
 
 > Actualización card #49: se eliminó la configuración de "Compartir link"; la
 > visibilidad del plan gobierna el acceso. Tampoco hay un botón para copiar el link
-> desde la configuración del plan. Ver `docs/specs/21-PET.md`.
+> desde la configuración del plan.
 
 ## Cómo probar el flujo manualmente
 
@@ -93,8 +93,8 @@ mensaje para reintentar o utilizar el canal interno.
 
 ## Fuera de alcance
 
-Bans, bannedUsers, la decisión ban y quitar-ban se integrarán desde `task-19-BAN`
-(AC-05, AC-10, AC-14 y AC-15 de la spec). Esta rama no los implementa ni los
+Bans, bannedUsers, la decisión ban y quitar-ban se integrarán desde `task-19-BAN`.
+Esta rama no los implementa ni los
 declara cubiertos.
 
 ## Verificación de esta ampliación
@@ -131,8 +131,8 @@ directamente por código; la entrada privada se prueba mediante solicitud y acep
 El escenario de detalles de visita también avanza al nuevo paso de privacidad
 antes de crear el plan, conservando la hora de visita del paso anterior.
 
-Verificación final del 22/10/2026, sobre `main` ya integrado (bookmarks de
-[MARK] y seguidos de [FOLLOW] incluidos): `BUILD SUCCESS` con el comando completo
+Verificación final del 22/10/2026, sobre `main` ya integrado (guardados y
+seguidos incluidos): `BUILD SUCCESS` con el comando completo
 anterior, 823 pruebas unitarias/integración y 60 E2E, sin fallos, errores ni
 pruebas omitidas. Se agregaron 30 pruebas unitarias/integración y un flujo E2E
 sobre la base de `main`. Pasan Prettier, Checkstyle, PMD, CPD y todos los umbrales

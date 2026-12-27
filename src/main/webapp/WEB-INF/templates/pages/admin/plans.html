@@ -56,7 +56,7 @@
 
       <p th:replace="~{components/admin-list :: count('plan', 'planes')}"></p>
 
-      <!-- [MOBILE] En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
+      <!-- En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
       <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
         <table class="table-app table-app--cards">
         <thead>

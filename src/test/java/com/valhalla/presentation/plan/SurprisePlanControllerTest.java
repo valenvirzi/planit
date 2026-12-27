@@ -37,7 +37,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.servlet.ModelAndView;
 
-/** [SURPRISE] Tests del botón "Sorprendeme" del feed. */
+/** Tests del botón "Sorprendeme" del feed. */
 public class SurprisePlanControllerTest {
 
   private static final String OWNER_EMAIL = "dueno@test.com";

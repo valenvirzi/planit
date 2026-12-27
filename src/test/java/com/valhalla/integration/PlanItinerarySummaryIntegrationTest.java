@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [SCH] Integration del chip de resumen del itinerario (paradas · tiempo · km): sale del detalle
+ * Integration del chip de resumen del itinerario (paradas · tiempo · km): sale del detalle
  * del dueno y de la vista publica con el mismo modelo, calculado con la misma calculadora que
  * deriva el horario, y desaparece cuando el plan no tiene paradas todavia.
  */

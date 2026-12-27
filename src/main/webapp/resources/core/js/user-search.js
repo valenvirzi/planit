@@ -1,5 +1,5 @@
 /**
- * [USEARCH] Buscador de personas del navbar.
+ * Buscador de personas del navbar.
  *
  * El input de escritorio y el del menú mobile comparten `[data-user-search]`. Buscar es enviar el
  * form GET con Enter; en /users los dos inputs muestran la consulta para que el navbar no parezca

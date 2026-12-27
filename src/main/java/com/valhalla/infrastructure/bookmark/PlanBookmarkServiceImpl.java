@@ -128,7 +128,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
   /**
    * El plan vivo gana mientras siga accesible: asi la card refleja las ediciones del autor. Si el
    * usuario perdio el acceso, cae al snapshot y la card muestra "Privado". Un plan desactivado se ve
-   * como uno borrado ([PABM] AC-14).
+   * como uno borrado.
    */
   private BookmarkEntry toEntry(PlanBookmark bookmark, String userEmail) {
     Optional<Plan> live = planRepository.findById(bookmark.getPlanId());
@@ -199,7 +199,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       .orElseThrow(PlanNotFoundException::new);
     Optional<Plan> live = planRepository.findById(planId);
     if (live.isPresent() && isAccessible(live.get(), userEmail)) {
-      // [CLO] El plan sigue disponible: se reusa su clon (incluye participantes y ediciones).
+      // El plan sigue disponible: se reusa su clon (incluye participantes y ediciones).
       return planService.clonePlan(planId, userEmail);
     }
     return cloneFromSnapshot(bookmark, userEmail);
@@ -216,7 +216,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
     copy.setDescription(header.getDescription());
     copy.setEventDate(header.getEventDate());
     copy.setEventTime(header.getEventTime());
-    // La copia nace privada: publicarla es decision del nuevo dueno (misma regla que [CLO]).
+    // La copia nace privada: publicarla es decision del nuevo dueno (misma regla que al clonar).
     copy.setIsPublic(false);
     int order = 1;
     for (PlanBookmarkPlace row : bookmark.getPlaces()) {

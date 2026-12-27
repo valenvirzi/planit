@@ -38,7 +38,7 @@ import org.springframework.format.annotation.DateTimeFormat;
     columnNames = { "administrator_id", "draft_id" }
   )
 )
-// [PABM] Once columnas tras sumar `active`: la entidad mapea la tabla completa, igual que
+// Once columnas tras sumar `active`: la entidad mapea la tabla completa, igual que
 // PlanPlace, y bajar de 10 exigiria partir el plan en dos entidades.
 @SuppressWarnings("PMD.TooManyFields")
 public class Plan {
@@ -75,7 +75,7 @@ public class Plan {
     this.budget = budget;
   }
 
-  // [SURPRISE] Con que estilo se armo el plan sorpresa; nulo en los demas y en los planes sorpresa
+  // Con que estilo se armo el plan sorpresa; nulo en los demas y en los planes sorpresa
   // anteriores a la columna, que lo tienen en las notas del presupuesto.
   @Enumerated(EnumType.STRING)
   @Column(name = "surprise_style", length = 20)
@@ -103,12 +103,12 @@ public class Plan {
 
   private Boolean isPublic = false;
 
-  // [PABM] Visibilidad en los listados publicos: con active=false el plan no aparece en /for-you,
-  // /explore ni en los feeds, pero los participantes conservan el acceso al detalle (AC-12 a
-  // AC-14). Default true para que las filas existentes sigan visibles sin migracion (AC-16).
+  // Visibilidad en los listados publicos: con active=false el plan no aparece en /for-you,
+  // /explore ni en los feeds, pero los participantes conservan el acceso al detalle.
+  // Default true para que las filas existentes sigan visibles sin migracion.
   private Boolean active = true;
 
-  /** [PABM] Lo que escribió el admin al desactivarlo. Solo lo lee el dueño (AC-25). */
+  /** Lo que escribió el admin al desactivarlo. Solo lo lee el dueño. */
   @Column(name = "deactivation_reason")
   private String deactivationReason;
 
@@ -120,7 +120,7 @@ public class Plan {
   private User administrator;
 
   /**
-   * [APL] El borrador del que salió, si la página lo identificó: mandarlo otra vez encuentra este
+   * El borrador del que salió, si la página lo identificó: mandarlo otra vez encuentra este
    * plan en vez de crear uno igual.
    */
   @Column(name = "draft_id")
@@ -207,7 +207,7 @@ public class Plan {
   }
 
   /**
-   * [PABM] AC-06: saca el plan de circulación, con un motivo opcional para el dueño. Ya desactivado
+   * Saca el plan de circulación, con un motivo opcional para el dueño. Ya desactivado
    * no cambia nada: queda el primer motivo.
    *
    * @return si el plan estaba activo
@@ -218,7 +218,7 @@ public class Plan {
   }
 
   /**
-   * [PABM] AC-06: lo devuelve a los listados y olvida el motivo.
+   * Lo devuelve a los listados y olvida el motivo.
    *
    * @return si el plan estaba desactivado
    */
@@ -247,14 +247,14 @@ public class Plan {
   }
 
   /**
-   * [PABM] AC-12: sale en los listados públicos si es público, está activo y su autor también. Sin
+   * Sale en los listados públicos si es público, está activo y su autor también. Sin
    * autor, lo decide el plan solo.
    */
   public boolean isListed() {
     return getIsPublic() && getActive() && (administrator == null || hasActiveAuthor());
   }
 
-  /** El id del perfil del autor, o {@code null} si ese perfil no abre (11-PROF, AC-26). */
+  /** El id del perfil del autor, o {@code null} si ese perfil no abre. */
   public UUID getAuthorProfileId() {
     return hasActiveAuthor() ? administrator.getId() : null;
   }
@@ -263,7 +263,7 @@ public class Plan {
     return administrator != null && Boolean.TRUE.equals(administrator.getActive());
   }
 
-  /** [PABM] AC-13/AC-14: desactivado, el plan sigue abierto solo para quienes ya son parte. */
+  /** Desactivado, el plan sigue abierto solo para quienes ya son parte. */
   public boolean isOpenTo(String email) {
     return getActive() || isAdministrator(email) || isParticipant(email);
   }
@@ -433,7 +433,7 @@ public class Plan {
   }
 
   /**
-   * [SCH] Al pasar de una fecha a otra, cada parada conserva su distancia al primer dia. Son dias
+   * Al pasar de una fecha a otra, cada parada conserva su distancia al primer dia. Son dias
    * enteros, asi que la hora no cambia. Sin fecha antes o despues no hay distancia que conservar.
    */
   private PlanDateMove moveStops(LocalDate from, LocalDate to) {

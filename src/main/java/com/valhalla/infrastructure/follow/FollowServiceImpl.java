@@ -15,13 +15,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * [FOLLOW] Reglas de seguir/dejar de seguir. El unique de la tabla es la ultima defensa; este
+ * Reglas de seguir/dejar de seguir. El unique de la tabla es la ultima defensa; este
  * servicio es la primera: seguir dos veces es un no-op y dejar de seguir a quien no se sigue no
- * escribe nada (AC-02).
+ * escribe nada.
  *
  * <p>Los dos usuarios se resuelven con {@link UserService#findById(UUID)} para que un id
- * inexistente salga como {@code UserNotFoundException} y el perfil responda 404 (AC-01). Una cuenta
- * desactivada responde igual (AC-16); dejar de seguirla si se puede.
+ * inexistente salga como {@code UserNotFoundException} y el perfil responda 404. Una cuenta
+ * desactivada responde igual; dejar de seguirla si se puede.
  */
 @Service
 public class FollowServiceImpl implements FollowService {
@@ -56,7 +56,7 @@ public class FollowServiceImpl implements FollowService {
       return;
     }
     followRepository.save(new Follow(follower, followed));
-    // [NOTIF] AC-01: el alta de la arista y la notificacion comparten transaccion; el repeat
+    // El alta de la arista y la notificacion comparten transaccion; el repeat
     // follow sale antes por el early-return de arriba, asi no hay duplicados.
     notificationService.notifyNewFollower(follower, followed);
   }

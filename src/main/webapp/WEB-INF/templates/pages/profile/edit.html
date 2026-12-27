@@ -11,10 +11,10 @@
       <p th:if="${param.updated}" class="notice notice--ok"
         role="status">Perfil actualizado</p>
 
-      <!-- [PROF] AC-16: el avatar junto al nombre es tambien el preview en vivo del picker de
+      <!-- El avatar junto al nombre es tambien el preview en vivo del picker de
            abajo (pages/profile-edit.js le cambia el src). Como en view.html, la inicial va siempre
            en el disco y la foto encima: si la URL no responde, la foto se oculta y queda la
-           inicial (AC-31). Se oculta en lugar de borrarse, para poder probar otra. -->
+           inicial. Se oculta en lugar de borrarse, para poder probar otra. -->
       <div class="panel p-6 sm:p-8">
         <div class="flex items-center gap-4 max-[20rem]:flex-wrap"
           th:with="avatar=${#fields.hasErrors('${profileForm.avatarUrl}') ? null : profileForm.avatarUrl}">
@@ -75,10 +75,10 @@
         </form>
       </div>
 
-      <!-- [PROF] AC-19: secciones ancladas. Guardados es de [MARK] y Seguidores de [FOLLOW]: cada
+      <!-- Secciones ancladas. Cada
            feature mantiene su seccion y su entrada del navbar. El tema NO vive en la vista de
-           perfil (decision 2026-10-21): su unica entrada es el modal del navbar ([PROF+THEME]). -->
-      <!-- [MARK] Guardados (AC-08/AC-11/AC-12/AC-16): lista privada del dueno, con la card del
+           perfil (decision 2026-10-21): su unica entrada es el modal del navbar. -->
+      <!-- Guardados: lista privada del dueno, con la card del
            plan vivo o, si ya no esta disponible, la del snapshot. El badge y el tooltip los arma
            BookmarkCards en presentacion; aca solo se pinta. Quitar es inmediato y ofrece
            "Deshacer" (bookmark-toggle.js). Un plan que ya no es publico no se puede volver a
@@ -104,7 +104,7 @@
                     class="hover:underline" th:text="${bookmark.name}">Nombre del plan</a>
                   <span th:unless="${bookmark.openable}" th:text="${bookmark.name}">Nombre del plan</span>
                 </h3>
-                <!-- AC-11/AC-12: el estado no oculta la card, la marca. -->
+                <!-- El estado no oculta la card, la marca. -->
                 <span th:if="${bookmark.badge != null}" th:text="${bookmark.badge}"
                   th:title="${bookmark.unavailableTooltip}"
                   th:attr="aria-label=${bookmark.badge + '. ' + bookmark.unavailableTooltip}"
@@ -120,7 +120,7 @@
                   <span th:if="${@planDates.hasPassed(bookmark.lastDay)}" class="badge-app" data-plan-past>Ya pasó</span>
                 </p>
                 <p><span th:text="${bookmark.placeCount}">0</span> <span th:text="${bookmark.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario</p>
-                <!-- [DIS] AC-04 (23-DIS): mismo fix del feed: "Por {autor}" en una sola linea,
+                <!-- Mismo fix del feed: "Por {autor}" en una sola linea,
                      con elipsis visual y el nombre completo en el title. -->
                 <p th:if="${!#strings.isEmpty(bookmark.administratorName)}" data-testid="bookmark-card-author"
                   class="flex min-w-0 items-baseline gap-1">
@@ -137,7 +137,7 @@
               </div>
             </div>
 
-              <!-- AC-08: Abrir solo si el plan sigue accesible; Clonar en los tres estados y
+              <!-- Abrir solo si el plan sigue accesible; Clonar en los tres estados y
                    Quitar siempre. Forms nativos con CSRF: funcionan sin JS. -->
               <div class="plan-card-footer flex-wrap">
                 <a th:if="${bookmark.openable}"
@@ -185,7 +185,7 @@
         </div>
       </section>
 
-      <!-- [MYRAT] Mis calificaciones (AC-04/AC-05/AC-06/AC-07): privada del dueno, entre Guardados
+      <!-- Mis calificaciones: privada del dueno, entre Guardados
            y Seguidores. Cada fila trae el plan calificado, el puntaje propio y el agregado global;
            un plan que dejo de ser accesible conserva el nombre y suma el badge, sin link. -->
       <section id="my-ratings" class="panel p-6 sm:p-8">
@@ -214,7 +214,7 @@
                 <span th:if="${rating.badge != null}" th:text="${rating.badge}" data-my-rating-badge
                   class="badge-app badge-app--warn shrink-0"></span>
               </div>
-              <!-- [CAL] El puntaje propio es estatico: contornos + capa llena clipada al
+              <!-- El puntaje propio es estatico: contornos + capa llena clipada al
                    score/5, la misma tecnica del indicador, sin widget interactivo. -->
               <span class="mr-1 text-xs text-gray-600" aria-hidden="true">Tu calificación</span>
               <span class="relative mt-1 inline-block select-none text-base leading-none" role="img"
@@ -229,7 +229,7 @@
               </span>
             </div>
 
-            <!-- AC-05: promedio y cantidad globales del plan, con rotulo y una sola estrella: las
+            <!-- Promedio y cantidad globales del plan, con rotulo y una sola estrella: las
                  cinco son del puntaje propio. -->
             <th:block
               th:replace="~{components/rating :: average(${rating.ratingAverage}, ${rating.ratingCount})}"></th:block>
@@ -242,7 +242,7 @@
         <p class="mt-1 text-sm text-gray-600">
           <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
         </p>
-        <!-- [USEARCH] Acceso directo desde el perfil propio al buscador de personas. -->
+        <!-- Acceso directo desde el perfil propio al buscador de personas. -->
         <a th:href="@{/users}"
           class="btn-link mt-1 gap-1.5 text-sm">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -253,9 +253,9 @@
           Buscar usuarios para seguir
         </a>
 
-        <!-- [FOLLOW] AC-05: las mismas dos listas que la vista publica, con los datos del usuario
-             en sesion. Solo nombre, avatar y link al perfil (AC-12). Una cuenta desactivada no
-             tiene perfil que abrir: queda sin link, marcada y con la salida al lado (AC-19). -->
+        <!-- Las mismas dos listas que la vista publica, con los datos del usuario
+             en sesion. Solo nombre, avatar y link al perfil. Una cuenta desactivada no
+             tiene perfil que abrir: queda sin link, marcada y con la salida al lado. -->
         <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
             <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidores</h3>

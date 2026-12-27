@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [NOTIF] Centro de notificaciones in-app: listado paginado, marcar una leida y marcar todas.
+ * Centro de notificaciones in-app: listado paginado, marcar una leida y marcar todas.
  *
- * <p>Mismo contrato de identidad que el perfil (AC-09): el destinatario sale siempre de la sesion,
+ * <p>Mismo contrato de identidad que el perfil: el destinatario sale siempre de la sesion,
  * el path solo nombra a la notificacion. La busqueda cruza id con destinatario en la capa de datos,
  * asi marcar una fila ajena es un no-op silencioso, no una filtracion.
  */
@@ -55,7 +55,7 @@ public class NotificationController {
   }
 
   /**
-   * [NOTIF] La misma bandeja sola, sin layout: el script de list la pide al tocar
+   * La misma bandeja sola, sin layout: el script de list la pide al tocar
    * Anteriores/Siguientes y reemplaza el fragmento ahi mismo, sin recargar la pagina entera.
    */
   @GetMapping(params = "partial")
@@ -96,7 +96,7 @@ public class NotificationController {
   }
 
   /**
-   * [NOTIF] AC-06: marcar una leida conserva la pagina desde la que se la acciono: el form de la
+   * Marcar una leida conserva la pagina desde la que se la acciono: el form de la
    * fila lleva el numero de pagina como hidden, porque el usuario no puede caer en otra ventana.
    */
   @PostMapping("/{id}/read")
@@ -110,7 +110,7 @@ public class NotificationController {
     return redirectToPage(page);
   }
 
-  /** [NOTIF] AC-06: vaciar el badge de una accion. */
+  /** Vaciar el badge de una accion. */
   @PostMapping("/read-all")
   public ModelAndView markAllRead(Authentication authentication) {
     User me = userService.getByEmail(authentication.getName());
@@ -130,7 +130,7 @@ public class NotificationController {
   }
 
   /**
-   * [NGRP-006] Borrar todas las filas de un grupo. Cada borrado cruza el id con el destinatario
+   * Borrar todas las filas de un grupo. Cada borrado cruza el id con el destinatario
    * de la sesion, asi que un id ajeno es un no-op.
    */
   @PostMapping("/group/delete")
@@ -146,7 +146,7 @@ public class NotificationController {
     return redirectToPage(page);
   }
 
-  /** [NGRP-003] Abrir el grupo marca todas sus filas propias como leidas y lo deja desplegado. */
+  /** Abrir el grupo marca todas sus filas propias como leidas y lo deja desplegado. */
   @PostMapping("/group/read")
   public ModelAndView markGroupRead(
     @RequestParam(name = "ids", required = false) List<UUID> ids,
@@ -164,7 +164,7 @@ public class NotificationController {
   }
 
   /**
-   * [NOTIF] AC-18: tirar una fila. La bandeja no es un archivo: lo que ya no sirve se borra y el
+   * Tirar una fila. La bandeja no es un archivo: lo que ya no sirve se borra y el
    * badge descuenta solo, porque el conteo se recalcula en el render siguiente.
    */
   @PostMapping("/{id}/delete")

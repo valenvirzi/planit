@@ -16,7 +16,7 @@ const STEP_NAMES = ['Datos del plan', 'Lugares', 'Privacidad y permisos'];
 const LAST_STEP = 3;
 const MSG_NO_PLACES = 'Agregá al menos un lugar desde el mapa antes de continuar.';
 const INPUT_CLASS = 'field field--sm';
-/* [DIS] Iconos de la fila (Lucide, los mismos trazos que el edit) en vez de las flechas y la cruz
+/* Iconos de la fila (Lucide, los mismos trazos que el edit) en vez de las flechas y la cruz
    Unicode, que cambian de dibujo segun la fuente. `el` solo crea HTML y un <svg> nace en su propio
    namespace, o el navegador no lo dibuja. */
 const SVG_NS = 'http://www.w3.org/2000/svg';

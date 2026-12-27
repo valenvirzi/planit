@@ -5,12 +5,12 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <!-- [NOTIF] AC-04/AC-07/AC-08: centro de notificaciones. Lista mas nueva primero, paginada de
+  <!-- Centro de notificaciones. Lista mas nueva primero, paginada de
        a 10, con estado visual de no-leida y accion de marcar. La identidad del destinatario sale
        de la sesion en el controller; el template solo pinta lo que le llega.
        Cada fila es un tile: el color del estado (leida/pendiente) vive en brand.css como
        .notification-row*, porque el celeste de pendiente necesita su complemento oscuro y una
-       utilidad suelta de Tailwind no lo tiene. Cada texto y su destino dependen del tipo (AC-10),
+       utilidad suelta de Tailwind no lo tiene. Cada texto y su destino dependen del tipo,
        y el destino siempre es el lugar donde la notificacion se resuelve: el ancla del plan
        aterriza sobre el boton Aceptar, no arriba de la pagina. -->
   <main class="flex-1 px-4 py-6">
@@ -40,7 +40,7 @@
               Borrar leídas
             </button>
           </form>
-          <!-- [NOTIF] AC-06: vaciar el badge de una accion; el boton solo existe si hay pendientes. -->
+          <!-- Vaciar el badge de una accion; el boton solo existe si hay pendientes. -->
           <form th:hidden="${unreadNotificationCount == 0}" method="post"
             th:action="@{/notifications/read-all}" data-in-place="read-all">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
@@ -53,7 +53,7 @@
       </div>
 
       <section id="notifications-section">
-        <!-- [NOTIF] AC-07 + pedido del usuario: el cambio de pagina no navega, se resuelve aca
+        <!-- + pedido del usuario: el cambio de pagina no navega, se resuelve aca
              mismo. Este div es el fragmento "feed" que responde el endpoint partial; el script
              lo reemplaza entero al borrar y al tocar Anteriores/Siguientes. Las mas nuevas van en la pagina 1
              y el paginador solo existe si hay mas notificaciones que las que entran. -->
@@ -69,7 +69,7 @@
 
         <ul th:unless="${notifications.isEmpty()}" id="notifications-list" data-testid="notifications-list"
           class="space-y-2">
-          <!-- [NGRP] El listado y la paginacion siguen siendo por filas; aca se agrupan las
+          <!-- El listado y la paginacion siguen siendo por filas; aca se agrupan las
                filas repetibles de la ventana actual, leidas o pendientes, para bajar el ruido. -->
           <th:block th:each="group : ${groups}">
           <li th:if="${!group.grouped}" data-testid="notification"
@@ -79,7 +79,7 @@
             th:classappend="${not n.read} ? 'notification-row--unread' : 'notification-row--read'">
             <!-- Avatar del actor: el mismo patron de la lista de seguidores del perfil (imagen si
                  tiene, inicial sobre --secondary si no). Decorativo: el nombre, debajo, es el link. -->
-            <!-- [NOTIF] AC-25: lo que decide la plataforma lo firma PlanIt, sin perfil al que ir. -->
+            <!-- Lo que decide la plataforma lo firma PlanIt, sin perfil al que ir. -->
             <span th:if="${n.type.fromPlanIt}" aria-hidden="true"
               class="navbar-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-base font-bold text-black">P</span>
             <a th:unless="${n.type.fromPlanIt}" th:href="@{/profile/{id}(id=${n.actor.id})}" class="shrink-0" tabindex="-1"
@@ -98,7 +98,7 @@
 
             <div class="min-w-0 flex-1 max-[20rem]:basis-32">
               <p class="text-sm leading-snug text-gray-800">
-                <!-- th:switch sobre el nombre del enum: el texto y el destino dependen del tipo (AC-10). -->
+                <!-- th:switch sobre el nombre del enum: el texto y el destino dependen del tipo. -->
                 <th:block th:switch="${n.type.name()}">
                   <th:block th:case="'NEW_FOLLOWER'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
@@ -145,7 +145,7 @@
                       class="font-semibold text-gray-900 hover:underline"
                       th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
                     <span class="text-gray-600">solicitó unirse a tu plan</span>
-                    <!-- AC-15: el destino es la seccion Solicitudes del plan, donde esta el Aceptar. -->
+                    <!-- El destino es la seccion Solicitudes del plan, donde esta el Aceptar. -->
                     <a th:if="${n.relatedPlanId != null}"
                       th:href="@{/plans/{id}(id=${n.relatedPlanId})} + '#join-requests-heading'"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
@@ -210,7 +210,7 @@
                     <span th:unless="${n.relatedPlanId != null}" class="font-semibold text-gray-700"
                       th:text="${n.relatedPlanName}">Plan</span>
                   </th:block>
-                  <!-- [NOTIF] AC-25: el dueño y quienes participan conservan el acceso, asi que el
+                  <!-- El dueño y quienes participan conservan el acceso, asi que el
                        plan siempre se abre. El motivo le llega solo al dueño. -->
                   <th:block th:case="'PLAN_DEACTIVATED'">
                     <span class="font-semibold text-gray-900">PlanIt</span>
@@ -230,13 +230,13 @@
               </p>
               <p class="mt-1.5 flex items-center gap-2 text-xs text-gray-600">
                 <span th:unless="${n.read}" class="notification-dot" aria-hidden="true"></span>
-                <!-- AC-22: hace cuanto fue; el momento exacto va en title. -->
+                <!-- Hace cuanto fue; el momento exacto va en title. -->
                 <time th:datetime="${n.createdAt}" th:title="${@notificationTimes.full(n.createdAt)}"
                   th:text="${@notificationTimes.ago(n.createdAt)}">Hace 5 min</time>
               </p>
             </div>
 
-            <!-- [NOTIF] AC-06/AC-18: dos acciones por fila: marcar (solo si esta pendiente) y
+            <!-- Dos acciones por fila: marcar (solo si esta pendiente) y
                  tirar, que pregunta antes como en un grupo; que dice la pregunta lo pone
                  pages/notifications.js con el texto de la fila. El E2E apunta por fila con el atributo data-read de arriba y la clase
                  .btn-mark-read, no con un id unico. -->
@@ -271,7 +271,7 @@
             </div>
           </li>
 
-          <!-- [NGRP] Un item por grupo repetible. Abrirlo marca todas sus filas como leidas;
+          <!-- Un item por grupo repetible. Abrirlo marca todas sus filas como leidas;
                cada fila conserva su borrado individual. -->
           <li th:unless="${!group.grouped}" data-testid="notification-group"
             th:with="size=${group.notifications.size()}, subject=${group.relatedPlanName == null ? '' : ' ' + group.relatedPlanName}, happened=${group.type.name() == 'NEW_FOLLOWER' ? 'te empezaron a seguir' : (group.type.name() == 'NEW_PARTICIPANT' ? 'se unieron a tu plan' : 'publicaron')}"
@@ -410,7 +410,7 @@
           </th:block>
         </ul>
 
-        <!-- [NOTIF] AC-07: paginacion previa/siguiente; el numero de pagina viaja en la URL.
+        <!-- Paginacion previa/siguiente; el numero de pagina viaja en la URL.
              Con JS el click no recarga la pagina: el script pide el fragmento y lo reemplaza. -->
         <nav th:if="${hasPrev or hasNext}" class="flex flex-wrap items-center justify-between gap-4 pt-5"
           aria-label="Paginación de notificaciones">

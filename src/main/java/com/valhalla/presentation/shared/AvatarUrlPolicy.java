@@ -1,15 +1,15 @@
 package com.valhalla.presentation.shared;
 
 /**
- * [PROF] Reglas de formato del avatar URL (11-PROF AC-25). Vive en presentation/compartido por
+ * Reglas de formato del avatar URL. Vive en presentation/compartido por
  * que el valor llega desde DOS forms (registro self-service y edicion de perfil) y la regla es
  * una sola.
  *
- * <p>Solo se acepta la GALERIA del sitio ({@code /images/avatars/...}, los 3 SVG de PROF-012) o
+ * <p>Solo se acepta la GALERIA del sitio ({@code /images/avatars/...}, los 3 SVG incluidos) o
  * una URL externa {@code https://...}. Todo lo demas — {@code http://}, {@code javascript:},
  * {@code data:}, paths de la app que no son de la galeria — rechaza. Un valor vacio es valido
  * obligatoriamente: el avatar es opcional, y vaciarlo es una eleccion legitima (el agregado
- * normaliza blanco a null, U-06).
+ * normaliza blanco a null).
  */
 public final class AvatarUrlPolicy {
 

@@ -28,10 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * I-13/I-14 (AC-02): /explore es una shell server-rendered + fetch client-side de /api/places
+ * /explore es una shell server-rendered + fetch client-side de /api/places
  * (pages/places/list no tiene th:each: las cards las arma Vue con v-for). El seam que convierte
  * los datos en un &lt;img&gt; es la expresión de fallback server-renderizada en el template:
- * {@code :src="place.imageUrl || '/images/place-placeholder.svg'"}. Por eso AC-02 se prueba en
+ * {@code :src="place.imageUrl || '/images/place-placeholder.svg'"}. Por eso la imagen se prueba en
  * dos patas: la API tiene que transportar el imageUrl (o el null) del place creado por el ABM, y
  * la vista tiene que llevar la expresión que vuelve ese dato un img src con fallback al placeholder.
  */
@@ -52,8 +52,6 @@ public class PlaceImageTest {
     this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).apply(springSecurity()).build();
   }
 
-  // --- I-13 ---
-
   @Test
   @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
   public void shouldCarryTheAbmImageUrlThroughTheApiThatFeedsExplore() throws Exception {
@@ -66,8 +64,6 @@ public class PlaceImageTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString(IMAGE_SRC_FALLBACK)));
   }
-
-  // --- I-14 ---
 
   @Test
   @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })

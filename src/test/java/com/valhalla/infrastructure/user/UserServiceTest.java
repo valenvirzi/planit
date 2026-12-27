@@ -74,8 +74,6 @@ public class UserServiceTest {
     assertThat(this.userService.search(" JOSÉ_ ", "ADMIN", true, 1, 25), is(equalTo(found)));
   }
 
-  // --- T-USEARCH-001 ---
-
   @Test
   public void searchByNameNormalizesCaseAndAccentsAndExcludesTheSessionUser() {
     // given: la query llega con mayusculas, acentos y espacios de los extremos
@@ -290,7 +288,7 @@ public class UserServiceTest {
   }
 
   /**
-   * [MARK] Los guardados cuelgan de {@code users.id}: si el usuario se borra con guardados encima
+   * Los guardados cuelgan de {@code users.id}: si el usuario se borra con guardados encima
    * la FK revienta. Se borran antes del usuario, igual que sus planes.
    */
   @Test
@@ -415,8 +413,6 @@ public class UserServiceTest {
     assert !first.equals(second);
   }
 
-  // --- [PROF] U-07 ---
-
   @Test
   public void shouldPersistTheProfileUpdateForAnExistingUser() {
     UUID id = USER_ID;
@@ -435,8 +431,6 @@ public class UserServiceTest {
     assertThat(saved.getAvatarUrl(), is(equalTo("/images/avatars/avatar-1.svg")));
   }
 
-  // --- [PROF] U-08 ---
-
   @Test
   public void shouldFailGracefullyWhenUpdatingTheProfileOfAMissingUser() {
     UUID id = MISSING_ID;
@@ -447,8 +441,6 @@ public class UserServiceTest {
       () -> this.userService.updateProfile(id, "Ada", "Lovelace", null)
     );
   }
-
-  // --- [PROF] U-09 ---
 
   @Test
   public void shouldRejectThePasswordChangeAndWriteNothingWhenTheCurrentOneIsWrong() {
@@ -463,8 +455,6 @@ public class UserServiceTest {
     assertThat(changed, is(false));
     verify(this.userRepositoryMock, never()).update(any(User.class));
   }
-
-  // --- [PROF] U-10 ---
 
   @Test
   public void shouldPersistTheNewHashWhenTheCurrentPasswordIsCorrect() {
@@ -485,8 +475,6 @@ public class UserServiceTest {
     );
   }
 
-  // --- [PROF] U-11 ---
-
   @Test
   public void shouldReturnTheSessionUserFindByEmail() {
     User user = new User();
@@ -497,8 +485,6 @@ public class UserServiceTest {
     assertThat(this.userService.getByEmail("session@test.com"), is(equalTo(user)));
     assertThrows(UserNotFoundException.class, () -> this.userService.getByEmail("nope@test.com"));
   }
-
-  // --- [PROF+THEME] U-13 ---
 
   @Test
   public void shouldPersistTheThemePreferenceForAnExistingUser() {

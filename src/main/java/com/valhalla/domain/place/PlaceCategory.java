@@ -31,7 +31,7 @@ public enum PlaceCategory {
    * lower-cased so case or padding variants from the importer map to the same branch; anything
    * without an explicit mapping falls back to {@link #OTHER} (the admin can always change it).
    */
-  public static PlaceCategory fromOsm(String key, String value) { // NOPMD — intentional: the switch is a declarative mapping table (each case is an OSM tag, not a decision point); 21 vs the methodReportLevel=10, but every branch is a one-liner covered by U-01..U-04.
+  public static PlaceCategory fromOsm(String key, String value) { // NOPMD — intentional: the switch is a declarative mapping table (each case is an OSM tag, not a decision point); 21 vs the methodReportLevel=10, but every branch is a one-liner covered by tests.
     if (key == null || value == null) {
       return OTHER;
     }

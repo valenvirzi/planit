@@ -21,7 +21,7 @@ public class PlanRequest {
   @Size(max = 2048, message = "La descripción admite hasta 2048 caracteres")
   private String description;
 
-  // [SCH] La fecha es la base del itinerario: sin ella no hay jornada donde ubicar las paradas, asi
+  // La fecha es la base del itinerario: sin ella no hay jornada donde ubicar las paradas, asi
   // que el plan no se puede crear.
   @NotNull(message = "La fecha del plan es obligatoria")
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -30,7 +30,7 @@ public class PlanRequest {
   @DateTimeFormat(pattern = "HH:mm")
   private LocalTime eventTime;
 
-  // [SCH] Ventana de cada jornada y modo de traslado con los que el planificador arma el horario.
+  // Ventana de cada jornada y modo de traslado con los que el planificador arma el horario.
   @DateTimeFormat(pattern = "HH:mm")
   private LocalTime dayEndTime;
 
@@ -38,7 +38,7 @@ public class PlanRequest {
 
   private Boolean isPublic;
 
-  // [APL] El borrador del wizard: la página lo repite si reintenta un alta sin respuesta.
+  // El borrador del wizard: la página lo repite si reintenta un alta sin respuesta.
   private UUID draftId;
 
   @jakarta.validation.Valid

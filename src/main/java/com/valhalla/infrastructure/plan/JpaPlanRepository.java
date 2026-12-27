@@ -63,15 +63,15 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   boolean existsByShortCode(String shortCode);
 
   /**
-   * [PPV] El listado publico. Sin ORDER BY a proposito: todavia no hay criterio de relevancia
-   * (ver 14-PPV.md). La query es explicita en vez de derived porque el atributo se llama
+   * El listado publico. Sin ORDER BY a proposito: todavia no hay criterio de relevancia. La query
+   * es explicita en vez de derived porque el atributo se llama
    * {@code isPublic} y la resolucion derived-query de ese prefijo es ambigua.
    */
   @Query("select p from Plan p where p.isPublic = true")
   List<Plan> findByIsPublicTrue();
 
   /**
-   * [FOLLOW] Planes publicos de un conjunto de autores, en una sola consulta (AC-08, AC-15). Sin
+   * Planes publicos de un conjunto de autores, en una sola consulta. Sin
    * ORDER BY a proposito: el orden y los filtros siguen siendo de {@code PlanDiscovery}. La query
    * es explicita por el mismo motivo que {@link #findByIsPublicTrue()}: el atributo se llama
    * {@code isPublic} y la resolucion derived de ese prefijo es ambigua.
@@ -84,7 +84,7 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   );
 
   /**
-   * [PSHARE] Los planes publicos que incluyen un lugar, para la ficha /places/{id}. El join es
+   * Los planes publicos que incluyen un lugar, para la ficha /places/{id}. El join es
    * por la tabla puente plan_places; explicita como {@link #findByIsPublicTrue()} porque el
    * atributo isPublic resuelve ambiguo en derived queries. Orden por nombre: la ficha muestra la
    * lista en un orden estable.
@@ -96,7 +96,7 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   List<Plan> findByIsPublicTrueAndPlaceId(@Param("placeId") UUID placeId);
 
   /**
-   * [TOP] Participantes por plan, con {@code left join} para que un plan sin participantes
+   * Participantes por plan, con {@code left join} para que un plan sin participantes
    * aparezca con {@code 0} en vez de ausente. El owner no cuenta: no vive en esta tabla.
    */
   @Query(
@@ -106,7 +106,7 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   )
   List<PlanParticipantCount> countParticipantsByPlanIds(@Param("planIds") Collection<UUID> planIds);
 
-  /** [PAGE-008] El ranking se calcula en SQL y devuelve solo IDs; las cards consultan agregados
+  /** El ranking se calcula en SQL y devuelve solo IDs; las cards consultan agregados
    * unicamente para la pagina visible. Las subconsultas replican el score bayesiano de
    * {@code PlanDiscovery.popularityOrder}; el plan de PlanIt lo destaca despues
    * {@code PlanDiscovery.highlightOnePlanIt}. */
@@ -121,7 +121,7 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
   List<UUID> findIdsByPopularity(@Param("planIds") Collection<UUID> planIds);
 
   /**
-   * [PABM] Listado del panel: por nombre del plan, nombre y apellido del dueño o su correo, sin
+   * Listado del panel: por nombre del plan, nombre y apellido del dueño o su correo, sin
    * acentos. {@code isPublic} y {@code active} nulos no filtran. Los {@code coalesce} siguen a los
    * getters de {@code Plan}: una fila vieja sin el dato es privada y está activa.
    */

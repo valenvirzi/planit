@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * [USEARCH] Fila del listado de personas: lo unico que la vista puede mostrar de otro usuario.
+ * Fila del listado de personas: lo unico que la vista puede mostrar de otro usuario.
  *
  * <p>Ni email ni rol: nombre visible, avatar opcional, cantidad de planes publicos y el estado de
  * la relacion en el grafo. La identidad es el id, que solo se usa para linkear al perfil y para

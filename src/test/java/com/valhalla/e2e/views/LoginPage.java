@@ -9,8 +9,7 @@ public class LoginPage extends WebPage {
   }
 
   /**
-   * @param path login page to open: {@code /admin/login} or {@code /auth/login}
-   *             [AUT-01].
+   * @param path login page to open: {@code /admin/login} or {@code /auth/login}.
    */
   public LoginPage(Page page, String path) {
     super(page, path);
@@ -46,7 +45,7 @@ public class LoginPage extends WebPage {
   }
 
   /**
-   * [PROF] El logout ya no vive directo en el navbar: está dentro del menú modal
+   * El logout ya no vive directo en el navbar: está dentro del menú modal
    * (components/navbar-menu.html), detrás del botón avatar. El helper abre el menú y recién
    * entonces clica el botón rojo "Cerrar sesion" (id único btn-logout).
    */

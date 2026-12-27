@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the branding (AC-01, AC-02, AC-05). Both navbar states are exercised
+ * Browser coverage of the branding. Both navbar states are exercised
  * because the brand anchor has two mutually exclusive branches: the admin one and the one every
  * other visitor sees.
  *
@@ -25,7 +25,7 @@ public class BrandingViewE2E extends E2eBase {
 
   private static final String BRAND = "PlanIt";
 
-  // E-01: brand y favicon como ADMIN.
+  // Brand y favicon como ADMIN.
   @Test
   void shouldShowTheBrandAndTheFaviconToAnAdmin() {
     arrange().signInAsAdmin();
@@ -38,7 +38,7 @@ public class BrandingViewE2E extends E2eBase {
     thenShouldSeeTheFavicon();
   }
 
-  // E-01: brand y favicon como USER.
+  // Brand y favicon como USER.
   @Test
   void shouldShowTheBrandAndTheFaviconToAUser() {
     arrange().registerUser("Brand", "User", "branding.user@unlam.edu.ar");
@@ -269,7 +269,7 @@ public class BrandingViewE2E extends E2eBase {
     assertThat("la serif resuelve a la webfont", resolved, containsString("Bree Serif"));
   }
 
-  // AC-05: el navegador resuelve el favicon de verdad, no solo lo encuentra en el markup.
+  // El navegador resuelve el favicon de verdad, no solo lo encuentra en el markup.
   private void thenShouldSeeTheFavicon() {
     String href = page.locator("link[rel='icon']").first().getAttribute("href");
 

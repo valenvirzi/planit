@@ -16,7 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Table(name = "users")
 public class User {
 
-  /** [PROF+THEME] Los dos valores que entiende el CSS en {@code data-theme}. */
+  /** Los dos valores que entiende el CSS en {@code data-theme}. */
   public static final String THEME_LIGHT = "light";
 
   public static final String THEME_DARK = "dark";
@@ -32,7 +32,7 @@ public class User {
   private String firstName;
   private String lastName;
   /**
-   * [PROF] Avatar opcional: {{@code https://...}} o un path de la app (/images/avatars/...). Sin
+   * Avatar opcional: {{@code https://...}} o un path de la app (/images/avatars/...). Sin
    * valor la vista cae al avatar de iniciales. La validacion del valor vive en presentation (es un
    * input de form); el agregado solo po normaliza el blanco a null.
    */
@@ -40,7 +40,7 @@ public class User {
   private String role;
   private Boolean active = false;
   /**
-   * [PROF+THEME] Preferencia de tema del usuario: {@code "light"}, {@code "dark"} o null (sin
+   * Preferencia de tema del usuario: {@code "light"}, {@code "dark"} o null (sin
    * preferencia: el front cae a localStorage/sistema). La columna guarda exactamente el valor que
    * el script temprano escribe en {@code data-theme}, por eso no se usa un enum con mayusculas.
    */
@@ -131,7 +131,7 @@ public class User {
   }
 
   /**
-   * [PROF+THEME] Null-safe: blank/null limpian la preferencia (el front cae a localStorage/sistema)
+   * Null-safe: blank/null limpian la preferencia (el front cae a localStorage/sistema)
    * y los valores validos se guardan normalizados en minusculas, que es lo que lee {@code
    * data-theme}. Un valor fuera de {@link #THEME_LIGHT}/{@link #THEME_DARK} es un error de
    * programacion: el controller lo filtra antes con {@link #isValidTheme(String)}.
@@ -144,7 +144,7 @@ public class User {
     this.themePreference = normalized;
   }
 
-  /** [PROF+THEME] Los unicos valores que el modal puede postear (case-insensitive). */
+  /** Los unicos valores que el modal puede postear (case-insensitive). */
   public static boolean isValidTheme(String themePreference) {
     return (
       THEME_LIGHT.equalsIgnoreCase(themePreference) || THEME_DARK.equalsIgnoreCase(themePreference)
@@ -152,7 +152,7 @@ public class User {
   }
 
   /**
-   * [PROF] Actualiza solo los datos del perfil. Email y role NO se tocan (U-02): son identidad,
+   * Actualiza solo los datos del perfil. Email y role NO se tocan: son identidad,
    * y el panel admin es quien los edita. El update de {@code UserService} tampoco los recibe, el
    * compilador lo obliga. Un avatar en blanco queda en null para que la vista caiga al fallback
    * de iniciales.
@@ -164,9 +164,9 @@ public class User {
   }
 
   /**
-   * [PROF] Cambio self-service de contrasena. El encoder llega por parametro a proposito: es el
+   * Cambio self-service de contrasena. El encoder llega por parametro a proposito: es el
    * mismo bean de {@code LoginService}/{@code UserServiceImpl}, no una re-implementacion. El
-   * nuevo valor se persiste codificado, nunca en claro (U-04).
+   * nuevo valor se persiste codificado, nunca en claro.
    */
   public void changePassword(String newRawPassword, PasswordEncoder encoder) {
     this.password = encoder.encode(newRawPassword);

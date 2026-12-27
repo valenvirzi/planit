@@ -29,7 +29,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
-/** U-36..U-42: qué pasa con cada punto elegido en el importador. */
+/** Qué pasa con cada punto elegido en el importador. */
 public class PoiCatalogTest {
 
   private static final String KEY = "osm:node/1";
@@ -48,8 +48,6 @@ public class PoiCatalogTest {
     this.catalog = new PoiCatalog(mapPoiRepository, placeService, validator);
     when(placeService.savedPlaceIds(anyCollection())).thenReturn(Map.of());
   }
-
-  // --- U-36 ---
 
   @Test
   public void shouldCreateThePlaceWithTheStoredData() {
@@ -73,8 +71,6 @@ public class PoiCatalogTest {
     assertThat(sent.getExternalId(), is(KEY));
   }
 
-  // --- U-37 ---
-
   @Test
   public void shouldCreateOnePlaceForARepeatedKey() {
     storedPois(poi("Parrilla del Puerto", -34.6037));
@@ -85,8 +81,6 @@ public class PoiCatalogTest {
     assertThat(results, contains(new Result(KEY, Outcome.CREATED, PLACE_ID)));
     verify(placeService).createIfNew(any());
   }
-
-  // --- U-38 ---
 
   @Test
   public void shouldLeaveAPointThatIsAlreadyAPlaceUntouched() {
@@ -99,8 +93,6 @@ public class PoiCatalogTest {
     );
     verify(placeService, never()).createIfNew(any());
   }
-
-  // --- U-39 ---
 
   /** El otro pedido llegó primero: antes de escribir, o entre la búsqueda y el commit. */
   @Test
@@ -127,8 +119,6 @@ public class PoiCatalogTest {
     );
   }
 
-  // --- U-40 ---
-
   @Test
   public void shouldKeepGoingWhenOnePlaceCannotBeSaved() {
     MapPoi second = poi("Segunda", -34.61);
@@ -146,8 +136,6 @@ public class PoiCatalogTest {
       )
     );
   }
-
-  // --- U-41 ---
 
   @Test
   public void shouldNotSaveAPointWithoutWhatTheCatalogueRequires() {
@@ -168,8 +156,6 @@ public class PoiCatalogTest {
     );
     verify(placeService, never()).createIfNew(any());
   }
-
-  // --- U-42 ---
 
   @Test
   public void shouldReportAKeyThatIsNotAnActiveStoredPoint() {

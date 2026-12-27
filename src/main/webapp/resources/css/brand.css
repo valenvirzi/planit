@@ -52,7 +52,7 @@
   --typeface-sans: "Josefin Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --typeface-serif: "Bree Serif", Georgia, "Times New Roman", serif;
 
-  /* [NAV] Alto de la barra de navegación (components/navbar.html): 48px debajo de md (marca
+  /* Alto de la barra de navegación (components/navbar.html): 48px debajo de md (marca
      py-1.5 + logo de 36px) y 72px desde md (py-3 + logo de 48px). Lo leen el panel del menú
      (top), los sticky de página que se apilan debajo de la barra y el scroll-padding de las
      anclas. Si la barra cambia de alto, cambia acá. Con la letra del navegador muy grande la barra
@@ -60,7 +60,7 @@
   --nav-h: 3rem;
 }
 
-/* [NAV] Desde md la barra es sticky: sin scroll-padding, saltar a un ancla (#bookmarks,
+/* Desde md la barra es sticky: sin scroll-padding, saltar a un ancla (#bookmarks,
    #my-ratings, #follow del perfil) dejaba el título del bloque escondido debajo de ella. En
    phone la barra scrollea con la página y no tapa nada, así que el padding arranca en md. */
 @media (min-width: 48rem) {
@@ -190,7 +190,7 @@ html[data-theme="dark"] .hover\:bg-red-100:hover { background-color: var(--dark-
  * tiene ningun limite visible y el contenido parece pasar por detras del texto. La linea
  * inferior le devuelve el canto. Va como linea clara y no como sombra oscura: una sombra
  * mas oscura sobre el fondo ya oscuro sigue sin verse.
- * [NAV] Linea interior (inset) y no border-bottom: el borde sumaba 1px y la barra medía 73px
+ * Linea interior (inset) y no border-bottom: el borde sumaba 1px y la barra medía 73px
  * en oscuro contra 72 en claro, un salto al cambiar de tema y un pixel de más contra --nav-h. */
 html[data-theme="dark"] body > nav {
   box-shadow: inset 0 -1px 0 var(--dark-border-strong);
@@ -246,8 +246,8 @@ html[data-theme="dark"] .theme-icon-sun { display: block; }
 
 /* ============================ COMPONENTES COMPARTIDOS ============================
  *
- * [DIS] 17-DIS: una declaracion por componente, consumida por la landing y por la app.
- * Ningun template repite estas reglas (AC-01, AC-02, AC-03). */
+ * Una declaracion por componente, consumida por la landing y por la app.
+ * Ningun template repite estas reglas. */
 
 /* --- Ritmo vertical de la landing ---------------------------------------
  * Cinco paddings distintos (48/64/80/96/112px) para secciones del mismo rango, mas un
@@ -327,7 +327,7 @@ html[data-theme="dark"] #landing details {
   border-color: var(--dark-border-hover);
 }
 
-/* --- Card de lugar (AC-01): la parada del itinerario con la misma cara en el hero del
+/* --- Card de lugar: la parada del itinerario con la misma cara en el hero del
  * landing (components/place-card.html) y en el detalle del plan (el <li> lleva la clase
  * doble itinerary-stop place-card: el detalle conserva su identidad para sus reglas
  * moviles y de reduced-motion, y aca vive lo visual compartido). Borde, radius, padding,
@@ -364,7 +364,7 @@ html[data-theme="dark"] .place-card {
   border-color: var(--dark-border);
 }
 
-/* [HERO] En mobile el mock del hero muestra dos paradas y nada mas: es la prueba de producto,
+/* En mobile el mock del hero muestra dos paradas y nada mas: es la prueba de producto,
  * no el itinerario completo. Con las tres cards el primer viewport de 844px se llenaba de
  * tarjetas y el h1 y el CTA quedaban fuera del fold. El corte se limita a #landing: en el
  * detalle del plan y en el editor cada parada cuenta y ahi no se oculta ninguna. */
@@ -374,7 +374,7 @@ html[data-theme="dark"] .place-card {
   }
 }
 
-/* [HERO] El chip de categoria de la parada: sobre la card oscura, bg-gray-100 resuelve a
+/* El chip de categoria de la parada: sobre la card oscura, bg-gray-100 resuelve a
  * --dark-page (#030712) y el chip quedaba en 1.37:1 contra la superficie de la card, sin forma.
  * --dark-control (#374151) lo separa sin convertirlo en un segundo borde. */
 html[data-theme="dark"] .place-card .bg-gray-100 {
@@ -394,7 +394,7 @@ html[data-theme="dark"] .place-category-label {
   color: color-mix(in srgb, var(--category-color) 45%, var(--dark-text));
 }
 
-/* [DIS] El mapa Leaflet no debe pintar por encima del nav sticky (z-50). Sus traen z-index
+/* El mapa Leaflet no debe pintar por encima del nav sticky (z-50). Sus traen z-index
    400-800 (y los marcadores custom, hasta 1000) y, como .leaflet-container venia con
    z-index: auto, no creaba stacking context: esos descendientes escapaban al contexto raiz y
    tapaban la barra al hacer scroll (los paneles del mapa se dibujaban sobre el nav). Darle
@@ -406,7 +406,7 @@ html[data-theme="dark"] .place-category-label {
   z-index: 0;
 }
 
-/* [DIS] Revisión visual (2026-10-25) — sistema de bordes en modo día, en TODAS las vistas.
+/* Revisión visual (2026-10-25) — sistema de bordes en modo día, en TODAS las vistas.
    En oscuro las capas se separan por tono y todo se lee; en claro era blanco sobre blanco:
    cards con border-0, tiles .bg-light, inputs, tablas y las cajas blancas con sombra del
    catálogo, home, admin y auth sin ninguna separación. Dos llaves, solo tema claro (cada
@@ -484,7 +484,7 @@ html[data-theme="dark"] .btn-link:hover {
   text-decoration-color: var(--dark-link);
 }
 
-/* --- [NAV] Link de texto del navbar ---------------------------------------
+/* --- Link de texto del navbar ---------------------------------------
  * El lenguaje del landing anónimo, ahora en todas las variantes: los destinos son texto
  * (blanco al 90% sobre --black, 15.6:1), subrayado en hover, y 44px de alto tocable. Antes cada
  * link repetía la tira de utilidades y las variantes con sesión usaban pills .btn-cta: tres
@@ -561,7 +561,7 @@ html[data-theme="dark"] .btn-link:hover {
   outline-offset: 2px;
 }
 
-/* --- Boton CTA (AC-02): el mismo estilo para el "Crear mi plan gratis" del hero del
+/* --- Boton CTA: el mismo estilo para el "Crear mi plan gratis" del hero del
  * landing, el de la seccion final y los botones primarios del navbar. Antes era una
  * lista de utilidades de Tailwind pegada string por string en 4 lugares del landing (y
  * otra distinta en el navbar): padding, peso, radio, colores y transiciones viven una
@@ -608,7 +608,7 @@ html[data-theme="dark"] .btn-link:hover {
   transform: scale(0.98);
 }
 
-/* --- Indicador del FAQ (AC-03): chevron en CSS puro dentro del <summary>, que ya es
+/* --- Indicador del FAQ: chevron en CSS puro dentro del <summary>, que ya es
  * flex con justify-between. No depende de lucide ni de JS: sin script la fila sigue
  * viendose abrible, <details> abre igual, y details[open] invierte la punta. El hover
  * de la fila comunica que es accionable. --- */
@@ -647,7 +647,7 @@ html[data-theme="dark"] details > summary::after {
 html[data-theme="dark"] details > summary:hover {
   background-color: rgb(255 255 255 / 0.06);
 }
-/* --- [NOTIF] Badge de no-leidas en la campana y en la hamburguesa del navbar ---
+/* --- Badge de no-leidas en la campana y en la hamburguesa del navbar ---
  * El numero sale de data-notifications-count (lo pinta el advice global por request) y se
  * dibuja con content: attr(): un pseudo-elemento no es texto del DOM, asi los E2E que pinnean
  * WebPage.getNavbarItems por allTextContents siguen viendo el mismo set de siempre. En 0 el
@@ -670,7 +670,7 @@ html[data-theme="dark"] details > summary:hover {
   text-align: center;
 }
 
-/* --- [NOTIF] Tiles del centro de notificaciones ----------------------------
+/* --- Tiles del centro de notificaciones ----------------------------
  * El estado del pendiente vive aca y no como utilidad suelta en el template: bg-blue-50 no
  * tiene complemento oscuro, asi que en modo oscuro la fila no leida quedaba con slab celeste
  * brilloso y el texto casi blanco de --dark-text encima. Acada tile le da su pareja oscura:
@@ -680,7 +680,7 @@ html[data-theme="dark"] details > summary:hover {
   transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-/* [NGRP] El grupo se abre con <details>: sin JS, accesible por teclado y con el mismo
+/* El grupo se abre con <details>: sin JS, accesible por teclado y con el mismo
  * estado visual de pendiente que una fila suelta. El marcador nativo se oculta; el
  * chevron sale del ::after global de details y gira solo cuando el grupo esta abierto. */
 .notification-group > summary {
@@ -731,7 +731,7 @@ html[data-theme="dark"] .planit-toast .planit-toast-action { color: var(--dark-t
 
 html[data-theme="dark"] .planit-toast { border-color: var(--secondary); background: var(--black); color: var(--white); }
 
-/* --- [PRINT] Hoja imprimible del itinerario ------------------------------
+/* --- Hoja imprimible del itinerario ------------------------------
    El itinerario del detalle lo pinta Vue y la vista publica lo renderiza
    server-side; imprimir ese DOM dependia de que el modulo montara y de que el
    navegador no reordenara columnas. La hoja (`components/print-sheet.html`) se
@@ -834,7 +834,7 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 
 /* ============================ PIEZAS DE LA APP ============================
  *
- * [DIS] Los controles de las vistas con sesión y del admin, una declaración por pieza. Antes
+ * Los controles de las vistas con sesión y del admin, una declaración por pieza. Antes
  * cada template repetía su tira de utilidades y convivían tres azules (blue-600, el de
  * Bootstrap y el de marca) más un gray-900 como cuarto color de acción.
  *
@@ -951,7 +951,7 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
   background: rgb(17 24 39 / 0.12);
 }
 
-/* [FOLLOW] "Siguiendo" pasa a "Dejar de seguir" con el mouse o el foco del teclado encima. Los dos
+/* "Siguiendo" pasa a "Dejar de seguir" con el mouse o el foco del teclado encima. Los dos
  * textos comparten la celda: el botón ya mide lo que el más largo y no salta. En una pantalla sin
  * hover queda solo "Siguiendo", con su ancho. El nombre accesible del botón dice las dos cosas. */
 .follow-label > :last-child {
@@ -1485,7 +1485,7 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
   .table-app--cards .cell-actions form { flex-wrap: wrap; }
 }
 
-/* [MOBILE] Debajo de 640px cada fila es una tarjeta: el dato principal arriba, los demas con su
+/* Debajo de 640px cada fila es una tarjeta: el dato principal arriba, los demas con su
  * columna al lado (data-label) y las acciones al pie, a 44px y sin scroll horizontal. Los cortes van
  * en rem, como los de Tailwind: con la letra del navegador mas grande entra menos. */
 @media (width < 40rem) {
@@ -1523,7 +1523,7 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
   html[data-theme="dark"] .table-app--cards tbody td[data-label]::before { color: var(--dark-text-soft); }
 }
 
-/* [MOBILE] Letra del navegador muy grande en una pantalla angosta: todo se mide en rem, así que con la
+/* Letra del navegador muy grande en una pantalla angosta: todo se mide en rem, así que con la
  * letra al doble en 320px entra la mitad. Lo que no entra en un renglón baja al siguiente, y una
  * palabra más larga que la pantalla se parte. Al tamaño normal ningún teléfono baja de 20rem. */
 @media (width < 20rem) {
@@ -1829,7 +1829,7 @@ div.leaflet-marker-icon:focus-visible { border-radius: 50%; }
 
 /* ============================ CHROME EN ALTO CONTRASTE E IMPRESIÓN ============================
  *
- * [NAV] Vivían en el <style> de landing.html, pero la barra y los botones son los mismos en
+ * Vivían en el <style> de landing.html, pero la barra y los botones son los mismos en
  * todas las páginas: fuera del landing, en alto contraste el CTA relleno quedaba como texto
  * suelto y al imprimir la barra salía como una franja de texto blanco sobre papel blanco. */
 

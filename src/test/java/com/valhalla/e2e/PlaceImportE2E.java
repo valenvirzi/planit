@@ -23,9 +23,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * E-07..E-10: el importador visto desde el navegador. Los dos endpoints se stubbean con {@code
+ * El importador visto desde el navegador. Los dos endpoints se stubbean con {@code
  * page.route}, y el test que prueba la lectura desde la base siembra la fila por JDBC: el navegador
- * nunca sale a internet (AC-10). El stub tambien es el unico modo de ejercitar el error sin
+ * nunca sale a internet. El stub tambien es el unico modo de ejercitar el error sin
  * depender de que Overpass este saturado justo en la corrida, y de contar cuantas consultas se
  * hicieron.
  *
@@ -326,7 +326,7 @@ public class PlaceImportE2E extends E2eBase {
   /**
    * Lo guardado se pinta al entrar y vuelve a aparecer al recargar la pagina, sin una sola
    * consulta: es el punto del cambio. La fila se siembra por JDBC porque llegar a Overpass desde un
-   * test esta prohibido (AC-10).
+   * test esta prohibido.
    */
   @Test
   void shouldRenderTheStoredPoisAgainAfterAReload() {

@@ -76,7 +76,7 @@ public class PublicPlanDataSeederTest {
   private static final List<Integer> STOPS_PER_PLAN = List.of(2, 1, 2, 1, 1, 2);
 
   /**
-   * Calificaciones fantasma por plan (16-CAL), en el orden de PLANS: {@code email:score}. La
+   * Calificaciones fantasma por plan, en el orden de PLANS: {@code email:score}. La
    * distribucion del demo deja agregados variados (4.0, vacio x3, 3.7, 4.5) sin tocar planes con
    * calificaciones reales: son filas de exhibicion del feed.
    */
@@ -194,7 +194,7 @@ public class PublicPlanDataSeederTest {
       assertThat(plan.getPlanPlaces().get(0).getSortOrder(), is(equalTo(1)));
     }
 
-    // [CAL] las calificaciones fantasma acompanan a sus planes, en el orden de PLANS
+    // Las calificaciones fantasma acompanan a sus planes, en el orden de PLANS
     ArgumentCaptor<PlanRating> ratingCaptor = ArgumentCaptor.forClass(PlanRating.class);
     verify(this.planRatingRepositoryMock, times(9)).save(ratingCaptor.capture());
     List<PlanRating> ratings = ratingCaptor.getAllValues();
@@ -209,7 +209,7 @@ public class PublicPlanDataSeederTest {
       }
     }
 
-    // [FOLLOW] las relaciones demo entre fantasmas salen de la misma corrida (AC-14)
+    // Las relaciones demo entre fantasmas salen de la misma corrida
     verify(this.followRepositoryMock, times(4)).save(any(Follow.class));
   }
 
@@ -247,7 +247,7 @@ public class PublicPlanDataSeederTest {
 
     // then: la guarda por par (plan, rater) manda: ni una sola fila nueva ni updates
     verify(this.planRatingRepositoryMock, never()).save(any(PlanRating.class));
-    // [FOLLOW] las relaciones ya sembradas tampoco se duplican (AC-14)
+    // Las relaciones ya sembradas tampoco se duplican
     verify(this.followRepositoryMock, never()).save(any(Follow.class));
   }
 

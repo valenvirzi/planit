@@ -71,7 +71,7 @@ public class PlaceControllerTest {
       .andExpect(view().name("pages/places/list"));
   }
 
-  /** I-15: "Crear plan" sin sesion llega al login con la vuelta; con sesion abre la pagina. */
+  /** "Crear plan" sin sesion llega al login con la vuelta; con sesion abre la pagina. */
   @Test
   public void shouldAskForASessionBeforeOpeningTheCreation() throws Exception {
     mockMvc
@@ -84,7 +84,7 @@ public class PlaceControllerTest {
       .andExpect(view().name("pages/places/list"));
   }
 
-  /** I-16: el boton del panel Planes, sin sesion, vuelve con la creacion abierta. */
+  /** El boton del panel Planes, sin sesion, vuelve con la creacion abierta. */
   @Test
   public void shouldLinkTheAnonymousCreateButtonToTheCreation() throws Exception {
     mockMvc
@@ -99,7 +99,7 @@ public class PlaceControllerTest {
     mockMvc.perform(get("/explore/1")).andExpect(status().isNotFound());
   }
 
-  // [MAPS] El panel de detalle de explore trae el link de directions (lo arma el Vue con la
+  // El panel de detalle de explore trae el link de directions (lo arma el Vue con la
   // direccion del lugar que llega de /api/places). Desde la fase 5 el helper vive en
   // lib/places-map.js, compartido con el detalle del plan y la vista publica: el markup trae
   // el binding y el modulo arma la URL.
@@ -118,7 +118,7 @@ public class PlaceControllerTest {
   }
 
   /**
-   * [FLASH] El template de Vue viaja crudo en el HTML: sin v-cloak el navegador pinta el banner de
+   * El template de Vue viaja crudo en el HTML: sin v-cloak el navegador pinta el banner de
    * error y los {{selectedPlace.*}} hasta que places-list.js monta. El atributo no sirve
    * sin la regla del layout, y el logo necesita sus dimensiones para no pintarse a 1366 px cuando
    * el CSS compilado todavia no llego.
@@ -138,7 +138,7 @@ public class PlaceControllerTest {
       .andExpect(content().string(not(containsString("textContent.length > 2000"))));
   }
 
-  // [SHARE] El sidebar de /explore lo pinta Vue despues del load: el boton viaja solo con el
+  // El sidebar de /explore lo pinta Vue despues del load: el boton viaja solo con el
   // link (share-plan.js comparte unicamente la URL; el mensaje no lleva titulo ni descripcion),
   // y el listener delegado cubre el alta tardia.
   @Test
@@ -157,7 +157,7 @@ public class PlaceControllerTest {
       .andExpect(content().string(containsString("/js/share-plan.js")));
   }
 
-  // [META] El catalogo tambien se comparte por link: mismo par OG/Twitter del layout con URL
+  // El catalogo tambien se comparte por link: mismo par OG/Twitter del layout con URL
   // absoluta y la portada de marca.
   @Test
   @WithMockUser

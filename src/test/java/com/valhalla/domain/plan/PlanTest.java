@@ -388,7 +388,7 @@ public class PlanTest {
     assertThat(settings.getAutoSchedule(), is(true));
   }
 
-  /** [PABM] Una fila anterior a la columna active la hidrata en null: el plan sigue activo. */
+  /** Una fila anterior a la columna active la hidrata en null: el plan sigue activo. */
   @Test
   public void activeDefaultsToTrueWhenTheColumnIsNull() {
     Plan plan = new Plan();
@@ -443,7 +443,7 @@ public class PlanTest {
     assertThat(plan.getLastDay(), is(day.plusDays(1)));
   }
 
-  // --- [PABM] AC-06 / AC-25: desactivar con motivo ---
+  // --- Desactivar con motivo ---
 
   @Test
   public void desactivarGuardaElMotivoYReactivarLoOlvida() {
@@ -486,7 +486,7 @@ public class PlanTest {
     assertThat(plan.getDeactivationReason().length(), is(255));
   }
 
-  // --- [PABM] AC-12: que un plan salga en los listados ---
+  // --- Que un plan salga en los listados ---
 
   @Test
   public void saleEnLosListadosSiEsPublicoYEstanActivosElPlanYSuAutor() {

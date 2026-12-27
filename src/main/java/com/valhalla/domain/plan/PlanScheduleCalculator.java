@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * [SCH] Planificador del itinerario: reparte las paradas de un plan en una o mas jornadas.
+ * Planificador del itinerario: reparte las paradas de un plan en una o mas jornadas.
  *
  * <p>Es una funcion pura: recibe la fecha, la ventana horaria, el modo por defecto y la lista de
  * paradas, y devuelve un horario por parada. Sin Spring y sin acceso a datos, para que las reglas
  * de horario se puedan probar sin levantar contexto.
  *
- * <p>[SCH] El cursor es un {@link LocalDateTime} y no un par fecha/hora: una parada que cruza la
+ * <p>El cursor es un {@link LocalDateTime} y no un par fecha/hora: una parada que cruza la
  * medianoche tiene que avanzar al dia siguiente, no dar la vuelta al reloj. Una parada que no entra
  * en la ventana rueda una sola vez; si su duracion sola ya excede la ventana, desborda en vez de
  * iterar.
@@ -49,7 +49,7 @@ public final class PlanScheduleCalculator {
   private static final int MINUTES_PER_HOUR = 60;
 
   /**
-   * [SCH] Duracion tipica por categoria, para una parada que no trae duracion propia ni la del
+   * Duracion tipica por categoria, para una parada que no trae duracion propia ni la del
    * catalogo de lugares. Los valores son deliberadamente generosos: es mas facil recortar una
    * visita que llegar tarde a la siguiente.
    */
@@ -150,7 +150,7 @@ public final class PlanScheduleCalculator {
   }
 
   /**
-   * [SCH] Resuelve donde arranca la parada. Un pin de hora manda sobre la cadena y conserva el dia
+   * Resuelve donde arranca la parada. Un pin de hora manda sobre la cadena y conserva el dia
    * que esta ya tenia; un pin de dia sin hora reinicia esa jornada en {@code dayStart}; sin pines,
    * la parada rueda al dia siguiente solo si no entra en la ventana.
    */
@@ -175,7 +175,7 @@ public final class PlanScheduleCalculator {
   }
 
   /**
-   * [SCH] Cascada de duraciones: override de la visita, duracion del lugar y default de la
+   * Cascada de duraciones: override de la visita, duracion del lugar y default de la
    * categoria. Es publica porque los seeders y el backfill completan duraciones sin armar una
    * parada; la calculadora y ellos tienen que resolver el mismo nivel.
    *
@@ -211,7 +211,7 @@ public final class PlanScheduleCalculator {
    * al valor por defecto, y el resultado calculado queda entre {@link #MIN_GAP_MINUTES} y
    * {@link #MAX_GAP_MINUTES}.
    *
-   * <p>Es publica porque la hoja impresa ([PRINT]) dibuja el mismo tramo que el horario derivado:
+   * <p>Es publica porque la hoja impresa dibuja el mismo tramo que el horario derivado:
    * recalcularlo con otra cuenta mostraria un viaje distinto al que el plan ya asumio.
    *
    * @param from parada de origen; su modo y sus minutos fijados mandan sobre el modo por defecto
@@ -237,7 +237,7 @@ public final class PlanScheduleCalculator {
   }
 
   /**
-   * [SCH] Distancia estimada del tramo entre dos paradas, en kilometros: la misma cuenta con rodeo
+   * Distancia estimada del tramo entre dos paradas, en kilometros: la misma cuenta con rodeo
    * que usa el estimador de minutos, para que el resumen del itinerario y el horario no discrepen.
    * Es publica por el mismo motivo que {@link #travelMinutes}: quien dibuja el recorrido lee de
    * aca en vez de volver a medir con otra formula.

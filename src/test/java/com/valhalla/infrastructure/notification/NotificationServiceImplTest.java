@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 /**
- * [NOTIF] Unit tests de {@link NotificationServiceImpl} (T-NOTIF-B01): las reglas de alta —
+ * Unit tests de {@link NotificationServiceImpl} (T-NOTIF-B01): las reglas de alta —
  * nunca notificar sobre uno mismo, no repetir sin destinatarios — y las lecturas del centro.
  */
 public class NotificationServiceImplTest {
@@ -265,14 +265,14 @@ public class NotificationServiceImplTest {
     // when
     this.notificationService.markRead(RECIPIENT_ID, NOTIFICATION_ID);
 
-    // then (AC-06)
+    // then
     assertThat(found.isRead(), is(true));
     verify(this.repositoryMock, times(1)).save(found);
   }
 
   @Test
   public void U08_markRead_idAjenoOIinexistenteEsNoOpSilencioso() {
-    // given: la busqueda cruzada id+destinatario no encuentra nada (AC-09)
+    // given: la busqueda cruzada id+destinatario no encuentra nada
     when(this.repositoryMock.findByIdAndRecipientId(any(UUID.class), any(UUID.class)))
       .thenReturn(Optional.empty());
 
@@ -309,7 +309,7 @@ public class NotificationServiceImplTest {
 
     this.notificationService.delete(RECIPIENT_ID, NOTIFICATION_ID);
 
-    // then (AC-18)
+    // then
     verify(this.repositoryMock, times(1)).delete(found);
 
     // when: id ajeno o ya borrado
@@ -317,7 +317,7 @@ public class NotificationServiceImplTest {
       .thenReturn(Optional.empty());
     this.notificationService.delete(RECIPIENT_ID, UUID.randomUUID());
 
-    // then: el mismo no-op silencioso de markRead (AC-09)
+    // then: el mismo no-op silencioso de markRead
     verify(this.repositoryMock, times(1)).delete(any(Notification.class));
   }
 
@@ -328,7 +328,7 @@ public class NotificationServiceImplTest {
     return user;
   }
 
-  // --- AC-25: planes desactivados y reactivados ---
+  // --- Planes desactivados y reactivados ---
 
   @Test
   public void U17_planDesactivado_elMotivoLeLlegaSoloAlDueno() {

@@ -11,8 +11,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
- * [NOTIF] Unit tests del modelo (T-NOTIF-B01): la entidad guarda el evento y el marcado como
- * leido es idempotente (AC-06). El dominio queda cubierto al 100% de lineas y ramas.
+ * Unit tests del modelo (T-NOTIF-B01): la entidad guarda el evento y el marcado como
+ * leido es idempotente. El dominio queda cubierto al 100% de lineas y ramas.
  */
 public class NotificationTest {
 
@@ -85,7 +85,7 @@ public class NotificationTest {
     );
   }
 
-  /** El aviso lo firma PlanIt solo en lo que decide la plataforma (AC-25). */
+  /** El aviso lo firma PlanIt solo en lo que decide la plataforma. */
   @Test
   public void U16_soloLosAvisosDeEstadoDelPlanSonDePlanIt() {
     List<NotificationType> fromPlanIt = Stream

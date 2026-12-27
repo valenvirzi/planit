@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Branding as the served pages actually show it (AC-01 a AC-06). The token guarantees live in
+ * Branding as the served pages actually show it. The token guarantees live in
  * {@code BrandTokensTest}; this one checks that each route renders the brand, in all three
  * navbar states, because the navbar has three separate branches.
  */
@@ -40,13 +40,13 @@ public class BrandingPagesTest {
       MockMvcBuilders.webAppContextSetup(webApplicationContext).apply(springSecurity()).build();
   }
 
-  // I-01 (AC-01, AC-02): anónimo.
+  // Anónimo.
   @Test
   public void shouldBrandTheNavbarForAnonymousVisitors() throws Exception {
     assertNavbarBrand(mockMvc.perform(get("/")).andExpect(status().isOk()).andReturn());
   }
 
-  // I-02 (AC-01): usuario autenticado.
+  // Usuario autenticado.
   @Test
   public void shouldBrandTheNavbarForAUser() throws Exception {
     assertNavbarBrand(
@@ -62,7 +62,7 @@ public class BrandingPagesTest {
     );
   }
 
-  // I-03 (AC-01): admin.
+  // Admin.
   @Test
   public void shouldBrandTheNavbarForAnAdmin() throws Exception {
     assertNavbarBrand(
@@ -79,7 +79,7 @@ public class BrandingPagesTest {
     );
   }
 
-  // I-04 (AC-02): el título de login.
+  // El título de login.
   @Test
   public void shouldNotTitleTheLoginPageWithTheRepoName() throws Exception {
     String title = titleOf(mockMvc.perform(get("/auth/login")).andReturn());
@@ -88,7 +88,7 @@ public class BrandingPagesTest {
     assertThat(title, not(containsString("Valhalla")));
   }
 
-  // I-05 (AC-02): el título de register.
+  // El título de register.
   @Test
   public void shouldNotTitleTheRegisterPageWithTheRepoName() throws Exception {
     String title = titleOf(mockMvc.perform(get("/auth/register")).andReturn());
@@ -97,7 +97,7 @@ public class BrandingPagesTest {
     assertThat(title, not(containsString("Valhalla")));
   }
 
-  // AC-05 y AC-06: el favicon y la tipografía llegan por el head compartido, así que
+  // El favicon y la tipografía llegan por el head compartido, así que
   // cualquier vista los tiene. Se verifica en dos rutas distintas para que una vista
   // no pueda cumplir el criterio sola.
   @Test
@@ -128,7 +128,7 @@ public class BrandingPagesTest {
     assertThat(css, containsString("--secondary"));
   }
 
-  // [STD] Los módulos JS llevan los handlers de los botones (openParticipants, openRequests).
+  // Los módulos JS llevan los handlers de los botones (openParticipants, openRequests).
   // Sin Cache-Control el navegador les aplica frescura heurística y puede servir un
   // plans-detail.js viejo contra un template nuevo: los botones nuevos quedan sin handler y no
   // hacen nada. no-cache obliga a revalidar en cada carga (304 si el archivo no cambió).
@@ -144,7 +144,7 @@ public class BrandingPagesTest {
       .andExpect(header().string("Cache-Control", containsString("no-cache")));
   }
 
-  // I-06 (AC-03, AC-04): el mapa del marker y el del panel salen del token, no de un hex.
+  // El mapa del marker y el del panel salen del token, no de un hex.
   @Test
   public void shouldTakeTheCategoryColorFromTheToken() throws Exception {
     String body = body(

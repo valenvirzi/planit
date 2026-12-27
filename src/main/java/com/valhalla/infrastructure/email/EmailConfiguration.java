@@ -66,7 +66,7 @@ public class EmailConfiguration {
   }
 
   /**
-   * [AUT] Sin SMTP, el link de recuperación se registra solo en desarrollo, y tienen que cumplirse
+   * Sin SMTP, el link de recuperación se registra solo en desarrollo, y tienen que cumplirse
    * las dos condiciones: la app corre desde el código fuente y APP_BASE_URL apunta a esta máquina.
    * Un despliegue con una dirección real no lo registra, aunque se levante con jetty:run.
    */

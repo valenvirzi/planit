@@ -42,7 +42,7 @@ public class PlaceControllerTest {
 
   @BeforeEach
   public void init() {
-    // [PSHARE] El controller gano PlaceService y PlanService para la ficha /places/{id}; el
+    // El controller gano PlaceService y PlanService para la ficha /places/{id}; el
     // listado de /explore no los toca, asi que mocks alcanzan para esta unit test.
     User account = new User();
     account.setId(ACCOUNT_ID);
@@ -86,7 +86,7 @@ public class PlaceControllerTest {
     assertThat(result.getModel().get("isLogged"), is(equalTo(false)));
   }
 
-  /** [APL/T9] La sesion es el gate del picker del panel de detalle: sin ella no se pinta. */
+  /** La sesion es el gate del picker del panel de detalle: sin ella no se pinta. */
   @Test
   public void shouldMarkTheExploreViewAsLoggedForARealSession() {
     Principal user = new UsernamePasswordAuthenticationToken(
@@ -100,7 +100,7 @@ public class PlaceControllerTest {
     assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
   }
 
-  /** [APL] El borrador que guarda la pestaña es de una cuenta: sin una a la que atarlo no hay id. */
+  /** El borrador que guarda la pestaña es de una cuenta: sin una a la que atarlo no hay id. */
   @Test
   public void shouldSayWhoseDraftThePageKeeps() {
     assertThat(controller.listPlaces(null).getModel().get("accountId"), is(nullValue()));
@@ -118,7 +118,7 @@ public class PlaceControllerTest {
     return new UsernamePasswordAuthenticationToken(email, "secret", AuthorityUtils.NO_AUTHORITIES);
   }
 
-  /** U-12: con sesion, pedir la creacion sirve la misma pagina; el formulario lo abre el JS. */
+  /** Con sesion, pedir la creacion sirve la misma pagina; el formulario lo abre el JS. */
   @Test
   public void shouldServeTheExploreViewWhenASignedInUserAsksToCreateAPlan() {
     Principal user = new UsernamePasswordAuthenticationToken(
@@ -133,7 +133,7 @@ public class PlaceControllerTest {
     assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
   }
 
-  /** U-13: sin sesion pasa por el login, que conserva a donde volver. */
+  /** Sin sesion pasa por el login, que conserva a donde volver. */
   @Test
   public void shouldSendAnonymousVisitorsToLoginAndBackToTheCreation() {
     ModelAndView result = controller.createPlan(null, null);
@@ -144,7 +144,7 @@ public class PlaceControllerTest {
     );
   }
 
-  /** U-14: el lugar elegido viaja en la vuelta solo si es un id. */
+  /** El lugar elegido viaja en la vuelta solo si es un id. */
   @Test
   public void shouldKeepOnlyAWellFormedPlaceInTheWayBack() {
     String id = "3f2b8c1e-0d4a-4c6b-9a57-1c2d3e4f5a6b";
@@ -159,7 +159,7 @@ public class PlaceControllerTest {
     );
   }
 
-  /** [APL/T9] El token anonimo de Spring Security tambien cuenta como sin sesion. */
+  /** El token anonimo de Spring Security tambien cuenta como sin sesion. */
   @Test
   public void shouldTreatTheAnonymousTokenAsLoggedOut() {
     Authentication anonymous = new AnonymousAuthenticationToken(

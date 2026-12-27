@@ -5,7 +5,7 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <!-- [USEARCH] Buscador de personas para seguir. La ruta exige sesion; la lista NUNCA se rinde
+  <!-- Buscador de personas para seguir. La ruta exige sesion; la lista NUNCA se rinde
        sin consulta (ni con una consulta sin resultados): los estados vacios son parte del
        contrato, no un fallback. -->
   <main class="flex-1 px-4 py-6">
@@ -41,7 +41,7 @@
         </p>
       </section>
 
-      <!-- [USEARCH-006/007] Con consulta y sin coincidencias: mensaje explicito con el texto
+      <!-- Con consulta y sin coincidencias: mensaje explicito con el texto
            buscado. Nunca se cae a "todos los usuarios". -->
       <section th:if="${!#strings.isEmpty(q) and results.isEmpty()}" data-search-empty
         class="panel px-6 py-10 text-center">
@@ -55,7 +55,7 @@
         </p>
       </section>
 
-      <!-- [USEARCH-003] Una fila por persona; el boton refleja el grafo ya existente. -->
+      <!-- Una fila por persona; el boton refleja el grafo ya existente. -->
       <section th:if="${!#strings.isEmpty(q) and !results.isEmpty()}" aria-labelledby="results-title">
         <h2 id="results-title" class="text-lg font-semibold text-gray-900">
           Resultados para <span th:text="${'“' + q + '”'}">“consulta”</span>
@@ -83,7 +83,7 @@
               </p>
             </div>
 
-            <!-- [USEARCH-004] El POST vuelve a esta misma busqueda: el boton se re-renderiza como
+            <!-- El POST vuelve a esta misma busqueda: el boton se re-renderiza como
                  Siguiendo sin salir del listado. El anonimo no llega aca (la ruta exige sesion). -->
             <div class="ml-auto"
               th:with="action=${result.following} ? @{/users/{id}/unfollow(id=${result.id})} : @{/users/{id}/follow(id=${result.id})}">

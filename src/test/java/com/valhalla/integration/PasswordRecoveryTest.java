@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-/** Recovery by mail, from the request to the new password. Scenarios R-01..R-19 of 08-AUT. */
+/** Recovery by mail, from the request to the new password. */
 @WebIntegrationTest
 public class PasswordRecoveryTest {
 

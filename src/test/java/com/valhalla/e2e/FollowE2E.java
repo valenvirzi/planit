@@ -10,10 +10,10 @@ import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.Test;
 
 /**
- * [FOLLOW] E-01 (docs/specs/19-FOLLOW.md): el recorrido completo de seguir y dejar de seguir.
+ * El recorrido completo de seguir y dejar de seguir.
  *
  * <p>Arrange: el unico autor garantizado por {@link ResetDatabase} (el admin de la seed) publica un
- * plan publico. El seeder de fantasmas de [PPV] esta apagado en E2E, asi que no hay usuarios
+ * plan publico. El seeder de planes demo esta apagado en E2E, asi que no hay usuarios
  * demo disponibles: el autor seguido se arma en el arrange, igual que en {@link
  * PublicPlansListE2E}.
  *
@@ -38,7 +38,7 @@ public class FollowE2E extends E2eBase {
     open("/for-you");
     String authorPath = authorPathFromFeed();
 
-    // --- AC-01: seguir desde el perfil publico del autor ---
+    // --- Seguir desde el perfil publico del autor ---
     web.navigate(web.baseUrl() + authorPath);
     page.waitForSelector("#btn-follow[data-following='false']");
     page.locator("#btn-follow").click();
@@ -46,12 +46,12 @@ public class FollowE2E extends E2eBase {
     page.waitForSelector("#btn-follow[data-following='true']");
     assertTrue(page.textContent("#follow").contains("1 seguidor ·"));
 
-    // --- AC-07/AC-08: el scope Siguiendo trae el plan publico del autor seguido ---
+    // --- El scope Siguiendo trae el plan publico del autor seguido ---
     web.navigate(web.baseUrl() + "/for-you?scope=following");
     assertEquals(1, cardsWithPlan().count());
     assertEquals(0, page.locator("[data-testid='following-empty']").count());
 
-    // --- AC-02: dejar de seguir deja el plan fuera del scope ---
+    // --- Dejar de seguir deja el plan fuera del scope ---
     web.navigate(web.baseUrl() + authorPath);
     page.waitForSelector("#btn-follow[data-following='true']");
     page.locator("#btn-follow").click();
@@ -64,7 +64,7 @@ public class FollowE2E extends E2eBase {
   }
 
   /**
-   * AC-17: quien ya se sigue se lee "Siguiendo" y el boton pasa a "Dejar de seguir" con el mouse o
+   * Quien ya se sigue se lee "Siguiendo" y el boton pasa a "Dejar de seguir" con el mouse o
    * el foco del teclado encima, sin cambiar de ancho.
    */
   @Test
@@ -91,7 +91,7 @@ public class FollowE2E extends E2eBase {
     assertEquals(width, button.boundingBox().width);
   }
 
-  /** AC-17: en el celular no hay hover que avise, asi que un toque pregunta y no deja de seguir. */
+  /** En el celular no hay hover que avise, asi que un toque pregunta y no deja de seguir. */
   @Test
   void E04_enElCelularUnToquePreguntaAntesDeDejarDeSeguir() {
     openAuthorProfileFollowing(

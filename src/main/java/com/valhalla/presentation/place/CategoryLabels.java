@@ -6,7 +6,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * [DIS] El nombre en castellano de cada categoría para lo que se renderiza en el servidor (vistas
+ * El nombre en castellano de cada categoría para lo que se renderiza en el servidor (vistas
  * y hoja impresa). Los templates lo llaman como {@code @categoryLabels.of(...)}: ninguna vista
  * muestra el enum crudo. Es el par de lib/category-labels.js; si cambia uno, cambia el otro.
  */

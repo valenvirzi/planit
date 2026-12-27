@@ -5,7 +5,7 @@ import java.time.Duration;
 import java.util.logging.Logger;
 
 /**
- * [AUT] La recuperación sin SMTP. En desarrollo deja el link en el log, para poder seguir el flujo;
+ * La recuperación sin SMTP. En desarrollo deja el link en el log, para poder seguir el flujo;
  * en cualquier otro despliegue solo avisa que falta configurar el correo.
  */
 public class LoggingPasswordResetNotifier implements PasswordResetNotifier {

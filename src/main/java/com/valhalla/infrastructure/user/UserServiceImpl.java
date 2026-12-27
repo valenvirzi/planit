@@ -48,7 +48,7 @@ public class UserServiceImpl implements UserService {
   }
 
   /**
-   * [USEARCH] El texto viaja normalizado y con los comodines escapados: la query hace el LIKE y
+   * El texto viaja normalizado y con los comodines escapados: la query hace el LIKE y
    * excluye al propio usuario, de modo que una busqueda vacia o solo de comodines no liste a todo
    * el mundo.
    */
@@ -136,7 +136,7 @@ public class UserServiceImpl implements UserService {
    * la app responde 500. La columna se llama {@code administrator_id} pero la llenan usuarios
    * comunes: cualquiera que haya armado un plan caía en ese 500.
    *
-   * <p>[MARK] Los guardados del usuario también cuelgan de {@code users.id}: se borran antes por la
+   * <p>Los guardados del usuario también cuelgan de {@code users.id}: se borran antes por la
    * misma razón. Ojo, los guardados <em>ajenos</em> de sus planes no se tocan: sobreviven como
    * snapshot y la card queda "Eliminado".
    *
@@ -168,7 +168,7 @@ public class UserServiceImpl implements UserService {
     return java.util.UUID.randomUUID().toString().substring(0, 8);
   }
 
-  /** [PROF] Solo toca campos de perfil (User.updateProfile ya excluye email/role). */
+  /** Solo toca campos de perfil (User.updateProfile ya excluye email/role). */
   @Override
   public void updateProfile(UUID id, String firstName, String lastName, String avatarUrl) {
     User user = findById(id);
@@ -177,7 +177,7 @@ public class UserServiceImpl implements UserService {
   }
 
   /**
-   * [PROF] Exigir la contraseña actual es obligatorio (11-PROF, decisión: XSS/dispositivo
+   * Exigir la contraseña actual es obligatorio (XSS/dispositivo
    * compartido). Se compara contra el mismo encoder del login; un mismatch NO escribe nada.
    * {@code rotatePassword(id)} sigue como está: lo usa el panel admin.
    */
@@ -192,7 +192,7 @@ public class UserServiceImpl implements UserService {
     return true;
   }
 
-  /** [PROF+THEME] La validacion del valor vive en el agregado y en el controller, no aca. */
+  /** La validacion del valor vive en el agregado y en el controller, no aca. */
   @Override
   public void updateThemePreference(UUID id, String themePreference) {
     User user = findById(id);

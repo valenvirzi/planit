@@ -39,7 +39,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
 
 /**
- * [MARK] Security coverage of "Guardados" (docs/specs/20-MARK.md, S-01..S-06): sin sesion no hay
+ * Security coverage of "Guardados": sin sesion no hay
  * guardado, sin CSRF no hay POST, un guardado ajeno no se clona y la vista publica no filtra nada
  * de la lista privada de nadie.
  */
@@ -100,7 +100,7 @@ public class BookmarkSecurityTest {
     this.userRepository.save(intruder);
   }
 
-  // --- S-01 / S-02: sin sesion, el POST cae en el login y no escribe ---
+  // --- Sin sesion, el POST cae en el login y no escribe ---
 
   @Test
   public void S01_anonymousSaveRedirectsToLoginAndCreatesNothing() throws Exception {
@@ -125,7 +125,7 @@ public class BookmarkSecurityTest {
     assertThat(this.planBookmarkRepository.findPlanIdsByUserId(this.saverId), hasSize(1));
   }
 
-  // --- S-03 / S-04: sin token CSRF no hay POST ---
+  // --- Sin token CSRF no hay POST ---
 
   @Test
   @WithMockUser(username = SAVER_EMAIL)
@@ -150,7 +150,7 @@ public class BookmarkSecurityTest {
     assertThat(this.planBookmarkRepository.findPlanIdsByUserId(this.saverId), hasSize(0));
   }
 
-  // --- S-05: el guardado es privado, no se clona desde otra cuenta ---
+  // --- El guardado es privado, no se clona desde otra cuenta ---
 
   @Test
   @WithMockUser(username = INTRUDER_EMAIL)
@@ -164,7 +164,7 @@ public class BookmarkSecurityTest {
     assertThat(this.planService.getPlansByUserEmail(INTRUDER_EMAIL), hasSize(0));
   }
 
-  // --- S-06: la vista publica no filtra datos de los guardados ---
+  // --- La vista publica no filtra datos de los guardados ---
 
   @Test
   public void S06_thePublicPlanPageLeaksNothingAboutAnyonesBookmarks() throws Exception {
@@ -179,7 +179,7 @@ public class BookmarkSecurityTest {
       .andExpect(content().string(not(containsString("menu-bookmarks"))));
   }
 
-  /** La contracara de S-06: con sesion el boton esta, asi que lo de arriba no pasa en vano. */
+  /** La contracara del anterior: con sesion el boton esta, asi que lo de arriba no pasa en vano. */
   @Test
   @WithMockUser(username = SAVER_EMAIL)
   public void S06b_thePublicPlanPageOffersTheToggleOnlyWithASession() throws Exception {

@@ -10,17 +10,17 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * [NGRP] Una fila del centro de notificaciones: una notificacion sola o varias del mismo tipo,
+ * Una fila del centro de notificaciones: una notificacion sola o varias del mismo tipo,
  * plan y ventana de lectura.
  *
  * <p>El grupo no se persiste. Es una vista de lectura que arma
  * {@link NotificationGrouping} sobre las notificaciones que ya existen: el badge y la paginacion
- * siguen contando filas, no grupos (NGRP-004). El nombre visible de los actores se deriva de las
+ * siguen contando filas, no grupos. El nombre visible de los actores se deriva de las
  * filas agrupadas, nunca de un texto guardado.
  */
 public final class NotificationGroup {
 
-  /** [NGRP-001] Dos eventos del mismo tipo y plan se leen juntos dentro de esta ventana. */
+  /** Dos eventos del mismo tipo y plan se leen juntos dentro de esta ventana. */
   static final Duration WINDOW = Duration.ofHours(24);
 
   private final NotificationType type;
@@ -46,7 +46,7 @@ public final class NotificationGroup {
         .orElse(null);
   }
 
-  /** [NGRP] Una fila individual tambien es un grupo de uno: la vista tiene un solo tipo de item. */
+  /** Una fila individual tambien es un grupo de uno: la vista tiene un solo tipo de item. */
   static NotificationGroup of(List<Notification> notifications) {
     return new NotificationGroup(notifications);
   }
@@ -59,7 +59,7 @@ public final class NotificationGroup {
   }
 
   /**
-   * [NGRP-001] Misma clave de agrupacion y dentro de la ventana de 24 h. Sin timestamp no se
+   * Misma clave de agrupacion y dentro de la ventana de 24 h. Sin timestamp no se
    * agrupa: preferimos una fila de mas antes que mezclar eventos que no se pueden fechar.
    */
   boolean accepts(Notification notification) {
@@ -78,7 +78,7 @@ public final class NotificationGroup {
   }
 
   /**
-   * [NGRP-002] "Ana", "Ana y Luis", "Ana y 2 más" o "Ana, Luis y 3 más". Se listan como maximo
+   * "Ana", "Ana y Luis", "Ana y 2 más" o "Ana, Luis y 3 más". Se listan como maximo
    * dos nombres y el resto se resume; el orden es alfabetico para que el texto no cambie segun
    * cual fue la ultima notificacion.
    */
@@ -142,7 +142,7 @@ public final class NotificationGroup {
     return this.notifications.size() > 1;
   }
 
-  /** [NGRP-004] Filas pendientes del grupo: el badge global usa el mismo conteo por fila. */
+  /** Filas pendientes del grupo: el badge global usa el mismo conteo por fila. */
   public int getUnreadCount() {
     return (int) this.notifications.stream().filter(notification -> !notification.isRead()).count();
   }

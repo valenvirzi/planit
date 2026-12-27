@@ -55,7 +55,7 @@
 
       <p th:replace="~{components/admin-list :: count('lugar', 'lugares')}"></p>
 
-      <!-- [MOBILE] En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
+      <!-- En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
       <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
         <table class="table-app table-app--cards">
         <thead>
@@ -67,7 +67,7 @@
             <th class="text-right!">Acciones</th>
           </tr>
         </thead>
-        <!-- [SEC] v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
+        <!-- v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
              VueServerTextTest). -->
         <tbody v-pre>
           <tr th:each="p : ${list.items()}" th:with="plans=${planCounts[p.id]}">
@@ -91,7 +91,7 @@
                   class="btn-app btn-app--neutral btn-app--sm">
                   Editar
                 </a>
-                <!-- [DATA] AC-11: un lugar en uso no se puede borrar, y se dice antes de preguntar. El
+                <!-- Un lugar en uso no se puede borrar, y se dice antes de preguntar. El
                      motivo va escrito: un title no se ve con el dedo ni lo lee un botón deshabilitado. -->
                 <button th:if="${plans != null}" type="button" disabled
                   th:attr="aria-label=|Eliminar ${p.name}|,aria-describedby=|in-use-${p.id}|"

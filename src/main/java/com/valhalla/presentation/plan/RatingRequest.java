@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * [CAL] Form del widget de estrellas: solo el puntaje. El email viaja en la sesion, nunca en el
+ * Form del widget de estrellas: solo el puntaje. El email viaja en la sesion, nunca en el
  * form; el plan viene del path.
  */
 public class RatingRequest {

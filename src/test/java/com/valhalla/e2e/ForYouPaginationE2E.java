@@ -14,7 +14,7 @@ import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Test;
 
 /**
- * [PAGE] T-PAGE-004: "Cargar mas" agrega cards al feed sin recargar y conserva los filtros.
+ * "Cargar mas" agrega cards al feed sin recargar y conserva los filtros.
  *
  * <p>El arrange crea nueve planes publicos desde el admin y usa {@code size=3}: cada pagina llena
  * una fila completa en la grilla de escritorio. El observador es un visitante sin sesion. El primer

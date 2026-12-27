@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.servlet.HandlerMapping;
 
 /**
- * [PVP] AC-21: quien abre el link de un plan con la sesión ya terminada lo ve como invitado. Sin
+ * Quien abre el link de un plan con la sesión ya terminada lo ve como invitado. Sin
  * avisarle, parece que su plan perdió las herramientas de edición.
  */
 @ControllerAdvice(assignableTypes = PlanController.class)

@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** [MARK] Planes publicos guardados por un usuario, para clonarlos cuando quiera. */
+/** Planes publicos guardados por un usuario, para clonarlos cuando quiera. */
 public interface PlanBookmarkService {
   /** Guarda un plan publico. Idempotente: si ya estaba guardado no escribe nada. */
   void save(UUID planId, String userEmail);
@@ -20,7 +20,7 @@ public interface PlanBookmarkService {
   Set<UUID> getBookmarkedPlanIds(String userEmail);
 
   /**
-   * [SAVES] Cantidad global de guardados por plan, en una sola consulta agrupada. Los planes sin
+   * Cantidad global de guardados por plan, en una sola consulta agrupada. Los planes sin
    * guardados no aparecen en el mapa. Una lista nula o vacia devuelve un mapa vacio.
    */
   Map<UUID, Long> getBookmarkCounts(List<UUID> planIds);
@@ -29,7 +29,8 @@ public interface PlanBookmarkService {
   List<BookmarkEntry> getBookmarks(String userEmail);
 
   /**
-   * Clona un plan guardado: con el plan vivo reusa [CLO]; si ya no esta disponible reconstruye un
+   * Clona un plan guardado: con el plan vivo reusa el clon normal; si ya no esta disponible
+   * reconstruye un
    * plan privado propio desde el snapshot. El guardado tiene que ser del usuario.
    */
   Plan cloneBookmark(UUID planId, String userEmail);

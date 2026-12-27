@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** [SURPRISE] Estilo elegido en "Sorprendeme": de que categorias salen las paradas. */
+/** Estilo elegido en "Sorprendeme": de que categorias salen las paradas. */
 public enum SurpriseStyle {
   GASTRONOMIA(
     "gastronomía",

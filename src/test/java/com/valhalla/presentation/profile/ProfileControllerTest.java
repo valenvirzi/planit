@@ -35,10 +35,10 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [FOLLOW] Unit tests of {@link ProfileController}: la vista publica suma los conteos reales, las
- * dos listas y {@code isFollowing} (U-09), y el perfil propio muestra el editor con su seccion
- * {@code #follow} pero sin boton de seguir (U-10). Los POST resuelven al seguidor desde la sesion,
- * jamas desde el path (AC-13).
+ * Unit tests of {@link ProfileController}: la vista publica suma los conteos reales, las
+ * dos listas y {@code isFollowing}, y el perfil propio muestra el editor con su seccion
+ * {@code #follow} pero sin boton de seguir. Los POST resuelven al seguidor desde la sesion,
+ * jamas desde el path.
  */
 public class ProfileControllerTest {
 
@@ -85,7 +85,7 @@ public class ProfileControllerTest {
       .thenReturn(user(VIEWER_ID, VIEWER_EMAIL, "Ana", "Perez"));
   }
 
-  // --- U-09: vista publica con conteos reales, isFollowing y las dos listas ---
+  // --- Vista publica con conteos reales, isFollowing y las dos listas ---
 
   @Test
   public void U09_view_publicaExponeConteosRealesIsFollowingYLasDosListas() {
@@ -102,27 +102,27 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.view(OWNER_ID, this.viewer);
 
-    // then (AC-04, AC-05, AC-19): las listas de cuentas activas, y cada conteo es el de su lista
+    // then: las listas de cuentas activas, y cada conteo es el de su lista
     assertThat(view.getViewName(), is(VIEW_PUBLIC));
     assertThat(view.getModel().get("followerCount"), is(equalTo(2)));
     assertThat(view.getModel().get("followingCount"), is(equalTo(1)));
     assertThat(view.getModel().get("isFollowing"), is(true));
     assertThat(view.getModel().get("followers"), is(equalTo(List.of(follower, me))));
     assertThat(view.getModel().get("following"), is(equalTo(List.of(followed))));
-    // AC-12: el modelo de la vista publica no publica email ni rol como datos del perfil
+    // El modelo de la vista publica no publica email ni rol como datos del perfil
     assertThat(view.getModel().containsKey("email"), is(false));
     assertThat(view.getModel().containsKey("role"), is(false));
-    // [MYRAT] AC-09: "Mis calificaciones" es privada del dueno, la vista publica no la arma
+    // "Mis calificaciones" es privada del dueno, la vista publica no la arma
     assertThat(view.getModel().containsKey("myRatings"), is(false));
     verify(this.planRatingServiceMock, never()).getRatingsByUser(any(String.class));
     verify(this.followServiceMock, times(1)).isFollowing(VIEWER_ID, OWNER_ID);
   }
 
-  // --- U-09 (anonimo): nunca sigue, y la tabla no se consulta ---
+  // --- anonimo: nunca sigue, y la tabla no se consulta ---
 
   @Test
   public void U09b_view_anonimaMuestraConteosYIsFollowingEnFalso() {
-    // given: el anonimo no tiene fila en users, la relacion no aplica (AC-10)
+    // given: el anonimo no tiene fila en users, la relacion no aplica
     User owner = user(OWNER_ID, OWNER_EMAIL, "Grace", "Hopper");
     when(this.userServiceMock.findById(OWNER_ID)).thenReturn(owner);
     when(this.followServiceMock.followers(OWNER_ID))
@@ -138,7 +138,7 @@ public class ProfileControllerTest {
     verify(this.followServiceMock, never()).isFollowing(any(UUID.class), any(UUID.class));
   }
 
-  // --- U-09 (sin Authentication): la cadena sin anonymous deja el principal en null ---
+  // --- sin Authentication: la cadena sin anonymous deja el principal en null ---
   @Test
   public void U09c_view_sinAuthenticationTambienQuedaEnIsFollowingFalso() {
     // given
@@ -153,7 +153,7 @@ public class ProfileControllerTest {
     verify(this.followServiceMock, never()).isFollowing(any(UUID.class), any(UUID.class));
   }
 
-  // --- U-09 (con sesion pero sin relacion): el boton dice "Seguir" ---
+  // --- con sesion pero sin relacion: el boton dice "Seguir" ---
 
   @Test
   public void U09d_view_conSesionSinRelacionMuestraIsFollowingEnFalso() {
@@ -165,12 +165,12 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.view(OWNER_ID, this.viewer);
 
-    // then (AC-01): el template muestra "Seguir", no "Dejar de seguir"
+    // then: el template muestra "Seguir", no "Dejar de seguir"
     assertThat(view.getModel().get("isFollowing"), is(false));
     verify(this.followServiceMock, times(1)).isFollowing(VIEWER_ID, OWNER_ID);
   }
 
-  // --- U-10: el perfil propio no expone el boton y lleva las listas de #follow ---
+  // --- El perfil propio no expone el boton y lleva las listas de #follow ---
 
   @Test
   public void U10_view_propiaMuestraElEditorSinBotonDeSeguirConLasListas() {
@@ -181,7 +181,7 @@ public class ProfileControllerTest {
     when(this.userServiceMock.findById(VIEWER_ID)).thenReturn(me);
     when(this.followServiceMock.followers(VIEWER_ID)).thenReturn(List.of(follower));
     when(this.followServiceMock.following(VIEWER_ID)).thenReturn(List.of(followed));
-    // [MYRAT] AC-04/AC-05: una calificacion propia con el agregado global del plan
+    // Una calificacion propia con el agregado global del plan
     when(this.planRatingServiceMock.getRatingsByUser(VIEWER_EMAIL))
       .thenReturn(List.of(new RatedPlanView(RATED_PLAN_ID, "Bariloche", 4, true, false)));
     when(this.planRatingServiceMock.getSummariesByPlanId())
@@ -190,7 +190,7 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.view(VIEWER_ID, this.viewer);
 
-    // then (AC-03, AC-05): edit.html, sin isFollowing (no hay boton) y con las dos listas
+    // then: edit.html, sin isFollowing (no hay boton) y con las dos listas
     assertThat(view.getViewName(), is(VIEW_EDIT));
     assertThat(view.getModel().containsKey("isFollowing"), is(false));
     assertThat(view.getModel().get("followerCount"), is(equalTo(1)));
@@ -199,7 +199,7 @@ public class ProfileControllerTest {
     assertThat(view.getModel().get("following"), is(equalTo(List.of(followed))));
     verify(this.followServiceMock, never()).isFollowing(any(UUID.class), any(UUID.class));
 
-    // AC-05: la fila lleva el puntaje propio y el promedio/cantidad globales
+    // La fila lleva el puntaje propio y el promedio/cantidad globales
     List<?> myRatings = (List<?>) view.getModel().get("myRatings");
     assertThat(myRatings.size(), is(1));
     Map<?, ?> row = (Map<?, ?>) myRatings.get(0);
@@ -209,7 +209,7 @@ public class ProfileControllerTest {
     assertThat(row.get("ratingCount"), is(equalTo(12L)));
   }
 
-  // --- [MYRAT] el perfil propio sin calificaciones deja la lista vacia (AC-07) ---
+  // --- El perfil propio sin calificaciones deja la lista vacia ---
 
   @Test
   public void U10f_view_propiaSinCalificacionesDejaLaListaVacia() {
@@ -226,7 +226,7 @@ public class ProfileControllerTest {
     assertThat(view.getModel().get("myRatings"), is(equalTo(List.of())));
   }
 
-  // --- [CAL] la vista publica trae la calificacion solo de los planes que muestra ---
+  // --- La vista publica trae la calificacion solo de los planes que muestra ---
 
   @Test
   public void U09e_view_publicaPideLasCalificacionesSoloDeLosPlanesDelDueno() {
@@ -257,7 +257,7 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.follow(VIEWER_ID, this.viewer);
 
-    // then (AC-03): ni excepcion ni relacion, el UI no ofrece el boton en el perfil propio
+    // then: ni excepcion ni relacion, el UI no ofrece el boton en el perfil propio
     assertThat(view.getViewName(), is(equalTo("redirect:/profile/" + VIEWER_ID)));
     verify(this.followServiceMock, never()).follow(any(UUID.class), any(UUID.class));
   }
@@ -267,7 +267,7 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.follow(OWNER_ID, this.viewer);
 
-    // then (AC-01, AC-13): el path solo nombra al seguido
+    // then: el path solo nombra al seguido
     assertThat(view.getViewName(), is(equalTo("redirect:/profile/" + OWNER_ID)));
     verify(this.followServiceMock, times(1)).follow(VIEWER_ID, OWNER_ID);
   }
@@ -280,7 +280,7 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.follow(MISSING_ID, this.viewer);
 
-    // then (AC-01): mismo 404 del perfil, no un 500
+    // then: mismo 404 del perfil, no un 500
     assertThat(view.getViewName(), is(VIEW_ERROR));
     assertThat(view.getStatus(), is(HttpStatus.NOT_FOUND));
     assertThat(view.getModel().get("error"), is(equalTo(ERROR_NOT_FOUND)));
@@ -293,7 +293,7 @@ public class ProfileControllerTest {
     // when
     ModelAndView view = this.controller.unfollow(OWNER_ID, null, this.viewer);
 
-    // then (AC-02, AC-13)
+    // then
     assertThat(view.getViewName(), is(equalTo("redirect:/profile/" + OWNER_ID)));
     verify(this.followServiceMock, times(1)).unfollow(VIEWER_ID, OWNER_ID);
   }
@@ -305,7 +305,7 @@ public class ProfileControllerTest {
     ModelAndView external =
       this.controller.unfollow(OWNER_ID, "https://otro.example/", this.viewer);
 
-    // then (AC-19): un destino externo se ignora
+    // then: un destino externo se ignora
     assertThat(fromOwnList.getViewName(), is(equalTo("redirect:/profile#follow")));
     assertThat(external.getViewName(), is(equalTo("redirect:/profile/" + OWNER_ID)));
   }

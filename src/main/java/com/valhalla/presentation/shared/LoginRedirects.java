@@ -30,7 +30,7 @@ public final class LoginRedirects {
    */
   private static final String HOME_PATH = "/";
   /**
-   * [PPV] Destino de un usuario sin rol admin: el feed "Para vos" es el home del usuario, se loguea
+   * Destino de un usuario sin rol admin: el feed "Para vos" es el home del usuario, se loguea
    * y lo primero que ve son los planes que armaron otros, tipo muro. Desde ahi se usa, edita o crea
    * uno nuevo. La ruta es visible con y sin sesion, pero el landing post-login la resuelve ya
    * autenticada.

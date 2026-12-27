@@ -93,7 +93,7 @@ public class PlanPlaceRestController {
       request.durationMinutes(),
       request.visitDate() == null ? null : LocalDate.parse(request.visitDate()),
       request.visitTime() == null ? null : LocalTime.parse(request.visitTime()),
-      // [SCH] Un nombre de modo desconocido lanza IllegalArgumentException, que el handler de
+      // Un nombre de modo desconocido lanza IllegalArgumentException, que el handler de
       // abajo traduce a 400 como el resto del cuerpo invalido.
       request.transportModeToNext() == null
         ? null

@@ -40,7 +40,7 @@ Límite de la afirmación: vale para planes **públicos**. El link de un plan pr
 
 - **Uso real:** organizar en desktop o celular, compartir por chat, consultar en la calle desde el teléfono. El plan también se imprime o se guarda como PDF para no depender de la conexión.
 - **Evaluación:** demo de 12 minutos con seis oradores y un operador, según `docs/demo-script.md`. Ese guion cita textos de botones y etiquetas de la app: si cambia una etiqueta que aparece ahí, se actualiza el guion.
-- **Proceso:** el estado del trabajo vive en GitHub Issues (`valenvirzi/planit`) y cada feature se corresponde con una spec de `docs/specs/`. Ver `docs/agents/issue-tracker.md`.
+- **Proceso:** el estado del trabajo vive en GitHub Issues (`valenvirzi/planit`), y lo que hace la app se lee en el código y sus tests. Ver `docs/agents/issue-tracker.md`.
 - **Entorno:** `docker compose up` levanta la app en `http://localhost:8080` con hot reload de templates y JS.
 
 ## Capabilities and Constraints
@@ -72,7 +72,7 @@ Buenos Aires primero, otras ciudades después. Expandirse es una intención, no 
 ## Brand Commitments
 
 - **Nombre:** PlanIt. `Valhalla` es solo el nombre técnico del repo y no aparece en la interfaz.
-- **Logo:** el vector actual de `src/main/webapp/resources/images/logo.svg`. El equipo probó un retrazado y volvió al original (`docs/specs/17-DIS.md`, AC-07).
+- **Logo:** el vector actual de `src/main/webapp/resources/images/logo.svg`. El equipo probó un retrazado y volvió al original.
 - **No están fijados:** la paleta y las tipografías de `brand.css` describen el sistema vigente, pero no son un compromiso permanente. Un refinamiento las conserva; un rediseño puede reemplazarlas.
 - **Voz actual:** español rioplatense con voseo. Es la convención del copy existente, no un compromiso confirmado como intocable.
 
@@ -97,7 +97,7 @@ No hay en el repo testimonios, métricas de uso, prensa ni clientes. No inventar
 
 **WCAG 2.2 AA** es el estándar para toda pantalla nueva o modificada, en tema claro y oscuro. No implica que las pantallas existentes ya lo cumplan.
 
-Además, las specs y guías vigentes ya exigen:
+Además, las guías vigentes ya exigen:
 
 - Uso desde 320 px de ancho sin scroll horizontal del documento.
 - Reordenamiento de paradas también por teclado y en pantalla táctil.

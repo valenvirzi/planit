@@ -22,7 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * E-01 a E-04b de la spec de reorden por drag &amp; drop (29-REO): la manija es un botón de
+ * Reorden por drag &amp; drop: la manija es un botón de
  * pointer events y el reacomodo en vivo, el preview del horario, el teclado, el táctil y los
  * pines se ejercitan sobre el detalle del plan.
  *
@@ -49,7 +49,7 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * E-01 (AC-01, AC-02, AC-03, AC-05): agarrar la manija de la parada 3, llevarla arriba de la
+   * Agarrar la manija de la parada 3, llevarla arriba de la
    * parada 1 y soltar. En vivo la fila ya está primera y el preview del horario le derivó la
    * hora de inicio del plan; al soltar el servidor confirma el POST /reorder y, recargada la
    * página, el orden persiste.
@@ -86,7 +86,7 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * E-02 (AC-09, AC-11): teclado en la manija. Enter levanta (el aria-live anuncia la parada y
+   * Teclado en la manija. Enter levanta (el aria-live anuncia la parada y
    * su posición), ↓ mueve la ranura a la siguiente posición y Enter suelta; el orden persiste y
    * el foco vuelve a la manija de la fila movida para que el siguiente drag por teclado sepa de
    * qué parada habla.
@@ -117,7 +117,7 @@ public class PlanReorderE2E extends E2eBase {
     assertEquals(200, reorder.status(), "el reorden por teclado también se guarda");
     assertThat(page.locator("#reorder-live")).containsText("soltada en la posición 2");
 
-    // [REO] D-7: la manija de la fila movida recupera el foco (antes de recargar, porque el
+    // La manija de la fila movida recupera el foco (antes de recargar, porque el
     // navegador pierde el foco con la navegación).
     assertThat(page.locator("li.place-item").nth(1).locator(".drag-handle")).isFocused();
 
@@ -128,7 +128,7 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * E-03 (AC-10): drag de la manija con un dedo de verdad en viewport de teléfono. Los toques
+   * Drag de la manija con un dedo de verdad en viewport de teléfono. Los toques
    * entran por CDP y no como PointerEvent sintético: así decide el navegador, que es quien corta
    * el arrastre con un {@code pointercancel} si {@code touch-action: none} falta en la manija.
    * La parada 1 arranca fuera de la pantalla: el dedo quieto en el borde tiene que traerla.
@@ -191,7 +191,7 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * E-04 (AC-06): plan con una parada fijada. La parada 3 se fija a las 14:00 por la API, se
+   * Plan con una parada fijada. La parada 3 se fija a las 14:00 por la API, se
    * reordena a la primera ranura y conserva su hora; la parada que le sigue deja de arrancar en
    * la hora de inicio del plan y sale desde el fin de la fijada, tanto en el preview en vivo
    * como en el horario que el servidor recalcula.
@@ -231,7 +231,7 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * E-04b (AC-05, AC-16): el orden no se guardó y, mientras tanto, otra persona quitó la parada que se
+   * El orden no se guardó y, mientras tanto, otra persona quitó la parada que se
    * movía. No queda nada que reintentar: se ve el recorrido de ahora y ninguna otra parada se mueve.
    */
   @Test
@@ -272,7 +272,7 @@ public class PlanReorderE2E extends E2eBase {
   }
 
   /**
-   * [REO] Arranca el drag de la manija con eventos de puntero sintéticos y lo deja a mitad de
+   * Arranca el drag de la manija con eventos de puntero sintéticos y lo deja a mitad de
    * camino (down + move) para que las aserciones de Java vean el reacomodo en vivo antes del
    * drop. El move apunta a la mitad superior de la fila {@code slotRow}: la primera fila cuyo
    * punto medio queda debajo del puntero es esa fila, así que la ranura de inserción es
@@ -307,7 +307,7 @@ public class PlanReorderE2E extends E2eBase {
     );
   }
 
-  /** [REO] Suelta la manija agarrada por {@link #startHandleDrag} y espera el POST /reorder. */
+  /** Suelta la manija agarrada por {@link #startHandleDrag} y espera el POST /reorder. */
   private Response dropHandle() {
     return page.waitForResponse(
       "**/reorder",
@@ -368,13 +368,13 @@ public class PlanReorderE2E extends E2eBase {
     assertEquals(200, api.delete(places + "/" + first, csrf).status());
   }
 
-  /** El scroll vertical de la página, para comparar antes y durante el drag táctil (E-03). */
+  /** El scroll vertical de la página, para comparar antes y durante el drag táctil. */
   private long scrollY() {
     return ((Number) page.evaluate("() => window.scrollY")).longValue();
   }
 
   /**
-   * [REO] E-04: fijar la hora de una parada después de creado el plan. La vista del detalle
+   * Fijar la hora de una parada después de creado el plan. La vista del detalle
    * dibuja el horario read-only, así que el cambio va por PUT al endpoint del itinerario con el
    * token CSRF que la página lleva, tal como lo hace la propia app; el resto de los campos viaja
    * como está para que el PUT no los pise con null. Un PUT con hora deja la parada pinned (el

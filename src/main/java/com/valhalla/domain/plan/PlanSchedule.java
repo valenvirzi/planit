@@ -16,12 +16,12 @@ public class PlanSchedule {
   @Column(name = "eventTime")
   private LocalTime time;
 
-  // [SCH] Hasta que hora se pueden agendar paradas en cada jornada. Default 23:00 para que una
+  // Hasta que hora se pueden agendar paradas en cada jornada. Default 23:00 para que una
   // fila vieja, sin la columna, siga comportandose como un plan de dia completo.
   @Column(name = "day_end_time")
   private LocalTime dayEndTime = LocalTime.of(23, 0);
 
-  // [SCH] Modo con el que el planificador estima los traslados. Caminar es el default: la apuesta
+  // Modo con el que el planificador estima los traslados. Caminar es el default: la apuesta
   // conservadora para un plan sin preferencia explicita.
   @Enumerated(EnumType.STRING)
   @Column(name = "transport_mode")

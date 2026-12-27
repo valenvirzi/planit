@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Unit tests of {@link PrintSheet}: la hoja impresa agrupa por dia, numera globalmente y describe
- * cada parada con horario, categoria, direccion, duracion y el tramo de traslado hacia la siguiente
- * (docs/specs/27-PRINT.md, AC-05 y AC-06).
+ * cada parada con horario, categoria, direccion, duracion y el tramo de traslado hacia la
+ * siguiente.
  */
 public class PrintSheetTest {
 

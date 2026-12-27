@@ -26,7 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * U-10..U-12: el parseo se prueba con un fixture de Overpass, sin red (AC-04, AC-10). El camino
+ * El parseo se prueba con un fixture de Overpass, sin red. El camino
  * HTTP se prueba con un {@link java.net.http.HttpClient} inyectado y el delay del 429 en cero, asi
  * que ningun test duerme ni depende de internet.
  */
@@ -100,8 +100,6 @@ public class HttpOverpassClientTest {
     }
     """;
 
-  // --- U-10 ---
-
   @Test
   public void shouldParseAnOverpassElementIntoAFullOsmPoi() {
     OsmPoi poi = HttpOverpassClient.parsePois(FIXTURE).getFirst();
@@ -118,8 +116,6 @@ public class HttpOverpassClientTest {
     assertThat(poi.osmType(), is("way"));
     assertThat(poi.osmId(), is(1L));
   }
-
-  // --- U-11 ---
 
   @Test
   public void shouldLeaveAbsentTagsNullAndFallBackToTheContactTags() {
@@ -151,8 +147,6 @@ public class HttpOverpassClientTest {
       is("https://bar.example.com")
     );
   }
-
-  // --- U-12 ---
 
   @Test
   public void shouldDiscardElementsWithoutName() {

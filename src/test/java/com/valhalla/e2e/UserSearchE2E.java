@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [USEARCH] T-USEARCH-004: el recorrido completo del buscador de personas.
+ * El recorrido completo del buscador de personas.
  *
  * <p>Arrange: el admin de la seed publica un plan publico. El visitante se registra y usa
  * el buscador del navbar para encontrar al autor por nombre. La fila muestra la cantidad de planes publicos y el boton "Seguir"; el POST vuelve

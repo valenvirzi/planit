@@ -8,13 +8,13 @@ import com.microsoft.playwright.Page;
 import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.Test;
 
-/** "Crear plan" abre la creación desde cualquier página: 02-PLC, AC-20. */
+/** "Crear plan" abre la creación desde cualquier página. */
 public class CreatePlanLinkE2E extends E2eBase {
 
   private static final String CREATE = "/explore?create";
   private static final String PLACE = "MALBA";
 
-  /** E-10: con teclado y en escritorio, del feed al nombre del plan; cancelar y volver. */
+  /** Con teclado y en escritorio, del feed al nombre del plan; cancelar y volver. */
   @Test
   void fromTheFeedTheFormTakesTheFocusAndCancelStaysInExplore() {
     arrange().signInAsAdmin();
@@ -33,7 +33,7 @@ public class CreatePlanLinkE2E extends E2eBase {
     assertThat(page).hasURL(baseUrl() + "/for-you");
   }
 
-  /** E-11: recargar vuelve a mostrar el formulario, con lo que se había cargado. */
+  /** Recargar vuelve a mostrar el formulario, con lo que se había cargado. */
   @Test
   void reloadingKeepsTheFormAndWhatWasTyped() {
     arrange().signInAsAdmin();
@@ -49,7 +49,7 @@ public class CreatePlanLinkE2E extends E2eBase {
     assertThat(name()).hasValue("Borrador");
   }
 
-  /** E-12: sin cuenta y desde un celular, registrarse termina en el formulario a la vista. */
+  /** Sin cuenta y desde un celular, registrarse termina en el formulario a la vista. */
   @Test
   void aNewAccountLandsOnTheFormOnAPhone() {
     newContext(
@@ -73,7 +73,7 @@ public class CreatePlanLinkE2E extends E2eBase {
       .isFocused();
   }
 
-  /** E-13: un lugar en la URL se muestra al lado si entra; uno que no existe no molesta. */
+  /** Un lugar en la URL se muestra al lado si entra; uno que no existe no molesta. */
   @Test
   void aPlaceInTheUrlNeverTakesTheFocusFromTheForm() {
     arrange().signInAsAdmin();

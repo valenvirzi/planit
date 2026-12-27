@@ -16,9 +16,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 /**
- * E-04..E-06: el ABM de places visto desde el navegador. Alta, edicion y baja corren en un solo
+ * El ABM de places visto desde el navegador. Alta, edicion y baja corren en un solo
  * flujo a proposito: el dataset sembrado lo comparten todas las clases E2E y {@code ResetDatabase}
- * ya no borra places, asi que esta suite tiene que dejarlo como lo encontro. La baja (E-06) es la
+ * ya no borra places, asi que esta suite tiene que dejarlo como lo encontro. La baja es la
  * limpieza; si un paso anterior falla, la fila queda con un nombre unico y ninguna otra corrida
  * choca contra ella.
  */
@@ -38,7 +38,7 @@ public class PlaceViewABME2E extends E2eBase {
     PlacesAdminPage places = new PlacesAdminPage(page);
     places.navigateToPlaces();
 
-    // E-04: alta desde /admin/places/new -> aparece en el listado y en /explore.
+    // Alta desde /admin/places/new -> aparece en el listado y en /explore.
     places.clickNewPlace();
     assertThat(placeForm().getHeading(), is("Nuevo lugar"));
     placeForm().typeName(PLACE_NAME);
@@ -56,7 +56,7 @@ public class PlaceViewABME2E extends E2eBase {
     thenExploreShows(PLACE_NAME, "Restaurante", seededPlaces + 1);
     thenExploreDetailsShow(PLACE_NAME);
 
-    // E-05: edicion del nombre y la categoria -> los cambios se ven en las dos vistas.
+    // Edicion del nombre y la categoria -> los cambios se ven en las dos vistas.
     places.navigateToPlaces();
     places.clickEditOnRow(PLACE_NAME);
     assertThat(placeForm().getHeading(), is("Editar lugar"));
@@ -70,7 +70,7 @@ public class PlaceViewABME2E extends E2eBase {
     // El update no pierde los campos opcionales: la tarjeta del sidebar los sigue mostrando.
     thenExploreDetailsShow(EDITED_NAME);
 
-    // E-06: baja desde el ABM -> desaparece de las dos vistas y el dataset vuelve a su tamano.
+    // Baja desde el ABM -> desaparece de las dos vistas y el dataset vuelve a su tamano.
     places.navigateToPlaces();
     places.clickDeleteOnRow(EDITED_NAME);
     places.waitForPath("/admin/places");
@@ -78,7 +78,7 @@ public class PlaceViewABME2E extends E2eBase {
     thenExploreHides(EDITED_NAME, seededPlaces);
   }
 
-  /** AC-16: un punto imposible no sale del form; uno lejano pero posible solo se avisa. */
+  /** Un punto imposible no sale del form; uno lejano pero posible solo se avisa. */
   @Test
   void shouldStopAnImpossiblePointAtItsFieldAndOnlyWarnAboutAFarOne() {
     arrange().signInAsAdmin();

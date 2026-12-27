@@ -15,7 +15,7 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 /**
- * [AUT] El link vigente para elegir una contraseña nueva. La clave es el usuario: hay uno solo por
+ * El link vigente para elegir una contraseña nueva. La clave es el usuario: hay uno solo por
  * cuenta, así que pedir otro reemplaza al anterior y usarlo borra la fila.
  *
  * <p>Guarda hashes: el token en claro solo existe en el correo. {@code accountHash} es la huella del

@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<!-- Vista publica read-only de un plan compartido [PVP]. Es el destino de /plans/{id}/public:
+<!-- Vista publica read-only de un plan compartido. Es el destino de /plans/{id}/public:
      no hereda los formularios de edicion de pages/plans/detail.html. Usa el modelo que arma
      PlanController.showPublicPlan: @plan + itineraryPlaces (con latitude/longitude para el
      mapa) + printDays (dias y traslados) + administratorName + participantCount + los flags de
@@ -118,7 +118,7 @@
       </script>
     </div>
 
-    <!-- AC-21: la sesión de este navegador terminó y el plan se ve como invitado. Va en el flujo y no
+    <!-- La sesión de este navegador terminó y el plan se ve como invitado. Va en el flujo y no
          flotando, así no tapa la barra de acciones del celular. Toma el foco como el aviso de arriba
          y por lo mismo. No dice que el plan sea de quien lo abre: sin sesión no se sabe. -->
     <div th:if="${sessionClosed}" id="session-closed" role="group" aria-labelledby="session-closed-text"
@@ -138,7 +138,7 @@
       </script>
     </div>
 
-    <!-- [DIS] Primero lo que pregunta quien abre el link: qué hacemos y a qué hora. En celular va
+    <!-- Primero lo que pregunta quien abre el link: qué hacemos y a qué hora. En celular va
          todo en una columna y en este orden: nombre, fecha, resumen, paradas, mapa, el resto y las
          acciones. Desde lg la misma secuencia ocupa dos columnas: el recorrido a la izquierda y a
          su lado, en el mismo orden, el mapa, el resto y las acciones. El HTML está escrito una sola
@@ -156,7 +156,7 @@
             th:if="${plan.eventTime != null}"
             th:text="${#temporals.format(plan.eventTime, 'HH:mm')}">11:00</time></p>
         <p class="mt-2" th:if="${isPast}" data-plan-past><span class="badge-app">Ya pasó</span></p>
-        <!-- [SCH] El resumen del itinerario es el mismo que el del detalle (mismo modelo,
+        <!-- El resumen del itinerario es el mismo que el del detalle (mismo modelo,
              itinerarySummary); sin paradas todavia, ese dato no se dibuja. -->
         <p class="mt-1 text-gray-600 tabular-nums" th:if="${itinerarySummary.stopCount > 0}"
           th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</p>
@@ -164,7 +164,7 @@
         <section class="mt-6" aria-labelledby="itinerary-heading">
           <h2 id="itinerary-heading" class="text-xl font-semibold text-gray-900">Itinerario</h2>
 
-          <!-- [PRINT] Los dias, los horarios y los traslados salen de `printDays`, el mismo modelo que
+          <!-- Los dias, los horarios y los traslados salen de `printDays`, el mismo modelo que
                imprime la hoja; el resto de cada parada, de itineraryPlaces, por su numero. El dia se
                escribe si hay mas de uno, o si no es el que ya dice el encabezado de la pagina. -->
           <th:block th:each="day : ${printDays}">
@@ -172,7 +172,7 @@
               th:if="${#lists.size(printDays) > 1 or (day.date != null and day.date != plan.eventDate)}"
               th:text="${'Día ' + day.number + (day.date == null ? '' : ' · ' + #strings.unCapitalize(@planDates.day(day.date)))}">Día 1 · jueves 31 de diciembre</h3>
 
-            <!-- [DIS] La parada es la misma fila .place-card del landing y del detalle: orden, hora,
+            <!-- La parada es la misma fila .place-card del landing y del detalle: orden, hora,
                  nombre y direccion. Es una lista de lectura, asi que no reacciona al cursor. -->
             <ol class="mt-3">
               <li th:each="entry : ${day.stops}" data-plan-stop
@@ -192,7 +192,7 @@
                       <span th:if="${stop.category != null and !#strings.isEmpty(stop.address)}" aria-hidden="true">·</span>
                       <span th:if="${!#strings.isEmpty(stop.address)}" th:text="${stop.address}">Dirección</span>
                     </p>
-                    <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCIÓN del lugar (la
+                    <!-- Cómo llegar: directions de Google Maps usando la DIRECCIÓN del lugar (la
                          misma que se muestra en la ficha), no la coordenada: así Google Maps abre
                          la ficha del lugar y no un punto suelto. El nombre delante desambigua direcciones vagas. Sin dirección va a la
                          coordenada, y sin ninguna de las dos no hay link (Directions). -->
@@ -201,7 +201,7 @@
                       target="_blank" rel="noopener">Cómo llegar<span class="sr-only" th:text="${' a ' + stop.name}"></span></a>
                   </div>
                 </div>
-                <!-- [SCH] El viaje hasta la parada que sigue explica el hueco entre los dos horarios. -->
+                <!-- El viaje hasta la parada que sigue explica el hueco entre los dos horarios. -->
                 <p class="flex items-center gap-5 py-1.5 pl-[1.5625rem] text-sm tabular-nums text-gray-600" data-plan-leg
                   th:if="${entry.leg != null}">
                   <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
@@ -235,17 +235,16 @@
           <p class="mt-3 max-w-prose whitespace-pre-line break-words text-gray-700" th:if="${!#strings.isEmpty(plan.description)}"
             th:text="${plan.description}"></p>
 
-          <!-- Metadatos del plan: quien lo creo (AC-03) y cuanta gente va, incluida esa
-               persona. Es el unico dato de participantes que sale al HTML: ni emails ni la lista
-               (13-PVP). -->
+          <!-- Metadatos del plan: quien lo creo y cuanta gente va, incluida esa
+               persona. Es el unico dato de participantes que sale al HTML: ni emails ni la lista. -->
           <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
             <span th:if="${plan.active}" class="badge-app badge-app--info">Plan público</span>
-            <!-- [PABM] AC-25: solo quien es parte del plan llega hasta acá con el plan desactivado. -->
+            <!-- Solo quien es parte del plan llega hasta acá con el plan desactivado. -->
             <span th:unless="${plan.active}" class="badge-app badge-app--warn">Desactivado por PlanIt</span>
             <span class="min-w-0 break-words" th:if="${plan.administrator != null}"
               th:with="author=${#strings.isEmpty(administratorName) ? 'Alguien' : administratorName}">
               Creado por:
-              <!-- [PROF] AC-22/PROF-014: el autor del plan linkea a su perfil publico, si abre. -->
+              <!-- El autor del plan linkea a su perfil publico, si abre. -->
               <a th:if="${administratorId != null}" th:href="@{/profile/{id}(id=${administratorId})}" class="link link--alone inline-block max-w-full py-1 font-medium"
                 th:text="${author}"></a>
               <span th:unless="${administratorId != null}" class="font-medium text-gray-900" th:text="${author}"></span>
@@ -257,12 +256,12 @@
           <!-- Sin importes ni aclaracion, el presupuesto no se dibuja. -->
           <th:block th:replace="~{components/plan-budget :: estimate}"></th:block>
 
-          <!-- [CAL] Con sesion es el widget de voto; sin sesion, el soft gate del login (16-CAL.md). -->
+          <!-- Con sesion es el widget de voto; sin sesion, el soft gate del login. -->
           <div class="mt-4" data-plan-rating>
             <th:block th:replace="~{components/rating :: widget(${plan.id}, ${myRating}, ${ratingAverage}, ${ratingCount}, ${isLogged}, ${currentPath}, ${ratingSaved})}"></th:block>
           </div>
 
-          <!-- [MARK] Toggle de Guardados: con sesion se puede guardar para clonar despues. -->
+          <!-- Toggle de Guardados: con sesion se puede guardar para clonar despues. -->
           <div class="mt-4 flex flex-wrap items-center gap-2">
             <button
               th:if="${plan.active}"
@@ -274,7 +273,7 @@
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
               Compartir
             </button>
-            <!-- [PRINT] Mismo boton que el detalle: el dialogo del navegador imprime o guarda PDF. -->
+            <!-- Mismo boton que el detalle: el dialogo del navegador imprime o guarda PDF. -->
             <button
               type="button"
               data-print-plan
@@ -290,7 +289,7 @@
           </div>
         </section>
 
-        <!-- [PVP] Cierre para quien llego por el link y no tiene cuenta: donde esta y que cambia si
+        <!-- Cierre para quien llego por el link y no tiene cuenta: donde esta y que cambia si
              crea una. Solo lo que es cierto: leer no la pide, sumarse si. -->
         <section class="mt-2 mb-6" th:if="${!isLogged}" data-guest-note aria-labelledby="guest-heading">
           <h2 id="guest-heading" class="text-xl font-semibold text-gray-900">¿Qué es PlanIt?</h2>
@@ -306,7 +305,7 @@
              el logueado, no un texto propio.
              La decision vive en el model (isLogged et al.), no en #authentication: con anonimo
              ese objeto existe y "#authentication != null" seria true.
-             [DIS] Sumarse es la accion principal; clonar es la alternativa y va neutra. Si el plan ya
+             Sumarse es la accion principal; clonar es la alternativa y va neutra. Si el plan ya
              paso, clonar es la unica y va rellena.
              Es lo ultimo de la pagina y, si no entra en pantalla, en una columna queda pegada al borde
              de abajo (.plan-actions--pinned): ocupa su propio lugar, asi que nunca tapa el final. Mientras
@@ -405,7 +404,7 @@
     <script type="module" th:src="@{/js/pages/plans-public.js}"></script>
     <script th:src="@{/js/share-plan.js}"></script>
 
-    <!-- [PRINT] Hoja imprimible compartida con el detalle: el mismo fragmento y el mismo
+    <!-- Hoja imprimible compartida con el detalle: el mismo fragmento y el mismo
          `printDays`. En pantalla no se ve; en impresion reemplaza a la vista. -->
     <div th:replace="~{components/print-sheet :: sheet}"></div>
   </main>

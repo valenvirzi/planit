@@ -27,7 +27,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * [AUT] AC-25: frena a quien prueba contraseñas o crea cuentas en serie. Cuenta por dirección y por
+ * Frena a quien prueba contraseñas o crea cuentas en serie. Cuenta por dirección y por
  * form, y no por cuenta: bloquear una cuenta le daría a cualquiera la forma de dejar afuera a otro.
  *
  * <p>En desarrollo está apagado: las pruebas E2E entran cientos de veces desde la misma máquina.

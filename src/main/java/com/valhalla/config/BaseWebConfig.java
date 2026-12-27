@@ -56,7 +56,7 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
 
   @Override
   public void addResourceHandlers(final ResourceHandlerRegistry registry) {
-    // [STD] Sin Cache-Control, el navegador aplica frescura heurística sobre estos archivos y
+    // Sin Cache-Control, el navegador aplica frescura heurística sobre estos archivos y
     // puede servir un plans-detail.js viejo contra un template nuevo: los @click nuevos
     // (openParticipants/openRequests) quedaban sin handler y los botones "Ver" no hacían nada.
     // no-cache no desactiva la caché: obliga a revalidar y el 304 mantiene la descarga barata.

@@ -1,4 +1,4 @@
-<!-- [CAL] Componente de calificaciones (16-CAL.md). Los estilos compartidos
+<!-- Componente de calificaciones. Los estilos compartidos
      (.rating-stars-base, .rating-stars-fill, .star-glyph y los del widget) viven una sola vez
      en el bloque de Tailwind de layouts/base.html: este archivo solo trae markup.
 
@@ -18,11 +18,11 @@
      :: widget(planId, myRating, average, count, isLogged, currentPath, saved)
      Con sesion son dos datos con su rotulo: "Tu calificación", las estrellas con las que se vota, y
      "Promedio", con el numero, una sola estrella y la cantidad. Las estrellas dicen solo el puntaje
-     propio: vacias hasta que la persona vota (AC-03). Tocar una estrella vota en un paso (AC-01).
-     Con el teclado, elegir y votar son dos pasos (AC-14): las flechas mueven la seleccion sin
+     propio: vacias hasta que la persona vota. Tocar una estrella vota en un paso.
+     Con el teclado, elegir y votar son dos pasos: las flechas mueven la seleccion sin
      enviar nada y el boton Calificar la confirma. Sin JS ese boton esta siempre.
-     saved es la confirmacion del voto recien guardado, o null (AC-15).
-     Sin sesion (AC-05) las estrellas pintan el promedio y son el link al login, que conserva la
+     saved es la confirmacion del voto recien guardado, o null.
+     Sin sesion las estrellas pintan el promedio y son el link al login, que conserva la
      vuelta (?redirect=) igual que los CTAs.
 
      Regla de uso: los resumenes de plan (cards del feed, sidebar de /explore) solo consumen
@@ -110,9 +110,9 @@
     <p id="rating-saved-text" th:text="${saved}">Guardamos tu calificación: 4 estrellas.</p>
   </div>
 
-  <!-- Sin sesion (AC-05): las estrellas del promedio envueltas en el link al login conservando la
+  <!-- Sin sesion: las estrellas del promedio envueltas en el link al login conservando la
        vuelta (?redirect=). Ese es el soft gate: el click lo primero manda a sesion y al volver ya
-       puede votar. El POST anonimo no existe (AC-13) y no se renderiza ningun form. -->
+       puede votar. El POST anonimo no existe y no se renderiza ningun form. -->
   <a th:unless="${isLogged}" class="rating-widget-anon cursor-pointer"
     th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}">
     <span class="relative inline-block select-none text-2xl leading-none" role="img"

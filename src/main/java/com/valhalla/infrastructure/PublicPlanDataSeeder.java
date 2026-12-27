@@ -28,17 +28,17 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
 
 /**
- * [PPV] Usuarios y planes fantasma para que el feed nunca arranque vacio: como el muro de
+ * Usuarios y planes fantasma para que el feed nunca arranque vacio: como el muro de
  * Instagram, el valor de la vista es ver que otros publicaron y decidir si lo usas, lo editas o
  * armas el tuyo.
  *
  * <p>Apagado por defecto — las suites de test (HSQLDB) y el arranque normal no lo quieren cerca.
  * Se enciende con {@code -Dseed.demoPlans=true}, que es lo que hace {@code docker-dev.sh} en el
  * perfil dev. Es idempotente: si los fantasmas ya existen, no vuelve a crear ni usuarios ni
- * planes; las calificaciones fantasma ([CAL]) se completan aparte, por si la base viene de una
+ * planes; las calificaciones fantasma se completan aparte, por si la base viene de una
  * corrida anterior a que el seeder las sembrara.
  *
- * <p>[SCH] Los itinerarios demo salen con horario derivado: cada parada trae su duracion de la
+ * <p>Los itinerarios demo salen con horario derivado: cada parada trae su duracion de la
  * categoria y las horas las calcula {@link PlanScheduleCalculator} con la ventana y el modo del
  * plan, en vez de venir escritas a mano aca.
  */
@@ -90,14 +90,14 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
     List<RatingSeed> ratings
   ) {}
 
-  /** [CAL] Calificacion fantasma: el fantasma en el indice {@code raterIndex} da score estrellas. */
+  /** Calificacion fantasma: el fantasma en el indice {@code raterIndex} da score estrellas. */
   private record RatingSeed(int raterIndex, int score) {}
 
-  /** [FOLLOW] Arista demo: el fantasma {@code followerIndex} sigue al {@code followedIndex}. */
+  /** Arista demo: el fantasma {@code followerIndex} sigue al {@code followedIndex}. */
   private record FollowSeed(int followerIndex, int followedIndex) {}
 
   /**
-   * [FOLLOW] Relaciones demo entre fantasmas: el scope Siguiendo arranca con al menos dos planes
+   * Relaciones demo entre fantasmas: el scope Siguiendo arranca con al menos dos planes
    * publicos (lucia sigue a mateo y a sofia, duenos de GHOST002 y GHOST003).
    */
   private static final List<FollowSeed> FOLLOWS = List.of(
@@ -107,7 +107,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
     new FollowSeed(2, 3)
   );
 
-  /** [SCH] Los seis planes demo comparten la misma ventana: el dia cierra a las 23:00. */
+  /** Los seis planes demo comparten la misma ventana: el dia cierra a las 23:00. */
   private static final String DAY_END = "23:00";
 
   private static final List<GhostPlan> PLANS = List.of(
@@ -122,7 +122,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
       0,
       List.of(1, 2),
       List.of("MALBA", "Planetario Galileo Galilei"),
-      // [CAL] promedio 4.0 con 4 votos, ninguno del owner: el feed luce con agregados variados
+      // Promedio 4.0 con 4 votos, ninguno del owner: el feed luce con agregados variados
       List.of(
         new RatingSeed(1, 5),
         new RatingSeed(2, 4),
@@ -141,7 +141,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
       1,
       List.of(3),
       List.of("La Viruta"),
-      List.of() // sin calificaciones: cubre el estado vacio de la fila (AC-07) en el demo
+      List.of() // sin calificaciones: cubre el estado vacio de la fila en el demo
     ),
     new GhostPlan(
       "GHOST003",
@@ -180,7 +180,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
       4,
       List.of(0),
       List.of("Cerveceria General San Martin"),
-      // [CAL] promedio 3.7 con 3 votos: el owner califica su propio plan (AC-06),
+      // Promedio 3.7 con 3 votos: el owner califica su propio plan,
       // un participante le pega 4 y un tercero ajeno al plan le pega 2
       List.of(new RatingSeed(4, 5), new RatingSeed(0, 4), new RatingSeed(2, 2))
     ),
@@ -195,7 +195,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
       0,
       List.of(1),
       List.of("Parrilla Don Julio", "Plaza Serrano"),
-      // [CAL] promedio 4.5 con 2 votos, con media estrella en el relleno (4.5 -> 90%)
+      // Promedio 4.5 con 2 votos, con media estrella en el relleno (4.5 -> 90%)
       List.of(new RatingSeed(3, 4), new RatingSeed(1, 5))
     )
   );
@@ -256,7 +256,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
       for (GhostPlan data : PLANS) {
         seedRatings(savePlan(data, ghosts, placesByName), data, ghosts);
       }
-      // [FOLLOW] Relaciones demo: el scope Siguiendo del feed arranca con contenido real.
+      // Relaciones demo: el scope Siguiendo del feed arranca con contenido real.
       seedFollows(ghosts);
       if (LOGGER.isLoggable(Level.INFO)) {
         LOGGER.info(
@@ -271,7 +271,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
     seeded = true;
     Map<String, User> ghosts = existingGhosts();
     int added = completeRatings(ghosts);
-    // [FOLLOW] Misma logica para las relaciones: solo se crean las que faltan (AC-14).
+    // Misma logica para las relaciones: solo se crean las que faltan.
     seedFollows(ghosts);
     if (added > 0 && LOGGER.isLoggable(Level.INFO)) {
       LOGGER.info("Public demo ratings topped up: " + added);
@@ -342,7 +342,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
       PlanPlace entry = new PlanPlace();
       entry.setPlace(place);
       entry.setSortOrder(order);
-      // [SCH] La duracion del demo es la de su categoria, explicita para que el horario quede
+      // La duracion del demo es la de su categoria, explicita para que el horario quede
       // estable aunque cambien los defaults del catalogo.
       entry.setDurationMinutes(PlanScheduleCalculator.defaultDurationMinutes(place.getCategory()));
       order++;
@@ -355,7 +355,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
   }
 
   /**
-   * [SCH] El seeder no inventa horas a mano: las deriva con la misma calculadora que usa el resto
+   * El seeder no inventa horas a mano: las deriva con la misma calculadora que usa el resto
    * del sistema, con la ventana y el modo de traslado del plan. Asi el itinerario demo se ve igual
    * que uno armado desde el form, y cambiar una duracion del catalogo mueve las horas solas.
    */
@@ -391,7 +391,7 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
   }
 
   /**
-   * [CAL] Da de alta las calificaciones fantasma del plan que falten: idempotente por par
+   * Da de alta las calificaciones fantasma del plan que falten: idempotente por par
    * (plan, rater) con la misma unique constraint que la tabla, asi una base ya sembrada no
    * duplica ni pisa nada.
    *
@@ -411,8 +411,8 @@ public class PublicPlanDataSeeder implements ApplicationListener<ContextRefreshe
   }
 
   /**
-   * [FOLLOW] Siembra las relaciones demo que falten. Idempotente por par (follower, followed):
-   * el unique de la tabla es la ultima defensa, esta consulta es la primera (AC-14).
+   * Siembra las relaciones demo que falten. Idempotente por par (follower, followed):
+   * el unique de la tabla es la ultima defensa, esta consulta es la primera.
    *
    * @return la cantidad de relaciones nuevas
    */

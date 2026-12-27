@@ -47,17 +47,17 @@ public interface PlanService {
   record SentJoinRequest(UUID planId, String planName, LocalDate sentOn) {}
 
   Plan createPlan(Plan plan, String ownerEmail);
-  /** [APL] El plan que ya salió de un borrador de esa persona, si se había creado. */
+  /** El plan que ya salió de un borrador de esa persona, si se había creado. */
   Optional<Plan> getPlanFromDraft(UUID draftId, String ownerEmail);
   List<Plan> getPlansByUserEmail(String ownerEmail);
   List<Plan> getPublicPlans();
   /**
-   * [FOLLOW] Planes publicos de los autores indicados: la fuente del scope Siguiendo. Conjunto
+   * Planes publicos de los autores indicados: la fuente del scope Siguiendo. Conjunto
    * vacio cuando no se sigue a nadie; el orden y los filtros siguen siendo de {@code PlanDiscovery}.
    */
   List<Plan> getPublicPlansByAdministrators(Collection<UUID> administratorIds);
   /**
-   * [PSHARE] Los planes PUBLICOS que incluyen un lugar: los que lista la ficha /places/{id}.
+   * Los planes PUBLICOS que incluyen un lugar: los que lista la ficha /places/{id}.
    * Mismo filtro de visibilidad que {@link #getPublicPlans()} (solo publicos y activos).
    */
   List<Plan> getPublicPlansByPlaceId(UUID placeId);
@@ -143,14 +143,14 @@ public interface PlanService {
   void publishPlan(UUID id, String userEmail);
   void updatePlanName(UUID id, String name, String ownerEmail);
   void deleteOwnedPlan(UUID id, String ownerEmail);
-  /** [CLO] Copia propia y editable de un plan accesible: nuevo dueÃ±o, nuevo shortCode. */
+  /** Copia propia y editable de un plan accesible: nuevo dueÃ±o, nuevo shortCode. */
   Plan clonePlan(UUID id, String clonerEmail);
-  /** [TOP] Participantes por plan, para el ranking del feed. Vacio si no hay ids. */
+  /** Participantes por plan, para el ranking del feed. Vacio si no hay ids. */
   Map<UUID, Long> getParticipantCounts(Collection<UUID> planIds);
-  /** [PAGE-008] Orden global calculado en persistencia, devuelve solo los IDs rankeados. */
+  /** Orden global calculado en persistencia, devuelve solo los IDs rankeados. */
   List<UUID> orderPublicPlanIdsByPopularity(Collection<UUID> planIds);
 
-  // [PABM] Operaciones del ABM de admin (AC-01 a AC-11): sin chequeo de ownership, el admin de
+  // Operaciones del ABM de admin: sin chequeo de ownership, el admin de
   // la plataforma gestiona cualquier plan, incluidos participantes y settings.
   /**
    * Una página de todos los planes, filtrada por nombre del plan o por dueño (nombre, apellido o
@@ -173,7 +173,7 @@ public interface PlanService {
   void changeParticipantRoleAny(UUID id, String participantEmail, String role);
   void removeParticipantAny(UUID id, String participantEmail, String adminEmail);
   /**
-   * [PABM] AC-20: invitaciÃ³n desde el admin. ActÃºa con la autoridad del dueÃ±o del plan, asÃ­ que
+   * InvitaciÃ³n desde el admin. ActÃºa con la autoridad del dueÃ±o del plan, asÃ­ que
    * las reglas de {@link #inviteParticipant(UUID, String, String, String, String)} no cambian.
    */
   void inviteParticipantAny(UUID id, String participantEmail, String role);

@@ -39,7 +39,7 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
     registerHiddenHttpMethodFilter(servletContext);
     registerWholeTextFilter(servletContext);
     // Keeps Spring Security's SessionRegistry in step with the container: without this listener,
-    // expired or logged-out sessions are never removed from the registry (AC-13).
+    // expired or logged-out sessions are never removed from the registry.
     servletContext.addListener(new HttpSessionEventPublisher());
     protectSessionCookie(servletContext, System.getenv("APP_BASE_URL"));
   }

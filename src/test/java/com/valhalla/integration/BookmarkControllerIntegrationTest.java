@@ -45,7 +45,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
 
 /**
- * [MARK] Integration coverage of "Guardados" (docs/specs/20-MARK.md, I-01..I-14): the MVC and REST
+ * Integration coverage of "Guardados": the MVC and REST
  * endpoints against a real database, the snapshot that survives the plan, the three card states and
  * the surfaces that show the toggle.
  *
@@ -111,7 +111,7 @@ public class BookmarkControllerIntegrationTest {
     this.otherId = other.getId();
   }
 
-  // --- I-01: guardar desde el form MVC ---
+  // --- Guardar desde el form MVC ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -128,7 +128,7 @@ public class BookmarkControllerIntegrationTest {
     );
   }
 
-  // --- I-02: el guardado persiste el snapshot ---
+  // --- El guardado persiste el snapshot ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -149,7 +149,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(bookmark.getPlaces().get(1).getSortOrder(), is(2));
   }
 
-  // --- I-03: guardar dos veces no duplica ---
+  // --- Guardar dos veces no duplica ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -162,7 +162,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(this.planBookmarkRepository.findByUserId(this.selfId), hasSize(1));
   }
 
-  // --- I-04: un plan privado responde como un id inexistente ---
+  // --- Un plan privado responde como un id inexistente ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -175,7 +175,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(this.planBookmarkRepository.findByUserId(this.selfId), hasSize(0));
   }
 
-  // --- I-05: quitar borra el guardado ---
+  // --- Quitar borra el guardado ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -190,7 +190,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(this.planBookmarkRepository.findByUserId(this.selfId), hasSize(0));
   }
 
-  // --- I-06: la seccion Guardados del perfil propio ---
+  // --- La seccion Guardados del perfil propio ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -216,7 +216,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(not(containsString("data-bookmark-badge"))));
   }
 
-  // --- I-07: el plan borrado deja la card con badge y tooltip (snapshot) ---
+  // --- El plan borrado deja la card con badge y tooltip (snapshot) ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -239,7 +239,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Podés clonarlo para seguir usándolo")));
   }
 
-  // --- I-08: el plan que paso a privado deja la card con badge "Privado" ---
+  // --- El plan que paso a privado deja la card con badge "Privado" ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -258,7 +258,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Podés clonarlo para seguir usándolo")));
   }
 
-  // --- I-09: clonar un plan borrado reconstruye la copia desde el snapshot ---
+  // --- Clonar un plan borrado reconstruye la copia desde el snapshot ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -297,7 +297,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(copy.getPlanPlaces().get(0).getPlace().getName(), is(PLAN_NAME + " lugar 1"));
   }
 
-  // --- I-10: los guardados no se ven en el perfil de otro ---
+  // --- Los guardados no se ven en el perfil de otro ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -312,7 +312,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(not(containsString("Clonar plan"))));
   }
 
-  // --- I-11: el modal del navbar linkea al ancla ---
+  // --- El modal del navbar linkea al ancla ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -323,7 +323,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("href=\"/profile#bookmarks\"")));
   }
 
-  // --- I-12: el icono se pinta relleno o de contorno segun el estado ---
+  // --- El icono se pinta relleno o de contorno segun el estado ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -350,7 +350,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("aria-label=\"Guardar " + PLAN_NAME + "\"")));
   }
 
-  // --- I-22: el boton se llama igual guardado o no ---
+  // --- El boton se llama igual guardado o no ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -399,7 +399,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(path, button, not(containsString("Quitar")));
   }
 
-  // --- I-13: el toggle REST del sidebar ---
+  // --- El toggle REST del sidebar ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -421,7 +421,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("Not found")));
   }
 
-  // --- I-14: el toggle conserva el form POST para cuando no hay JavaScript ---
+  // --- El toggle conserva el form POST para cuando no hay JavaScript ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -441,7 +441,7 @@ public class BookmarkControllerIntegrationTest {
     assertThat(saved, containsString("action=\"/bookmarks/" + planId + "/remove\""));
   }
 
-  // --- I-21: solo se pregunta antes de quitar lo que no se puede volver a guardar ---
+  // --- Solo se pregunta antes de quitar lo que no se puede volver a guardar ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)
@@ -462,7 +462,7 @@ public class BookmarkControllerIntegrationTest {
       .andExpect(content().string(containsString("data-confirm-title=\"¿Quitar “" + PLAN_NAME)));
   }
 
-  // --- [SAVES] contador global de guardados en las cards ---
+  // --- Contador global de guardados en las cards ---
 
   @Test
   @WithMockUser(username = SELF_EMAIL)

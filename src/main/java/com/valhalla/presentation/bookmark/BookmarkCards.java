@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * [MARK] Modelo Thymeleaf de una card de Guardados.
+ * Modelo Thymeleaf de una card de Guardados.
  *
  * <p>Traduce el read model del dominio a lo unico que la vista necesita: los textos del badge y
  * del tooltip son copy de presentacion, no reglas de negocio. El estado se muestra con la misma
@@ -15,7 +15,7 @@ import java.util.Map;
  */
 public final class BookmarkCards {
 
-  /** AC-11/AC-12: mismo aviso para "Eliminado" y "Privado", la salida es clonar. */
+  /** Mismo aviso para "Eliminado" y "Privado", la salida es clonar. */
   public static final String UNAVAILABLE_TOOLTIP =
     "El plan original ya no está disponible. Podés clonarlo para seguir usándolo.";
 

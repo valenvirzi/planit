@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** [MARK] Unit tests of the bookmark aggregate: snapshot copy and display name. */
+/** Unit tests of the bookmark aggregate: snapshot copy and display name. */
 public class PlanBookmarkTest {
 
   private static final UUID PLAN_ID = UUID.fromString("0192f0a1-0000-7000-8000-00000000000a");

@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * [SCH] Resumen de lectura del itinerario: cuantas paradas tiene el plan, cuánto tiempo total
+ * Resumen de lectura del itinerario: cuantas paradas tiene el plan, cuánto tiempo total
  * lleva (visitas mas traslados) y cuántos kilometros de traslado acumula.
  *
  * <p>Es una funcion pura que se apoya en la misma calculadora que deriva el horario

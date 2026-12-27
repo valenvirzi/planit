@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SCH] El detalle recalcula el resumen del itinerario en el navegador y la vista compartida lo
+ * El detalle recalcula el resumen del itinerario en el navegador y la vista compartida lo
  * recibe del servidor: los dos dicen lo mismo solo si {@code lib/plan-schedule.js} usa los mismos
  * valores que {@link PlanScheduleCalculator}. Que además hagan la misma cuenta lo comprueba
  * {@code PlanDetailMapE2E} con las dos páginas a la vista.

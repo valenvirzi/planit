@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * [FOLLOW] Acceso a las relaciones de seguimiento entre usuarios.
+ * Acceso a las relaciones de seguimiento entre usuarios.
  *
  * <p>No hay coleccion navegable en {@link User}: las listas llegan ordenadas por nombre
  * desde la consulta, no por un {@code sort} en memoria.

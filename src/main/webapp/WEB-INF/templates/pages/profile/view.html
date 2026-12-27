@@ -6,14 +6,14 @@
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
-  <!-- [PROF] Vista publica de un perfil (AC-13): read-only, SIN email ni rol, abierta tambien a
+  <!-- Vista publica de un perfil: read-only, SIN email ni rol, abierta tambien a
        anonimos (v2.3). La superficie propia vive en edit.html, este es solo el escaparate. -->
   <main class="flex-1 px-4 py-6">
     <div class="mx-auto max-w-3xl space-y-6">
 
       <div class="panel p-6 sm:p-8">
         <div class="flex flex-wrap items-center gap-4">
-          <!-- [PROF] Avatar: la inicial va siempre en el disco y la foto encima, absoluta. Si la
+          <!-- Avatar: la inicial va siempre en el disco y la foto encima, absoluta. Si la
                URL persistida no responde (una galeria fuera del contexto, un https caido) el
                onerror se borra a si mismo y queda la inicial: nunca el icono roto. -->
           <span role="img" th:attr="aria-label=${profileName}"
@@ -26,14 +26,14 @@
                se parte; un nombre normal sigue al lado del avatar. -->
           <div class="max-w-full flex-1">
             <h1 class="break-words text-2xl font-semibold text-gray-900" th:text="${profileName}">Nombre</h1>
-            <!-- [FOLLOW] AC-04: los dos contadores son los reales, no el placeholder de [PROF]. -->
+            <!-- Los dos contadores son los reales. -->
             <p class="text-sm text-gray-600">
               <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
             </p>
           </div>
 
-          <!-- [FOLLOW] AC-01/AC-13: seguir es un POST con CSRF y la identidad sale de la sesion;
-               el path solo nombra al seguido. AC-10: el anonimo hace soft gate al login. -->
+          <!-- Seguir es un POST con CSRF y la identidad sale de la sesion;
+               el path solo nombra al seguido. El anonimo hace soft gate al login. -->
           <div sec:authorize="isAuthenticated()"
             th:with="action=${isFollowing} ? @{/profile/{id}/unfollow(id=${owner.id})} : @{/profile/{id}/follow(id=${owner.id})}">
             <form th:replace="~{components/follow-button :: form(${action}, ${isFollowing}, ${profileName}, true, 'btn-follow', null)}"></form>
@@ -51,13 +51,13 @@
       <section class="space-y-4">
         <h2 class="text-lg font-semibold text-gray-900">Planes públicos</h2>
 
-        <!-- [PROF] AC-15: unicamente los plans PUBLICOS del dueno (PlanFeedCards.planCard, el
+        <!-- Unicamente los plans PUBLICOS del dueno (PlanFeedCards.planCard, el
              mismo payload del feed /for-you), con el link a la vista publica del plan. -->
         <div th:if="${!profilePlans.isEmpty()}" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <article th:each="plan : ${profilePlans}"
             class="plan-card">
-            <!-- [MARK] Guardar para clonar despues. Fuera del <a> (un form dentro de un anchor es
-                 HTML invalido); sin sesion el fragmento no se monta (AC-05). -->
+            <!-- Guardar para clonar despues. Fuera del <a> (un form dentro de un anchor es
+                 HTML invalido); sin sesion el fragmento no se monta. -->
             <div class="absolute right-3 top-3 z-10 flex items-center gap-2">
               <button type="button" data-share-plan
                 th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}, aria-label=|Compartir ${plan.name}|"
@@ -91,7 +91,7 @@
                   <p th:if="${plan.ratingAverage != null}" class="rating-line flex items-center gap-1.5">
                     <th:block th:replace="~{components/rating :: indicator(${plan.ratingAverage}, ${plan.ratingCount}, 'text-base', 'text-xs', true)}"></th:block>
                   </p>
-                  <!-- [SAVES] Sin sesion no hay toggle, pero la cifra es publica: dato de la card. -->
+                  <!-- Sin sesion no hay toggle, pero la cifra es publica: dato de la card. -->
                   <p th:if="${!canBookmark and plan.bookmarkCount > 0}" data-bookmark-count="true"
                     class="flex items-center gap-1.5">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
@@ -110,8 +110,8 @@
         </div>
       </section>
 
-      <!-- [FOLLOW] AC-05: las dos listas del perfil, cada entrada con avatar, nombre y link al
-           perfil del usuario. Sin email ni rol (AC-12) y sin paginacion (limitacion aceptada). -->
+      <!-- Las dos listas del perfil, cada entrada con avatar, nombre y link al
+           perfil del usuario. Sin email ni rol y sin paginacion (limitacion aceptada). -->
       <section id="follow" class="panel p-6 sm:p-8">
         <h2 class="text-lg font-semibold text-gray-900">Seguidores y seguidos</h2>
         <p class="mt-1 text-sm text-gray-600">

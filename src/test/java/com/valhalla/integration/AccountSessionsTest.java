@@ -26,9 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [LOG] AC-13 y AC-19: una cuenta puede estar abierta en varios dispositivos a la vez, y cambiar su
- * contraseña, su correo o su rol cierra las sesiones que ya no corresponden. Escenarios I-35..I-42 de
- * 01-LOG.
+ * Una cuenta puede estar abierta en varios dispositivos a la vez, y cambiar su
+ * contraseña, su correo o su rol cierra las sesiones que ya no corresponden.
  */
 @WebIntegrationTest
 @Transactional

@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class CurrentUserControllerAdvice implements NavbarModel {
 
   /**
-   * [NAV] Prefijo de ruta → sección del navbar. Ningún prefijo contiene a otro. La vista pública
+   * Prefijo de ruta → sección del navbar. Ningún prefijo contiene a otro. La vista pública
    * de un plan, dentro de {@code /plans}, no tiene sección: ver {@link #navSection}.
    */
   private static final List<Map.Entry<String, String>> NAV_SECTIONS = List.of(
@@ -118,7 +118,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   }
 
   /**
-   * [NOTIF] AC-05: cantidad de notificaciones leidas-por-el-usuario para el badge de la campana.
+   * Cantidad de notificaciones leidas-por-el-usuario para el badge de la campana.
    * Cero en las mismas tres defensas que {@link #userAvatarUrl} (anonimo, principal sintetico o
    * sin sesion), para que el navbar renda sin badge en vez de romper la pagina. La cuenta corre
    * por request, server-rendered: sin JS el badge del render siguiente ya descuenta lo marcado.
@@ -137,7 +137,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   }
 
   /**
-   * [PROF+THEME] Preferencia de tema del usuario con sesion, o null para que el script temprano
+   * Preferencia de tema del usuario con sesion, o null para que el script temprano
    * caiga a localStorage/sistema. {@code headContent} la emite como {@code <meta
    * name="theme-preference">} antes de pintar, asi el modo elegido viaja server-side sin flash.
    *
@@ -183,7 +183,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   }
 
   /**
-   * [NAV] La sección del navbar a la que pertenece la página, para marcar su link con
+   * La sección del navbar a la que pertenece la página, para marcar su link con
    * {@code aria-current="page"}. No sale de {@link #currentPath}: ese es null en {@code /admin/**}
    * (existe para el redirect del login) y la variante admin también marca su sección. Se compara
    * por segmento entero, como {@link #isInAdminArea}: {@code /plans/12} cae en "plans", pero
@@ -208,7 +208,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   }
 
   /**
-   * [MARK] La ruta con su query string, para que los forms de Guardados vuelvan a la misma pantalla
+   * La ruta con su query string, para que los forms de Guardados vuelvan a la misma pantalla
    * con los filtros del feed intactos (el feed lleva {@code q}/{@code category}/{@code when}/
    * {@code sort} en la URL). Mismas exclusiones que {@link #currentPath}: las paginas de auth y
    * admin no ofrecen Guardados.
@@ -223,7 +223,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   }
 
   /**
-   * [PROF+THEME] A donde vuelve el POST del toggle de tema: la pagina actual con su query string,
+   * A donde vuelve el POST del toggle de tema: la pagina actual con su query string,
    * admin incluido. {@link #currentUrl} no sirve para esto: devuelve null en {@code /admin/**} porque
    * existe para el redirect del login, y un admin que cambia de tema no puede perder el area donde
    * estaba trabajando.

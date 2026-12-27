@@ -165,7 +165,7 @@ consistent for both guests and signed-in users.
 
 A form sent without a current CSRF token is refused by a security filter, before Spring MVC. When a
 page sent it, `StalePageHandler` answers the `403` with `pages/stale-page`: what happened and the way
-back (08-AUT, AC-06). A script, or anything under `/api/**`, still gets the bare `403`, which is how
+back. A script, or anything under `/api/**`, still gets the bare `403`, which is how
 `lib/api.js` recognises it. `SecurityPages` renders views from a filter, here and for the `404` below.
 
 ### Missing pages

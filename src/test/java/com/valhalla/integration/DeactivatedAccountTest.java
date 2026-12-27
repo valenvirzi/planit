@@ -35,8 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [LOG] AC-18 y [PABM] AC-12: desactivar una cuenta cierra sus sesiones y saca sus planes públicos de
- * los listados, sin quitárselos a quien ya los tiene. Escenarios I-28..I-32 de 01-LOG.
+ * Desactivar una cuenta cierra sus sesiones y saca sus planes públicos de
+ * los listados, sin quitárselos a quien ya los tiene.
  */
 @WebIntegrationTest
 @Transactional

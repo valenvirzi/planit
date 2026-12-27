@@ -7,8 +7,8 @@ import com.valhalla.e2e.views.PlansPage;
 import org.junit.jupiter.api.Test;
 
 /**
- * Browser coverage of the "Clonar plan" CTA on the plan detail view (E-02 of
- * docs/specs/15-CLO.md): a participant clones an accessible plan from {@code /plans/{id}} and
+ * Browser coverage of the "Clonar plan" CTA on the plan detail view: a participant clones an
+ * accessible plan from {@code /plans/{id}} and
  * lands on the copy's own detail, with the itinerary copied over.
  */
 public class DetailPlanCloneE2E extends E2eBase {

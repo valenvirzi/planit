@@ -29,8 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [PVP] AC-21: el plan público avisa, una sola vez, que la sesión de este navegador terminó. No le
- * aparece a quien nunca la inició ni a quien salió con "Cerrar sesión". Escenarios I-21 e I-22.
+ * El plan público avisa, una sola vez, que la sesión de este navegador terminó. No le
+ * aparece a quien nunca la inició ni a quien salió con "Cerrar sesión".
  */
 @WebIntegrationTest
 @Transactional

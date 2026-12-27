@@ -30,9 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [AUT] AC-06: un form que se manda desde una página vieja, o con la sesión ya cerrada, se rechaza
+ * Un form que se manda desde una página vieja, o con la sesión ya cerrada, se rechaza
  * igual que siempre (403), pero la persona recibe una página de PlanIt que le cuenta qué pasó y la
- * lleva de vuelta. Escenarios I-36..I-43 de 08-AUT.
+ * lleva de vuelta.
  */
 @WebIntegrationTest
 @Transactional

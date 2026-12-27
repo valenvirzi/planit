@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 /**
- * [SHARE] El mensaje de compartir es SOLO el link: WhatsApp y el resto de los destinos
+ * El mensaje de compartir es SOLO el link: WhatsApp y el resto de los destinos
  * concatenan al texto del composer todo campo extra de navigator.share (title, text) y los
  * planes ya muestran su descripcion en la tarjeta OG del preview. Se usa el sheet del sistema
  * cuando el navegador lo expone (celular y los desktop que lo habilitan: ofrece WhatsApp,

@@ -25,7 +25,7 @@ import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mock.env.MockEnvironment;
 
-/** The mails of the recovery, and what happens without SMTP. Scenarios U-17..U-19 of 08-AUT. */
+/** The mails of the recovery, and what happens without SMTP. */
 public class PasswordResetNotifierTest {
 
   private static final String RECIPIENT = "persona@test.com";

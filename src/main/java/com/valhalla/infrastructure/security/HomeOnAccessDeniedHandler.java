@@ -25,9 +25,9 @@ import org.springframework.web.servlet.support.SessionFlashMapManager;
  * <p>La excepción es el filtro de CSRF: {@code CsrfFilter} corre antes que los filtros de
  * autorización, así que un POST sin token nunca pasa por {@code ExceptionTranslationFilter}: va
  * directo a este handler. Acá tiene que seguir siendo 403 ({@link StalePageHandler}), o un login sin
- * token se contestaría con un 302 y el AC-06 de 08-AUT quedaría reescrito por un redirect.
+ * token se contestaría con un 302.
  *
- * <p>[AUT] AC-14: quien no es admin y abre una página del panel lee en el feed por qué terminó ahí. El
+ * <p>Quien no es admin y abre una página del panel lee en el feed por qué terminó ahí. El
  * aviso no mira qué dirección era, así que no dice cuáles existen.
  */
 @Component

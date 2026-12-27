@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * [SURPRISE] Eleccion de las paradas de un plan sorpresa, al crearlo y en "Otra sugerencia".
+ * Eleccion de las paradas de un plan sorpresa, al crearlo y en "Otra sugerencia".
  *
  * <p>El catalogo no guarda un precio por lugar, asi que el costo se estima por categoria. Esa
  * estimacion decide cuantas paradas entran: hasta tres, variando categorias mientras se pueda.

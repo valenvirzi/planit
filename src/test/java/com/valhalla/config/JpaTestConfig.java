@@ -33,7 +33,7 @@ public class JpaTestConfig extends BaseJpaConfig {
     return new SessionRegistryImpl();
   }
 
-  /** [AUT] The mail goes out before the request ends, so a test can read it right away. */
+  /** The mail goes out before the request ends, so a test can read it right away. */
   @Bean
   public TaskExecutor mailExecutor() {
     return new SyncTaskExecutor();

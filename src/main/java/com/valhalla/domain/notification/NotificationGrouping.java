@@ -7,11 +7,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * [NGRP] Reglas de lectura para agrupar notificaciones repetibles.
+ * Reglas de lectura para agrupar notificaciones repetibles.
  *
  * <p>Se agrupan solo los tipos repetibles ({@link NotificationType#isRepeatable()}): seguidores,
  * participantes y planes publicados. Las invitaciones, solicitudes y avisos de acceso conservan
- * una fila por evento porque cada una pide una decision distinta (NGRP-005). Las filas leidas
+ * una fila por evento porque cada una pide una decision distinta. Las filas leidas
  * siguen dentro del grupo: marcarlas no lo desarma, solo las muestra atenuadas. El conteo del
  * badge sigue siendo por fila no leida.
  */
@@ -50,6 +50,6 @@ public final class NotificationGrouping {
     return new GroupKey(notification.getType(), notification.getRelatedPlanId());
   }
 
-  /** Clave de NGRP-001: mismo tipo y mismo plan; el plan nulo es una clave valida. */
+  /** Clave de agrupacion: mismo tipo y mismo plan; el plan nulo es una clave valida. */
   private record GroupKey(NotificationType type, UUID planId) {}
 }

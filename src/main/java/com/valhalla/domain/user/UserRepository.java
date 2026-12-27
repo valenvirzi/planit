@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public interface UserRepository {
   List<User> findAll();
-  /** [USEARCH] Query accent-insensitive del nombre/apellido, sin el propio usuario ni inactivos. */
+  /** Query accent-insensitive del nombre/apellido, sin el propio usuario ni inactivos. */
   List<User> searchByName(String normalizedQuery, UUID excludeUserId);
   /**
    * Una página de usuarios por nombre, apellido o correo, ordenados por nombre. El texto llega

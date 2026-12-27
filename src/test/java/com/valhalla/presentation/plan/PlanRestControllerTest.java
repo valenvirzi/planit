@@ -315,7 +315,7 @@ public class PlanRestControllerTest {
     );
   }
 
-  // --- [MARK] estado de Guardados en el payload del sidebar ---
+  // --- Estado de Guardados en el payload del sidebar ---
 
   @Test
   public void shouldFlagThePlansTheSignedInUserBookmarked() {

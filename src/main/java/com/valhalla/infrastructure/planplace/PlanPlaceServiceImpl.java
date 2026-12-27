@@ -49,7 +49,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     entry.setSortOrder(
       repository.findByPlanId(planId).stream().mapToInt(PlanPlace::getSortOrder).max().orElse(0) + 1
     );
-    // [SCH] La parada nueva entra en el orden del itinerario y el horario se recalcula entero: su
+    // La parada nueva entra en el orden del itinerario y el horario se recalcula entero: su
     // traslado depende de la parada anterior y la cadena de las siguientes arranca desde ella.
     PlanScheduler.apply(plan);
     return repository.save(entry);
@@ -87,7 +87,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     PlanPlace entry = ownedEntry(planId, id, ownerEmail);
     requireValidDuration(changes.durationMinutes(), entry.getDurationMinutes());
     applyChanges(entry, changes);
-    // [SCH] La parada editada puede correr a las siguientes: se deriva el plan completo, no la fila.
+    // La parada editada puede correr a las siguientes: se deriva el plan completo, no la fila.
     PlanScheduler.apply(entry.getPlan());
     entry.getPlace().getName();
     return repository.save(entry);
@@ -96,11 +96,11 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
   private static void applyChanges(PlanPlace entry, PlanPlaceUpdate changes) {
     entry.setDurationMinutes(changes.durationMinutes());
     entry.setTransportModeToNext(changes.transportModeToNext());
-    // [SCH] Nulo no es "dejar como esta": es volver al calculo por distancia y modo.
+    // Nulo no es "dejar como esta": es volver al calculo por distancia y modo.
     entry.setTravelMinutesToNext(changes.travelMinutesToNext());
     entry.setVisitDate(changes.visitDate());
     entry.setVisitTime(changes.visitTime());
-    // [SCH] Una fecha u hora enviada es un pin aunque llegue una sola de las dos: el usuario eligio
+    // Una fecha u hora enviada es un pin aunque llegue una sola de las dos: el usuario eligio
     // ese dato y la derivacion tiene que arrancar de ahi en vez de pisarlo.
     entry.setTimePinned(changes.visitDate() != null || changes.visitTime() != null);
     if (changes.description() != null) {
@@ -138,7 +138,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     PlanPlace entry = ownedEntry(planId, id, ownerEmail);
     Plan plan = entry.getPlan();
     plan.getPlanPlaces().remove(entry);
-    // [SCH] Sacar una parada corre las siguientes: el hueco que deja su visita y su traslado se
+    // Sacar una parada corre las siguientes: el hueco que deja su visita y su traslado se
     // cierra en la misma pasada, antes de que la fila desaparezca.
     PlanScheduler.apply(plan);
     repository.deleteById(id);
@@ -150,10 +150,10 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
     List<PlanPlace> entries = repository.findByPlanId(planId);
     requireCurrentStops(entryIds, entries);
     reorder(entries, entryIds);
-    // [SCH] El planificador recorre la coleccion del plan, que conserva el orden con el que se
+    // El planificador recorre la coleccion del plan, que conserva el orden con el que se
     // cargo: hay que reordenarla en memoria antes de derivar, o el horario nuevo seguiria al viejo.
     plan.getPlanPlaces().sort(Comparator.comparing(PlanPlace::getSortOrder));
-    // [SCH] Con el recalculo automatico apagado el usuario conserva las horas que fijo: el nuevo
+    // Con el recalculo automatico apagado el usuario conserva las horas que fijo: el nuevo
     // orden mueve la posicion de las paradas, no su horario.
     if (plan.getSettings().getAutoSchedule()) {
       PlanScheduler.apply(plan);
@@ -161,7 +161,7 @@ public class PlanPlaceServiceImpl implements PlanPlaceService {
   }
 
   /**
-   * [SCH] El PUT manda la fila entera: una duracion guardada antes de que existieran los limites
+   * El PUT manda la fila entera: una duracion guardada antes de que existieran los limites
    * viaja repetida al editar otro campo, y ese guardado no se puede rechazar por ella.
    */
   private static void requireValidDuration(Integer minutes, Integer stored) {

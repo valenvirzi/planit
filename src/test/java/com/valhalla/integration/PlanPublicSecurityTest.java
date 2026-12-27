@@ -39,14 +39,14 @@ import org.springframework.web.context.WebApplicationContext;
  * Dos contratos de seguridad sobre la misma FQN, distinguidos por prefijo de nombre:
  *
  * <ul>
- *   <li>[PPV] sin prefijo: el feed {@code GET /for-you} y la API que lo alimenta en /explore,
+ *   <li>Sin prefijo: el feed {@code GET /for-you} y la API que lo alimenta en /explore,
  *       {@code GET /api/plans/public}, contra la cadena real de {@code SecurityConfig} — son
- *       visibles con y sin sesion (S-01/S-02) y, ya adentro, no filtran informacion privada de
- *       los planes (S-03).
- *   <li>[PVP] con prefijo {@code PVP_}: la vista {@code GET /plans/{id}/public}, escenarios
- *       S-01..S-06 de 13-PVP.md — {@code permitAll} solo para GET y sin
+ *       visibles con y sin sesion y, ya adentro, no filtran informacion privada de
+ *       los planes.
+ *   <li>Con prefijo {@code PVP_}: la vista {@code GET /plans/{id}/public} —
+ *       {@code permitAll} solo para GET y sin
  *       filtrar datos privados; el detalle, solo para quien participa.
- *   <li>[CAL] con prefijo {@code CAL_}: escenarios S-01..S-03 de 16-CAL.md — el voto exige
+ *   <li>Con prefijo {@code CAL_}: — el voto exige
  *       sesion y la autoria de las calificaciones nunca sale al HTML, solo el agregado.
  * </ul>
  */
@@ -54,7 +54,7 @@ import org.springframework.web.context.WebApplicationContext;
 @Transactional
 public class PlanPublicSecurityTest {
 
-  // --- [PPV] fixtures del feed ---
+  // --- Fixtures del feed ---
 
   private static final String FEED_OWNER_EMAIL = "dueno.ppv@test.com";
   private static final String FEED_PARTICIPANT_EMAIL = "participante.ppv@test.com";
@@ -62,7 +62,7 @@ public class PlanPublicSecurityTest {
   private static final String FEED_PUBLIC_PLAN_NAME = "Plan publico visible";
   private static final String FEED_PRIVATE_PLAN_NAME = "Plan privado oculto";
 
-  // --- [PVP] fixtures de la vista publica ---
+  // --- Fixtures de la vista publica ---
 
   private static final String OWNER_EMAIL = "dueno-pvp@test.com";
   private static final String PARTICIPANT_EMAIL = "participante-pvp@test.com";
@@ -96,7 +96,7 @@ public class PlanPublicSecurityTest {
   public void setUp() {
     this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).apply(springSecurity()).build();
 
-    // [PVP] la vista publica siempre tiene plan publico y privado para comparar.
+    // La vista publica siempre tiene plan publico y privado para comparar.
     User owner = new User();
     owner.setEmail(OWNER_EMAIL);
     owner.setPassword("password123");
@@ -123,10 +123,10 @@ public class PlanPublicSecurityTest {
   }
 
   // ============================================================
-  // [PPV] Feed: S-01..S-03 de 14-PPV.md
+  // Feed
   // ============================================================
 
-  // S-01: el feed es visible sin sesion. El visitante entra igual que el logueado.
+  // El feed es visible sin sesion. El visitante entra igual que el logueado.
   @Test
   public void S01_getForYouAnonimoResponde200() throws Exception {
     givenAPublicPlan();
@@ -134,7 +134,7 @@ public class PlanPublicSecurityTest {
     this.mockMvc.perform(get("/for-you")).andExpect(status().isOk());
   }
 
-  // S-01b: con sesion el mismo GET responde 200 y rinde el listado.
+  // Con sesion el mismo GET responde 200 y rinde el listado.
   @Test
   public void S01b_getForYouConSesionResponde200() throws Exception {
     givenAPublicPlan();
@@ -142,7 +142,7 @@ public class PlanPublicSecurityTest {
     this.mockMvc.perform(get("/for-you").with(user(VISITOR_EMAIL))).andExpect(status().isOk());
   }
 
-  // S-01c: /explore consume el feed por API. El GET /api/plans/public es permitAll: responde 200
+  // /explore consume el feed por API. El GET /api/plans/public es permitAll: responde 200
   // en JSON para un anónimo, y solo con planes públicos (el privado nunca aparece, ni su shortCode).
   @Test
   public void S01c_getApiPlansPublicAnonimoResponde200SoloConPlanesPublicos() throws Exception {
@@ -163,7 +163,7 @@ public class PlanPublicSecurityTest {
     assertThat(json, not(containsString(FEED_OWNER_EMAIL)));
   }
 
-  // S-02: el permitAll es solo GET: cualquier otro verbo sobre la ruta cae en el login. Con token
+  // El permitAll es solo GET: cualquier otro verbo sobre la ruta cae en el login. Con token
   // CSRF la request llega al filtro de autorizacion, asi que el redirect prueba la regla y no un
   // 403 de CSRF.
   @Test
@@ -173,7 +173,7 @@ public class PlanPublicSecurityTest {
       .andExpect(redirectedUrlPattern("**/auth/login"));
   }
 
-  // S-03: ni shortCode, ni emails de participantes ni datos de planes privados.
+  // Ni shortCode, ni emails de participantes ni datos de planes privados.
   @Test
   public void S03_elListadoNoExponeInformacionPrivada() throws Exception {
     Plan publicPlan = givenAPublicPlan();
@@ -194,10 +194,10 @@ public class PlanPublicSecurityTest {
   }
 
   // ============================================================
-  // [PVP] Vista publica: S-01..S-06 de 13-PVP.md
+  // Vista publica
   // ============================================================
 
-  /** S-01 (AC-09): the GET is permitAll — 200 without a session and without a login redirect. */
+  /** The GET is permitAll — 200 without a session and without a login redirect. */
   @Test
   public void PVP_S01_getPlanPublicoAnonimoResponde200SinRedirigir() throws Exception {
     this.mockMvc.perform(get("/plans/" + this.publicPlanId + "/public")).andExpect(status().isOk());
@@ -223,7 +223,7 @@ public class PlanPublicSecurityTest {
     );
   }
 
-  /** S-03 (AC-10): permitAll covers GET only — a POST still goes through the login gate. */
+  /** permitAll covers GET only — a POST still goes through the login gate. */
   @Test
   public void PVP_S03_postPlanPublicoAnonimoRedirigeALogin() throws Exception {
     this.mockMvc.perform(post("/plans/" + this.publicPlanId + "/public").with(csrf()))
@@ -231,7 +231,7 @@ public class PlanPublicSecurityTest {
       .andExpect(redirectedUrlPattern("**/auth/login"));
   }
 
-  /** S-04 (AC-04): no participant emails, no shortCode and no private-plan data in the HTML. */
+  /** No participant emails, no shortCode and no private-plan data in the HTML. */
   @Test
   public void PVP_S04_getPlanPublicoNoFiltraEmailsNiDatosDePlanesPrivados() throws Exception {
     String html =
@@ -249,7 +249,7 @@ public class PlanPublicSecurityTest {
   }
 
   /**
-   * S-05 (AC-10): el detalle es de quien participa. Al resto, con sesión o sin ella, el link del
+   * El detalle es de quien participa. Al resto, con sesión o sin ella, el link del
    * detalle lo lleva a la vista pública, que no nombra a los participantes.
    */
   @Test
@@ -267,7 +267,7 @@ public class PlanPublicSecurityTest {
       .andExpect(content().string(not(containsString("Participante PVP"))));
   }
 
-  /** S-06 (AC-10): quien participa sigue viendo el detalle, con el resto del grupo. */
+  /** Quien participa sigue viendo el detalle, con el resto del grupo. */
   @Test
   public void PVP_S06_getPlanDetalleSigueSiendoDeQuienParticipa() throws Exception {
     for (String member : List.of(OWNER_EMAIL, PARTICIPANT_EMAIL)) {
@@ -278,7 +278,7 @@ public class PlanPublicSecurityTest {
   }
 
   /**
-   * S-10 (AC-03): una cuenta sin nombre se muestra como "Alguien", con el link a su perfil. La vista
+   * Una cuenta sin nombre se muestra como "Alguien", con el link a su perfil. La vista
    * previa del link y la hoja impresa no nombran a nadie, y su correo no sale en ninguna vista.
    */
   @Test
@@ -323,10 +323,10 @@ public class PlanPublicSecurityTest {
   }
 
   // ============================================================
-  // [CAL] Calificaciones: S-02 y S-03 de 16-CAL.md. S-01 es PVP_S01: el mismo GET anonimo.
+  // Calificaciones: el GET anonimo es PVP_S01.
   // ============================================================
 
-  /** S-02 (AC-13): el voto exige sesion; el POST anonimo no llega a calificar. */
+  /** El voto exige sesion; el POST anonimo no llega a calificar. */
   @Test
   public void CAL_S02_postRatingsAnonimoRedirigeALogin() throws Exception {
     this.mockMvc.perform(
@@ -336,7 +336,7 @@ public class PlanPublicSecurityTest {
       .andExpect(redirectedUrlPattern("**/auth/login"));
   }
 
-  /** S-03 (AC-02): la autoria de las calificaciones es interna, el HTML solo muestra agregados. */
+  /** La autoria de las calificaciones es interna, el HTML solo muestra agregados. */
   @Test
   public void CAL_S03_lasVistasNoExponenIdentidadesDeCalificadores() throws Exception {
     String raterEmail = "votante.pvp@test.com";
@@ -373,7 +373,7 @@ public class PlanPublicSecurityTest {
     assertThat(html, containsString(">5,0</strong>"));
   }
 
-  // --- fixtures [PVP] ---
+  // --- fixtures ---
 
   private UUID givenPlan(String name, boolean isPublic) {
     Plan plan = new Plan();
@@ -383,7 +383,7 @@ public class PlanPublicSecurityTest {
     return this.planRepository.save(plan).getId();
   }
 
-  // --- fixtures [PPV] ---
+  // --- fixtures ---
 
   private Plan givenAPublicPlan() {
     User owner = givenUser(FEED_OWNER_EMAIL);

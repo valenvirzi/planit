@@ -42,7 +42,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
-/** Unit tests for {@link AuthController}. Scenario ids U-01..U-16 of docs/specs/08-AUT.md. */
+/** Unit tests for {@link AuthController}. */
 public class AuthControllerTest {
 
   private static final String EMAIL = "nuevo@unlam.edu.ar";
@@ -78,8 +78,6 @@ public class AuthControllerTest {
     httpResponse = new MockHttpServletResponse();
     controller = new AuthController(loginService, programmaticSignIn, planService);
   }
-
-  // --- U-01, U-02 ---
 
   @Test
   public void shouldReturnTheLoginView() {
@@ -151,8 +149,6 @@ public class AuthControllerTest {
     assertThat(view, is("redirect:" + LoginRedirects.USER_LANDING));
   }
 
-  // --- U-03, U-04 ---
-
   @Test
   public void shouldReturnRegisterViewWithAnEmptyForm() {
     ExtendedModelMap model = new ExtendedModelMap();
@@ -168,7 +164,7 @@ public class AuthControllerTest {
   }
 
   /**
-   * U-04: registrar ya no termina en el form de login. El mismo paso que crea la cuenta la abre
+   * Registrar ya no termina en el form de login. El mismo paso que crea la cuenta la abre
    * (ProgrammaticSignIn) y el destino sale de la misma regla que un login normal, que para un
    * rol USER es {@link LoginRedirects#USER_LANDING}.
    */
@@ -197,8 +193,6 @@ public class AuthControllerTest {
     verify(loginService).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
     verify(programmaticSignIn).signIn(EMAIL, httpRequest, httpResponse);
   }
-
-  // --- U-05, U-06 ---
 
   @Test
   public void shouldRejectAnInvalidEmail() {
@@ -309,8 +303,6 @@ public class AuthControllerTest {
     verify(loginService, never()).register(EMAIL, PASSWORD, FIRST_NAME, LAST_NAME);
   }
 
-  // --- U-07 ---
-
   @Test
   public void shouldReRenderRegisterViewWhenEmailIsAlreadyRegistered() {
     RegisterRequest request = wellFormedRequest();
@@ -337,7 +329,7 @@ public class AuthControllerTest {
     verify(programmaticSignIn, never()).signIn(anyString(), any(), any());
   }
 
-  // --- U-11..U-16: el destino ---
+  // --- El destino ---
 
   @Test
   public void shouldFollowTheDestinationAfterSuccessfulRegistration() {
@@ -439,7 +431,7 @@ public class AuthControllerTest {
     return new BeanPropertyBindingResult(target, "target");
   }
 
-  /** Runs the real bean validation so U-05/U-06 assert the DTO constraints, not a hand-made error. */
+  /** Runs the real bean validation so the tests assert the DTO constraints, not a hand-made error. */
   private static BeanPropertyBindingResult errorsOf(Object target) {
     BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(target, "target");
     VALIDATOR.validate(target, bindingResult);

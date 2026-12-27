@@ -46,8 +46,8 @@ import org.springframework.web.filter.HiddenHttpMethodFilter;
 import org.springframework.web.servlet.FlashMap;
 
 /**
- * [PABM] Integracion del ABM admin de planes (I-01 a I-11 de 25-PABM.md, mas el reorden y la
- * invitacion que fallaron en el navegador). Corre contra la base real con transaccion por test.
+ * Integracion del ABM admin de planes, con el reorden y la
+ * invitacion que fallaron en el navegador. Corre contra la base real con transaccion por test.
  */
 @WebIntegrationTest
 @Transactional
@@ -97,8 +97,6 @@ public class PlanAdminControllerIntegrationTest {
     }
   }
 
-  // --- I-01 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void listShowsEveryPlanIncludingThePlanItOnes() throws Exception {
@@ -112,8 +110,6 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(containsString(planIt.getName())));
   }
 
-  // --- I-02 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void newFormShowsTheThreeStepWizardInCreateMode() throws Exception {
@@ -123,8 +119,6 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(model().attribute("isEdit", false))
       .andExpect(content().string(containsString("app@planit.com")));
   }
-
-  // --- I-03 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -148,13 +142,11 @@ public class PlanAdminControllerIntegrationTest {
         .andReturn();
 
     Plan created = planRepository.findById(idFromRedirect(result)).orElseThrow();
-    // AC-03: a nombre de PlanIt, nunca del admin logueado. AC-21: el dia termina en el default.
+    // A nombre de PlanIt, nunca del admin logueado. El dia termina en el default.
     assertThat(created.getAdministrator().getEmail(), is(equalTo(APP_EMAIL)));
     assertThat(created.getDayEndTime(), is(equalTo(LocalTime.of(23, 0))));
     assertThat(created.getActive(), is(true));
   }
-
-  // --- I-04 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -175,8 +167,6 @@ public class PlanAdminControllerIntegrationTest {
     assertThat(planRepository.findAll().size(), is(before));
   }
 
-  // --- I-05 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void editPreloadsTheStoredPlanInEditMode() throws Exception {
@@ -189,7 +179,7 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(containsString("Plan a editar PABM")));
   }
 
-  /** AC-23: lo que volvio rechazado sigue sin guardar, y la pagina lo sabe; lo recien abierto no. */
+  /** Lo que volvio rechazado sigue sin guardar, y la pagina lo sabe; lo recien abierto no. */
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void aRejectedUpdateComesBackMarkedAsUnsavedWithWhatWasTyped() throws Exception {
@@ -222,8 +212,6 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(containsString(">Quién puede gestionar solicitudes</dt>")));
   }
 
-  // --- I-06 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void updateChangesTheFieldsAndKeepsTheStoredDayEnd() throws Exception {
@@ -245,7 +233,7 @@ public class PlanAdminControllerIntegrationTest {
     Plan stored = planRepository.findById(plan.getId()).orElseThrow();
     assertThat(stored.getName(), is(equalTo("Despues")));
     assertThat(stored.getEventDate(), is(equalTo(LocalDate.of(2026, 12, 5))));
-    // AC-21: el update del admin no pisa la ventana del dia guardada.
+    // El update del admin no pisa la ventana del dia guardada.
     assertThat(stored.getDayEndTime(), is(equalTo(LocalTime.of(22, 0))));
   }
 
@@ -279,8 +267,6 @@ public class PlanAdminControllerIntegrationTest {
     assertThat(moved.getVisitTime(), is(equalTo(LocalTime.of(15, 0))));
   }
 
-  // --- I-07 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void toggleActiveDeactivatesAndReactivatesThePlan() throws Exception {
@@ -300,8 +286,6 @@ public class PlanAdminControllerIntegrationTest {
     assertThat(planRepository.findById(plan.getId()).orElseThrow().getActive(), is(true));
   }
 
-  // --- I-08 ---
-
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void deleteRemovesThePlanAndRedirectsToTheList() throws Exception {
@@ -313,8 +297,6 @@ public class PlanAdminControllerIntegrationTest {
 
     assertThat(planRepository.findById(plan.getId()), is(equalTo(Optional.empty())));
   }
-
-  // --- I-09 ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
@@ -332,7 +314,7 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(not(containsString("OWNER"))));
   }
 
-  // --- I-10 / I-11: un plan inactivo no aparece en los listados publicos ---
+  // --- Un plan inactivo no aparece en los listados publicos ---
 
   @Test
   public void inactivePlanIsHiddenFromForYouWhileTheActiveOneIsShown() throws Exception {
@@ -404,7 +386,7 @@ public class PlanAdminControllerIntegrationTest {
       .andExpect(content().string(not(containsString("data-unsaved"))));
   }
 
-  // --- Invitacion desde el edit (AC-20) ---
+  // --- Invitacion desde el edit ---
 
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })

@@ -40,7 +40,7 @@
 
       /* El título se pinta recortando el fondo sobre el texto, así que en alto contraste
          (color: transparent) desaparece. Sin degradado, con el color de sistema.
-         [NAV] El borde de sistema de .btn-cta / .btn-ghost se mudó a brand.css: es el mismo
+         El borde de sistema de .btn-cta / .btn-ghost se mudó a brand.css: es el mismo
          chrome en todas las páginas, no solo acá. */
       @media (forced-colors: active) {
         .hero-title {
@@ -55,7 +55,7 @@
 
       /* En papel no hay fondo que recortar: los navegadores no pintan background-image al
          imprimir, así que el titular saldría en blanco sobre blanco. Sin degradado y en negro.
-         Los links del pie no aportan en papel. [NAV] La barra y los .btn-cta / .btn-ghost
+         Los links del pie no aportan en papel. La barra y los .btn-cta / .btn-ghost
          (blanco sobre negro / --primary, invisibles sin fondos impresos) se resuelven en
          brand.css para todas las páginas; acá queda solo lo propio del landing.
          Imprimir CON el tema oscuro puesto era peor: html[data-theme="dark"] .text-gray-900

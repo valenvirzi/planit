@@ -3,14 +3,14 @@
            isCustom=${!#strings.isEmpty(currentValue) and (rejected or !#strings.startsWith(currentValue, '/images/avatars/'))}"
   class="space-y-4">
 
-  <!-- [PROF] AC-24: picker de avatar del edit del perfil (el registro no lo pide, AC-23). La
-       galeria son los 3 SVG de marca bundleados en /images/avatars (PROF-012); "ninguno" borra
+  <!-- Picker de avatar del edit del perfil (el registro no lo pide). La
+       galeria son los 3 SVG de marca bundleados en /images/avatars; "ninguno" borra
        el valor. Contrato de submission: el campo que viaja en el form es el input OCULTO
        #avatarUrl (name="avatarUrl"), que carga siempre el valor vigente -sea el path interno
        de la galeria o una URL propia-. El input VISIBLE #avatarUrlText no lleva name: es solo
-       para que el usuario escriba su propia URL https:// (AC-25 valida el formato server-side) y
+       para que el usuario escriba su propia URL https:// (el formato se valida server-side) y
        nunca muestra los paths internos /images/avatars; un valor rechazado queda escrito ahi, con
-       el error al lado (AC-30). El picker NO renderiza su propio preview: el target
+       el error al lado. El picker NO renderiza su propio preview: el target
        (#avatar-preview-img) lo pone la pagina -en /profile el avatar junto al nombre-. La
        seleccion, el espejo visible -> oculto y el preview viven en /js/pages/profile-edit.js. No
        hay upload: el manejo de archivos es una card propria a futuro.

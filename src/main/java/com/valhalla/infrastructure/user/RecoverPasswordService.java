@@ -11,7 +11,7 @@ import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
 
 /**
- * [AUT] Recuperación de contraseña por correo.
+ * Recuperación de contraseña por correo.
  *
  * <p>Todo lo que depende de si el correo tiene cuenta corre en {@code mailExecutor}, fuera de la
  * request: la respuesta es la misma, y tarda lo mismo, haya cuenta o no.

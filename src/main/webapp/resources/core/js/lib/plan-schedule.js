@@ -141,7 +141,7 @@ const dateOf = (planDate, dayIndex) => {
   return moment.toISOString().slice(0, 10);
 };
 
-/** [REO] Jornada relativa de `isoDate` respecto de `planDate` (negativa si cae antes). */
+/** Jornada relativa de `isoDate` respecto de `planDate` (negativa si cae antes). */
 const dayIndexOf = (planDate, isoDate) => {
   const [baseYear, baseMonth, baseDay] = planDate.split('-').map(Number);
   const [year, month, day] = isoDate.split('-').map(Number);
@@ -153,7 +153,7 @@ const dayIndexOf = (planDate, isoDate) => {
 /**
  * Reparte las paradas en jornadas desde `startTime`, igual que el servidor.
  *
- * [REO] Una parada con `timePinned` y hora fijada ancla su inicio en esa hora (24-SCH D-6):
+ * Una parada con `timePinned` y hora fijada ancla su inicio en esa hora:
  * si trae `visitDate`, su jornada sale de la diferencia contra `planDate` (puede ser una que
  * la cadena ya pasó); las siguientes reencadenan desde el pin.
  *
@@ -173,7 +173,7 @@ export function scheduleStops({ planDate, startTime, dayEnd, mode, stops } = {})
 
   stops.forEach((stop, index) => {
     const minutes = effectiveMinutes(stop);
-    // [REO] El pin manda sobre la cadena (espejo de resolveStart de la calculadora): muestra
+    // El pin manda sobre la cadena (espejo de resolveStart de la calculadora): muestra
     // su hora fijada y su día, y las paradas siguientes salen de ahí. Sin pin, la parada rueda
     // una sola jornada cuando no entra en la ventana.
     const pinnedStart = stop.timePinned ? minuteOfDay(stop.visitTime) : null;

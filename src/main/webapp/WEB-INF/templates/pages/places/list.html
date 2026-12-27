@@ -9,7 +9,7 @@
   <main id="places-page" class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
     <style>
       /* App-shell: la página no scrollea, el mapa y el panel ocupan el alto que deja la barra.
-         [NAV] El override de la barra (body>nav sticky, z-index 1000, flex-shrink 0) se retiró:
+         El override de la barra (body>nav sticky, z-index 1000, flex-shrink 0) se retiró:
          el fragmento ya trae shrink-0 y z-50, el sticky no hace nada en un body que no
          scrollea, y el mapa no puede pintar encima porque .leaflet-container es su propio
          stacking context (z-index 0, brand.css). El menú del navbar (z-[1100]) sigue arriba. */
@@ -19,7 +19,7 @@
         overflow: hidden;
       }
 
-      /* [ITI] Marcador numerado del borrador sobre el mapa. [DIS] Es el mismo círculo de marca
+      /* Marcador numerado del borrador sobre el mapa. Es el mismo círculo de marca
          que .stop-number en la lista del wizard, así la parada 2 del panel y la 2 del mapa se
          reconocen como la misma. Mide lo mismo que el pin de categoría y lo tapa entero: antes,
          con 26px, asomaba el aro del pin de abajo. El número y el azul lo separan de los pines,
@@ -43,7 +43,7 @@
         line-height: 1;
       }
 
-      /* [DIS] El aviso flota sobre el mapa y la barra: .notice--danger es translúcido en oscuro
+      /* El aviso flota sobre el mapa y la barra: .notice--danger es translúcido en oscuro
          y ahí se leería el mapa por detrás, así que el tinte se mezcla con la tarjeta. */
       .explore-error {
         border: 1px solid #fca5a5;
@@ -55,7 +55,7 @@
         background: color-mix(in srgb, var(--dark-danger) 16%, var(--dark-card));
       }
 
-      /* [DIS] Avance del wizard: el texto "Paso N de 3" ya lo dice, las barras lo muestran. */
+      /* Avance del wizard: el texto "Paso N de 3" ya lo dice, las barras lo muestran. */
       .plan-step-bar {
         flex: 1;
         height: 6px;
@@ -69,7 +69,7 @@
       html[data-theme="dark"] .plan-step-bar { background: var(--dark-control-hover); }
       html[data-theme="dark"] .plan-step-bar.is-done { background: var(--secondary); }
 
-      /* [DIS] Pestañas inferiores del celular. La activa lleva el tinte de marca y peso: con
+      /* Pestañas inferiores del celular. La activa lleva el tinte de marca y peso: con
          peer-checked:text-primary el azul no pasaba por el complemento oscuro de brand.css. */
       .explore-tab {
         display: inline-flex;
@@ -118,7 +118,7 @@
         }
       }
 
-      /* [MOBILE] El wizard ocupa lo que su paso necesita, sin tapar nunca del todo el mapa. */
+      /* El wizard ocupa lo que su paso necesita, sin tapar nunca del todo el mapa. */
       @media (width < 48rem) {
         .wizard-sheet {
           max-height: min(82dvh, calc(100dvh - var(--nav-h) - 3.5rem));
@@ -217,17 +217,17 @@
       </div>
     </noscript>
 
-    <!-- [MOBILE] El mapa ocupa toda el area y Lugares/Planes se despliegan como pestañas desde la
+    <!-- El mapa ocupa toda el area y Lugares/Planes se despliegan como pestañas desde la
          barra de abajo: dos radios sr-only (uno dentro de cada label) y cada panel se controla
-         con group-has-[#id:checked] sobre este #explore-app. Sin JS: ni el Vue ni los scripts se tocan
-         (AC-08). Sin tab activo al cargar, el mapa queda limpio de overlays. Desde md vuelve el
+         con group-has-[#id:checked] sobre este #explore-app. Sin JS: ni el Vue ni los scripts se tocan. Sin
+         tab activo al cargar, el mapa queda limpio de overlays. Desde md vuelve el
          layout de escritorio (mapa a la izquierda, sidebar junto al borde, paneles siempre
          visibles via md:visible). -->
-    <!-- [FLASH] v-cloak: el template es HTML de servidor y Vue lo pinta recien en mount().
+    <!-- v-cloak: el template es HTML de servidor y Vue lo pinta recien en mount().
          Sin el atributo se ven crudos el banner de error y el aside de detalle con sus
          {{selectedPlace.*}}. La regla y el fallback de 3 s viven
          en layouts/base.html :: headContent. -->
-    <!-- [APL] isLogged via data-* (guide-js R3): el picker del panel de detalle se pinta
+    <!-- isLogged via data-* (guide-js R3): el picker del panel de detalle se pinta
          solo con sesión; sin ella el fetch de /api/plans devuelve [] igual que en un
          usuario sin planes y el frontend no podría distinguirlos. -->
     <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-today=${today}"
@@ -283,7 +283,7 @@
         </div>
 
         <!-- Results count -->
-        <!-- [DIS] El conteo y "Limpiar filtros" comparten renglón; el botón aparece solo cuando
+        <!-- El conteo y "Limpiar filtros" comparten renglón; el botón aparece solo cuando
              hay algún filtro activo, igual que en el feed. -->
         <div class="flex shrink-0 items-center justify-between gap-3">
           <p role="status" class="text-sm text-gray-600"><template v-if="placesStatus === 'ready'">{{ filteredPlaces.length }} {{ filteredPlaces.length === 1 ? 'lugar' : 'lugares' }}</template></p>
@@ -342,7 +342,7 @@
         <p v-else-if="filteredPlaces.length === 0" class="text-sm text-gray-600">
           Ningún lugar coincide con los filtros. Probá con otro nombre, dirección o categoría.</p>
 
-        <!-- [MOBILE] Armando un plan se agregan varios lugares seguidos: la vuelta queda siempre a la
+        <!-- Armando un plan se agregan varios lugares seguidos: la vuelta queda siempre a la
              vista, con la cuenta de lo que se lleva. -->
         <div v-if="showCreatePlan" class="back-to-plan md:hidden">
           <button type="button" @click="backToPlan" class="btn-app w-full tabular-nums">
@@ -353,11 +353,11 @@
       <!-- Map -->
       <div class="flex-1 min-w-0 relative">
         <div id="map" class="absolute inset-0 w-full h-full"></div>
-        <!-- [MOBILE] Sin panel a la vista, el mapa vacío no dice si carga, falló o no encontró nada. Con
+        <!-- Sin panel a la vista, el mapa vacío no dice si carga, falló o no encontró nada. Con
              Lugares abierta lo dice la lista, y el aviso de error de arriba no se repite acá. -->
         <p v-if="mapNotice && !error" id="map-notice" role="status"
           class="map-notice absolute inset-x-0 top-3 z-[500] mx-auto w-fit max-w-[calc(100%-1.5rem)] text-center group-has-[#tab-places:checked]:hidden md:hidden">{{ mapNotice }}</p>
-        <!-- [MOBILE] El detalle es una card superpuesta centrada sobre el mapa (margenes a los
+        <!-- El detalle es una card superpuesta centrada sobre el mapa (margenes a los
              costados, esquinas redondeadas, cuerpo scrolleable y acción fija abajo); entre md y xl
              reemplaza al panel Planes a la izquierda para dejar mapa útil; desde xl va a la derecha. -->
         <aside v-if="selectedPlace" id="place-details-aside" role="complementary" :aria-label="'Detalle de ' + selectedPlace.name"
@@ -390,7 +390,7 @@
             </div>
             <p v-if="selectedPlace.address" class="text-sm text-gray-600">{{ selectedPlace.address }}</p>
             <!-- Datos que hoy solo cargan el importador y el ABM: se muestran si existen. -->
-            <!-- [MAPS] El dl tambien abre solo por "Cómo llegar": es lo unico que puede ofrecer un
+            <!-- El dl tambien abre solo por "Cómo llegar": es lo unico que puede ofrecer un
                  lugar sin horarios, telefono ni web. -->
             <dl v-if="selectedPlace.openingHours || selectedPlace.phone || selectedPlace.website || directionsUrl(selectedPlace)"
               class="flex flex-col gap-2 border-t border-gray-100 pt-4 text-sm text-gray-700">
@@ -427,7 +427,7 @@
                   </dd>
                 </div>
               </div>
-              <!-- [MAPS] Cómo llegar: directions de Google Maps usando la DIRECCION del lugar,
+              <!-- Cómo llegar: directions de Google Maps usando la DIRECCION del lugar,
                    la misma que se muestra arriba. El dataset trae direccion y coordenada que no
                    coinciden, asi que el link sigue el texto para no mandar a otra calle. El
                    nombre desambigua direcciones vagas (ej. "Palermo"). Sin direccion va a la
@@ -447,15 +447,15 @@
             <p v-if="selectedPlace.description" class="whitespace-pre-line text-sm leading-6 text-gray-700">
               {{ selectedPlace.description }}
             </p>
-            <!-- [PSHARE-004] Ver ficha: desde el panel lateral se llega a la pagina
+            <!-- Ver ficha: desde el panel lateral se llega a la pagina
                  compartible /places/{id} del lugar, que es donde vive el mapa y los
                  planes publicos que lo incluyen. Fuera del <dl> para que aparezca
                  aunque el lugar no tenga horarios, telefono, web ni coordenadas. -->
             <a :href="'/places/' + selectedPlace.id"
               class="link link--alone self-start py-1 text-sm font-medium">Ver ficha</a>
           </div>
-          <!-- [APL] Picker de plan inline en el panel de detalle: select + boton, sin
-               modal (AC3). Queda fijo al pie del panel para que no se corte en celular. -->
+          <!-- Picker de plan inline en el panel de detalle: select + boton, sin
+               modal. Queda fijo al pie del panel para que no se corte en celular. -->
           <div v-if="isLogged" class="flex shrink-0 flex-col gap-2 border-t border-gray-100 bg-white px-5 py-3">
               <template v-if="showCreatePlan">
                 <p v-if="stopsOf(selectedPlace).length" class="notice notice--ok">Ya está en {{ stopsLabel(selectedPlace) }} del plan que estás creando.</p>
@@ -514,7 +514,7 @@
           <input v-model="plansQuery" type="search" placeholder="Buscar planes públicos"
             aria-label="Buscar planes públicos"
             class="field field--sm" />
-          <!-- [APL/T12] Sin sesión el "+" no abre el wizard: manda al login y vuelve
+          <!-- Sin sesión el "+" no abre el wizard: manda al login y vuelve
                con la creación abierta (mismo patrón que el CTA anónimo de la vista pública, T_PVP_007).
                Con sesión sigue abriendo la creación. th:if es server-side (guide-js R3). -->
           <a th:if="${!isLogged}" th:href="@{/auth/login(redirect='/explore?create')}"
@@ -536,11 +536,11 @@
           <h3 class="text-base font-semibold text-gray-900">Próximos planes públicos</h3>
           <ul class="flex flex-col gap-3">
             <li v-for="plan in filteredPlans" :key="plan.id" class="relative">
-              <!-- [MARK] Toggle de Guardados del sidebar. Vue renderiza las cards, asi que el
+              <!-- Toggle de Guardados del sidebar. Vue renderiza las cards, asi que el
                    estado viene de GET /api/plans/public y el click pega contra
                    POST/DELETE /api/plans/{id}/bookmarks sin recargar. Sin sesion el boton no se
                    renderiza (sec:authorize, mismo criterio que el resto de CTAs).
-                   [DIS] Mismo orden y mismos círculos que las cards del feed: compartir y después
+                   Mismo orden y mismos círculos que las cards del feed: compartir y después
                    guardar. El color de "guardado" sale de .cover-action[aria-pressed]. -->
               <div class="absolute right-2 top-2 z-10 flex items-center gap-2">
                 <!-- El listener es delegado en document (share-plan.js), asi que este boton
@@ -572,14 +572,14 @@
               </div>
               <a :href="'/plans/' + plan.id + '/public'"
                 class="block rounded-lg border border-gray-200 bg-white p-4 transition-colors hover:border-gray-300 hover:bg-gray-50">
-                <!-- [MARK][59] Los botones flotantes (Compartir + Guardar, 36px cada uno + gap)
+                <!-- Los botones flotantes (Compartir + Guardar, 36px cada uno + gap)
                      tapan solo la primera linea, asi que el espacio se reserva aca y no en toda
                      la card: con pr-20 en el <a> la fila de estrellas se quedaba sin ancho y
                      se partia en dos lineas dentro del sidebar de 320px. Sin sesion hay un solo
                      boton y el titulo recupera ese ancho. -->
                 <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="max-[20rem]:pt-10 max-[20rem]:pr-0! line-clamp-2 break-words text-base font-medium text-gray-900">{{ plan.name }}</h4>
                 <p class="text-xs text-gray-600">{{ plan.eventDay || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
-                <!-- [CAL] Indicador read-only del agregado (16-CAL.md, AC-10): la version Vue
+                <!-- Indicador read-only del agregado: la version Vue
                      del fragment components/rating :: indicator, con los mismos estilos de
                      base.html. Solo lectura: el voto vive en la vista del plan. Sin
                      calificaciones no se muestra, igual que en /for-you. -->
@@ -652,7 +652,7 @@
               <div class="relative -mx-1 flex min-h-0 flex-1 overflow-hidden">
                 <div ref="planSteps" @scroll.capture.passive="checkMoreBelow" class="flex w-[300%] shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none"
                   :style="{ transform: 'translateX(-' + ((planStep - 1) * 100 / 3) + '%)' }">
-                  <!-- [DIS] Cada paso es un grupo con nombre y tabindex -1: al avanzar o volver, el botón
+                  <!-- Cada paso es un grupo con nombre y tabindex -1: al avanzar o volver, el botón
                        que se apretó desaparece y el foco caía al body. Ahora pasa al paso nuevo.
                        Sin anillo propio: es un destino de lectura, no un control. -->
                   <!-- Step 1 -->
@@ -672,7 +672,7 @@
                       <textarea id="plan-description" name="description" rows="4" maxlength="2048"
                         class="field max-md:h-18"></textarea>
                     </div>
-                    <!-- [MOBILE] En celular la fecha y la hora comparten renglón si entran: así el paso
+                    <!-- En celular la fecha y la hora comparten renglón si entran: así el paso
                          se ve entero. -->
                     <div class="mt-4 flex flex-wrap gap-x-3 gap-y-4 md:flex-col">
                       <div class="min-w-0 flex-[1_1_8.5rem] md:flex-none">
@@ -726,7 +726,7 @@
                         class="text-sm font-semibold text-gray-900">{{ group.label }}</h3>
                       <ol class="flex flex-col gap-2">
                         <li v-for="stop in group.stops" :key="stop.key">
-                          <!-- [DIS] El nombre se lee entero y los controles se reparten en dos renglones:
+                          <!-- El nombre se lee entero y los controles se reparten en dos renglones:
                                los tres botones en fila le dejaban menos de 100px al nombre. Quitar
                                queda lejos de las flechas para no tocarlo de más. -->
                           <div class="rounded-lg border border-gray-200 bg-white p-3">
@@ -769,7 +769,7 @@
                               :aria-label="'Nota de ' + stop.item.place.name"
                               class="field field--sm mt-2" />
                           </div>
-                          <!-- [SCH] El tramo es UNA linea: selector de modo + input de minutos,
+                          <!-- El tramo es UNA linea: selector de modo + input de minutos,
                                con el default calculado en el placeholder. Sin rotulo propio ni
                                hint "≈ N min calculado": los inputs ya dicen lo mismo. -->
                           <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 max-[20rem]:ml-2 max-[20rem]:flex-wrap border-l-2 border-dashed border-gray-300 py-1 pl-4">
@@ -780,7 +780,7 @@
                               <option value="">Según el plan</option>
                               <option v-for="(label, mode) in transportLabels" :key="mode" :value="mode">{{ label }}</option>
                             </select>
-                            <!-- [SCH] Minutos del tramo a mano: vacío = calculado por
+                            <!-- Minutos del tramo a mano: vacío = calculado por
                                  distancia y modo. El placeholder pone a la vista ese
                                  default calculado en lugar del "auto". -->
                             <input type="number" min="1" v-model="stop.item.travelMinutesToNext"
@@ -864,10 +864,10 @@
             </form>
         </aside>
 
-        <!-- [MOBILE] Barra de pestañas: Lugares y Planes despliegan su panel sobre el mapa. Los
+        <!-- Barra de pestañas: Lugares y Planes despliegan su panel sobre el mapa. Los
              radios viven dentro de su label (el activo se pinta con input:checked + .explore-tab) y
              los paneles, que estan en otros puntos del arbol, se enteran por las variantes
-             group-has-[#id:checked] declaradas en #explore-app. Cero JS (AC-08); md:hidden la deja fuera
+             group-has-[#id:checked] declaradas en #explore-app. Cero JS; md:hidden la deja fuera
              de escritorio. -->
         <div class="explore-tabs absolute inset-x-0 bottom-0 z-[1050] flex h-12 border-t border-gray-200 bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.10)] md:hidden">
           <!-- Tercer estado del grupo: tildado = ninguna tab activa y ambos paneles ocultos.

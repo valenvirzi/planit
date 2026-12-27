@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * [NOTIF] Escritura y lectura del centro de notificaciones in-app.
+ * Escritura y lectura del centro de notificaciones in-app.
  *
  * <p>La creacion es un side-effect del evento que la genera (seguir, sumarse a un plan, publicar):
  * el que dispara ya tiene los usuarios resueltos y los pasa directo, sin requeryar. Nunca falla la
@@ -14,7 +14,7 @@ import java.util.UUID;
  * aplica, es un no-op del follow), no se escribe nada.
  */
 public interface NotificationService {
-  /** [NOTIF] "X te empezó a seguir": el destinatario es el seguido. */
+  /** "X te empezó a seguir": el destinatario es el seguido. */
   void notifyNewFollower(User follower, User followed);
 
   /** "X se unió a tu plan": el destinatario es el dueño; sin dueño no hay a quién avisar. */
@@ -60,12 +60,12 @@ public interface NotificationService {
   );
 
   /**
-   * [PABM] "PlanIt desactivó el plan": al dueño, con el motivo si lo hay, y a cada participante, sin
+   * "PlanIt desactivó el plan": al dueño, con el motivo si lo hay, y a cada participante, sin
    * él. {@code admin} es quien lo hizo y no se avisa a sí mismo.
    */
   void notifyPlanDeactivated(User admin, Plan plan);
 
-  /** [PABM] "PlanIt volvió a activar el plan": solo al dueño, salvo que lo haya hecho él. */
+  /** "PlanIt volvió a activar el plan": solo al dueño, salvo que lo haya hecho él. */
   void notifyPlanReactivated(User admin, Plan plan);
 
   List<Notification> list(UUID recipientId, int page, int size);
@@ -74,7 +74,7 @@ public interface NotificationService {
 
   long unreadCount(UUID recipientId);
 
-  /** Marcar una leida: id inexistente o de otro destinatario es un no-op silencioso (AC-09). */
+  /** Marcar una leida: id inexistente o de otro destinatario es un no-op silencioso. */
   void markRead(UUID recipientId, UUID notificationId);
 
   void markAllRead(UUID recipientId);
@@ -82,6 +82,6 @@ public interface NotificationService {
   /** Borrar todas las filas ya leidas del destinatario, sin tocar las pendientes. */
   void deleteRead(UUID recipientId);
 
-  /** Borrar una fila propia (AC-18). Ajena o inexistente: el mismo no-op silencioso de arriba. */
+  /** Borrar una fila propia. Ajena o inexistente: el mismo no-op silencioso de arriba. */
   void delete(UUID recipientId, UUID notificationId);
 }

@@ -79,11 +79,11 @@ public class PlanController {
     "No podés unirte: ese plan tiene un baneo activo para tu cuenta.";
   private static final String PLAN_PAST = "Ese plan ya pasó, así que no podés sumarte.";
 
-  // [SCH] Defaults del planificador cuando el form no manda la ventana del dia ni el modo: los
+  // Defaults del planificador cuando el form no manda la ventana del dia ni el modo: los
   // mismos que asume un plan viejo sin esas columnas.
   static final LocalTime DEFAULT_DAY_END = LocalTime.of(23, 0);
 
-  // [SCH] Las horas del seed del detalle viajan ya formateadas, HH:mm en 24 h.
+  // Las horas del seed del detalle viajan ya formateadas, HH:mm en 24 h.
   private static final DateTimeFormatter CLOCK_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
 
   private final PlanService planService;
@@ -130,7 +130,7 @@ public class PlanController {
   }
 
   /**
-   * [PPV] El feed de planes publicos se mudó a {@code GET /for-you} (ver {@link ForYouController}),
+   * El feed de planes publicos se mudó a {@code GET /for-you} (ver {@link ForYouController}),
    * fuera de /plans porque ahora es una ruta de primer nivel visible con y sin sesion.
    */
 
@@ -168,8 +168,8 @@ public class PlanController {
       model.put("sentInvitations", planService.getSentInvitations(id, userEmail));
     }
     // El dueno y los editores comparten un plan privado; el resto de participantes no. Un plan
-    // publico lo comparte cualquiera (21-PET: la visibilidad gobierna el acceso). Desactivado, el
-    // link no le abre a nadie mas ([PABM] AC-25).
+    // publico lo comparte cualquiera (la visibilidad gobierna el acceso). Desactivado, el
+    // link no le abre a nadie mas.
     model.put("canShare", plan.getActive() && (plan.getIsPublic() || plan.canEdit(userEmail)));
     model.put("canHandleRequests", plan.canHandleRequests(userEmail));
     if (plan.canHandleRequests(userEmail)) {
@@ -181,30 +181,30 @@ public class PlanController {
       "itineraryPlaces",
       plan.getPlanPlaces().stream().map(PlanController::placeView).toList()
     );
-    // [PRINT] La hoja impresa se arma en Java y sirve a las dos vistas: el detalle la imprime sin
+    // La hoja impresa se arma en Java y sirve a las dos vistas: el detalle la imprime sin
     // depender de que Vue haya montado, y la vista publica reusa el mismo fragmento.
     try {
       model.put(ATTR_PRINT_DAYS, PrintSheet.withNotes(plan).days());
     } catch (Exception ignored) {
       model.put(ATTR_PRINT_DAYS, java.util.Collections.emptyList());
     }
-    // [PRINT] La cabecera impresa firma el plan como la publica: autor y codigo corto, que el
+    // La cabecera impresa firma el plan como la publica: autor y codigo corto, que el
     // detalle no necesitaba hasta ahora. El codigo va en una clave propia: la vista publica
-    // tiene su `shortCode` en el modelo pero no puede renderizarlo (PVP AC-04).
+    // tiene su `shortCode` en el modelo pero no puede renderizarlo.
     model.put("administratorName", PlanFeedCards.authorName(plan));
     model.put("printShortCode", plan.getShortCode());
-    // [SCH] El JS compara la fecha de cada parada contra esta para no repetir el Día 1 en cada
+    // El JS compara la fecha de cada parada contra esta para no repetir el Día 1 en cada
     // una: sin la fecha del plan, la lista no puede saber cuál es la jornada de referencia.
     model.put("planDateIso", plan.getEventDate() == null ? null : plan.getEventDate().toString());
-    // [SCH] Resumen del itinerario (paradas · tiempo · km) para el chip de la ficha; sale de la
+    // Resumen del itinerario (paradas · tiempo · km) para el chip de la ficha; sale de la
     // misma calculadora que deriva el horario.
     try {
       model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
     } catch (Exception ignored) {
       model.put(ATTR_ITINERARY_SUMMARY, null);
     }
-    // [REO] El preview del itinerario mientras se arrastra lo calcula el espejo JS del
-    // planificador (29-REO D-3), así que el seed del detalle viaja con la ventana del día, el
+    // El preview del itinerario mientras se arrastra lo calcula el espejo JS del
+    // planificador, así que el seed del detalle viaja con la ventana del día, el
     // modo de traslado y el flag de derivación automática, al lado del planDateIso que ya iba.
     // Las horas salen formateadas HH:mm como strings, igual que planDateIso viaja ISO. La hora
     // de inicio es la única que puede faltar (un plan viejo sin ventana) y viaja null; el
@@ -217,7 +217,7 @@ public class PlanController {
     model.put("planDayEndTime", CLOCK_FORMATTER.format(plan.getDayEndTime()));
     model.put("planTransportMode", plan.getTransportMode().name());
     model.put("planAutoSchedule", plan.getSettings().getAutoSchedule());
-    // [SURPRISE] Precios por categoría y datos para recalcular/mostrar costo en vivo.
+    // Precios por categoría y datos para recalcular/mostrar costo en vivo.
     Map<String, Object> estimatedPrices = new java.util.LinkedHashMap<>();
     PlaceCostEstimator
       .pricesByCategory()
@@ -318,19 +318,19 @@ public class PlanController {
       "itineraryPlaces",
       plan.getPlanPlaces().stream().map(PlanController::publicPlaceView).toList()
     );
-    // [PRINT] Misma hoja que el detalle. La vista publica dibuja con estos mismos dias, horarios y
+    // Misma hoja que el detalle. La vista publica dibuja con estos mismos dias, horarios y
     // tramos el recorrido en pantalla: lo que se lee y lo que se imprime no pueden diferir. Las
-    // notas de las visitas no salen de aca: ni en pantalla, ni en el HTML, ni en papel (AC-02).
+    // notas de las visitas no salen de aca: ni en pantalla, ni en el HTML, ni en papel.
     model.put(ATTR_PRINT_DAYS, PrintSheet.of(plan).days());
-    // [SCH] Mismo resumen que el detalle: el plan se lee con sus numeros en las dos vistas.
+    // Mismo resumen que el detalle: el plan se lee con sus numeros en las dos vistas.
     model.put(ATTR_ITINERARY_SUMMARY, PlanItinerarySummary.of(plan));
-    // AC-03: sin nombre viaja vacío. La vista escribe "Alguien" y la hoja impresa no lo menciona.
+    // Sin nombre viaja vacío. La vista escribe "Alguien" y la hoja impresa no lo menciona.
     model.put("administratorName", PlanFeedCards.authorName(plan));
-    // [PROF] AC-22: el autor linkea a su perfil público, si ese perfil abre.
+    // El autor linkea a su perfil público, si ese perfil abre.
     model.put("administratorId", plan.getAuthorProfileId());
     // Cuánta gente va, con quien organiza incluido: la misma cuenta que muestra el detalle. Es el
     // único dato de participantes que sale al HTML: la vista pública no expone emails ni la lista
-    // (PlanPublicSecurityTest S-04).
+    // (PlanPublicSecurityTest).
     model.put("participantCount", participantEmails(plan).size());
 
     String email = currentEmail(authentication);
@@ -341,12 +341,12 @@ public class PlanController {
     model.put(ATTR_IS_PAST, this.planDates.isPast(plan));
     // El form de join necesita el codigo; en un plan publico compartirlo es el proposito.
     model.put("shortCode", plan.getShortCode());
-    // [CAL] Calificaciones: promedio (1 decimal), cantidad y el puntaje propio del visitante
+    // Calificaciones: promedio (1 decimal), cantidad y el puntaje propio del visitante
     // (preselección del widget). La autoria es interna: del HTML solo sale el agregado.
     RatingSummary summary = this.planRatingService.getSummary(id);
     model.put("ratingAverage", PlanFeedCards.roundOneDecimal(summary.average()));
     model.put("ratingCount", summary.count());
-    // Sin sesion no hay puntaje propio que buscar (AC-05): el anonimo nunca tiene widget de voto.
+    // Sin sesion no hay puntaje propio que buscar: el anonimo nunca tiene widget de voto.
     model.put("myRating", email == null ? null : this.planRatingService.getMyRating(id, email));
     addBookmarkFlags(model, plan, email);
     addPublicMeta(model, plan);
@@ -399,7 +399,7 @@ public class PlanController {
     model.put("planId", id);
     model.put(ATTR_IS_PAST, this.planDates.isPast(plan));
     model.put("requestPending", plan.hasPendingJoinRequest(email));
-    // [SEC] Un plan privado siempre muestra la landing de solicitud: la visibilidad del plan
+    // Un plan privado siempre muestra la landing de solicitud: la visibilidad del plan
     // gobierna el acceso.
     model.put(
       "summary",
@@ -480,7 +480,7 @@ public class PlanController {
   }
 
   /**
-   * [MARK] Estado del toggle para el usuario de la sesion. Solo los planes publicos se guardan, y
+   * Estado del toggle para el usuario de la sesion. Solo los planes publicos se guardan, y
    * sin sesion no se renderiza el control: {@code canBookmark} es la unica condicion que mira el
    * template, {@code isBookmarked} solo importa cuando hay sesion.
    */
@@ -493,7 +493,7 @@ public class PlanController {
     );
   }
 
-  /** [CAL] "Calificar": upsert del puntaje del usuario logueado sobre el plan publico. Sin matcher
+  /** "Calificar": upsert del puntaje del usuario logueado sobre el plan publico. Sin matcher
    * nuevo en SecurityConfig: POST /plans/** ya exige sesion, un POST anonimo rebota a login.
    * El email sale de la sesion, nunca del form.
    */
@@ -784,7 +784,7 @@ public class PlanController {
   }
 
   /**
-   * [CLO] "Clonar Plan": copia el plan como tuyo y caes en tu copia editable. El email sale de la
+   * "Clonar Plan": copia el plan como tuyo y caes en tu copia editable. El email sale de la
    * sesion, nunca del form.
    */
   @PostMapping("/{id}/clone")
@@ -883,7 +883,7 @@ public class PlanController {
    * <p>The form owns these fields and its itinerary rows only: id, shortCode and administrator
    * never come from a post.
    *
-   * <p>[PABM] Package-private: el admin arma el alta con este mismo camino (lugares y horario).
+   * <p>Package-private: el admin arma el alta con este mismo camino (lugares y horario).
    */
   static Plan toPlan(PlanRequest planForm) {
     Plan plan = new Plan();
@@ -945,7 +945,7 @@ public class PlanController {
     view.put("latitude", place == null ? null : place.getLatitude());
     view.put("longitude", place == null ? null : place.getLongitude());
     view.put("defaultDurationMinutes", place == null ? null : place.getDefaultDurationMinutes());
-    // [SCH] El detalle dibuja el rango con la duración y distingue lo fijado a mano de lo
+    // El detalle dibuja el rango con la duración y distingue lo fijado a mano de lo
     // derivado con el pin; el modo del tramo viaja para el seed de la parada.
     view.put("durationMinutes", entry.getDurationMinutes());
     TransportMode mode = entry.getTransportModeToNext();

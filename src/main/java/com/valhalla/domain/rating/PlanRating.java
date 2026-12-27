@@ -15,14 +15,14 @@ import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
 
 /**
- * [CAL] Calificacion de 1 a 5 estrellas que un usuario logueado le da a un plan publico.
+ * Calificacion de 1 a 5 estrellas que un usuario logueado le da a un plan publico.
  *
  * <p>La autoria se guarda (user_id + unique plan_id/user_id) pero nunca se exhibe: el HTML solo
  * muestra agregados (promedio + cantidad). La autoria interna es la que permite el upsert y que el
  * usuario reconozca su propio puntaje preseleccionado.
  *
  * <p>{@link Plan} no tiene la coleccion inversa: las calificaciones se leen por agregados, no
- * recorriendo la lista (ver 16-CAL.md).
+ * recorriendo la lista.
  */
 @Entity
 @Table(

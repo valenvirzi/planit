@@ -1,5 +1,5 @@
 /**
- * [PRINT] El recorrido de la hoja imprimible, con lo que muestra la pantalla: el servidor arma la
+ * El recorrido de la hoja imprimible, con lo que muestra la pantalla: el servidor arma la
  * hoja al cargar la página (`PrintSheet.java`, components/print-sheet.html) y cada cambio guardado
  * sin recargar la vuelve a escribir acá, con el mismo markup y las mismas reglas.
  */

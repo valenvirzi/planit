@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * E-01 de la spec de programación automática de itinerarios: el horario se deriva solo.
+ * Programación automática de itinerarios: el horario se deriva solo.
  *
  * <p>El wizard de creación pide fecha, hora de inicio y modo de traslado —y ya no pide hora por
  * parada ni fin de día, que es el default fijo 23:00—, así que al llegar al detalle cada parada
@@ -70,7 +70,7 @@ public class PlanScheduleE2E extends E2eBase {
     assertThat(page.locator("select[name='transportMode']")).hasValue(TRANSPORT_MODE);
 
     // Reordenar: la primera parada pasa a la segunda, con la misma secuencia sintética de
-    // PointerEvent sobre la manija que usa PlanPlaceDetailE2E. [STD-011] En la variante C el
+    // PointerEvent sobre la manija que usa PlanPlaceDetailE2E. En la variante C el
     // recorrido vive en una columna con scroll propio, así que un arrastre por coordenadas
     // puede quedarse a mitad de camino; los PointerEvent sobre el botón de la manija ejercitan
     // los mismos handlers (pointerdown/pointermove/pointerup) sin depender del viewport.
@@ -143,7 +143,7 @@ public class PlanScheduleE2E extends E2eBase {
       plans.addDraftPlace(index);
     }
 
-    // [ITI] Con las tres paradas en el borrador, el mapa de /explore dibuja el overlay:
+    // Con las tres paradas en el borrador, el mapa de /explore dibuja el overlay:
     // un marcador numerado por parada y una polyline punteada que las une. Sin fitBounds,
     // y sin romper el conteo de pines de lugar (los del borrador no llevan data-category).
     assertThat(page.locator("#map .draft-marker")).hasCount(STOP_COUNT);

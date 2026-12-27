@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * [NOTIF/NGRP] E-01 a E-06 (docs/specs/25-NOTIF.md): badge, centro y acciones sin recargar.
+ * Badge, centro y acciones sin recargar.
  *
  * <p>Arrange como en {@link FollowE2E}: el admin (unico usuario garantizado por la seed) publica
  * un plan y una follower recien registrada lo sigue. La segunda sesion (newContext) entra como el
@@ -53,13 +53,13 @@ public class NotificationE2E extends E2eBase {
     Locator bell = page.locator("#navbar-notifications");
     assertEquals("1", bell.getAttribute("data-notifications-count"));
 
-    // --- AC-04/AC-05: la campana navega al centro y la actividad esta listada ---
+    // --- La campana navega al centro y la actividad esta listada ---
     bell.click();
     web.waitForPath("/notifications");
     assertTrue(page.textContent("#notifications-list").contains("Rosa Seguidora"));
     assertTrue(page.textContent("#notifications-list").contains("te empezó a seguir"));
 
-    // --- AC-06: marcar leida con el teclado no recarga, y el foco sigue en la fila ---
+    // --- Marcar leida con el teclado no recarga, y el foco sigue en la fila ---
     markDocument();
     assertThat(bell).hasAttribute("aria-label", "Notificaciones, 1 sin leer");
     page.locator(".btn-mark-read").press("Enter");

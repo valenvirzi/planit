@@ -41,10 +41,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * [PABM] AC-13/AC-14 en todas las rutas de un plan: desactivado, lo siguen usando su dueño, sus
+ * En todas las rutas de un plan: desactivado, lo siguen usando su dueño, sus
  * participantes y el admin; a quien abre su link se le dice que por ahora no está disponible, y en
- * todo lo demás responde como un plan que no existe. Escenarios
- * S-09..S-20 de 25-PABM.
+ * todo lo demás responde como un plan que no existe.
  */
 @WebIntegrationTest
 @Transactional
@@ -232,7 +231,7 @@ public class InactivePlanAccessTest {
     assertThat(stored().hasPendingJoinRequest(OUTSIDER), is(false));
   }
 
-  /** [PET] AC-22: mientras esté desactivado, Mis planes no lo nombra; al volver, la solicitud sigue. */
+  /** Mientras esté desactivado, Mis planes no lo nombra; al volver, la solicitud sigue. */
   @Test
   public void aSentRequestIsNotListedUntilItReopens() throws Exception {
     plan.setIsPublic(false);

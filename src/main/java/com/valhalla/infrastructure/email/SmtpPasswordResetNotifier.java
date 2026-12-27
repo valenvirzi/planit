@@ -5,7 +5,7 @@ import java.time.Duration;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
 
-/** [AUT] Los correos de la recuperación. {@code origin} sale de APP_BASE_URL, no de la request. */
+/** Los correos de la recuperación. {@code origin} sale de APP_BASE_URL, no de la request. */
 public class SmtpPasswordResetNotifier implements PasswordResetNotifier {
 
   private static final String LINK_TEXT =
