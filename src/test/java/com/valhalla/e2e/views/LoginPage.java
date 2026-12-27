@@ -16,6 +16,8 @@ public class LoginPage extends WebPage {
   }
 
   public String getErrorMessage() {
+    // El login de administración lo dibuja Vue: hasta que se ve, el texto es el del template crudo.
+    page.locator("p.alert.alert-danger").waitFor();
     return this.getElementText("p.alert.alert-danger");
   }
 

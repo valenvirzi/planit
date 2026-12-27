@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar usuario - PlanIt' : 'Nuevo usuario - PlanIt')}"></head>
 

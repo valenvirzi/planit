@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head><th:block th:replace="~{layouts/base :: headContent('Invitación a un plan - PlanIt')}"></th:block></head>
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 <main class="mx-auto w-full max-w-md flex-1 px-4 py-6 sm:py-8">

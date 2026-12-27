@@ -16,6 +16,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.config.ValidationConfig;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.login.LoginService;
@@ -57,7 +58,7 @@ public class AuthControllerTest {
   private static final org.springframework.validation.Validator VALIDATOR = localValidator();
 
   private static LocalValidatorFactoryBean localValidator() {
-    LocalValidatorFactoryBean factoryBean = new LocalValidatorFactoryBean();
+    LocalValidatorFactoryBean factoryBean = new ValidationConfig().validator();
     factoryBean.afterPropertiesSet();
     return factoryBean;
   }

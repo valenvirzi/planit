@@ -6,7 +6,7 @@ import java.beans.PropertyEditorSupport;
  * Lee una coordenada tal como la escribe una persona: con punto o con coma decimal, que es la que
  * se usa en Argentina. Vacio es {@code null} y lo reclama la validacion del form; lo que no es un
  * numero finito es un error de conversion, y el campo muestra el {@code typeMismatch} de
- * {@code messages.properties}.
+ * {@code i18n/forms_es.properties}.
  */
 class CoordinateEditor extends PropertyEditorSupport {
 

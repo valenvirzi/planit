@@ -1,5 +1,6 @@
 package com.valhalla.config;
 
+import com.valhalla.language.Texts;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -9,6 +10,8 @@ public class ValidationConfig {
 
   @Bean
   public LocalValidatorFactoryBean validator() {
-    return new LocalValidatorFactoryBean();
+    LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+    validator.setValidationMessageSource(Texts.messageSource());
+    return validator;
   }
 }

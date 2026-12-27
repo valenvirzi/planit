@@ -1,3 +1,5 @@
+import t from './texts/layout.js';
+
 (function () {
   const region = document.createElement('div');
   region.className = 'planit-toasts';
@@ -31,7 +33,7 @@
     });
     icon.append(svgNode('path', { d: 'M18 6 6 18M6 6l12 12' }));
     close.append(icon);
-    close.setAttribute('aria-label', 'Cerrar aviso');
+    close.setAttribute('aria-label', t.closeNotice);
     const progress = document.createElement('div');
     progress.className = 'planit-toast-progress';
     progress.setAttribute('aria-hidden', 'true');
@@ -75,8 +77,8 @@
   });
   const url = new URL(window.location.href);
   const messages = {
-    passwordChanged: 'Contraseña actualizada.',
-    saved: 'Configuración guardada.'
+    passwordChanged: t.passwordChanged,
+    saved: t.settingsSaved
   };
   let consumed = false;
   Object.entries(messages).forEach(([key, message]) => {

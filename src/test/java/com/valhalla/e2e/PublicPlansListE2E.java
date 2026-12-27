@@ -45,7 +45,7 @@ public class PublicPlansListE2E extends E2eBase {
     assertThat(
       "el navbar sin sesion ofrece el feed",
       web.getNavbarItems(),
-      contains("PlanIt", "Planes públicos", "Iniciar sesión", "Crear cuenta gratis")
+      contains("PlanIt", "Planes públicos", "Iniciar sesión", "EN", "Crear cuenta gratis")
     );
     assertThat(
       "el link del navbar sin sesion apunta a /for-you",

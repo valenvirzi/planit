@@ -87,7 +87,7 @@ public class ThemeModeTest {
     );
     assertThat(
       "con su label accesible",
-      occurrences(navbar, "<span class=\"sr-only\">Cambiar tema</span>"),
+      occurrences(navbar, "<span class=\"sr-only\">[[#{layout.nav.theme}]]</span>"),
       is(1)
     );
     assertThat("los dos íconos viajan siempre", occurrences(navbar, "theme-icon-moon"), is(1));

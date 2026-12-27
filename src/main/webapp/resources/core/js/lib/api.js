@@ -8,6 +8,8 @@
  * HTML as JSON, the parse error reaches the screen, and nothing says "log in".
  */
 
+import t from '../texts/layout.js';
+
 /** `status` es el de la respuesta, o 0 cuando no hubo ninguna (sin conexión). */
 export class ApiError extends Error {
   constructor(message, status, options) {
@@ -18,7 +20,7 @@ export class ApiError extends Error {
 }
 
 /** Así termina el mensaje de una sesión vencida: quien lo muestra puede volverlo un link. */
-export const SIGN_IN_AGAIN = 'Iniciá sesión de nuevo';
+export const SIGN_IN_AGAIN = t.signInAgain;
 
 /** El login que, al entrar, vuelve a `path`: esta página si no se dice otra. */
 export function signInUrl(path = window.location.pathname + window.location.search) {
@@ -48,7 +50,7 @@ async function send(url, options) {
     return await fetch(request);
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
-    throw new ApiError('Sin conexión. Probá de nuevo.', 0, { cause: error });
+    throw new ApiError(t.offline, 0, { cause: error });
   }
 }
 
@@ -76,7 +78,7 @@ export async function apiFetch(url, { method = 'GET', body, headers = {}, signal
   // the body cannot be asked for. A GET carries no token to be refused: its 403 page is a real no.
   const staleToken = response.status === 403 && (!contentType || (isPage && method !== 'GET'));
   if (isLogin || staleToken) {
-    throw new ApiError(`Tu sesión venció. ${SIGN_IN_AGAIN}.`, 401);
+    throw new ApiError(t.sessionExpired(SIGN_IN_AGAIN), 401);
   }
 
   if (!response.ok) {
@@ -117,5 +119,5 @@ async function messageOf(response) {
   } catch {
     // Not JSON: an error page, a proxy, a stack trace. Fall through to the status.
   }
-  return `La operación falló (${response.status}).`;
+  return t.requestFailed(response.status);
 }

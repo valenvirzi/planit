@@ -12,6 +12,8 @@ Answer concisely
 Do not write feature specs, or cite issue tags, criteria or test ids in comments. A comment says why, in
 its own words.
 
+Everything a person reads exists in Spanish and English: `docs/guide-texts.md`.
+
 ## Agent skills
 
 ### Issue tracker

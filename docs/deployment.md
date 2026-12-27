@@ -15,6 +15,7 @@ docker build -t planit .
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The database | local development values |
 | `DB_SSLMODE` | `require` for a hosted database | `prefer` |
 | `APP_BASE_URL` | Public address, with `https://`. It also makes the session cookie travel only over HTTPS | `http://localhost:8080` |
+| `DEFAULT_LANGUAGE` | `es` or `en`: the language of whoever does not ask for one, such as the bots that build link previews | `es` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin. Without both, none is created and the log says so | none |
 | `SMTP_*` | Mail, optional ([setup.md](setup.md#email)). Without it nobody can recover a password | none |
 

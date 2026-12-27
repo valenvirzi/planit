@@ -26,8 +26,8 @@
      sticky de página. shrink-0: en las páginas app-shell (/explore, import) el body es flex
      columna de alto fijo y, sin él, la barra se aplastaba antes que el mapa. -->
 <nav th:fragment="navbar" xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/extras/spring-security" aria-label="Principal"
-  class="z-50 flex shrink-0 flex-nowrap items-center justify-between gap-x-2 bg-black px-3 text-white shadow max-[20rem]:flex-wrap min-[24rem]:gap-x-4 min-[24rem]:px-4 md:sticky md:top-0">
+  xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:aria-label="#{layout.nav.label}"
+  class="z-50 flex shrink-0 flex-nowrap items-center justify-between gap-x-2 bg-black px-3 text-white shadow max-[20rem]:flex-wrap md:gap-x-4 min-[24rem]:px-4 md:sticky md:top-0">
 
   <!-- Logo principal: a /admin/home cuando el navbar rinde la variante admin (rol ADMIN
        dentro de /admin/**), a / en el resto. La variante se decide por rol Y por el área que se
@@ -80,7 +80,7 @@
     th:with="unread=${unreadNotificationCount ?: 0}"
     class="navbar-menu-btn relative ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md hover:bg-white/10 focus-ring"
     th:classappend="${showAdminNav} ? 'md:hidden' : 'lg:hidden'"
-    th:attr="data-notifications-count=${unread}, aria-label=${unread > 0 ? 'Abrir menú, ' + unread + (unread == 1 ? ' notificación' : ' notificaciones') + ' sin leer' : 'Abrir menú'}"
+    th:attr="data-notifications-count=${unread}, aria-label=${unread > 0} ? #{layout.menu.open-unread(${unread})} : #{layout.menu.open}"
     aria-expanded="false" aria-controls="navbar-menu">
     <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       stroke-width="2" stroke-linecap="round">
@@ -106,17 +106,17 @@
     <a th:href="@{/admin/users}" th:if="${showAdminNav}"
       th:attr="aria-current=${navSection == 'admin-users'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Usuarios
+      [[#{layout.nav.admin.users}]]
     </a>
     <a th:href="@{/admin/places}" th:if="${showAdminNav}"
       th:attr="aria-current=${navSection == 'admin-places'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Lugares
+      [[#{layout.nav.admin.places}]]
     </a>
     <a th:href="@{/admin/plans}" th:if="${showAdminNav}"
       th:attr="aria-current=${navSection == 'admin-plans'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Planes
+      [[#{layout.nav.admin.plans}]]
     </a>
 
     <!-- Buscador de personas: un form GET a /users que se envía con Enter. Sin boton,
@@ -124,9 +124,9 @@
          públicos" para que el acceso a personas quede a la izquierda del feed. -->
     <form th:action="@{/users}" method="get" role="search" th:unless="${showAdminNav}"
       class="mr-2">
-      <label for="navbar-user-search" class="sr-only">Buscar usuarios</label>
+      <label for="navbar-user-search" class="sr-only">[[#{layout.nav.search-users}]]</label>
       <input id="navbar-user-search" data-user-search name="q" type="search"
-        placeholder="Buscar usuarios" autocomplete="off" enterkeyhint="search"
+        th:placeholder="#{layout.nav.search-users}" autocomplete="off" enterkeyhint="search"
         class="w-44 rounded-md border border-gray-500 bg-black px-3 py-2 text-sm text-white placeholder:text-gray-400 focus:border-secondary" />
     </form>
 
@@ -140,17 +140,17 @@
     <a th:href="@{/for-you}" th:unless="${showAdminNav}"
       th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Planes públicos
+      [[#{layout.nav.public-plans}]]
     </a>
     <a th:href="@{/explore}" th:unless="${showAdminNav}"
       th:attr="aria-current=${navSection == 'explore'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Explorar lugares
+      [[#{layout.nav.explore}]]
     </a>
     <a th:href="@{/plans}" th:unless="${showAdminNav}"
       th:attr="aria-current=${navSection == 'plans'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Mis planes
+      [[#{layout.nav.my-plans}]]
     </a>
 
     <!-- Campana con badge de no-leidas. El numero viaja en data-notifications-count
@@ -164,7 +164,7 @@
     <a th:href="@{/notifications}" id="navbar-notifications" data-testid="navbar-notifications"
       th:with="unread=${unreadNotificationCount ?: 0}"
       class="navbar-notifications relative inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10 focus-ring"
-      th:attr="data-notifications-count=${unread}, aria-label=${unread > 0 ? 'Notificaciones, ' + unread + ' sin leer' : 'Notificaciones'}">
+      th:attr="data-notifications-count=${unread}, aria-label=${unread > 0} ? #{layout.nav.notifications-unread(${unread})} : #{layout.nav.notifications}">
       <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -224,20 +224,26 @@
        (AuthController). -->
   <div sec:authorize="!isAuthenticated()"
     th:with="returnPath=${#strings.isEmpty(currentPath) ? destination : currentPath}"
-    class="ml-auto flex shrink-0 flex-nowrap items-center justify-end text-sm max-[20rem]:-mx-2 max-[20rem]:shrink max-[20rem]:flex-wrap max-[20rem]:justify-start min-[24rem]:gap-x-2">
+    class="ml-auto flex shrink-0 flex-nowrap items-center justify-end text-sm max-[20rem]:-mx-2 max-[20rem]:shrink max-[20rem]:flex-wrap max-[20rem]:justify-start md:gap-x-2">
     <a th:href="@{/for-you}"
       th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
       class="navbar-link focus-ring">
-      Planes públicos
+      [[#{layout.nav.public-plans}]]
     </a>
     <a th:href="${#strings.isEmpty(returnPath)} ? @{/auth/login} : @{/auth/login(redirect=${returnPath})}"
       class="navbar-link focus-ring">
-      Iniciar sesión
+      [[#{layout.nav.sign-in}]]
+    </a>
+    <!-- Corto, porque en el teléfono esta fila no tiene más lugar. Con sesión está en el menú. -->
+    <a data-language-link th:href="@{/language/{code}(code=#{layout.language.other},redirect=${themeRedirectUrl})}"
+      th:lang="#{layout.language.other}" th:hreflang="#{layout.language.other}"
+      th:aria-label="#{layout.language.label}" rel="nofollow" class="navbar-link focus-ring">
+      [[#{layout.language.short}]]
     </a>
     <span class="hidden md:inline-flex">
       <a th:href="${#strings.isEmpty(returnPath)} ? @{/auth/register} : @{/auth/register(redirect=${returnPath})}"
         class="btn-ghost whitespace-nowrap focus-ring">
-        Crear cuenta gratis
+        [[#{layout.nav.sign-up}]]
       </a>
     </span>
 
@@ -279,7 +285,7 @@
     <input type="hidden" name="theme" id="navbar-theme-value"
       th:value="${userThemePreference == 'dark'} ? 'light' : 'dark'">
     <input type="hidden" name="redirect" th:value="${themeRedirectUrl}">
-    <button type="submit" data-theme-toggle title="Cambiar tema"
+    <button type="submit" data-theme-toggle th:title="#{layout.nav.theme}"
       class="theme-toggle inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10 focus-ring">
       <svg class="theme-icon-moon h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none"
         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -290,7 +296,7 @@
         <circle cx="12" cy="12" r="4" />
         <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
       </svg>
-      <span class="sr-only">Cambiar tema</span>
+      <span class="sr-only">[[#{layout.nav.theme}]]</span>
     </button>
     <span role="status" class="sr-only"></span>
   </form>

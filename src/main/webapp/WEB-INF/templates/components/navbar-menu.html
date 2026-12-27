@@ -1,6 +1,6 @@
 <div th:fragment="navbar-menu" id="navbar-menu" hidden xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-  role="navigation" aria-label="Menú" tabindex="-1"
+  role="navigation" th:aria-label="#{layout.menu.label}" tabindex="-1"
   class="fixed right-2 top-[var(--nav-h)] z-[1100] max-h-[calc(100dvh-var(--nav-h)-8px)] w-64 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/10">
 
   <!-- Menú modal del navbar. Renderizado como hermano del <nav> en
@@ -47,9 +47,9 @@
          lg y no md: el buscador del nav de usuario recién aparece en lg. -->
     <form th:action="@{/users}" method="get" role="search" th:unless="${showAdminNav}"
       class="border-b border-gray-100 px-3 py-2 lg:hidden">
-      <label for="menu-user-search" class="sr-only">Buscar usuarios</label>
+      <label for="menu-user-search" class="sr-only">[[#{layout.nav.search-users}]]</label>
       <input id="menu-user-search" data-user-search name="q" type="search"
-        placeholder="Buscar usuarios" autocomplete="off" enterkeyhint="search"
+        th:placeholder="#{layout.nav.search-users}" autocomplete="off" enterkeyhint="search"
         class="field field--sm" />
     </form>
 
@@ -66,42 +66,42 @@
         <a th:href="@{/admin/users}" data-menu-item
           th:attr="aria-current=${navSection == 'admin-users'} ? 'page' : null"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
-          Usuarios
+          [[#{layout.nav.admin.users}]]
         </a>
       </li>
       <li th:if="${showAdminNav}">
         <a th:href="@{/admin/places}" data-menu-item
           th:attr="aria-current=${navSection == 'admin-places'} ? 'page' : null"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
-          Lugares
+          [[#{layout.nav.admin.places}]]
         </a>
       </li>
       <li th:if="${showAdminNav}">
         <a th:href="@{/admin/plans}" data-menu-item
           th:attr="aria-current=${navSection == 'admin-plans'} ? 'page' : null"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
-          Planes
+          [[#{layout.nav.admin.plans}]]
         </a>
       </li>
       <li th:unless="${showAdminNav}">
         <a th:href="@{/for-you}" data-menu-item
           th:attr="aria-current=${navSection == 'for-you'} ? 'page' : null"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
-          Planes públicos
+          [[#{layout.nav.public-plans}]]
         </a>
       </li>
       <li th:unless="${showAdminNav}">
         <a th:href="@{/explore}" data-menu-item
           th:attr="aria-current=${navSection == 'explore'} ? 'page' : null"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
-          Explorar lugares
+          [[#{layout.nav.explore}]]
         </a>
       </li>
       <li th:unless="${showAdminNav}">
         <a th:href="@{/plans}" data-menu-item
           th:attr="aria-current=${navSection == 'plans'} ? 'page' : null"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100 aria-[current=page]:font-bold aria-[current=page]:underline aria-[current=page]:underline-offset-4">
-          Mis planes
+          [[#{layout.nav.my-plans}]]
         </a>
       </li>
     </ul>
@@ -118,7 +118,7 @@
             <rect x="14" y="12" width="7" height="9" rx="1"></rect>
             <rect x="3" y="16" width="7" height="5" rx="1"></rect>
           </svg>
-          Panel de admin
+          [[#{layout.menu.admin}]]
         </a>
         <a th:if="${showAdminNav}" th:href="@{/for-you}" id="menu-view-site" data-menu-item
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100">
@@ -128,7 +128,7 @@
             <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
             <path d="M2 12h20"></path>
           </svg>
-          Ver el sitio
+          [[#{layout.menu.site}]]
         </a>
       </li>
 
@@ -140,7 +140,7 @@
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
           </svg>
-          Ver perfil
+          [[#{layout.menu.profile}]]
         </a>
       </li>
 
@@ -152,7 +152,7 @@
             <rect x="3" y="5" width="18" height="16" rx="2"></rect>
             <path d="M16 3v4M8 3v4M3 11h18"></path>
           </svg>
-          Mi calendario
+          [[#{layout.menu.calendar}]]
         </a>
       </li>
 
@@ -167,7 +167,7 @@
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
-          Notificaciones
+          [[#{layout.nav.notifications}]]
           <span th:if="${unreadNotificationCount > 0}" id="menu-notifications-count"
             class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white"
             th:text="${unreadNotificationCount}">3</span>
@@ -183,7 +183,7 @@
             <circle cx="19" cy="5" r="2"></circle>
             <circle cx="5" cy="15" r="2"></circle>
           </svg>
-          Cambiar contraseña
+          [[#{layout.menu.password}]]
         </a>
       </li>
 
@@ -197,7 +197,7 @@
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
           </svg>
-          Guardados
+          [[#{layout.menu.saved}]]
         </a>
       </li>
 
@@ -212,7 +212,7 @@
               d="M12 2.9l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.5l6.3-.9z">
             </path>
           </svg>
-          Mis calificaciones
+          [[#{layout.menu.ratings}]]
         </a>
       </li>
 
@@ -227,7 +227,19 @@
             <circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
           </svg>
-          Siguiendo
+          [[#{layout.menu.following}]]
+        </a>
+      </li>
+
+      <li>
+        <a th:href="@{/language/{code}(code=#{layout.language.other},redirect=${themeRedirectUrl})}" id="menu-language"
+          th:lang="#{layout.language.other}" th:hreflang="#{layout.language.other}"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path>
+          </svg>
+          [[#{layout.language.name}]]
         </a>
       </li>
     </ul>
@@ -247,7 +259,7 @@
             <path d="M16 17l5-5-5-5"></path>
             <path d="M21 12H9"></path>
           </svg>
-          Cerrar sesión
+          [[#{layout.menu.sign-out}]]
         </button>
       </form>
       <form sec:authorize="!hasRole('ADMIN')" th:action="@{/auth/logout}" method="POST">
@@ -260,7 +272,7 @@
             <path d="M16 17l5-5-5-5"></path>
             <path d="M21 12H9"></path>
           </svg>
-          Cerrar sesión
+          [[#{layout.menu.sign-out}]]
         </button>
       </form>
     </div>

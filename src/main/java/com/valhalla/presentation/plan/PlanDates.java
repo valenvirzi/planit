@@ -2,6 +2,8 @@ package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
+import com.valhalla.language.Languages;
+import com.valhalla.language.Texts;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -18,16 +20,6 @@ import org.springframework.stereotype.Component;
 @Component("planDates")
 public class PlanDates {
 
-  private static final Locale SPANISH = Locale.forLanguageTag("es-AR");
-  private static final DateTimeFormatter WORDS = DateTimeFormatter.ofPattern(
-    "EEEE d 'de' MMMM",
-    SPANISH
-  );
-  private static final DateTimeFormatter WORDS_WITH_YEAR = DateTimeFormatter.ofPattern(
-    "EEEE d 'de' MMMM 'de' yyyy",
-    SPANISH
-  );
-
   private final Clock clock;
 
   @Autowired
@@ -35,11 +27,13 @@ public class PlanDates {
     this.clock = clock;
   }
 
-  /** "Lunes 4 de enero", o "Lunes 4 de enero de 2027" fuera del año corriente. */
+  /** "Lunes 4 de enero", o "Lunes 4 de enero de 2027" fuera del año corriente; "Monday, January 4". */
   public String day(LocalDate date) {
     boolean thisYear = date.getYear() == PlanDiscovery.today(this.clock).getYear();
-    String label = (thisYear ? WORDS : WORDS_WITH_YEAR).format(date);
-    return label.substring(0, 1).toUpperCase(SPANISH) + label.substring(1);
+    Locale language = Languages.current();
+    String pattern = Texts.get(thisYear ? "common.date.day" : "common.date.day-year");
+    String label = DateTimeFormatter.ofPattern(pattern, language).format(date);
+    return label.substring(0, 1).toUpperCase(language) + label.substring(1);
   }
 
   /** Si el plan ya pasó, contando hasta el final de su último día. */
