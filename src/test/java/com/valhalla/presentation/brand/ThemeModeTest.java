@@ -203,14 +203,16 @@ public class ThemeModeTest {
       containsString("html[data-theme=\"dark\"] .theme-icon-sun { display: block; }")
     );
     // El color por defecto del texto: el preflight de Tailwind no declara ninguno, así que lo
-    // sin clase text-* hereda el negro del navegador. Tiene que vivir en el bloque de tokens
-    // oscuros (no en una utilidad) para cubrir exactamente ese caso.
+    // sin clase text-* hereda el de body, que es la tinta de la marca en claro.
+    assertThat(
+      "el texto sin clase de color es la tinta en claro",
+      tokens,
+      matchesPattern("(?s).+\nbody \\{[^}]*color: var\\(--black\\);.+")
+    );
     assertThat(
       "el texto sin clase de color hereda claro en oscuro",
       tokens,
-      matchesPattern(
-        "(?s).+html\\[data-theme=\"dark\"\\]\\s*\\{[^}]*color: var\\(--dark-text\\);.+"
-      )
+      containsString("html[data-theme=\"dark\"] body { color: var(--dark-text); }")
     );
   }
 
