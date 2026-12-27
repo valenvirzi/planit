@@ -25,7 +25,8 @@ import {
   categoryIconHtml as categoryIcon,
   categoryIconNode,
   directionsLink,
-  directionsUrl
+  directionsUrl,
+  stopName
 } from '../lib/places-map.js';
 import { ErrorText } from '../lib/save-failure.js';
 
@@ -999,10 +1000,14 @@ createApp({
             style: 'background-color:' + color + '; color:#fff; width:32px; height:32px; border-radius:50%; border:3px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;'
           }, [categoryIconNode(place.category, 16)]);
 
-          const marker = buildMarker(place, { badge, className: 'custom-marker', size: 32, popupAnchor: [0, -16] }).addTo(map);
+          const marker = buildMarker(place, {
+            name: place.name + ', ' + categoryLabel(place.category),
+            badge,
+            className: 'custom-marker',
+            size: 32,
+            popupAnchor: [0, -16]
+          }).addTo(map);
 
-          // Leaflet le da foco de teclado y role="button", pero un divIcon no trae nombre.
-          marker.getElement()?.setAttribute('aria-label', place.name + ', ' + categoryLabel(place.category));
           marker.bindPopup(popupContent(place), { autoPan: false });
           marker.on('click', () => {
             openDetails(place, marker.getElement());
@@ -1053,6 +1058,7 @@ createApp({
           'aria-hidden': 'true'
         }, [String(index + 1)]);
         const marker = buildMarker(place, {
+          name: stopName(index + 1, place),
           badge,
           className: 'draft-marker',
           size: 32,
@@ -1060,7 +1066,6 @@ createApp({
         }).addTo(map);
         // Los pines de categoria se redibujan con cada filtro y quedaban encima del numero.
         marker.setZIndexOffset(1000);
-        marker.getElement()?.setAttribute('aria-label', 'Parada ' + (index + 1) + ': ' + place.name);
         marker.bindPopup(draftPopupContent(stop, index), { autoPan: false });
         draftMarkers.push(marker);
       });

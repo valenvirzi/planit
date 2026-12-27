@@ -117,6 +117,10 @@ public class PlaceViewABME2E extends E2eBase {
     page.locator("#place-map").click();
     outsideArea.waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
     assertThat(placeForm().getLatitude(), startsWith("-34.6"));
+    assertThat(
+      page.locator("#place-map .leaflet-marker-icon").getAttribute("alt"),
+      is("Ubicación del lugar")
+    );
   }
 
   private void thenToastSays(String text) {

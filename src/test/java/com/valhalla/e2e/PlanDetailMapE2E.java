@@ -166,6 +166,21 @@ public class PlanDetailMapE2E extends E2eBase {
     assertThat(page.getByText("Usá dos dedos para mover el mapa.")).isHidden();
   }
 
+  /** El nombre de cada pin sigue a la lista: al quitar una parada, las de abajo cambian de número. */
+  @Test
+  void losPinesSeLlamanComoLasParadasTambienCuandoCambian() {
+    openPlan(PlanDraft.named("Mapa con nombres E2E").withStops(3));
+    assertPinsNamedAfterTheList(3);
+
+    page.locator(".stop-remove").first().click();
+    assertPinsNamedAfterTheList(2);
+
+    page.locator(".drag-handle").first().press("Enter");
+    page.keyboard().press("ArrowDown");
+    page.waitForResponse("**/reorder", () -> page.keyboard().press("Enter"));
+    assertPinsNamedAfterTheList(2);
+  }
+
   /** Dos paradas en el mismo punto se ven las dos, y una sin ubicación no rompe el mapa. */
   @Test
   void lasParadasQueCompartenPuntoSeVenTodasYLasQueNoTienenUnoNoMolestan() {
@@ -189,6 +204,9 @@ public class PlanDetailMapE2E extends E2eBase {
     awaitStyles();
 
     assertThat(page.locator(STOP_PINS)).hasText(new String[] { "1", "2", "4" });
+    List<String> names = stopNames();
+    assertThat(page.locator("#map .leaflet-marker-icon").last())
+      .hasAccessibleName("Parada 4: " + names.get(3));
     List<Pin> pins = pins();
     assertTrue(
       pins.get(1).left() >= pins.get(0).left() + pins.get(0).width(),
@@ -253,6 +271,25 @@ public class PlanDetailMapE2E extends E2eBase {
     awaitStyles();
     assertThat(page.locator(STOP_PINS)).hasCount(draft.stops());
     return planId;
+  }
+
+  private void assertPinsNamedAfterTheList(int stops) {
+    Locator pins = page.locator("#map .leaflet-marker-icon");
+    assertThat(pins).hasCount(stops);
+    assertThat(page.locator(".place-item")).hasCount(stops);
+    List<String> names = stopNames();
+    for (int i = 0; i < stops; i++) {
+      assertThat(pins.nth(i)).hasAccessibleName("Parada " + (i + 1) + ": " + names.get(i));
+    }
+  }
+
+  private List<String> stopNames() {
+    return page
+      .locator(".place-item .stop-title")
+      .allInnerTexts()
+      .stream()
+      .map(String::trim)
+      .toList();
   }
 
   private void togglePicker() {

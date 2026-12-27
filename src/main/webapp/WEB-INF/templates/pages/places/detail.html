@@ -71,9 +71,13 @@
       th:text="${place.description}">Descripción</p>
 
     <!-- [PSHARE-001] Mapa del lugar: Leaflet vendorizado con un solo marker. El seed lo
-         serializa Thymeleaf (th:inline, guide-js R3); place-detail.js solo lo consume. -->
-    <div th:if="${place.latitude != null and place.longitude != null}" id="place-map"
-      class="mt-4 border border-gray-200" role="region" th:attr="aria-label=${'Mapa de ' + place.name}"></div>
+         serializa Thymeleaf (th:inline, guide-js R3); place-detail.js solo lo consume. Con el dedo
+         se mueve de a dos (map-gestures.js): uno solo desplaza la pagina, y el texto lo dice donde
+         hay pantalla tactil. -->
+    <div class="mt-4" th:if="${place.latitude != null and place.longitude != null}">
+      <div id="place-map" class="border border-gray-200" role="region" th:attr="aria-label=${'Mapa de ' + place.name}"></div>
+      <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">Usá dos dedos para mover el mapa.</p>
+    </div>
 
     <!-- [PSHARE-001] Los planes PUBLICOS que incluyen el lugar, linkeados a su vista publica. -->
     <section class="mt-8">

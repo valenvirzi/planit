@@ -8,6 +8,7 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitUntilState;
 import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,6 +114,55 @@ public class PlaceShareE2E extends E2eBase {
       page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"),
       is(equalTo(true))
     );
+  }
+
+  // --- el mapa de la ficha ---
+
+  /** T-PSHARE-010: el pin dice qué lugar es, y el globo se abre y se cierra sin mouse. */
+  @Test
+  void thePinIsNamedAndItsPopupWorksWithTheKeyboard() {
+    open(SHEET_PATH + placeIdNamed(FIRST_PLACE_NAME));
+    Locator pin = page.getByRole(
+      AriaRole.BUTTON,
+      new Page.GetByRoleOptions().setName(FIRST_PLACE_NAME).setExact(true)
+    );
+    Locator popup = page.locator(".leaflet-popup");
+    Locator close = page.getByRole(
+      AriaRole.BUTTON,
+      new Page.GetByRoleOptions().setName("Cerrar el globo").setExact(true)
+    );
+
+    for (String key : new String[] { "Enter", "Space" }) {
+      pin.press(key);
+      PlaywrightAssertions.assertThat(popup).isVisible();
+      page.keyboard().press("Escape");
+      PlaywrightAssertions.assertThat(popup).hasCount(0);
+      PlaywrightAssertions.assertThat(pin).isFocused();
+    }
+
+    // Con el foco adentro del globo, Escape y la cruz también lo devuelven al pin.
+    for (String key : new String[] { "Escape", "Enter" }) {
+      pin.press("Enter");
+      close.press(key);
+      PlaywrightAssertions.assertThat(popup).hasCount(0);
+      PlaywrightAssertions.assertThat(pin).isFocused();
+    }
+    PlaywrightAssertions.assertThat(page.getByText("Usá dos dedos para mover el mapa.")).isHidden();
+  }
+
+  /** T-PSHARE-011: deslizar sobre el mapa mueve la página, también en el ancho más chico. */
+  @Test
+  void oneFingerOverTheMapScrollsThePageAndTwoMoveTheMap() {
+    String placeId = placeIdNamed(FIRST_PLACE_NAME);
+    newContext(
+      new Browser.NewContextOptions().setViewportSize(320, 568).setIsMobile(true).setHasTouch(true)
+    );
+    open(SHEET_PATH + placeId);
+    awaitStyles();
+    new MapTouch(page, "#place-map").assertOneFingerScrollsThePageAndTwoMoveTheMap();
+    PlaywrightAssertions
+      .assertThat(page.getByText("Usá dos dedos para mover el mapa."))
+      .isVisible();
   }
 
   // --- T-PSHARE-004 ---

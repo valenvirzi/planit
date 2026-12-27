@@ -10,6 +10,7 @@
  */
 
 import { el } from './dom.js';
+import './map-keyboard.js';
 import './map-labels.js';
 
 /* Dónde terminan los botones de zoom, desde el borde izquierdo del mapa: con el dedo miden 44px y
@@ -89,19 +90,25 @@ export const directionsLink = (place, props = {}) => {
     : null;
 };
 
+/** El nombre del pin de una parada, igual en el detalle, la vista pública y el borrador. */
+export const stopName = (number, place) => 'Parada ' + number + ': ' + place.name;
+
 /**
  * A marker at the place's coordinates, carrying `options.badge` as its icon, NOT added to
  * a map: the caller chains `.addTo(map).bindPopup(popup)` so it stays obvious which map
  * and which popup it belongs to.
  *
+ * `name` is required: Leaflet makes the pin a focusable button and gives it no name. It becomes
+ * the `aria-label`, or the `title` of a pin that only the pointer reaches.
  * `badge` is an Element (Leaflet 1.9 appends it). `size` drives both the icon box and the
  * anchor, which is always the badge's centre. `popupAnchor` is only passed when a view
  * needs the popup to clear the badge. `shift` draws the badge that many pixels to the right of
  * its point, at any zoom, for two markers that would otherwise cover each other.
  * `focusable: false` leaves the marker to the pointer: the keyboard needs another way in.
  */
-export const buildMarker = (place, options = {}) => {
-  const { badge, className = 'custom-div-icon', size = 30, shift = 0, popupAnchor, focusable = true } = options;
+export const buildMarker = (place, options) => {
+  const { name, badge, className = 'custom-div-icon', size = 30, shift = 0, popupAnchor, focusable = true } = options;
+  if (!name) throw new Error('buildMarker() necesita el nombre del pin');
   const icon = L.divIcon({
     className,
     html: badge,
@@ -109,5 +116,12 @@ export const buildMarker = (place, options = {}) => {
     iconAnchor: [size / 2 - shift, size / 2],
     ...(popupAnchor ? { popupAnchor } : {})
   });
-  return L.marker([place.latitude, place.longitude], { icon, keyboard: focusable });
+  const marker = L.marker([place.latitude, place.longitude], {
+    icon,
+    keyboard: focusable,
+    title: focusable ? '' : name
+  });
+  // El elemento existe recién cuando el pin entra en un mapa.
+  if (focusable) marker.on('add', () => marker.getElement().setAttribute('aria-label', name));
+  return marker;
 };
