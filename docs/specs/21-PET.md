@@ -162,8 +162,8 @@ Decisiones (2026-10-17, con equipo):
 | S-03 | `POST /plans/{id}/settings` por un editor → mismo resultado que un id inexistente; los selectores no cambian | AC-04 |
 | S-04 | `POST /plans/{id}/join-requests/{rid}/respond` por un participant/extraño no cambia los roles del plan | AC-15 |
 | S-05 | El link de invitacion por token de A no acepta la invitacion de B (logueado distinto del destinatario) y no consume el token | AC-19, AC-20 |
-| S-06 | Mis planes muestra la solicitud solo a quien la envio y mientras este pendiente, con el nombre escapado y sin codigo, descripcion ni fecha del plan; con el plan desactivado no lo nombra (`InactivePlanAccessTest`) | AC-22 |
 | S-06 | La landing de un plan privado siempre renderiza el resumen y el form de solicitud (no existe modo sharing off) | AC-06, AC-08 |
+| S-07 | Mis planes muestra la solicitud solo a quien la envio y mientras este pendiente, con el nombre escapado y sin codigo, descripcion ni fecha del plan; con el plan desactivado no lo nombra (`InactivePlanAccessTest`) | AC-22 |
 
 ### E2E (minimos)
 
@@ -569,5 +569,5 @@ File: `src/main/webapp/WEB-INF/templates/pages/places/list.html`
 | `infrastructure/plan/PlanServiceImplTest.java` | Actualizar (U-05..U-22) |
 | `presentation/plan/PlanControllerTest.java` | Actualizar (U-23..U-27) |
 | `integration/PlanControllerIntegrationTest.java` | Actualizar (I-01..I-10) |
-| `integration/PlanJoinRequestSecurityTest.java` | Crear (S-01..S-06) |
+| `integration/PlanJoinRequestSecurityTest.java` | Crear (S-01..S-07) |
 | `e2e/PublicPlanJoinRequestE2E.java` | Crear (E-01) |

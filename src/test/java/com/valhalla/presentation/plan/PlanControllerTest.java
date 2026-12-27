@@ -492,7 +492,7 @@ public class PlanControllerTest {
     );
   }
 
-  /** [PLN] AC-30: el código escrito a mano vuelve a su campo con el motivo, sea cual sea. */
+  /** [PLN] AC-31: el código escrito a mano vuelve a su campo con el motivo, sea cual sea. */
   @Test
   public void T_PLN_120_elCodigoEscritoVuelveASuCampoConElMotivo() {
     Map<Class<? extends RuntimeException>, String> reasons = Map.of(
