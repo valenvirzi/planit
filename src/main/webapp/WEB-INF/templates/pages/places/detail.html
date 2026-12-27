@@ -98,11 +98,12 @@
 
     <!-- Leaflet va adentro de <main> como en public.html: el layout(base :: layout) solo
          copia <main>, cualquier tag hermano se descarta. -->
-    <script th:src="@{/js/leaflet.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
 
-    <!-- Los iconos de categoria del marker salen de lucide como en /explore: este script
-         clasico corre antes de los modulos, asi window.lucide ya existe cuando se arma. -->
-    <script th:src="@{/js/lucide.min.js}"></script>
+    <!-- Los iconos de categoria del marker salen de lucide como en /explore: los
+         scripts con defer corren en orden y antes que el modulo de mas abajo, asi window.lucide ya
+         existe cuando se arma, y la pagina se muestra sin esperarlos. -->
+    <script th:src="@{/js/lucide.min.js}" defer></script>
 
     <!-- El lugar lo serializa Thymeleaf; el modulo solo lo consume. Un nombre con una
          etiqueta de script adentro llega escapado y se inserta con textContent, nunca
@@ -115,6 +116,13 @@
         longitude: /*[[${place.longitude}]]*/ null
       };
     </script>
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/places-map.js}">
     <script type="module" th:src="@{/js/pages/place-detail.js}"></script>
     <script th:src="@{/js/share-plan.js}"></script>
   </main>

@@ -885,15 +885,25 @@
     </div>
 
     <!-- Leaflet JS, vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
-    <script th:src="@{/js/leaflet.js}"></script>
-    <script th:src="@{/js/vue.global.prod.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
+    <script th:src="@{/js/vue.global.prod.js}" defer></script>
 
     <!-- Add to Plan functionality -->
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-picker.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/opening-hours.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/places-map.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-schedule.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/save-failure.js}">
     <script type="module" th:src="@{/js/add-to-plan.js}"></script>
     <!-- Lucide, vendorizado junto a Vue y Tailwind. Va antes del script de Vue porque el
-         mapa de iconos se construye al montar la app, y un script clásico se ejecuta en
-         orden: cuando corra createElement, window.lucide ya existe. -->
-    <script th:src="@{/js/lucide.min.js}"></script>
+         mapa de iconos se construye al montar la app, y los scripts con defer se ejecutan en
+         orden y antes que los módulos: cuando corra createElement, window.lucide ya existe. -->
+    <script th:src="@{/js/lucide.min.js}" defer></script>
 
     <!-- Compartir: las cards del sidebar las monta Vue, el script observa altas del DOM. -->
     <script th:src="@{/js/share-plan.js}" defer></script>

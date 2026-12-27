@@ -339,6 +339,14 @@ extracted views import from them, and `bookmark-toggle.js` imports `lib/api.js`.
 `document.createElement` appears once in the tree, inside `el()`. A classic script cannot
 `import`, so `lib/` is only usable from a module.
 
+**A page announces what its modules import.** Next to a page's module script there is one
+`<link rel="modulepreload">` per imported module, the imports of its imports included, and the layout
+announces those of its own scripts. Without the list the browser finds them one round at a time.
+Adding or removing an `import` means updating the pages that load that module: `PageScriptsTest`
+compares each list with the real imports and names the page and the modules when they differ.
+Addresses always go through `@{/js/...}`, never written by hand
+([why](frontend-stack.md#static-assets-outside-live-reload)).
+
 `lib/category-colors.js` is the single reader of the category tokens: it maps each `PlaceCategory`
 to its `--category-*` custom property (declared in `brand.css`) and resolves it with
 `getComputedStyle` at runtime, so no view carries a hex. Both maps import it — `places-list.js` for

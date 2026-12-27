@@ -505,6 +505,8 @@
   <!-- [MARK] Toggle de Guardados: intercepta el submit de las vistas server-rendered y usa la API
        sin recargar. Tambien concentra la confirmacion al quitar (incluido el POST nativo de la
        card del perfil). Sin JS el form sigue funcionando. -->
+  <link rel="modulepreload" th:href="@{/js/lib/api.js}">
+  <link rel="modulepreload" th:href="@{/js/lib/plan-draft.js}">
   <script type="module" th:src="@{/js/bookmark-toggle.js}"></script>
 
   <!-- [AUT] Va en todas: la página que sigue a un envío es la que dice si lo escrito se guardó. -->

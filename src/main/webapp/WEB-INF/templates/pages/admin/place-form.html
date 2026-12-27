@@ -159,9 +159,14 @@
     </div>
 
     <!-- Leaflet vendorizado (1.9.4): mismo motivo que la hoja de estilos. -->
-    <script th:src="@{/js/leaflet.js}"></script>
-    <script th:src="@{/js/vue.global.prod.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
+    <script th:src="@{/js/vue.global.prod.js}" defer></script>
 
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-picker.js}">
     <script type="module" th:src="@{/js/pages/place-form.js}"></script>
   </main>
 

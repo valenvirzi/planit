@@ -378,7 +378,7 @@
     <!-- Leaflet va adentro de <main> como en detail.html: el layout(base :: layout) solo
          copia <main>, cualquier tag hermano se descarta. Vendorizado (1.9.4 fija), mismo
          motivo que la hoja de estilos. -->
-    <script th:src="@{/js/leaflet.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
 
     <!-- Los stops los serializa Thymeleaf; el modulo solo los consume. `th:inline` es la forma
          literal aceptada (docs/guide-js.md R3): es un grafo de objetos, no un string. Los
@@ -389,6 +389,18 @@
         planDate: /*[[${plan.eventDate == null ? null : plan.eventDate.toString()}]]*/ null
       };
     </script>
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/places-map.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-budget.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/plan-schedule.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/print-sheet.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/read-more.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/submit-once.js}">
     <script type="module" th:src="@{/js/pages/plans-public.js}"></script>
     <script th:src="@{/js/share-plan.js}"></script>
 

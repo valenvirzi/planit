@@ -496,12 +496,19 @@
          de lugares. Va dentro de <main>: layouts/base solo incluye ese elemento, y un script fuera
          de el se descarta sin error. -->
     <link rel="stylesheet" th:href="@{/css/leaflet.css}" />
-    <script th:src="@{/js/leaflet.js}"></script>
-    <script th:src="@{/js/vue.global.prod.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
+    <script th:src="@{/js/vue.global.prod.js}" defer></script>
 
     <!-- Wizard del alta y picker de lugares. Dentro de <main> por la misma razon que Leaflet: el
          layout no los copia. El wizard solo existe en el alta y plan-edit.js, en la
          edicion: en la otra no hacen nada. -->
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-picker.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/opening-hours.js}">
     <script type="module" th:src="@{/js/pages/plan-create.js}"></script>
     <script type="module" th:src="@{/js/pages/plan-edit.js}"></script>
     <script type="module" th:src="@{/js/pages/plan-places-picker.js}"></script>

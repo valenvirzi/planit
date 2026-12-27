@@ -3,6 +3,7 @@ package com.valhalla.presentation.brand;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 import java.io.IOException;
@@ -34,8 +35,15 @@ public class PageScriptsTest {
   private static final Pattern SCRIPT = Pattern.compile("(?s)<script\\b([^>]*)>(.*?)</script>");
   private static final Pattern SCRIPT_ADDRESS = Pattern.compile("src=\"@\\{/js/([^}]+)\\}\"");
   private static final Pattern IMPORT = Pattern.compile(
-    "(?m)^(?:import\\s+|import [^;]*?from |\\} from )'(\\.[^']+)'"
+    "\\b(?:from|import)\\s*\\(?\\s*['\"](\\.{1,2}/[^'\"]+)['\"]"
   );
+  private static final Pattern ENTRY = Pattern.compile(
+    "<script[^>]*type=\"module\"[^>]*src=\"@\\{/js/([^}]+)\\}\""
+  );
+  private static final Pattern PRELOAD = Pattern.compile(
+    "<link[^>]*rel=\"modulepreload\"[^>]*href=\"@\\{/js/([^}]+)\\}\""
+  );
+  private static final Pattern COMPONENT = Pattern.compile("~\\{(components/[\\w-]+)");
 
   @Test
   void onlyThePagesThatMountAnAppLoadVueAndTheyLoadItFirst() {
@@ -47,6 +55,11 @@ public class PageScriptsTest {
       if (firstUse >= 0 && (vue < 0 || vue > firstUse)) {
         offenders.add(page + ": usa Vue y no lo carga antes");
       }
+      if (
+        vue >= 0 && html.startsWith("defer", html.indexOf(' ', vue) + 1) && inlineReadsVue(html)
+      ) {
+        offenders.add(page + ": un script escrito en la página corre antes que Vue con defer");
+      }
       if (firstUse < 0 && vue >= 0) {
         offenders.add(page + ": carga Vue y no lo usa");
       }
@@ -57,6 +70,30 @@ public class PageScriptsTest {
     }
     assertThat(String.join("\n", offenders), offenders, empty());
     assertThat("el layout no lo carga para todas", read(LAYOUT), not(containsString("/js/" + VUE)));
+  }
+
+  /**
+   * Sin la lista, el navegador descubre los imports de a uno: baja un módulo, lo lee y recién ahí
+   * pide los que trae. Los que ya anuncia el layout no se repiten en la página.
+   */
+  @Test
+  void everyPageAnnouncesTheModulesItsScriptsImport() {
+    Set<String> layoutEntries = modules(ENTRY, List.of(LAYOUT));
+    Set<String> layoutImports = importsOf(layoutEntries);
+    assertThat("el layout", modules(PRELOAD, List.of(LAYOUT)), is(layoutImports));
+
+    List<String> offenders = new ArrayList<>();
+    for (Path page : pages()) {
+      List<Path> templates = withComponents(page);
+      Set<String> expected = importsOf(modules(ENTRY, templates));
+      expected.removeAll(layoutEntries);
+      expected.removeAll(layoutImports);
+      Set<String> announced = modules(PRELOAD, templates);
+      if (!announced.equals(expected)) {
+        offenders.add(page + ": anuncia " + announced + " y sus scripts importan " + expected);
+      }
+    }
+    assertThat(String.join("\n", offenders), offenders, empty());
   }
 
   /**
@@ -76,6 +113,40 @@ public class PageScriptsTest {
     assertThat(String.join("\n", offenders), offenders, empty());
   }
 
+  /** Lo que nombran los tags de esos templates, en el orden alfabético de un conjunto. */
+  private static Set<String> modules(Pattern tag, List<Path> templates) {
+    Set<String> found = new TreeSet<>();
+    for (Path template : templates) {
+      Matcher matcher = tag.matcher(withoutComments(read(template)));
+      while (matcher.find()) {
+        assertThat(template + " repite " + matcher.group(1), found.add(matcher.group(1)), is(true));
+      }
+    }
+    return found;
+  }
+
+  private static Set<String> importsOf(Set<String> entries) {
+    Set<String> imports = new TreeSet<>();
+    entries.forEach(entry -> imports.addAll(withImports(entry)));
+    imports.removeAll(entries);
+    return imports;
+  }
+
+  /** La página y los componentes que incluye, que pueden traer su propio script. */
+  private static List<Path> withComponents(Path page) {
+    List<Path> templates = new ArrayList<>(List.of(page));
+    for (int i = 0; i < templates.size(); i++) {
+      Matcher component = COMPONENT.matcher(withoutComments(read(templates.get(i))));
+      while (component.find()) {
+        Path included = TEMPLATES.resolve(component.group(1) + ".html");
+        if (!templates.contains(included)) {
+          templates.add(included);
+        }
+      }
+    }
+    return templates;
+  }
+
   /** Dónde empieza el primer script de la página que lee {@code Vue}, propio o importado; o -1. */
   private static int firstScriptThatReadsVue(String html) {
     Matcher script = SCRIPT.matcher(html);
@@ -93,15 +164,23 @@ public class PageScriptsTest {
     return -1;
   }
 
+  private static boolean inlineReadsVue(String html) {
+    return SCRIPT
+      .matcher(html)
+      .results()
+      .anyMatch(script -> !script.group(1).contains("src=") && mentionsVue(script.group(2)));
+  }
+
   private static boolean readsVue(String script) {
     return mentionsVue(read(SCRIPTS.resolve(script)));
   }
 
   private static boolean mentionsVue(String code) {
-    return Pattern
-      .compile("\\bVue\\b")
-      .matcher(code.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", ""))
-      .find();
+    return Pattern.compile("\\bVue\\b").matcher(codeOnly(code)).find();
+  }
+
+  private static String codeOnly(String code) {
+    return code.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)//.*$", "");
   }
 
   private static boolean isVendored(String script) {
@@ -119,7 +198,7 @@ public class PageScriptsTest {
     if (!found.add(script)) {
       return;
     }
-    Matcher imported = IMPORT.matcher(read(SCRIPTS.resolve(script)));
+    Matcher imported = IMPORT.matcher(codeOnly(read(SCRIPTS.resolve(script))));
     while (imported.find()) {
       Path target = Path.of(script).resolveSibling(imported.group(1)).normalize();
       collect(target.toString().replace('\\', '/'), found);

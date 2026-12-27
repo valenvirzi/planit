@@ -256,8 +256,8 @@
     </div>
 
     <!-- Leaflet JS, vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
-    <script th:src="@{/js/leaflet.js}"></script>
-    <script th:src="@{/js/vue.global.prod.js}"></script>
+    <script th:src="@{/js/leaflet.js}" defer></script>
+    <script th:src="@{/js/vue.global.prod.js}" defer></script>
 
     <!-- La caja de CABA la manda el backend: una sola fuente de verdad para el recorte.
          El app vive en un modulo, asi que el valor viaja como semilla (docs/guide-js.md R3). -->
@@ -265,6 +265,13 @@
       window.PLACE_IMPORT_SEED = { cabaBounds: /*[[${cabaBounds}]]*/ null, loadedAreas: /*[[${loadedAreas}]]*/ [], maxPlaces: /*[[${maxPlaces}]]*/ 0 };
     </script>
 
+    <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/map-picker.js}">
+    <link rel="modulepreload" th:href="@{/js/lib/opening-hours.js}">
     <script type="module" th:src="@{/js/pages/place-import.js}"></script>
   </main>
 

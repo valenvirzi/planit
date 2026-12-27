@@ -70,8 +70,10 @@ use Vue. Never make Vue the platform , Thymeleaf is the foundation.
 Vue (`resources/core/js/vue.global.prod.js`) handles interactive forms and reactive UI. Each page
 mounts its own Vue app independently, using Thymeleaf to render initial HTML and Vue to enhance it.
 The layout does not load it: a page that mounts an app asks for it inside its `<main>`, before the
-script or module that reads the `Vue` global. `PageScriptsTest` fails when a page uses Vue without
-loading it, or loads it without using it.
+script or module that reads the `Vue` global. When only modules read it, the tag carries `defer`, as
+those of Leaflet and Lucide do: deferred scripts still run in order and before the modules, and the
+page is shown without waiting for them. An inline script needs the tag without `defer`.
+`PageScriptsTest` fails when a page uses Vue without loading it, or loads it without using it.
 
 ### Conventions used in this project
 
