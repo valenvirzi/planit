@@ -34,6 +34,7 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanInvitation;
+import com.valhalla.domain.plan.PlanJoinRequest;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -572,7 +573,7 @@ public class PlanControllerIntegrationTest {
     );
 
     // AC-14/AC-15: el dueño ve el formulario de rol y los emails solo en inputs hidden.
-    assertThat(ownerSection, containsString("Guardar rol"));
+    assertThat(ownerSection, containsString("aria-label=\"Guardar rol de Test User\""));
     assertThat(
       ownerSection,
       containsString("name=\"participantEmail\" value=\"" + OTHER_EMAIL + "\"")
@@ -704,8 +705,9 @@ public class PlanControllerIntegrationTest {
     String html = result.getResponse().getContentAsString();
     assertThat(html, containsString(PLAN_NAME));
     assertThat(html, containsString("href=\"/plans/" + planId + "/public\""));
-    // El boton "Clonar plan" es parte de la tarjeta, uno por plan listado.
-    assertThat(occurrences(html, "Clonar plan"), is(1));
+    // El boton "Clonar plan" es parte de la tarjeta, uno por plan listado, y dice cual clona.
+    assertThat(occurrences(html, "aria-label=\"Clonar plan "), is(1));
+    assertThat(html, containsString("aria-label=\"Clonar plan " + PLAN_NAME + "\""));
   }
 
   @Test
@@ -790,7 +792,7 @@ public class PlanControllerIntegrationTest {
     assertThat(mio, containsString(OTHER_PLAN_NAME));
     // then: ningun CTA de edicion en el feed y "Clonar plan" una vez por plan ajeno listado
     assertThat(oneLine(ajeno), not(containsString("Editar")));
-    assertThat(occurrences(ajeno, "Clonar plan"), is(2));
+    assertThat(occurrences(ajeno, "aria-label=\"Clonar plan "), is(2));
   }
 
   @Test
@@ -2127,6 +2129,51 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
     assertThat(editorHtml, containsString("data-share-url=\"/plans/" + planId + "/public\""));
     assertThat(editorHtml, containsString("/js/share-plan.js"));
+  }
+
+  /** Con dos solicitudes, cada botón dice a quién acepta o rechaza; el nombre lo escribió otra persona. */
+  @Test
+  public void everyJoinRequestButtonNamesThePersonItAnswers() throws Exception {
+    UUID planId = givenPlanFor(this.ownerId, PLAN_NAME);
+    Plan plan = this.planRepository.findById(planId).orElseThrow();
+    User named = this.userRepository.findById(this.otherId).orElseThrow();
+    named.setFirstName("<b>Lucía</b> {{ 7 * 7 }}");
+    named.setLastName("Peralta");
+    User unnamed = this.userRepository.findById(givenUser("sin.nombre@test.com")).orElseThrow();
+    unnamed.setFirstName(null);
+    unnamed.setLastName(null);
+    plan.getJoinRequests().add(new PlanJoinRequest(plan, named));
+    plan.getJoinRequests().add(new PlanJoinRequest(plan, unnamed));
+    this.planRepository.save(plan);
+
+    String html = detailHtml(planId, OWNER_EMAIL);
+
+    for (String person : List.of("&lt;b&gt;Lucía&lt;/b&gt; {{ 7 * 7 }} Peralta", "esta persona")) {
+      assertThat(html, containsString("aria-label=\"Aceptar a " + person + "\">Aceptar<"));
+      assertThat(html, containsString("aria-label=\"Rechazar a " + person + "\">Rechazar<"));
+    }
+  }
+
+  @Test
+  public void feedCardButtonsNameTheirPlan() throws Exception {
+    givenPublicPlanFor(this.ownerId, "<b>Finde</b> {{ 7 * 7 }} en Palermo");
+
+    for (var request : List.of(get("/for-you"), get("/for-you").with(user(OTHER_EMAIL)))) {
+      String html =
+        this.mockMvc.perform(request)
+          .andExpect(status().isOk())
+          .andReturn()
+          .getResponse()
+          .getContentAsString();
+      for (String action : List.of("Compartir", "Clonar plan")) {
+        assertThat(
+          html,
+          containsString(
+            "aria-label=\"" + action + " &lt;b&gt;Finde&lt;/b&gt; {{ 7 * 7 }} en Palermo\""
+          )
+        );
+      }
+    }
   }
 
   @Test

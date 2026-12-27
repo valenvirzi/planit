@@ -288,7 +288,7 @@ public class PlanWizardE2E extends E2eBase {
     // Quitar la primera renumera la otra y le devuelve el "+" a la tarjeta.
     fillFirstStep("10:00");
     plans.clickNextStep();
-    wizard().getByLabel("Quitar lugar").first().click();
+    wizard().getByLabel("Quitar " + placeName(0)).click();
     assertThat(page.locator("#draft-count")).hasText("1 parada");
     assertThat(first).hasText("");
     assertThat(addButton(1)).hasText("1");
@@ -552,6 +552,47 @@ public class PlanWizardE2E extends E2eBase {
     assertThat(notice).isHidden();
   }
 
+  /** Cada control repetido dice de qué parada es, con el nombre tal cual lo escribieron. */
+  @Test
+  void E22_losControlesDeCadaParadaLaNombran() {
+    String written = "<b>MALBA</b> {{ 7 * 7 }}";
+    page.route(
+      "**/api/places",
+      route ->
+        route.fulfill(
+          new Route.FulfillOptions()
+            .setContentType("application/json")
+            .setBody(
+              route
+                .fetch()
+                .text()
+                .replaceFirst("\"name\":\"[^\"]*\"", "\"name\":\"" + written + "\"")
+            )
+        )
+    );
+    openWizard();
+    fillFirstStep("10:00");
+    plans.clickNextStep();
+    page.locator("[data-place-name='" + written + "']").click();
+    Locator another = page.locator("[data-place-name]:not([data-place-name='" + written + "'])");
+    String other = another.first().getAttribute("data-place-name");
+    another.first().click();
+    assertThat(wizard().locator("li")).hasCount(2);
+
+    for (int index = 0; index < 2; index++) {
+      Locator stop = wizard().locator("li").nth(index);
+      String place = index == 0 ? written : other;
+      assertThat(stop.locator("button").nth(0)).hasAccessibleName("Quitar " + place);
+      assertThat(stop.locator("button").nth(1)).hasAccessibleName("Subir " + place);
+      assertThat(stop.locator("button").nth(2)).hasAccessibleName("Bajar " + place);
+      assertThat(stop.locator("input[type='text']")).hasAccessibleName("Nota de " + place);
+    }
+    Locator leg = wizard().locator("li").first();
+    assertThat(leg.locator("select")).hasAccessibleName("Cómo van a la siguiente desde " + written);
+    assertThat(leg.locator("input[type='number']"))
+      .hasAccessibleName("Traslado a la siguiente (min) desde " + written);
+  }
+
   private void openWizardOnPhone() {
     newContext(
       new Browser.NewContextOptions()
@@ -632,7 +673,7 @@ public class PlanWizardE2E extends E2eBase {
   }
 
   private Locator note() {
-    return wizard().locator("input[aria-label='Nota']").first();
+    return wizard().locator("input[aria-label^='Nota de ']").first();
   }
 
   private Locator discardDialog() {

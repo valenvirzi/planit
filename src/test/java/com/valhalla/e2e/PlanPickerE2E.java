@@ -170,7 +170,7 @@ public class PlanPickerE2E extends E2eBase {
 
     // El lugar entró al borrador: la fila del paso 2 del wizard aparece (botón de quitar).
     page.waitForFunction(
-      "() => document.querySelectorAll(\"#plans-aside button[aria-label='Quitar lugar']\").length === 1"
+      "() => document.querySelectorAll(\"#plans-aside button[aria-label^='Quitar ']\").length === 1"
     );
     assertThat(page.locator("#place-details-aside"))
       .containsText("Ya está en la parada 1 del plan que estás creando.");

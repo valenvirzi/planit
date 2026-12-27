@@ -175,8 +175,20 @@ public class BookmarkSecurityTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString(PLAN_NAME)))
       .andExpect(content().string(not(containsString("data-bookmark-toggle"))))
-      .andExpect(content().string(not(containsString("Quitar de Guardados"))))
+      .andExpect(content().string(not(containsString("Guardar " + PLAN_NAME))))
       .andExpect(content().string(not(containsString("menu-bookmarks"))));
+  }
+
+  /** La contracara de S-06: con sesion el boton esta, asi que lo de arriba no pasa en vano. */
+  @Test
+  @WithMockUser(username = SAVER_EMAIL)
+  public void S06b_thePublicPlanPageOffersTheToggleOnlyWithASession() throws Exception {
+    UUID planId = givenPublicPlan();
+
+    this.mockMvc.perform(get("/plans/" + planId + "/public"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("data-bookmark-toggle")))
+      .andExpect(content().string(containsString("Guardar " + PLAN_NAME)));
   }
 
   // --- helpers ---
