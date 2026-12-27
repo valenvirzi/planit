@@ -1535,9 +1535,15 @@ html[data-theme="dark"] .table-app tbody tr:hover { background: rgb(255 255 255 
     max-width: 100%;
     padding-inline: 0.75rem;
     text-align: center;
+    white-space: normal;
   }
 
-  .badge-app { white-space: normal; }
+  .badge-app,
+  .pill { white-space: normal; }
+
+  /* El tope del navegador para un <dialog> se mide en em: con la letra al doble, un título no entraba. */
+  .plan-modal,
+  #confirm-dialog { max-width: 92vw; }
 
   .plan-card-footer { flex-wrap: wrap; }
 

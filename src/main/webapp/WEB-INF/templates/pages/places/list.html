@@ -619,7 +619,7 @@
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] wizard-sheet flex w-auto md:w-80 max-w-full flex-col overflow-y-auto md:overflow-hidden bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
-            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums max-[15rem]:hidden">{{ stopsTotal }}</span>
+            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums max-[15rem]:hidden!">{{ stopsTotal }}</span>
             <button type="button" @click="requestCloseCreatePlan" :disabled="creatingPlan" aria-label="Cerrar el formulario"
               class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
