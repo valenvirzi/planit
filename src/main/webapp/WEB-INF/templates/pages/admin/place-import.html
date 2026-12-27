@@ -29,12 +29,15 @@
          hidden: el mapa conserva su tamaño, así no relee la zona, y la lista su scroll. -->
     <div id="place-import-app" v-cloak
       class="relative flex-1 min-h-0 min-w-0 md:flex md:flex-row-reverse overflow-hidden">
+      <!-- El título principal, fuera de los dos paneles: en el celular se oculta el que no se mira. -->
+      <h1 class="sr-only left-0 top-0">Importar del mapa</h1>
+
       <!-- Lo que pasa con los lugares se anuncia desde acá: el panel que no se ve no se lee. -->
       <p id="import-announcement" role="status" class="sr-only left-0 top-0">{{ announcement }}</p>
 
       <aside :class="{ 'max-md:invisible': tab !== 'list' }"
         class="absolute inset-x-0 top-0 bottom-12 md:static md:w-80 md:min-w-[20rem] md:shrink-0 md:min-h-0 overflow-y-auto overscroll-contain scroll-pt-32 bg-white md:border-l border-gray-200 p-4 flex flex-col gap-3 md:gap-4">
-        <h1 class="text-2xl font-semibold text-gray-900">Importar del mapa</h1>
+        <p aria-hidden="true" class="text-2xl font-semibold text-gray-900">Importar del mapa</p>
         <!-- [DIS] Plegada: las dos explicaciones dejaban el tipo de lugar y el boton de carga fuera
              de la vista. -->
         <details class="text-sm text-gray-600">

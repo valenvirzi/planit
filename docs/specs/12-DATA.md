@@ -267,7 +267,7 @@ propiedad en `0` para seguir probando el diff en cada carga.
 | E-18 | `e2e/PlaceImportE2E.java` | Cuatro puntos juntos son un grupo "4"; al activarlo el mapa se acerca y quedan sueltos | AC-19 |
 | E-19 | `e2e/PlaceImportE2E.java` | Elegir una fila mueve el mapa hasta su aro, a la vista, sin una lectura nueva; Escape devuelve el foco a la fila | AC-19 |
 | E-20 | `e2e/PlaceImportE2E.java` | Los horarios de OSM se leen en castellano, y el que no se entiende queda como vino | AC-14 |
-| E-21 | `e2e/PlaceImportE2E.java` | A 390 px se ve la lista o el mapa; elegir una fila pasa al mapa con el punto a la vista | [MOBILE] AC-03 |
+| E-21 | `e2e/PlaceImportE2E.java` | A 390 px se ve la lista o el mapa; elegir una fila pasa al mapa con el punto a la vista. El título principal está siempre, y una sola vez, con cualquiera de los dos y en escritorio | [MOBILE] AC-03 |
 | E-22 | `e2e/PlaceImportE2E.java` | Con un café sembrado lejos del centro, a 390 y a 320 px la vista abre en el mapa con ese punto a la vista y su tipo elegido; una zona pedida en la dirección se respeta, y en escritorio abre donde siempre | AC-04 |
 
 El importador tiene E2E sin tocar la red: el navegador ejecuta la vista real y `page.route` intercepta
