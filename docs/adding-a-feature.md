@@ -291,6 +291,7 @@ Create `src/main/webapp/WEB-INF/templates/pages/products/new.html`:
     </div>
   </main>
 
+  <script th:src="@{/js/vue.global.prod.js}"></script>
   <script>
     const { createApp, ref } = Vue;
 

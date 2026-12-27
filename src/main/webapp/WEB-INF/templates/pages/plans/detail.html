@@ -1259,6 +1259,7 @@
     <script th:if="${canShare}" th:src="@{/js/share-plan.js}" defer></script>
     <!-- Leaflet vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
     <script th:src="@{/js/leaflet.js}"></script>
+    <script th:src="@{/js/vue.global.prod.js}"></script>
     <!-- Lucide vendorizado: un script clasico se ejecuta antes que el type="module" de abajo,
          asi window.lucide ya existe cuando el modulo arma sus iconos. -->
     <script th:src="@{/js/lucide.min.js}"></script>

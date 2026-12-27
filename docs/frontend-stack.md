@@ -67,9 +67,11 @@ use Vue. Never make Vue the platform , Thymeleaf is the foundation.
 
 ## 3. Vue.js , client-side interactivity
 
-Vue (`resources/core/js/vue.global.prod.js`, loaded in `layouts/base.html`)
-handles interactive forms and reactive UI. Each page mounts its own Vue app
-independently, using Thymeleaf to render initial HTML and Vue to enhance it.
+Vue (`resources/core/js/vue.global.prod.js`) handles interactive forms and reactive UI. Each page
+mounts its own Vue app independently, using Thymeleaf to render initial HTML and Vue to enhance it.
+The layout does not load it: a page that mounts an app asks for it inside its `<main>`, before the
+script or module that reads the `Vue` global. `PageScriptsTest` fails when a page uses Vue without
+loading it, or loads it without using it.
 
 ### Conventions used in this project
 
@@ -85,6 +87,7 @@ reactive UI. The server handles all business logic:
   </form>
 </div>
 
+<script th:src="@{/js/vue.global.prod.js}"></script>
 <script>
   const { createApp, ref } = Vue;
 
@@ -120,7 +123,7 @@ feedback during submission , no round-trip flicker. The handler checks the flag 
 `:disabled` alone does not stop a submit fired by Enter.
 
 **Each page is independent.** Every template mounts its own Vue app. Pages
-without interactivity don't mount Vue at all. Vue is optional per page.
+without interactivity don't load Vue at all. Vue is optional per page.
 
 ### When to use Vue vs plain JS vs Thymeleaf
 

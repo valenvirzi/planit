@@ -2,7 +2,7 @@
  * Alta y edicion de un lugar (pages/admin/place-form.html): los campos llegan por data-*, el mapa
  * escribe la latitud y la longitud, y un punto imposible se avisa al lado del campo antes de
  * enviar. La regla la decide el servidor (EditPlaceRequest); aca se repite para no esperar la
- * vuelta. `Vue` y `L` son globales del layout y de Leaflet.
+ * vuelta. `Vue` y `L` son globales de los scripts que la página carga antes.
  */
 import { createMap } from '../lib/map-picker.js';
 

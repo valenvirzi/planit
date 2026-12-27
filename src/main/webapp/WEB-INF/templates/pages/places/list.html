@@ -886,6 +886,7 @@
 
     <!-- Leaflet JS, vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
     <script th:src="@{/js/leaflet.js}"></script>
+    <script th:src="@{/js/vue.global.prod.js}"></script>
 
     <!-- Add to Plan functionality -->
     <script type="module" src="/js/add-to-plan.js"></script>
@@ -901,7 +902,6 @@
     <script th:if="${planDraft != null}" th:inline="javascript">
       window.PLAN_DRAFT_SEED = /*[[${planDraft}]]*/ null;
     </script>
-    <!-- Vue.js app (Vue is already loaded by the layout) -->
     <script type="module" th:src="@{/js/pages/places-list.js}"></script>
   </main>
 

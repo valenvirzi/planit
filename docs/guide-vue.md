@@ -25,6 +25,8 @@ Every view follows this structure:
     </div>
   </main>
 
+  <!-- The layout does not load Vue: each page that mounts an app does. -->
+  <script th:src="@{/js/vue.global.prod.js}"></script>
   <script>
     const { createApp, ref } = Vue;
 
@@ -100,6 +102,7 @@ Create `src/main/webapp/WEB-INF/templates/pages/contact.html`:
     </div>
   </main>
 
+  <script th:src="@{/js/vue.global.prod.js}"></script>
   <script>
     const { ref } = Vue;
     const root = document.getElementById('contact-app');

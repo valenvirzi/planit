@@ -360,24 +360,17 @@
       display: none !important;
     }
   </style>
-  <!-- [G1/G3] Sin JavaScript no hay nada que levante el escudo ni que dibuje los iconos de
-       lucide: el escudo se anula y los <i data-lucide> se ocultan en vez de quedar como ocho
-       huecos vacios. Un <noscript><style> es el unico CSS que llega en ese escenario. -->
+  <!-- [G1] Sin JavaScript no hay nada que levante el escudo: se anula. -->
   <noscript>
     <style>
       html {
         visibility: visible;
-      }
-
-      [data-lucide] {
-        display: none;
       }
     </style>
   </noscript>
   <!-- fetchpriority: la página se muestra cuando este script termina, y un script con defer baja
        con prioridad mínima, detrás de los del body y las imágenes. -->
   <script id="tailwind-compiler" th:src="@{/js/tailwind-browser.js}" fetchpriority="high" defer></script>
-  <script th:src="@{/js/vue.global.prod.js}"></script>
   <script th:src="@{/js/toasts.js}" defer></script>
   <script defer>
     (function () {
