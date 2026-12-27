@@ -11,15 +11,17 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.ModelAndView;
@@ -36,11 +38,15 @@ public class SignInLimitFilter extends OncePerRequestFilter {
   static final int LIMIT = 20;
   static final Duration WINDOW = Duration.ofMinutes(10);
 
-  private static final Set<String> FORMS = Set.of(
-    "/auth/validate-login",
-    "/admin/validate-login",
-    "/auth/register",
-    "/auth/recover"
+  /**
+   * Los mismos patrones con que Spring reconoce estas rutas, y no el texto de la dirección:
+   * {@code /auth/validate%2Dlogin} también llega al login.
+   */
+  private static final List<PathPatternRequestMatcher> FORMS = List.of(
+    form("/auth/validate-login"),
+    form("/admin/validate-login"),
+    form("/auth/register"),
+    form("/auth/recover")
   );
 
   private final SecurityPages pages;
@@ -66,18 +72,25 @@ public class SignInLimitFilter extends OncePerRequestFilter {
     HttpServletResponse response,
     FilterChain chain
   ) throws ServletException, IOException {
-    String form = ReturningLoginEntryPoint.pathOf(request);
-    if (
-      !enabled ||
-      !HttpMethod.POST.matches(request.getMethod()) ||
-      !FORMS.contains(form) ||
-      attempts.allows(form + ' ' + visitorOf(request))
-    ) {
+    if (!enabled || isAllowed(request)) {
       chain.doFilter(request, response);
       return;
     }
     response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(WINDOW.toSeconds()));
     this.pages.render(request, response, () -> tooMany(request));
+  }
+
+  private boolean isAllowed(HttpServletRequest request) {
+    return FORMS
+      .stream()
+      .filter(form -> form.matches(request))
+      .findFirst()
+      .map(form -> attempts.allows(FORMS.indexOf(form) + " " + visitorOf(request)))
+      .orElse(true);
+  }
+
+  private static PathPatternRequestMatcher form(String path) {
+    return PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, path);
   }
 
   private ModelAndView tooMany(HttpServletRequest request) {
@@ -94,16 +107,20 @@ public class SignInLimitFilter extends OncePerRequestFilter {
    * La dirección que anotó el proxy de adelante: la última de {@code X-Forwarded-For}. Las anteriores
    * las escribe quien manda el pedido, y {@code getRemoteAddr()} devuelve la primera
    * (ForwardedHeaderFilter), así que alcanzaría con cambiarla para no llegar nunca al límite. Ese
-   * filtro también esconde el encabezado: se lee del pedido original.
+   * filtro también esconde el encabezado: se lee del pedido original. Puede venir repetido, y vale el
+   * último: el proxy agrega su línea después de las que ya traía el pedido.
    */
   private static String visitorOf(HttpServletRequest request) {
     ServletRequest original = request;
     while (original instanceof ServletRequestWrapper wrapper) {
       original = wrapper.getRequest();
     }
-    String forwarded = ((HttpServletRequest) original).getHeader("X-Forwarded-For");
-    return forwarded == null
-      ? original.getRemoteAddr()
-      : forwarded.substring(forwarded.lastIndexOf(',') + 1).trim();
+    String forwarded = "";
+    Enumeration<String> lines = ((HttpServletRequest) original).getHeaders("X-Forwarded-For");
+    while (lines.hasMoreElements()) {
+      forwarded = lines.nextElement();
+    }
+    String visitor = forwarded.substring(forwarded.lastIndexOf(',') + 1).trim();
+    return visitor.isEmpty() ? original.getRemoteAddr() : visitor;
   }
 }

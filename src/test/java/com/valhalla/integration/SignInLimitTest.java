@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.valhalla.config.MutableClock;
+import java.net.URI;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,32 @@ public class SignInLimitTest {
     submit(LOGIN, "203.0.113.8").andExpect(status().is(notTooMany()));
   }
 
+  /** Un proxy puede agregar su propia línea en vez de completar la que mandó el visitante. */
+  @Test
+  public void anInventedHeaderLineDoesNotResetTheCount() throws Exception {
+    for (int i = 0; i < LIMIT; i++) {
+      submitWithTwoLines("198.51.100." + i);
+    }
+
+    submitWithTwoLines("198.51.100.99").andExpect(status().isTooManyRequests());
+  }
+
+  /** {@code %2D} es un guion: la dirección escrita distinto llega al mismo form. */
+  @Test
+  public void anEncodedAddressCountsAsTheSameForm() throws Exception {
+    for (int i = 0; i < LIMIT; i++) {
+      submit(LOGIN, "203.0.113.7");
+    }
+
+    mvc
+      .perform(
+        post(URI.create("/auth/validate%2Dlogin"))
+          .header("X-Forwarded-For", "203.0.113.7")
+          .with(csrf())
+      )
+      .andExpect(status().isTooManyRequests());
+  }
+
   @Test
   public void openingTheFormIsNeverLimited() throws Exception {
     for (int i = 0; i <= LIMIT; i++) {
@@ -95,6 +122,10 @@ public class SignInLimitTest {
 
   private ResultActions submit(String form, String forwardedFor) throws Exception {
     return mvc.perform(post(form).header("X-Forwarded-For", forwardedFor).with(csrf()));
+  }
+
+  private ResultActions submitWithTwoLines(String invented) throws Exception {
+    return mvc.perform(post(LOGIN).header("X-Forwarded-For", invented, "203.0.113.7").with(csrf()));
   }
 
   private static org.hamcrest.Matcher<Integer> notTooMany() {

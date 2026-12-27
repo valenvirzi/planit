@@ -36,7 +36,7 @@ public class AttemptWindowTest {
 
   @Test
   public void forgetsTheExpiredKeysInsteadOfGrowingForever() {
-    for (int i = 0; i < AttemptWindow.CLEANUP_SIZE; i++) {
+    for (int i = 0; i < 100; i++) {
       attempts.allows("visitor" + i);
     }
     clock.advance(LENGTH);
@@ -44,5 +44,14 @@ public class AttemptWindowTest {
     attempts.allows("ana");
 
     assertThat(attempts.size(), is(1));
+  }
+
+  @Test
+  public void keepsACeilingEvenIfNothingHasExpired() {
+    for (int i = 0; i < AttemptWindow.MAX_KEYS + 50; i++) {
+      attempts.allows("visitor" + i);
+    }
+
+    assertThat(attempts.size(), is(AttemptWindow.MAX_KEYS));
   }
 }

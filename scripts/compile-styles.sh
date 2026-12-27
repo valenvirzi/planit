@@ -8,7 +8,10 @@ set -eu
 
 TAILWIND=4.3.3 # the version of resources/core/js/tailwind-browser.js
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-OUTPUT=$1
+case $1 in
+  /*) OUTPUT=$1 ;;
+  *) OUTPUT=$PWD/$1 ;; # it changes folder below
+esac
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 

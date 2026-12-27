@@ -3,7 +3,8 @@ package com.valhalla.infrastructure.security;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -12,12 +13,13 @@ import java.util.Map;
  */
 class AttemptWindow {
 
-  /** Con más claves que estas se descartan las vencidas, para que la memoria no crezca sin techo. */
-  static final int CLEANUP_SIZE = 10_000;
+  /** Techo de memoria: con más claves que estas se olvida la que empezó antes. */
+  static final int MAX_KEYS = 10_000;
 
   private record Window(Instant start, int count) {}
 
-  private final Map<String, Window> windows = new HashMap<>();
+  /** En el orden en que empezó cada ventana: las vencidas están siempre al principio. */
+  private final Map<String, Window> windows = new LinkedHashMap<>();
   private final int limit;
   private final Duration length;
   private final Clock clock;
@@ -31,14 +33,15 @@ class AttemptWindow {
   /** Anota un intento y dice si entra en el límite. */
   synchronized boolean allows(String key) {
     Instant now = clock.instant();
-    if (windows.size() >= CLEANUP_SIZE) {
-      windows.values().removeIf(window -> isOver(window, now));
-    }
+    forgetTheOver(now);
     Window current = windows.get(key);
-    Window next = current == null || isOver(current, now)
+    Window next = current == null
       ? new Window(now, 1)
       : new Window(current.start(), current.count() + 1);
     windows.put(key, next);
+    if (windows.size() > MAX_KEYS) {
+      windows.remove(windows.keySet().iterator().next());
+    }
     return next.count() <= limit;
   }
 
@@ -46,7 +49,10 @@ class AttemptWindow {
     return windows.size();
   }
 
-  private boolean isOver(Window window, Instant now) {
-    return !now.isBefore(window.start().plus(length));
+  private void forgetTheOver(Instant now) {
+    Iterator<Window> oldestFirst = windows.values().iterator();
+    while (oldestFirst.hasNext() && !now.isBefore(oldestFirst.next().start().plus(length))) {
+      oldestFirst.remove();
+    }
   }
 }

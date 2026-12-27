@@ -121,9 +121,11 @@ jobs:
             -e DB_HOST=db -e APP_BASE_URL=https://planit.example planit
           curl -sS --retry 60 --retry-delay 2 --retry-all-errors --fail -D headers -o page.html \
             http://localhost:8080/auth/login
-          grep -q 'tailwind.css' page.html
+          styles=$(grep -o '/css/[^"]*tailwind\.css' page.html | head -1)
+          curl -sS --fail "http://localhost:8080$styles" | grep -q '\.flex{'
           ! grep -q 'id="tailwind-compiler"' page.html
-          grep -i '^set-cookie: jsessionid' headers | grep -i secure | grep -i httponly
+          grep -i '^set-cookie: jsessionid' headers | grep -i secure | grep -i httponly \
+            | grep -i 'samesite=lax'
           test "$(docker exec db psql -U user -d valhalla -tAc 'select count(*) from users')" = 0
 
       - name: Show the app log
