@@ -45,7 +45,7 @@ sin sesión redirigen a `/auth/login`.
 | AC-21 | Sale como mucho un correo por minuto para cada cuenta. El último link que salió es el único que vale |
 | AC-22 | Sin SMTP, el link queda en el log solo en desarrollo; en cualquier otro despliegue el log avisa que falta configurar el correo, sin el link |
 | AC-23 | Login, registro y recuperación abren con el foco en su campo principal. No se le saca a quien ya lo movió, y en una pantalla táctil solo se pone en un campo por corregir. Vale para toda página que use `autofocus` (`layouts/base.html`) |
-| AC-24 | Lo que se había escrito en el registro, en la recuperación o en el perfil vuelve al form cuando se lo abre después de un envío rechazado por AC-06 o por una sesión cerrada, y un aviso lo dice. Vive solo en esa pestaña. Nunca incluye contraseñas ni campos ocultos, se borra al guardar bien y al cerrar sesión, y no se le muestra a otra cuenta |
+| AC-24 | Lo que se había escrito en el registro, en la recuperación o en el perfil vuelve al form cuando se lo abre después de un envío rechazado por AC-06 o por una sesión cerrada, y un aviso lo dice solo si volvió algo distinto de lo que la página muestra. Vive solo en esa pestaña. Nunca incluye contraseñas ni campos ocultos, se borra al guardar bien y al cerrar sesión, y no se le muestra a otra cuenta |
 
 ## Escenarios de Test
 
@@ -214,6 +214,7 @@ sobre el email mal formado).
 | E-15 | `shouldKeepTheProfileChangesWhenTheSessionEnds` | perfil a medio editar con la sesión terminada → "Tu sesión se cerró" → login → el perfil con los cambios sin guardar; otra cuenta en la misma pestaña no los ve | AC-06, AC-24 |
 | E-16 | `shouldTellADeactivatedAccountOnlyWithItsPassword` | cuenta desactivada: con otra contraseña, el error de siempre; con la suya, que está desactivada, y al recargar no se repite | AC-05 |
 | E-17 | `shouldExplainThatThePanelIsNotForThisAccount` | un `USER` abre `/admin/users` y una dirección del panel que no existe → el feed con el mismo aviso, que al recargar no se repite | AC-14 |
+| E-18 | `shouldOnlySayTheProfileWasRecoveredWhenSomethingCameBack` | perfil enviado sin cambios con la sesión terminada → login → sin aviso; con otro avatar elegido → vuelve y el aviso lo dice | AC-24 |
 
 E-02 y E-10 no leen el correo: `ResetDatabase.seedPasswordReset` guarda por JDBC un link de token
 conocido, así que la app no tiene ninguna puerta para los tests.
