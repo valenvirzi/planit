@@ -234,7 +234,9 @@ src/main/webapp/resources/
 
 `lib/` y `pages/` son módulos ES nativos: el browser resuelve `import` sin bundler, y
 `BaseWebConfig` mapea `/js/**` a `core/js/`. El contrato que los gobierna es
-[guide-js.md](guide-js.md).
+[guide-js.md](guide-js.md). Fuera del live reload las direcciones llevan una versión
+(`/js/<versión>/...`) y el navegador las guarda por un año:
+[frontend-stack.md](frontend-stack.md#static-assets-outside-live-reload).
 
 **Tailwind es local y vendorizado**: `layouts/base.html` lo carga con
 `<script th:src="@{/js/tailwind-browser.js}" defer>`. No hay paso de build de CSS.

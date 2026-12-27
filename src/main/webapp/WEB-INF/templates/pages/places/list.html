@@ -889,7 +889,7 @@
     <script th:src="@{/js/vue.global.prod.js}"></script>
 
     <!-- Add to Plan functionality -->
-    <script type="module" src="/js/add-to-plan.js"></script>
+    <script type="module" th:src="@{/js/add-to-plan.js}"></script>
     <!-- Lucide, vendorizado junto a Vue y Tailwind. Va antes del script de Vue porque el
          mapa de iconos se construye al montar la app, y un script clásico se ejecuta en
          orden: cuando corra createElement, window.lucide ya existe. -->

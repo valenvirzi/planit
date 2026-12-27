@@ -338,6 +338,9 @@ El cierre de la card es el gate completo en verde con los counts escritos en el 
   "Ver" de Solicitudes y Participantes no hacían nada. `BaseWebConfig` ahora manda
   `Cache-Control: no-cache` en `/css/**`, `/js/**`, `/images/**` y `/manifest.json`, y
   `BrandingPagesTest` fija la cabecera. no-cache no apaga la caché: revalida y responde 304.
+  Desde #91 eso vale para el live reload, las imágenes y las direcciones sin versión; en el resto,
+  `/js` y `/css` llevan la versión en la ruta y se guardan por un año (`VersionedAssetsTest`): un
+  template nuevo nombra direcciones nuevas y no puede encontrarse con el JS anterior.
 - **Nota de entorno (no es de la card):** `PublicPlansRankingE2E.T_TOP_001_elPlanCalificadoLideraElFeed`
   falla en el paso 3 del modal de crear plan de explore (`#plan-public` interceptado por el track
   del carrusel, timeout de 30 s). Se reprodujo con y sin los cambios de esta card (stash sobre

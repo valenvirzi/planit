@@ -59,6 +59,23 @@ public class PageScriptsTest {
     assertThat("el layout no lo carga para todas", read(LAYOUT), not(containsString("/js/" + VUE)));
   }
 
+  /**
+   * Una dirección escrita a mano se queda sin la versión que {@code @{...}} le pone a las demás: el
+   * mismo módulo entraría dos veces a la página, cada uno con su estado.
+   */
+  @Test
+  void everyAddressGoesThroughTheTemplateEngine() {
+    Pattern bare = Pattern.compile("(?:src|href)=\"/(?:js|css)/[^\"]*\"|['\"`]/js/[^'\"`]*");
+    List<String> offenders = new ArrayList<>();
+    for (Path source : sources()) {
+      Matcher address = bare.matcher(withoutComments(read(source)));
+      while (address.find()) {
+        offenders.add(source + ": " + address.group());
+      }
+    }
+    assertThat(String.join("\n", offenders), offenders, empty());
+  }
+
   /** Dónde empieza el primer script de la página que lee {@code Vue}, propio o importado; o -1. */
   private static int firstScriptThatReadsVue(String html) {
     Matcher script = SCRIPT.matcher(html);
@@ -110,8 +127,23 @@ public class PageScriptsTest {
   }
 
   private static List<Path> pages() {
-    try (Stream<Path> paths = Files.walk(TEMPLATES.resolve("pages"))) {
-      return paths.filter(path -> path.toString().endsWith(".html")).sorted().toList();
+    return files(TEMPLATES.resolve("pages"), ".html");
+  }
+
+  /** Los templates y los scripts propios; los vendorizados quedan afuera. */
+  private static List<Path> sources() {
+    List<Path> sources = new ArrayList<>(files(TEMPLATES, ".html"));
+    for (Path script : files(SCRIPTS, ".js")) {
+      if (!isVendored(script.getFileName().toString())) {
+        sources.add(script);
+      }
+    }
+    return sources;
+  }
+
+  private static List<Path> files(Path directory, String extension) {
+    try (Stream<Path> paths = Files.walk(directory)) {
+      return paths.filter(path -> path.toString().endsWith(extension)).sorted().toList();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }

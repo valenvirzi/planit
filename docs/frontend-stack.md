@@ -150,6 +150,34 @@ reloads the page. **Templates and vendored JS reload live; Java changes still
 require a `mvn clean jetty:run` restart.** The controller is inert in the
 Docker WAR (it detects it is not running from a source checkout).
 
+### Static assets outside live reload
+
+With live reload, scripts and stylesheets keep their plain address (`/js/lib/api.js`) and are
+revalidated on every load (`Cache-Control: no-cache`), and templates are read again on every request.
+
+Anywhere else, `BaseWebConfig` puts a version in the path (`/js/<version>/lib/api.js`), the browser
+keeps the file for a year without asking again, and the template cache is on.
+
+- There is one version for everything under `/js` and `/css`, computed at startup from the files
+  (`AssetVersion`): it changes when one of them changes, not on every restart.
+- Templates write `@{/js/...}` and get the version for free. The relative `import` of a module and
+  the relative `url()` of a stylesheet carry it, because it is part of the path. **Never write
+  `/js/...` by hand**: the same module would load twice, each copy with its own state
+  (`PageScriptsTest` checks it).
+- A version that is not the current one answers 404, which is not cached. The plain address still
+  works and is revalidated.
+- Images and `manifest.json` have no version: avatar and cover addresses are stored in the database
+  and posted in forms.
+
+To see the app this way from a checkout, turn live reload off with `-Dlive.reload=false` (or the
+environment variable `LIVE_RELOAD=false`):
+
+```shell
+mvn jetty:run -Pdev "-Dlive.reload=false"
+```
+
+The version is computed at startup, so an edited file needs a restart in this mode.
+
 ## 5. Testing the stack
 
 - **Unit tests** (`presentation`): Mockito , controllers use simple redirects,

@@ -108,6 +108,14 @@ app writes to its log (`docker compose logs app`). That happens only when both c
 Any other combination logs the warning above, without the link. A mail that fails to go out is also
 logged without the link or the address.
 
+## Live reload
+
+`mvn jetty:run` from a checkout, Docker included, reads templates, scripts and stylesheets from the
+source tree and reloads the page when one changes. The packaged WAR does not: its scripts and
+stylesheets carry a version and are cached for a year. `-Dlive.reload=false`, or
+`LIVE_RELOAD=false` in the environment, runs a checkout like the WAR. It is only for checking that
+mode; see [frontend-stack.md](frontend-stack.md#static-assets-outside-live-reload).
+
 ## Response compression
 
 HTML, CSS, JavaScript, JSON, XML and SVG leave the server gzipped when the browser accepts it.
