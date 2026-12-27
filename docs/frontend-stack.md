@@ -59,7 +59,13 @@ use Vue. Never make Vue the platform , Thymeleaf is the foundation.
   paint their `v-if` blocks and `{{ }}` placeholders before `mount()`. It has its own limit: a
   leftover `v-cloak` is stripped 10 s after the page is revealed.
 - Write utility classes directly in the Thymeleaf templates.
-- To upgrade, replace the vendored file with a newer build:
+- The **production image** ships the utilities already compiled as `css/tailwind.css`
+  (`scripts/compile-styles.sh`, [deployment.md](deployment.md)), without the compiler or the wait
+  above. The script reads the class names from the templates, the page scripts and the Java sources,
+  so write each class whole: a name glued together at run time (`'bg-' + color`) works in development
+  and is missing in production.
+- To upgrade, replace the vendored file with a newer build and set the same version in
+  `scripts/compile-styles.sh`:
   ```shell
   curl -o src/main/webapp/resources/core/js/tailwind-browser.js \
     https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3/dist/index.global.js

@@ -11,11 +11,16 @@ public final class EnvironmentConfig {
   private static final String ENV_DB_USER = "DB_USER";
   private static final String ENV_DB_PASSWORD = "DB_PASSWORD";
 
+  private static final String ENV_DB_SSLMODE = "DB_SSLMODE";
+
   private static final String DEFAULT_DB_HOST = "localhost";
   private static final String DEFAULT_DB_PORT = "5432";
   private static final String DEFAULT_DB_NAME = "valhalla";
   private static final String DEFAULT_DB_USER = "user";
   private static final String DEFAULT_DB_PASSWORD = "user";
+
+  /** The pgjdbc default: encrypted when the server offers it. A hosted database asks for "require". */
+  private static final String DEFAULT_DB_SSLMODE = "prefer";
 
   private EnvironmentConfig() {}
 
@@ -40,7 +45,13 @@ public final class EnvironmentConfig {
   }
 
   public static String databaseUrl() {
-    return String.format("jdbc:postgresql://%s:%s/%s", dbHost(), dbPort(), dbName());
+    return String.format(
+      "jdbc:postgresql://%s:%s/%s?sslmode=%s",
+      dbHost(),
+      dbPort(),
+      dbName(),
+      envValue(ENV_DB_SSLMODE, DEFAULT_DB_SSLMODE)
+    );
   }
 
   /**

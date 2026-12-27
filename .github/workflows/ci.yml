@@ -101,6 +101,35 @@ jobs:
           path: .code-quality/jacoco/
           retention-days: 14
 
+  image:
+    name: Production image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      # The image has a path of its own (compiled styles, standalone Jetty, no known admin) that
+      # no other job walks through.
+      - name: Build it, start it and look at it
+        run: |
+          docker build -t planit .
+          docker network create planit
+          docker run -d --name db --network planit -e POSTGRES_USER=user -e POSTGRES_PASSWORD=user \
+            -e POSTGRES_DB=valhalla postgres:16
+          until docker exec db pg_isready -U user -d valhalla -h localhost; do sleep 1; done
+          docker run -d --name app --network planit --memory=512m -p 8080:8080 \
+            -e DB_HOST=db -e APP_BASE_URL=https://planit.example planit
+          curl -sS --retry 60 --retry-delay 2 --retry-all-errors --fail -D headers -o page.html \
+            http://localhost:8080/auth/login
+          grep -q 'tailwind.css' page.html
+          ! grep -q 'id="tailwind-compiler"' page.html
+          grep -i '^set-cookie: jsessionid' headers | grep -i secure | grep -i httponly
+          test "$(docker exec db psql -U user -d valhalla -tAc 'select count(*) from users')" = 0
+
+      - name: Show the app log
+        if: failure()
+        run: docker logs app
+
   e2e:
     name: E2E ${{ matrix.shard }}/${{ strategy.job-total }}
     # Pinned, not ubuntu-latest: this image ships PostgreSQL 16, the version the app runs on.

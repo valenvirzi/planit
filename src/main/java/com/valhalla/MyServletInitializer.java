@@ -7,6 +7,7 @@ import com.valhalla.config.WholeTextFilter;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.SessionCookieConfig;
 import java.util.EnumSet;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.filter.ForwardedHeaderFilter;
@@ -40,6 +41,18 @@ public class MyServletInitializer extends AbstractAnnotationConfigDispatcherServ
     // Keeps Spring Security's SessionRegistry in step with the container: without this listener,
     // expired or logged-out sessions are never removed from the registry (AC-13).
     servletContext.addListener(new HttpSessionEventPublisher());
+    protectSessionCookie(servletContext, System.getenv("APP_BASE_URL"));
+  }
+
+  /**
+   * La cookie de sesión no la leen los scripts ni viaja en un envío hecho desde otro sitio. Solo por
+   * HTTPS cuando el sitio está publicado así: en desarrollo es HTTP y el navegador la descartaría.
+   */
+  static void protectSessionCookie(ServletContext servletContext, String baseUrl) {
+    SessionCookieConfig cookie = servletContext.getSessionCookieConfig();
+    cookie.setHttpOnly(true);
+    cookie.setAttribute("SameSite", "Lax");
+    cookie.setSecure(baseUrl != null && baseUrl.startsWith("https://"));
   }
 
   /**

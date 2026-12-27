@@ -46,6 +46,7 @@ sin sesión redirigen a `/auth/login`.
 | AC-22 | Sin SMTP, el link queda en el log solo en desarrollo; en cualquier otro despliegue el log avisa que falta configurar el correo, sin el link |
 | AC-23 | Login, registro y recuperación abren con el foco en su campo principal. No se le saca a quien ya lo movió, y en una pantalla táctil solo se pone en un campo por corregir. Vale para toda página que use `autofocus` (`layouts/base.html`) |
 | AC-24 | Lo que se había escrito en el registro, en la recuperación o en el perfil vuelve al form cuando se lo abre después de un envío rechazado por AC-06 o por una sesión cerrada, y un aviso lo dice solo si volvió algo distinto de lo que la página muestra. Vive solo en esa pestaña. Nunca incluye contraseñas ni campos ocultos, se borra al guardar bien y al cerrar sesión, y no se le muestra a otra cuenta |
+| AC-25 | Hasta 20 envíos cada 10 minutos por visitante en cada uno de estos forms: los dos logins, el registro y la recuperación. El siguiente recibe un 429 con "Demasiados intentos" y no llega a probar la contraseña ni a crear la cuenta. Se cuenta por la dirección que anota el proxy, no por cuenta: bloquear una cuenta dejaría a cualquiera afuera de la suya. Apagado en desarrollo |
 
 ## Escenarios de Test
 
@@ -94,6 +95,14 @@ el log) y `domain/user/PasswordResetTest.java`.
 | I-41 | Cerrar sesión sin sesión → "Tu sesión ya estaba cerrada"; con sesión → el botón que sí la cierra | AC-06 |
 | I-42 | El envío rechazado no guarda nada | AC-06 |
 | I-43 | La API y los pedidos de un script siguen recibiendo el 403 sin cuerpo | AC-06 |
+
+### Límite de intentos (`integration/SignInLimitTest.java`)
+
+| # | Test | AC que cubre |
+|---|------|-------------|
+| I-44 | Pasado el límite, cada form responde 429 y dice que hay que esperar; a los 10 minutos vuelve a andar | AC-25 |
+| I-45 | Inventar el principio de `X-Forwarded-For` no reinicia la cuenta, y otro visitante no la comparte | AC-25 |
+| I-46 | Abrir el form no se limita nunca | AC-25 |
 
 ### Tests de Integracion (`integration/AuthControllerTest.java`)
 
