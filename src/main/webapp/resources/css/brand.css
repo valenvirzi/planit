@@ -843,7 +843,7 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 
 /* --- Botones ----------------------------------------------------------------
  * 44px de alto por defecto (el objetivo tocable de las acciones principales); --sm baja a
- * 36px para filas, tablas y cabeceras de panel, siempre por encima de los 24px de 2.5.8. */
+ * 36px para filas, tablas y cabeceras de panel, y con el dedo vuelve a 44px. */
 .btn-app {
   display: inline-flex;
   align-items: center;
@@ -897,6 +897,11 @@ html[data-theme="dark"] .plan-budget-over { color: var(--dark-danger-text); }
 
 .btn-app--icon.btn-app--sm {
   width: 2.25rem;
+}
+
+@media (pointer: coarse) {
+  .btn-app--sm { min-height: 2.75rem; }
+  .btn-app--icon.btn-app--sm { width: 2.75rem; }
 }
 
 /* Neutro: compartir, imprimir, limpiar filtros, volver. */
@@ -1034,7 +1039,8 @@ html[data-theme="dark"] .link {
  * .link--alone es el link que va solo en su renglón o cierra una frase corta ("Registrate acá"):
  * es una acción, y con el dedo mide 44px como el resto. El relleno sale del alto de la línea, así
  * también sirve con texto de dos líneas o recortado. Un link en medio de un párrafo no la lleva.
- * Con mouse nada cambia. El zoom de Leaflet sigue la misma regla, y también .cover-action. */
+ * Con mouse nada cambia. El zoom de Leaflet sigue la misma regla, y también .cover-action y
+ * .btn-app--sm. */
 @media (pointer: coarse) {
   .link--alone {
     display: inline-block;
@@ -1101,6 +1107,11 @@ html[data-theme="dark"] .link {
   .field--sm {
     font-size: 0.875rem;
   }
+}
+
+/* En la misma fila que un .btn-app--sm, crece con él. */
+@media (pointer: coarse) {
+  .field--sm:has(~ .btn-app--sm) { min-height: 2.75rem; }
 }
 
 html[data-theme="dark"] .field {

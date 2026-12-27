@@ -275,11 +275,7 @@ public class ThemeModeE2E extends E2eBase {
       page.evaluate("theme => { document.documentElement.dataset.theme = theme; }", theme);
       for (String button : new String[] { ".planit-toast-action", "[aria-label='Cerrar aviso']" }) {
         page.locator(".planit-toast " + button).focus();
-        assertThat(
-          button + " en " + theme,
-          (List<?>) page.evaluate(RING_FAILURES),
-          is(List.of())
-        );
+        assertThat(button + " en " + theme, (List<?>) page.evaluate(RING_FAILURES), is(List.of()));
       }
     }
   }

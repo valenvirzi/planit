@@ -44,8 +44,9 @@ escritorio.
   no edge-to-edge.
 - **AC-06:** el target de la hamburguesa cumple **≥44×44 px** (umbrales Apple/Google de touch). Con
   pantalla táctil (`pointer: coarse`) también lo cumplen los links que van solos ("Registrate
-  acá", "¿Olvidaste tu contraseña?", "Cómo llegar"), el zoom de los mapas y los botones de una
-  portada. Con mouse no cambian.
+  acá", "¿Olvidaste tu contraseña?", "Cómo llegar"), el zoom de los mapas, los botones de una
+  portada y los compactos de filas y tarjetas (`--sm`). La manija de una parada se agarra en 44×44 px
+  sin que el dibujo se mueva. Con mouse no cambian.
 - **AC-07:** los filtros viven dentro del panel de la pestaña Places (≤60 vh, scrolleable) y el
   mapa conserva siempre su franja visible detrás; sin tab activo, el mapa queda limpio, salvo el
   aviso de que está cargando, falló o no hay lugares que coincidan (05-APL-FE, AC-20).
@@ -111,6 +112,9 @@ al medir boxes.
   las vistas de la AC-10 no tienen scroll horizontal ni texto fuera de la pantalla; a 32 px el menú
   cuelga de donde termina la barra, entra en la pantalla y se llega a "Cerrar sesión"
   (`LargeTextE2E`).
+- **T-MOB-015 — los botones compactos:** a 320 y 390 px con pantalla táctil, los `--sm` de los planes
+  propios, el detalle y el panel miden ≥44 px sin sumar scroll horizontal; con mouse siguen en 36 px
+  (AC-06). La manija de una parada está en 29-REO, E-03.
 
 ## Notas / decisiones de diseño
 
@@ -136,10 +140,11 @@ al medir boxes.
   form `POST /profile/theme`; la hamburguesa gana `ml-auto` para que el par [hamburguesa][toggle]
   quede pegado al canto derecho y el bloque autenticado de desktop gana `md:ml-auto` para no
   centrarse con el tercer hijo. El anónimo no tiene control de tema: sigue al sistema.
-- **Touch targets:** la regla es una clase, `.link--alone`, más el zoom de Leaflet y
-  `.cover-action`, todo dentro de `@media (pointer: coarse)` en `brand.css`. Un link en medio de un
-  párrafo no la lleva. Los botones compactos de filas y tarjetas (`--sm`) siguen en 36 px —
-  desviación asumida.
+- **Touch targets:** la regla es una clase, `.link--alone`, más el zoom de Leaflet, `.cover-action` y
+  `.btn-app--sm`, todo dentro de `@media (pointer: coarse)` en `brand.css`. Un link en medio de un
+  párrafo no la lleva. Los botones compactos miden 36 px solo con mouse; un `.field--sm` crece cuando
+  comparte la fila con uno. La manija usa `any-pointer`: su área es invisible, así que también vale en
+  una notebook con pantalla táctil.
 - **Padding inferior de la fila de links en mobile.** El nav no declara padding vertical: con
   `flex-wrap`, la última fila (links anónimos, `w-full`) tocaba el canto inferior y los pills
   azules quedaban pegados al borde con la sección siguiente, en todas las vistas. La fila gana

@@ -94,7 +94,7 @@
             align-items: center;
             justify-content: center;
             min-width: 36px;
-            height: 36px;
+            min-height: 36px;
             border-radius: 6px;
             color: var(--white);
             cursor: pointer;
@@ -209,6 +209,7 @@
         /* [REO] D-1/D-7/D-8: la manija es un botón real (enfocable y con teclado). touch-action
            none va solo en ella: el drag funciona en táctil sin robarle el scroll a la página. */
         .drag-handle {
+            position: relative;
             display: inline-flex;
             flex: 0 0 24px;
             align-items: center;
@@ -219,6 +220,11 @@
             color: var(--plan-muted);
             cursor: grab;
             touch-action: none;
+        }
+        /* Con el dedo se agarra en 44x44px, sin correr nada: el área asoma sobre el margen y el hueco
+           con el número, que no se tocan. any-pointer: también en una notebook con pantalla táctil. */
+        @media (any-pointer: coarse) {
+            .drag-handle::after { content: ''; position: absolute; inset: 0 -8px 0 -12px; }
         }
         .drag-handle:hover { background: var(--plan-inset); }
         .drag-handle:active { cursor: grabbing; }
@@ -293,10 +299,11 @@
         }
         .modal-head > :first-child { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
         .modal-head .btn-close { flex-shrink: 0; margin-right: -8px; }
-        /* Con el dedo, las acciones chicas crecen a 44px; con mouse las filas quedan densas. */
+        /* Con el dedo, lo que va al lado de un .btn-app--sm crece con él; con mouse las filas quedan
+           densas. */
         @media (pointer: coarse) {
-            #plan-app .btn-app--sm, .participant-actions .field, .stop-directions, .stop-time { min-height: 2.75rem; }
-            #plan-app .btn-app--icon.btn-app--sm { width: 2.75rem; }
+            .plan-rename, .stop-directions, .stop-time { min-height: 2.75rem; }
+            .plan-rename { min-width: 2.75rem; }
             .stop-remove { margin-right: -8px; }
         }
         /* Pestañas de la configuración: una sola sección y un solo botón Guardar a la vez. */
