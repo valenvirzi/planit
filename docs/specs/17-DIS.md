@@ -29,12 +29,14 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 - Tokens de marca ya declarados: `resources/css/brand.css` es la única fuente de verdad de paleta y
   tipografía (`--primary`, `--secondary`, `--typeface-serif` = "Bree Serif"), expuestos a Tailwind
   por el `@theme` de `layouts/base :: head`.
-- Íconos: librería vendorizada en `resources/core/js/lucide.min.js`, servida en `/js/**`
-  (`BaseWebConfig.addResourceHandlers`). No hay CDN; un icono que no está en el bundle no se dibuja.
-- No toca backend ni DB: no hay tests de unitarios ni de integración nuevos, ni migraciones, ni
-  reset de esquema. *Ampliación AC-15..AC-18 (card deuda de UI): sí hay 2 métodos E2E nuevos, pero
-  dentro de la clase existente `PlanPlaceDetailE2E` y pedidos por la card; ninguna clase de test
-  nueva.*
+- Íconos: el landing los declara inline como `<svg>` en su HTML; el resto de la app usa la
+  librería vendorizada `resources/core/js/lucide.min.js`, servida en `/js/**`
+  (`BaseWebConfig.addResourceHandlers`). No hay CDN.
+- No toca backend ni DB: no hay tests de unitarios nuevos, ni migraciones, ni reset de esquema.
+  *Ampliación AC-15..AC-18 (card deuda de UI): sí hay 2 métodos E2E nuevos, pero dentro de la
+  clase existente `PlanPlaceDetailE2E` y pedidos por la card; ninguna clase de test nueva.
+  Ampliación AC-04/AC-05 (íconos inline del landing): suma un método a
+  `LandingPageIntegrationTest`, también sin clase nueva.*
 - [MOBILE] mergeada en main: el responsive ≤575 px, el explorador full-screen y el guard de
   `panBy` ya viven en el sitio; los items que tocan esas zonas conviven con esas decisiones
   (ver "Interacciones con [MOBILE]" en Notas).
@@ -46,8 +48,8 @@ y esta spec se amplía con un AC nuevo por item, sin renumerar los existentes.
 | AC-01 | Los cards de lugar del landing (itinerario del hero "Un sábado por Buenos Aires") usan el mismo componente visual que las cards de lugar dentro de la app (`/plans/{id}`, `.itinerary-stop`): mismos border/radius/padding/tipografía y colores, tomados de los mismos tokens |
 | AC-02 | Todos los botones CTA del sitio comparten un único estilo (padding, font weight, radius, colores, hover/active/focus), declarado una sola vez. Casos punta: el "Crear mi plan gratis" del hero del landing con el de la sección final del landing, y los botones del navbar |
 | AC-03 | Cada card de Preguntas Frecuentes del landing muestra un indicador visual de que el contenido es abrible (ícono bien visible y estado abierto marcado), y el indicador funciona también sin JavaScript |
-| AC-04 | Las cards de la sección "Un plan que se arma una vez y no se vuelve a discutir" del landing muestran sus íconos (clock, link, map-pin, calendar): ningún círculo de ícono queda vacío |
-| AC-05 | El tag "Público" de la sección "Un sábado por Buenos Aires" del hero del landing renderiza su ícono |
+| AC-04 | Las cards de la sección de beneficios del landing muestran sus íconos (clock, copy, printer, lock) como SVG inline: ningún círculo de ícono queda vacío y la página no carga `lucide.min.js` |
+| AC-05 | El tag "Público" del hero del landing renderiza su ícono (users) como SVG inline, sin depender de JavaScript |
 | AC-06 | El navbar superior queda fijo durante el scroll (sticky) en landing y app, sin tapar contenido ni perder accesibilidad (el skip-link sigue siendo alcanzable al navegar con teclado) |
 | AC-07 | La letra P del logo (`resources/images/logo.svg`) se traza con una tipografía cercana a la usada en el resto del sitio (la serif de `brand.css` o la sans de la app), de modo que el logo no se lea como tipografía ajena. *Revertido en revisión: se implementó (re-trace con Bree Serif) y en la revisión final la usuaria prefirió el vector original, así que el logo vuelve al anterior* |
 | AC-08 | En la página de edición de un plan (`/plans/{id}`), el título del plan y los botones de acción (Eliminar plan / Salir del plan / Clonar plan) comparten la misma fila: título a la izquierda, botones a la derecha, con separación visible entre botones |
@@ -157,19 +159,16 @@ El cierre de la card es el gate completo en verde con los counts escritos en el 
   significa migrar el detail a Tailwind (cambio enorme); significa extraer la card de lugar a un
   fragmento único con estilos declarados en `brand.css`, que ambos lados consumen. Migrar stacks es
   otra card si algún día decide el equipo.
-- **Íconos vacíos y el tag que no renderiza: no es magia, es el bundle.** `lucide.createIcons()`
-  reemplaza cada `<i data-lucide="X">` si y solo si `X` existe en el bundle vendorizado; si no,
-  consola: "icon name was not found" y el `<i>` queda vacío. En `lucide.min.js` actual no aparece
-  el icono `users` (el del tag "Público"): la raiz del AC-05 es esa ausencia, y el mismo problema
-  cubre el AC-04. Dos caminos validos: (a) regenerar el bundle con los iconos que faltan desde los
-  fuentes de lucide (mismo comando, mismo archivo, nada de CDN), (b) cambiar el markup a nombres
-  que ya existen en el bundle. Preferimos (a): el nombre conceptual correcto gana sobre el nombre
-  disponible por accidente.
+- **Íconos del landing: SVG inline, sin runtime.** El landing declara sus cinco íconos
+  (`users`, `clock`, `copy`, `printer`, `lock`) como `<svg>` en el HTML, con
+  `stroke-width="1.5"`, `stroke="currentColor"` y `aria-hidden="true"`: se dibujan igual sin
+  JavaScript y bajo `prefers-reduced-motion`, y la página ya no carga `lucide.min.js` ni llama a
+  `createIcons()`. El resto de la app sigue usando la librería vendorizada.
 - **El indicador del FAQ ya existe a medias.** El markup actual de la landing ya pone un `plus` con
-  `group-open:rotate-45` en los summaries. Lo que falta es que el indicador no dependa de que
-  lucide renderice (el problema de arriba: si el ícono cae, el summary queda sin nada). El
-  indicador nuevo se declara en CSS (chevron en `::after` del summary, o el plus quedando como CSS
-  con `clip-path`), visible sin JS, y el estado abierto marcado (`details[open]`).
+  `group-open:rotate-45` en los summaries. Lo que falta es que el indicador no dependa de un
+  ícono de librería ni de JavaScript. El indicador nuevo se declara en CSS (chevron en `::after`
+  del summary, o el plus quedando como CSS con `clip-path`), visible sin JS, y el estado abierto
+  marcado (`details[open]`).
 - **Sticky es global, no por página.** El navbar es un fragmento único incluido por
   `layouts/base :: layout`: la clase sticky va en `components/navbar.html` y cubre landing y app de
   una vez. `top-0` + un z-index alto, cuidando que el skip-link del landing (mismo orden fuente)
@@ -292,11 +291,10 @@ marcado que hace obvio que la fila es abrible.
 
 ### 4. Íconos que no renderizan (AC-04, AC-05)
 
-Regenerar `resources/core/js/lucide.min.js` desde los fuentes de lucide incluyendo los iconos que
-usa el sitio hoy (`clock`, `link`, `map-pin`, `calendar`, `plus`, `users`, los de `/explore`) y los
-que añade esta spec, o cambiar los nombres en el markup si el equipo prefiere no tocar el bundle.
-Después del cambio, la consola no debe loguear ningún "icon name was not found" en landing ni app,
-y los V-04/V-05 pasan.
+El landing declara sus íconos como `<svg>` inline en el markup (los paths del set de Lucide, con
+`stroke-width="1.5"` y `aria-hidden="true"`), así que no dependen de que un script los reemplace
+ni de que la librería esté cargada. Después del cambio, la consola no loguea avisos de íconos en
+landing ni app, y los V-04/V-05 pasan.
 
 ### 5. Navbar sticky (AC-06)
 
@@ -324,15 +322,11 @@ al de antes de la card.
 
 Correcciones y decisiones tomadas al implementar, que ajustan o precisan lo anotado arriba.
 
-- **AC-04/AC-05: la raíz NO era el bundle, era el `return` con reduced-motion.** La nota de
-  diseño de arriba diagnóstica el tag "Público" como un icono `users` ausente del bundle y
-  proponía regenerarlo. En la práctica el bundle vendorizado está completo: los 12
-  `data-lucide` del landing se reemplazan (12/12 SVG dibujados, 0 avisos en consola). La causa
-  real era que el IIFE de reveal de la landing hace `return` temprano bajo
-  `prefers-reduced-motion` (muestra todo sin animar), y ese `return` saltaba el
-  `createIcons()`: con reduced-motion activo todos los `<i>` quedaban vacíos. El fix es un
-  `<script>` propio que llama a `lucide.createIcons()` antes y aparte de ese IIFE (no depende
-  del observer ni de `reveal-ready`). No hizo falta regenerar el bundle.
+- **AC-04/AC-05: los íconos del landing van inline.** La página cargaba `lucide.min.js` y
+  llamaba a `createIcons()` aparte del IIFE de reveal para que `prefers-reduced-motion` no dejara
+  los `<i>` vacíos. Hoy los cinco íconos (`users`, `clock`, `copy`, `printer`, `lock`) son `<svg>`
+  en el HTML con `stroke-width="1.5"` y `aria-hidden="true"`; no hay runtime ni `<i data-lucide>`
+  que dibujar. No hizo falta regenerar el bundle.
 - **La card de lugar: un fragmento para el landing, la misma clase para el detalle.** El
   itinerario del hero consume `components/place-card.html` (raíz `<li th:fragment>`); el
   hero lo itera con `th:block th:each>` por afuera, porque `th:each` y `th:replace` en el
@@ -457,7 +451,7 @@ Correcciones y decisiones tomadas al implementar, que ajustan o precisan lo anot
 | `templates/pages/places/list.html` | Actualizar (AC-19: las etiquetas de categoría pasan el token por `--category-color`) |
 | `templates/pages/plans/detail.html` | Actualizar (AC-01: `.itinerary-stop` pasa a consumir `.place-card`; AC-08: header título+botones en una fila con `gap`; AC-09: gutter del summary; AC-10: switch de visibilidad; AC-11: padding inferior; AC-12: handle de drag en cada card; AC-13: condición de "Clonar plan"; AC-14: banda sólida con imagen decorativa fuera; AC-15: pines de utilidad del navbar; AC-16: ficha del modal; AC-17: editor con `canEditPlan`; AC-18: `aria-labelledby` + `tabindex`) |
 | `templates/components/navbar.html` | Actualizar (sticky; botones con `.btn-cta`) |
-| `resources/core/js/lucide.min.js` | Actualizar (regenerar con los iconos faltantes, si se elige el camino (a)) |
+| `resources/core/js/lucide.min.js` | Sin cambios (el landing ya no lo carga; lo usan las vistas con mapa) |
 | `resources/images/logo.svg` | Actualizar (P re-traceada) |
 | `resources/core/js/pages/plans-detail.js` | Actualizar (AC-18: `await nextTick()` antes de `showModal`) |
 | `test/java/com/valhalla/e2e/PlanPlaceDetailE2E.java` | Actualizar (2 tests E2E: AC-15 por uno, AC-16/17/18 por el otro) |

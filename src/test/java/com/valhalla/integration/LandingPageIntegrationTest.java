@@ -1,5 +1,6 @@
 package com.valhalla.integration;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -15,6 +16,8 @@ import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.UserRepository;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,6 +66,38 @@ public class LandingPageIntegrationTest {
       .andExpect(content().string(not(containsString("El museo abre a las 10"))))
       .andExpect(content().string(not(containsString("md:divide-gray-200"))))
       .andExpect(content().string(containsString("landing-divide-cols")));
+  }
+
+  @Test
+  public void shouldRenderIconsInlineWithoutLoadingTheIconLibrary() throws Exception {
+    String template = Files.readString(
+      Path.of("src", "main", "webapp", "WEB-INF", "templates", "pages", "landing.html")
+    );
+
+    assertThat(
+      "el template del landing no menciona la librería",
+      template,
+      not(containsString("lucide"))
+    );
+    assertThat("tampoco deja data-lucide", template, not(containsString("data-lucide")));
+
+    mockMvc
+      .perform(get("/"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(not(containsString("lucide.min.js"))))
+      .andExpect(content().string(not(containsString("createIcons"))))
+      .andExpect(content().string(not(containsString("data-lucide=\""))))
+      .andExpect(content().string(containsString("viewBox=\"0 0 24 24\"")))
+      .andExpect(content().string(containsString("stroke-width=\"1.5\"")))
+      .andExpect(content().string(containsString("class=\"h-3.5 w-3.5\"")))
+      .andExpect(content().string(containsString("class=\"h-5 w-5\"")))
+      .andExpect(content().string(containsString("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2")))
+      .andExpect(content().string(containsString("M12 6v6l4 2")))
+      .andExpect(
+        content().string(containsString("M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"))
+      )
+      .andExpect(content().string(containsString("M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16")))
+      .andExpect(content().string(containsString("M7 11V7a5 5 0 0 1 10 0v4")));
   }
 
   @Test

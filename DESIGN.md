@@ -319,7 +319,7 @@ Las esquinas son suaves y crecen con el tamaño de la pieza:
 
 Los contornos son de 1px. Un canto izquierdo más grueso tiene un significado fijo: 4px a 5px en el color de la categoría en una ficha de lugar, y 3px en Azul de Ruta en el bloque de presupuesto. En el recorrido, una línea punteada de 2px une las paradas.
 
-Los íconos son de Lucide, con trazo de 2px en la app y 1.5px en el landing, y heredan el color del texto. Las portadas de plan son ilustraciones vectoriales planas en la gama azul, con acentos terracota.
+Los íconos son de Lucide, con trazo de 2px en la app y 1.5px en el landing, y heredan el color del texto. El landing los declara inline como `<svg>` y no carga `lucide.min.js`. Las portadas de plan son ilustraciones vectoriales planas en la gama azul, con acentos terracota.
 
 ## Components
 
