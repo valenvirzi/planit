@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * El scope Siguiendo de {@code GET /for-you?scope=following}:
+ * El scope Siguiendo de {@code GET /for-you?scope=following}.
  *
  * <p>El scope elige el conjunto (autores seguidos) y reusa los filtros y el orden de la busqueda;
  * por

@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Integration coverage of "Mis calificaciones" :
+ * Integration coverage of "Mis calificaciones":
  * la seccion del perfil propio contra la base real, el perfil ajeno que nunca la expone, el plan que
  * dejo de ser accesible y el estado vacio.
  *

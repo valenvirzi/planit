@@ -46,7 +46,7 @@ import org.springframework.web.context.WebApplicationContext;
  *   <li>Con prefijo {@code PVP_}: la vista {@code GET /plans/{id}/public} —
  *       {@code permitAll} solo para GET y sin
  *       filtrar datos privados; el detalle, solo para quien participa.
- *   <li>Con prefijo {@code CAL_}: — el voto exige
+ *   <li>Con prefijo {@code CAL_}: el voto exige
  *       sesion y la autoria de las calificaciones nunca sale al HTML, solo el agregado.
  * </ul>
  */

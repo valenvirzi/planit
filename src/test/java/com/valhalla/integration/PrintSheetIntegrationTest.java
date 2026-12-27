@@ -37,7 +37,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Integration coverage of the printable itinerary : el boton
+ * Integration coverage of the printable itinerary: el boton
  * "Imprimir" existe en el detalle del dueno y en la vista publica y no en los listados, y la hoja
  * imprime cabecera, dias, paradas, tramos y pie sin depender del JS del detalle.
  */
