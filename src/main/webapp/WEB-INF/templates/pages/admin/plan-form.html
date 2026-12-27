@@ -21,8 +21,8 @@
         <p th:if="${error}" role="alert" class="mb-4 notice notice--danger"
           th:text="${error}">error</p>
 
-        <div class="mb-6" aria-live="polite">
-          <p id="plan-step-label" class="mb-2 text-sm font-medium text-gray-700">Paso 1 de 3: Datos del plan</p>
+        <div class="mb-6">
+          <p id="plan-step-label" tabindex="-1" class="mb-2 scroll-mt-6 text-sm font-medium text-gray-700 outline-none!">Paso 1 de 3: Datos del plan</p>
           <div class="flex gap-2">
             <span data-progress="1" data-filled class="step-bar"></span>
             <span data-progress="2" class="step-bar"></span>
