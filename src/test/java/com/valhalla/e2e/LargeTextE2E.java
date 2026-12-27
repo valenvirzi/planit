@@ -19,7 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * [MOBILE] T-MOB-013: quien agranda la letra desde el navegador lee todo sin correr la página de
+ * [MOBILE] T-MOB-014: quien agranda la letra desde el navegador lee todo sin correr la página de
  * costado. No es el zoom: es el tamaño de letra de la configuración, y como la app mide en rem, con
  * la letra al doble en 320px entra la mitad.
  */

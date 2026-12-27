@@ -108,7 +108,10 @@ public class ForYouPaginationE2E extends E2eBase {
     open("/for-you?q=" + QUERY);
     List<Route> held = new CopyOnWriteArrayList<>();
     List<String> cancelled = new CopyOnWriteArrayList<>();
-    page.onRequestFailed(request -> cancelled.add(request.url()));
+    // Solo el del botón: cualquier otro pedido cortado por la página cambiaría la cuenta.
+    page.onRequestFailed(request -> {
+      if (request.url().contains("partial")) cancelled.add(request.url());
+    });
     page.route(PARTIAL, held::add);
     Locator cards = page.locator("main article");
     Locator loadMore = page.locator("[data-load-more]");
@@ -123,7 +126,6 @@ public class ForYouPaginationE2E extends E2eBase {
     sort.selectOption("name");
 
     page.waitForCondition(() -> cancelled.size() == 1);
-    MatcherAssert.assertThat(cancelled.get(0), containsString("partial"));
     assertThat(status).hasText("13 planes.");
     assertThat(sort).isFocused();
     assertThat(page.locator("#feed-load-more-error")).isHidden();
