@@ -1397,6 +1397,13 @@ createApp({
             return planPlaces.value.indexOf(previous) + 1;
         };
 
+        /* Un plan puede pasar dos veces por el mismo lugar. Al quitar una parada se anota con qué otras
+           de su lugar convivía: si al deshacer hay una con la que nunca estuvo, el lugar se volvió a
+           agregar en su reemplazo. */
+        const twins = new WeakMap();
+        const twinsOf = (item) => twins.get(item) || twins.set(item, new Set()).get(item);
+        const copiesOf = (item) => planPlaces.value.filter((stop) => stop.id === item.id && stop !== item);
+
         const removePlace = (index, event) => {
             // Un clic sin puntero es del teclado o de un lector de pantalla.
             if (!saving.value) removeStop(planPlaces.value[index], event.detail === 0);
@@ -1406,6 +1413,10 @@ createApp({
                 await itineraryRequest('/' + item.entryId, { method: 'DELETE' });
                 const index = planPlaces.value.indexOf(item);
                 delete failures.value[draftKey(item, 'remove')];
+                copiesOf(item).forEach((copy) => {
+                    twinsOf(item).add(copy);
+                    twinsOf(copy).add(item);
+                });
                 forgetPlace(index);
                 offerUndo(item, index, byKeyboard);
                 // El servidor recalcula el plan sin la parada borrada: las que quedan cambian de
@@ -1437,7 +1448,7 @@ createApp({
 
         const undoRemoval = (item, index) => {
             save(async () => {
-                if (planPlaces.value.some((stop) => stop.id === item.id)) {
+                if (copiesOf(item).some((copy) => !twinsOf(item).has(copy))) {
                     requestNotice.value = item.name + ' ya está en el recorrido.';
                     return;
                 }
@@ -1708,16 +1719,21 @@ createApp({
                 } catch (error) {
                     // Sin una respuesta clara no se sabe si se guardó: lo dice el recorrido del servidor.
                     const entries = isRefusal(error) ? null : await itineraryRequest().catch(() => null);
-                    if (entries) await applyItinerary(entries);
+                    const isGone = entries !== null && !entries.some(({ id }) => id === moved.entryId);
+                    if (entries) await applyItinerary(entries, isGone);
                     else planPlaces.value = previous;
+                    // Alguien quitó la parada: ya lo dijo la lista nueva y no hay nada que reintentar.
+                    if (isGone) return;
                     if (planPlaces.value.map((item) => item.entryId).join() !== order.join()) throw error;
                 }
                 // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
                 // deja intacto el orden optimista que ya está pintado.
                 await refreshSchedule();
                 syncEstimatedCost();
-            }, '', (_, error) => setFailure(moved, 'order', error, () =>
-                commitReorder(planPlaces.value.indexOf(moved), Math.min(to, planPlaces.value.length - 1))));
+            }, '', (_, error) => setFailure(moved, 'order', error, () => {
+                const current = planPlaces.value.findIndex(({ entryId }) => entryId === moved.entryId);
+                if (current >= 0) return commitReorder(current, Math.min(to, planPlaces.value.length - 1));
+            }));
         };
 
         /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
@@ -1787,8 +1803,9 @@ createApp({
             openFromTheServer();
             recoverConfig();
             recoverDrafts();
-            // El recorrido viene con la página: el mapa no espera al catálogo.
-            initMap();
+            // El recorrido viene con la página: el mapa no espera al catálogo. Va en su propia tarea:
+            // crearlo junto con el resto dejaba la página trabada más tiempo en un celular lento.
+            window.setTimeout(initMap);
             watchItineraryEnd();
             syncEstimatedCost();
 

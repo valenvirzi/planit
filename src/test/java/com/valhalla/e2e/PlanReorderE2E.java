@@ -7,17 +7,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Response;
+import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.BoundingBox;
+import com.microsoft.playwright.options.RequestOptions;
+import com.valhalla.e2e.views.WebPage;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * E-01 a E-04 de la spec de reorden por drag &amp; drop (29-REO): la manija es un botón de
+ * E-01 a E-04b de la spec de reorden por drag &amp; drop (29-REO): la manija es un botón de
  * pointer events y el reacomodo en vivo, el preview del horario, el teclado, el táctil y los
  * pines se ejercitan sobre el detalle del plan.
  *
@@ -224,6 +229,34 @@ public class PlanReorderE2E extends E2eBase {
     assertThat(page.locator("li.place-item .stop-schedule").nth(1)).not().containsText(START_TIME);
   }
 
+  /**
+   * E-04b (AC-05, AC-16): el orden no se guardó y, mientras tanto, otra persona quitó la parada que se
+   * movía. No queda nada que reintentar: se ve el recorrido de ahora y ninguna otra parada se mueve.
+   */
+  @Test
+  void E04b_siLaParadaMovidaYaNoEstaNoSeReintenta() {
+    openPlanWithThreeStops();
+    List<String> original = page.locator(".stop-title").allInnerTexts();
+    page.route(
+      "**/reorder",
+      route -> {
+        removeFirstStopElsewhere();
+        route.fulfill(new Route.FulfillOptions().setStatus(500));
+      }
+    );
+    Locator handle = page.locator(".drag-handle").first();
+    handle.press("Enter");
+    handle.press("ArrowDown");
+    page.locator(".drag-handle").nth(1).press("Enter");
+
+    assertThat(page.locator("#itinerary-panel > [role='alert']"))
+      .hasText("El recorrido cambió mientras tanto. Ya cargamos la versión nueva.");
+    assertThat(page.locator(".itinerary-list").first()).hasAttribute("aria-busy", "false");
+    assertThat(page.locator("button:has-text('Reintentar')")).hasCount(0);
+    assertThat(page.locator("#itinerary-heading")).isFocused();
+    assertEquals(original.subList(1, 3), page.locator(".stop-title").allInnerTexts());
+  }
+
   /** Tres paradas distintas del catálogo y la ventana del día fijada, para que el horario derive. */
   private String openPlanWithThreeStops() {
     PlanDraft draft = PlanDraft
@@ -315,6 +348,23 @@ public class PlanReorderE2E extends E2eBase {
     event.addProperty("type", type);
     event.add("touchPoints", points);
     return event;
+  }
+
+  /** La misma sesión, por fuera de la página: así ella se entera recién con su próxima consulta. */
+  private void removeFirstStopElsewhere() {
+    String planId = page.url().replaceAll(".*/", "");
+    String places = WebPage.serverUrl() + "/api/plans/" + planId + "/places";
+    APIRequestContext api = context.request();
+    String token = page.locator("meta[name='_csrf']").getAttribute("content");
+    String first = JsonParser
+      .parseString(api.get(places).text())
+      .getAsJsonArray()
+      .get(0)
+      .getAsJsonObject()
+      .get("id")
+      .getAsString();
+    RequestOptions csrf = RequestOptions.create().setHeader("X-CSRF-TOKEN", token);
+    assertEquals(200, api.delete(places + "/" + first, csrf).status());
   }
 
   /** El scroll vertical de la página, para comparar antes y durante el drag táctil (E-03). */
