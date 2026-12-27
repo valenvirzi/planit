@@ -1,10 +1,13 @@
 package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -27,6 +30,7 @@ import jakarta.servlet.Filter;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -268,6 +272,37 @@ public class ProfileControllerIntegrationTest {
     // La card del plan publico comparte el link; la tarjeta la arma la plataforma con la OG.
     assertThat(html, containsString("data-share-url=\"/plans/" + created.getId() + "/public\""));
     assertThat(html, containsString("/js/share-plan.js"));
+  }
+
+  // --- I-34 (AC-13): el titulo de la pagina lleva el nombre de la persona ---
+
+  @Test
+  public void thePublicProfileTitleNamesThePerson() throws Exception {
+    String html = publicProfileOf("Ada", "Lovelace");
+
+    assertThat(html, containsString("<title>Ada Lovelace - PlanIt</title>"));
+    assertThat(html, containsString("property=\"og:title\" content=\"Ada Lovelace\""));
+  }
+
+  @Test
+  public void thePublicProfileTitleEscapesTheName() throws Exception {
+    String html = publicProfileOf("</title><b>Ada", "Lovelace");
+
+    assertThat(html, containsString("<title>&lt;/title&gt;&lt;b&gt;Ada Lovelace - PlanIt</title>"));
+    assertThat(html, not(containsString("<b>Ada")));
+  }
+
+  @Test
+  public void thePublicProfileTitleStaysGenericWithoutAName() throws Exception {
+    assertThat(publicProfileOf(null, null), containsString("<title>Perfil - PlanIt</title>"));
+  }
+
+  private String publicProfileOf(String firstName, String lastName) throws Exception {
+    User owner = userRepository.findById(selfId).orElseThrow();
+    owner.setFirstName(firstName);
+    owner.setLastName(lastName);
+    userRepository.save(owner);
+    return pageHtml("/profile/" + selfId);
   }
 
   // --- [MARK] toggle de Guardados en las cards del perfil publico ---
@@ -871,6 +906,50 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("id=\"menu-admin-panel\"")))
       .andExpect(content().string(not(containsString("id=\"menu-view-site\""))));
+  }
+
+  // --- [NAV] I-33 (AC-17): la navegacion tiene nombre y el menu marca la seccion actual ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void theMenuMarksOnlyTheCurrentSection() throws Exception {
+    String html = pageHtml("/plans");
+
+    assertThat(html, matchesPattern("(?s).*<nav [^>]*aria-label=\"Principal\".*"));
+    assertThat(currentMenuEntries(html), contains("Mis planes"));
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void theMenuMarksNothingOnAPageWithoutASection() throws Exception {
+    assertThat(currentMenuEntries(pageHtml("/notifications")), is(empty()));
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL, roles = { "ADMIN" })
+  public void theAdminMenuMarksOnlyTheCurrentSection() throws Exception {
+    assertThat(currentMenuEntries(pageHtml("/admin/users")), contains("Usuarios"));
+  }
+
+  private String pageHtml(String path) throws Exception {
+    return this.mockMvc.perform(get(path))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
+
+  /** Textos de los links marcados dentro de #navbar-menu: la barra lleva su propia marca. */
+  private List<String> currentMenuEntries(String html) {
+    int start = html.indexOf("id=\"navbar-menu\"");
+    int end = html.indexOf("id=\"btn-logout\"", start);
+    assertThat("la pagina trae el menu completo", start >= 0 && end > start, is(true));
+    return Pattern
+      .compile("<a [^>]*aria-current=\"page\"[^>]*>([^<]*)</a>")
+      .matcher(html.substring(start, end))
+      .results()
+      .map(link -> link.group(1).trim())
+      .toList();
   }
 
   // --- [PROF+THEME] I-20: el anonimo no tiene control de tema ni menu autenticado ---
