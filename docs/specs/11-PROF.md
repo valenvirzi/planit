@@ -98,7 +98,7 @@ futuro.
 | AC-14 | `GET /profile/{id}` sobre el PROPIO id muestra la superficie de edición del propio perfil (form de nombres/avatar, email read-only, rol, link a cambio de contraseña) |
 | AC-15 | La vista pública lista los planes **públicos** del dueño; los privados no aparecen |
 | AC-16 | `avatarUrl` es opcional: con valor se renderiza la imagen; vacío, o si la imagen no carga, queda el avatar de iniciales (patrón actual). El navbar (trigger del modal, `#navbar-avatar`) y el header del modal lo reflejan al vuelo — el avatar se guarda y la render siguiente ya muestra la imagen, sin JS ni cache |
-| AC-17 | El navbar abre un **menú modal** en la sesión autenticada (trigger: avatar, `<button>`): Ver perfil, Cambiar contraseña, Guardados, Siguiendo y Cerrar sesión (activa, roja) con la ruta correcta por rol (`/admin/logout` para ADMIN, `/auth/logout` para USER). El control de tema vive en el navbar, no en el modal. **v2.6:** la sesión anónima no abre modal. **v2.7:** el toggle standalone (`button[data-theme-toggle]`) existe solo en la sesión autenticada, dentro de un form `POST /profile/theme`; el anónimo no tiene control de tema y la entrada "Tema" del modal se retiró. **v2.8:** al salir del menú con Tab hacia un control de la página, el menú se cierra sin devolver el foco |
+| AC-17 | El navbar abre un **menú modal** en la sesión autenticada (trigger: avatar, `<button>`): Ver perfil, Cambiar contraseña, Guardados, Siguiendo y Cerrar sesión (activa, roja) con la ruta correcta por rol (`/admin/logout` para ADMIN, `/auth/logout` para USER). El control de tema vive en el navbar, no en el modal. **v2.6:** la sesión anónima no abre modal. **v2.7:** el toggle standalone (`button[data-theme-toggle]`) existe solo en la sesión autenticada, dentro de un form `POST /profile/theme`; el anónimo no tiene control de tema y la entrada "Tema" del modal se retiró. **v2.8:** al salir del menú con Tab hacia un control de la página, el menú se cierra sin devolver el foco; el link de la sección actual lleva `aria-current="page"`, en negrita y subrayado |
 | AC-18 | Las entradas "pronto" (Guardados, Siguiendo) se renderizan deshabilitadas con etiqueta "Pronto", sin `<a>`/`<button>` navegables — no navegan hasta que su feature (MARK/FOLLOW) aterrice |
 | AC-19 | El perfil propio contiene secciones placeholder no interactivas dentro de la página: Guardados (`#bookmarks`) y Seguidores (`#follow`) — ancladas y listas para activar. La sección Tema (`#theme`) se retiró en v2.4: el control de tema vive en el navbar, nunca en la vista |
 | AC-20 | `GET /profile/{id}` con id inexistente → 404 |
@@ -181,6 +181,7 @@ infra de upload).
 | I-30 | El perfil de una cuenta desactivada: `ProfileFollowIntegrationTest` (19-FOLLOW, I-11) | AC-26 |
 | I-31 | El menú ofrece "Panel de admin" a un admin en el sitio, y ninguno de los dos links a un USER | AC-27 |
 | I-32 | `POST /profile` con nombre en blanco y un avatar que no sirve → los dos errores, el valor rechazado en su campo enlazado con el error, el apellido escrito y el preview sin esa dirección; un avatar de galería elegido se conserva | AC-30 |
+| I-33 | La navegación principal tiene nombre; en `/plans` el menú marca solo "Mis planes", en `/admin/users` solo "Usuarios" y en `/notifications` ninguno | AC-17 |
 
 ### Tests Unitarios (`presentation/profile/ProfileControllerTest.java`)
 

@@ -1,10 +1,13 @@
 package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -27,6 +30,7 @@ import jakarta.servlet.Filter;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -871,6 +875,50 @@ public class ProfileControllerIntegrationTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("id=\"menu-admin-panel\"")))
       .andExpect(content().string(not(containsString("id=\"menu-view-site\""))));
+  }
+
+  // --- [NAV] I-33 (AC-17): la navegacion tiene nombre y el menu marca la seccion actual ---
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void theMenuMarksOnlyTheCurrentSection() throws Exception {
+    String html = pageHtml("/plans");
+
+    assertThat(html, matchesPattern("(?s).*<nav [^>]*aria-label=\"Principal\".*"));
+    assertThat(currentMenuEntries(html), contains("Mis planes"));
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL)
+  public void theMenuMarksNothingOnAPageWithoutASection() throws Exception {
+    assertThat(currentMenuEntries(pageHtml("/notifications")), is(empty()));
+  }
+
+  @Test
+  @WithMockUser(username = SELF_EMAIL, roles = { "ADMIN" })
+  public void theAdminMenuMarksOnlyTheCurrentSection() throws Exception {
+    assertThat(currentMenuEntries(pageHtml("/admin/users")), contains("Usuarios"));
+  }
+
+  private String pageHtml(String path) throws Exception {
+    return this.mockMvc.perform(get(path))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+  }
+
+  /** Textos de los links marcados dentro de #navbar-menu: la barra lleva su propia marca. */
+  private List<String> currentMenuEntries(String html) {
+    int start = html.indexOf("id=\"navbar-menu\"");
+    int end = html.indexOf("id=\"btn-logout\"", start);
+    assertThat("la pagina trae el menu completo", start >= 0 && end > start, is(true));
+    return Pattern
+      .compile("<a [^>]*aria-current=\"page\"[^>]*>([^<]*)</a>")
+      .matcher(html.substring(start, end))
+      .results()
+      .map(link -> link.group(1).trim())
+      .toList();
   }
 
   // --- [PROF+THEME] I-20: el anonimo no tiene control de tema ni menu autenticado ---
