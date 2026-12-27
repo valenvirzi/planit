@@ -34,9 +34,9 @@ public class ClosedSessionStrategy implements SessionInformationExpiredStrategy 
   }
 
   private String nextStop(HttpServletRequest request) {
-    if (
-      HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod())
-    ) {
+    boolean opening =
+      HttpMethod.GET.matches(request.getMethod()) || HttpMethod.HEAD.matches(request.getMethod());
+    if (opening && !ReturningLoginEntryPoint.onlyTakesForms(request)) {
       String page = ReturningLoginEntryPoint.pageOf(request);
       return LoginRedirects.isSafeInternalPath(page) ? page : this.loginPage;
     }

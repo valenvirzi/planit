@@ -51,7 +51,9 @@ window.addEventListener('beforeunload', (event) => {
 keepForm(form, {
   save: () => avatar.value,
   restore: (value) => {
+    if (value === avatar.value) return false;
     customUrl.value = [...choices].some((choice) => choice.dataset.avatarValue === value) ? '' : value;
     choose(value);
+    return true;
   }
 });

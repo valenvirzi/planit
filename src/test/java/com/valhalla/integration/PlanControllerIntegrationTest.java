@@ -2375,7 +2375,7 @@ public class PlanControllerIntegrationTest {
     assertThat(this.planRepository.findById(planId).orElseThrow().getParticipants(), is(empty()));
   }
 
-  /** [PLN] AC-30: lo escrito vuelve escapado a su campo, con el motivo asociado. */
+  /** [PLN] AC-31: lo escrito vuelve escapado a su campo, con el motivo asociado. */
   @Test
   @WithMockUser(username = OTHER_EMAIL)
   public void T_PLN_121_elCodigoQueNoSirveQuedaEnSuCampo() throws Exception {

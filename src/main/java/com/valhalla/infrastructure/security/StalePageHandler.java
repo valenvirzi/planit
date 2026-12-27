@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.server.PathContainer;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,10 +19,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.ModelAndView;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
  * [AUT] AC-06: qué ve quien manda un form desde una página vieja o con la sesión ya cerrada. El
@@ -78,18 +74,12 @@ public class StalePageHandler implements AccessDeniedHandler {
 
   private final SecurityPages pages;
 
-  // Se piden recién con el primer pedido: la cadena de seguridad se arma antes que Spring MVC.
+  // Se pide recién con el primer pedido: la cadena de seguridad se arma antes que Spring MVC.
   private final ObjectProvider<NavbarModel> navbarModel;
-  private final ObjectProvider<RequestMappingHandlerMapping> handlerMapping;
 
-  public StalePageHandler(
-    SecurityPages pages,
-    ObjectProvider<NavbarModel> navbarModel,
-    ObjectProvider<RequestMappingHandlerMapping> handlerMapping
-  ) {
+  public StalePageHandler(SecurityPages pages, ObjectProvider<NavbarModel> navbarModel) {
     this.pages = pages;
     this.navbarModel = navbarModel;
-    this.handlerMapping = handlerMapping;
   }
 
   @Override
@@ -146,7 +136,7 @@ public class StalePageHandler implements AccessDeniedHandler {
         form
       );
     }
-    String page = pageBefore(request);
+    String page = ReturningLoginEntryPoint.pageBefore(request);
     return backToForm(
       "Tu sesión se cerró",
       page == null
@@ -181,7 +171,7 @@ public class StalePageHandler implements AccessDeniedHandler {
         LoginRedirects.afterLogin(destinationOf(request), authentication)
       );
     }
-    String page = form == null ? pageBefore(request) : form;
+    String page = form == null ? ReturningLoginEntryPoint.pageBefore(request) : form;
     if (page == null) {
       return link(
         OLD_PAGE,
@@ -237,33 +227,5 @@ public class StalePageHandler implements AccessDeniedHandler {
 
   private static String destinationOf(HttpServletRequest request) {
     return request.getParameter(LoginRedirects.DESTINATION_PARAM);
-  }
-
-  /**
-   * La página desde la que se mandó el form, o null si no se la puede volver a abrir: el navegador no
-   * la dijo, es de otro sitio, o es la dirección de un form que volvió con errores y no abre sola.
-   */
-  private String pageBefore(HttpServletRequest request) {
-    String page = ReturningLoginEntryPoint.pageBefore(request);
-    return page != null && opens(page) ? page : null;
-  }
-
-  private boolean opens(String page) {
-    PathContainer path = PathContainer.parsePath(page.split("\\?", 2)[0]);
-    return this.handlerMapping.stream()
-      .flatMap(mapping -> mapping.getHandlerMethods().keySet().stream())
-      .anyMatch(route -> answersGet(route) && matches(route, path));
-  }
-
-  private static boolean answersGet(RequestMappingInfo route) {
-    var methods = route.getMethodsCondition().getMethods();
-    return methods.isEmpty() || methods.contains(RequestMethod.GET);
-  }
-
-  private static boolean matches(RequestMappingInfo route, PathContainer path) {
-    var patterns = route.getPathPatternsCondition();
-    return (
-      patterns != null && patterns.getPatterns().stream().anyMatch(pattern -> pattern.matches(path))
-    );
   }
 }

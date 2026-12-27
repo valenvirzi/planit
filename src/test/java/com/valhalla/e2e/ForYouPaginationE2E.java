@@ -5,8 +5,11 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Route;
 import com.valhalla.e2e.views.WebPage;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Pattern;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +35,7 @@ public class ForYouPaginationE2E extends E2eBase {
     "Paginacion 09 E2E"
   );
   private static final String QUERY = "Paginacion";
+  private static final Pattern PARTIAL = Pattern.compile(".*/for-you\\?.*partial.*");
 
   @Test
   void T_PAGE_004_cargarMasAgregaCardsYConservaFiltros() {
@@ -83,14 +87,7 @@ public class ForYouPaginationE2E extends E2eBase {
   /** El boton llega de nuevo con cada filtro, y tiene que pedir la pagina 2 de esa lista. */
   @Test
   void T_PAGE_005_cargarMasSigueAndandoDespuesDeElegirUnFiltro() {
-    arrange().signInAsAdmin();
-    for (int index = 1; index <= 13; index++) {
-      arrange()
-        .createPlan(
-          PlanDraft.named("Paginacion %02d E2E".formatted(index)).on(isoDateIn(index)).published()
-        );
-    }
-    newContext();
+    givenThirteenPublicPlans();
     open("/for-you?q=" + QUERY);
     page.selectOption("select[name='sort']", "name");
     assertThat(page.locator("#feed-load-more-status")).hasText("13 planes.");
@@ -102,6 +99,52 @@ public class ForYouPaginationE2E extends E2eBase {
     assertThat(cards.last()).containsText("Paginacion 13 E2E");
     assertThat(cards.last().locator("a").first()).isFocused();
     assertThat(page.locator("[data-load-more]")).hasCount(0);
+  }
+
+  /** Lo que se estaba cargando era de la lista anterior: se cancela y no deja rastro en la nueva. */
+  @Test
+  void T_PAGE_006_elegirUnFiltroCancelaElCargarMasQueEstabaEnCurso() {
+    givenThirteenPublicPlans();
+    open("/for-you?q=" + QUERY);
+    List<Route> held = new CopyOnWriteArrayList<>();
+    List<String> cancelled = new CopyOnWriteArrayList<>();
+    page.onRequestFailed(request -> cancelled.add(request.url()));
+    page.route(PARTIAL, held::add);
+    Locator cards = page.locator("main article");
+    Locator loadMore = page.locator("[data-load-more]");
+    Locator sort = page.locator("select[name='sort']");
+    Locator status = page.locator("#feed-load-more-status");
+    loadMore.click();
+    assertThat(loadMore).hasText("Cargando…");
+    page.waitForCondition(() -> held.size() == 1);
+    page.unroute(PARTIAL);
+
+    sort.focus();
+    sort.selectOption("name");
+
+    page.waitForCondition(() -> cancelled.size() == 1);
+    MatcherAssert.assertThat(cancelled.get(0), containsString("partial"));
+    assertThat(status).hasText("13 planes.");
+    assertThat(sort).isFocused();
+    assertThat(page.locator("#feed-load-more-error")).isHidden();
+    assertThat(cards).hasCount(12);
+
+    loadMore.click();
+    assertThat(cards).hasCount(13);
+    assertThat(cards.last()).containsText("Paginacion 13 E2E");
+    assertThat(status).hasText("1 plan más.");
+    assertThat(page.locator("[data-load-more]")).hasCount(0);
+  }
+
+  private void givenThirteenPublicPlans() {
+    arrange().signInAsAdmin();
+    for (int index = 1; index <= 13; index++) {
+      arrange()
+        .createPlan(
+          PlanDraft.named("Paginacion %02d E2E".formatted(index)).on(isoDateIn(index)).published()
+        );
+    }
+    newContext();
   }
 
   private void givenNinePublicPlans() {

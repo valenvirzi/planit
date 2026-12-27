@@ -73,7 +73,7 @@ se aplican antes de ordenar, sobre el mismo conjunto publico que ya usa el feed.
 | AC-12 | Una categoria, `when` o `sort` invalidos no rompen la pagina: se ignoran o caen al default |
 | AC-13 | Con filtros activos o un orden distinto de `popular`, el formulario ofrece `Limpiar`, que vuelve a la misma pestaña sin filtros: `/for-you`, o `/for-you?scope=following` en Siguiendo |
 | AC-14 | En celular se ven la busqueda y el boton "Filtros", que despliega categoria, fecha y orden e indica cuantos hay aplicados; en escritorio no hay boton |
-| AC-15 | Elegir categoria, fecha u orden se aplica en el momento, sin recargar, junto con el texto que haya en el campo: cambian la lista, la cantidad de filtros, "Limpiar" y la URL; el foco sigue en el select y se anuncia cuantos planes hay. Si el pedido falla, lo dice y la lista queda como estaba. Sin JavaScript se aplica con "Buscar" |
+| AC-15 | Elegir categoria, fecha u orden se aplica en el momento, sin recargar, junto con el texto que haya en el campo: cambian la lista, la cantidad de filtros, "Limpiar" y la URL; el foco sigue en el select y se anuncia cuantos planes hay. Un "Cargar más" en curso se cancela. Si el pedido falla, lo dice y la lista queda como estaba. Sin JavaScript se aplica con "Buscar" |
 
 ## Escenarios de Test
 

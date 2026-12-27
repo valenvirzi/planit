@@ -105,6 +105,7 @@ link exacto.
 | E-01 | `PublicPlansListE2E` (T-PPV-005) | Sin sesion: el navbar ofrece "Planes públicos" y la ruta rinde el feed con CTA de la card como link al login; con sesion de otro usuario: tarjeta con cover que carga y "Clonar Plan" clona; el plan propio del logueado no aparece | AC-01, AC-03, AC-04, AC-05, AC-07, AC-09 |
 | E-02 | `ForYouPaginationE2E` (T-PAGE-004) | "Cargar más" agrega las tarjetas sin perder los filtros, enfoca la primera nueva y anuncia "3 planes más." | AC-05 |
 | E-03 | `ForYouPaginationE2E` (T-PAGE-005) | Despues de elegir un filtro, "Cargar más" sigue con la lista filtrada | AC-05, 18-SEARCH AC-15 |
+| E-04 | `ForYouPaginationE2E` (T-PAGE-006) | Elegir un filtro cancela el "Cargar más" en curso, sin aviso de error: el foco sigue en el select, se anuncia la lista nueva y su "Cargar más" anda enseguida | AC-05, 18-SEARCH AC-15 |
 
 ## Notas / decisiones de diseño
 

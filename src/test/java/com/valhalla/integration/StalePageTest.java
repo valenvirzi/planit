@@ -88,6 +88,7 @@ public class StalePageTest {
     strings = {
       "http://otro-sitio.com/plans",
       "http://localhost/plans/00000000-0000-0000-0000-000000000000/clone",
+      "http://localhost/plans/join",
       "http://localhost//otro-sitio.com",
       "no es una url",
     }
@@ -97,6 +98,7 @@ public class StalePageTest {
 
     assertThat(html, containsString(SESSION_CLOSED));
     assertThat(html, containsString("href=\"/auth/login\""));
+    assertThat(html, not(containsString("/auth/login?redirect=")));
   }
 
   // --- La sesión sigue, la página no ---

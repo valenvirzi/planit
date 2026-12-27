@@ -164,11 +164,14 @@ export async function apiFetch(url, { method, body, headers, signal } = {}) { /*
 `apiFetch` returns the `Response`, so the caller keeps its own `.json()` / `.text()`. It
 throws `ApiError` in three cases:
 
-- the response is a redirect or carries `text/html` -- an expired session answers `/api/*`
-  with the login page and **status 200**, which is what used to reach the user as a parse
-  error. A `PUT` or a `DELETE` gets a 403 with no body instead, because its CSRF token went
-  away with the session: same error, same sentence;
-- `!response.ok`, with the API's `message` when the body has one, or the status otherwise;
+- the session ended, as status 401. An expired session answers `/api/*` with the login page and
+  **status 200**, redirected or not, which is what used to reach the user as a parse error. Any
+  redirect counts, whatever its final status: a session closed elsewhere repeats a `GET` as a guest,
+  who may get a 404. A write gets a 403 instead, because its CSRF token went away with the session:
+  with no body, or with the page Jetty adds to a `POST`. So a 403 with an HTML body is an ended
+  session for a write, and a refusal like any other for a `GET`, which carries no token;
+- any other `!response.ok`, with the API's `message` when the body has one, or the status otherwise.
+  An error page from the server or a proxy is here: `text/html` alone does not mean the login;
 - there was no response at all: `status` is 0 and the message is "Sin conexión. Probá de nuevo.",
   ready to be shown. The browser's own `TypeError` travels as `cause`.
 
@@ -371,13 +374,15 @@ stale or the session closed. `layouts/base.html` loads it everywhere, so a form 
 
 - `<form data-keep-form>` keeps its named, visible fields on submit and puts them back, once, when the
   form with the same `action` opens after the refusal. Each field gets `input` and `change`, and a
-  toast says it. Any other page that follows the submit means it was processed, and forgets it.
+  toast says it, only if something came back different from what the page shows. Any other page that
+  follows the submit means it was processed, and forgets it.
 - A form of a signed-in person **must** carry `data-keep-owner` with the account id
   (`th:data-keep-owner="${owner.id}"`): with another account in the same tab nothing is shown.
 - State outside a visible field (a hidden value, a list Vue owns) goes through the function, called
   after the page's own listeners are ready, instead of `data-keep-form`:
   `keepForm(form, { save: () => value, restore: (value) => {} })`. `value` has to survive JSON.
-  `pages/profile-edit.js` is the example.
+  `restore` returns `false` when `value` is what the page already shows, so that alone shows no toast; any
+  other return counts as recovered. `pages/profile-edit.js` is the example.
 - Passwords, files and hidden fields are never kept, and neither is a secret in `save`. It lives in
   this tab's `sessionStorage`, one form at a time, and signing out clears it. Only native submits: a
   form sent with `apiFetch` never leaves the page, so it has nothing to recover.
