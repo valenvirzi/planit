@@ -161,6 +161,31 @@ public class PlanSavingE2E extends E2eBase {
     assertThat(page.locator("dialog[open] button:has-text('Reintentar')")).hasCount(0);
   }
 
+  /** Una página de error no es el login: se puede reintentar, sin salir a entrar de nuevo. */
+  @Test
+  void unaPaginaDeErrorDelServidorDejaReintentar() {
+    openStop(0);
+    commit(field("visit-duration"), "55");
+    awaitHeldWrite();
+    held
+      .poll()
+      .fulfill(
+        new Route.FulfillOptions()
+          .setStatus(502)
+          .setContentType("text/html")
+          .setBody("<html><body>Bad Gateway</body></html>")
+      );
+
+    assertThat(page.locator("dialog[open] [role='alert']"))
+      .hasText("No se guardó la duración. La operación falló (502).");
+    page.locator("dialog[open] button:has-text('Reintentar')").click();
+    awaitHeldWrite();
+    release();
+    awaitIdle();
+    assertThat(page.locator("dialog[open] [role='alert']")).hasCount(0);
+    assertThat(field("visit-duration")).hasValue("55");
+  }
+
   /** La ficha se abre sin esperar a la red, y lo que llega después no pisa lo que se escribe. */
   @Test
   void laFichaSeAbreEnElActoYLoEscritoSobreviveALaRespuesta() {

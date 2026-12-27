@@ -32,7 +32,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | # | Criterio |
 |---|----------|
 | AC-01 | Un usuario autenticado puede guardar un plan publico desde cualquier superficie que lo muestre: feed `/for-you`, sidebar de `/explore`, detalle `/plans/{id}`, vista publica `/plans/{id}/public` y las cards de planes publicos de `/profile/{id}` |
-| AC-02 | El control es un boton con icono de bookmark: relleno si el plan ya esta guardado y de contorno si no, con `aria-pressed`, `title` y label accesible en espanol |
+| AC-02 | El control es un boton con icono de bookmark: relleno si el plan ya esta guardado y de contorno si no. Su nombre accesible es siempre "Guardar {plan}" y su `title`, "Guardados": si esta guardado lo dice solo `aria-pressed` |
 | AC-03 | Guardar es idempotente: un segundo guardado del mismo plan no crea una segunda fila |
 | AC-04 | Solo se pueden guardar planes publicos. Un plan privado, desactivado o inexistente responde igual que un id inexistente (404) y no crea fila |
 | AC-05 | Sin sesion el control no se renderiza en ninguna superficie; un POST anonimo redirige a `/auth/login` y no modifica nada |
@@ -106,6 +106,7 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | I-12 | Las cards de `/for-you` y la vista publica muestran el icono relleno o de contorno segun el estado | AC-02, AC-19 |
 | I-13 | `POST /api/plans/{id}/bookmarks` y `DELETE` responden 204 y reflejan el estado en `/api/plans/public` | AC-19 |
 | I-14 | El toggle server-rendered conserva el form POST como fallback sin JavaScript: `action`, `method`, `returnTo` y CSRF siguen en el markup | AC-19 |
+| I-22 | El boton se llama "Guardar {plan}" antes y despues de guardar, en el feed, la vista publica, el detalle y el perfil, tambien con un nombre con HTML o llaves dobles; solo cambia `aria-pressed` | AC-02 |
 | I-21 | En Guardados del perfil, quitar un plan publico no pregunta; quitar uno que dejo de serlo, si | AC-06 |
 
 ### Tests de Seguridad (`integration/BookmarkSecurityTest.java`)
@@ -117,14 +118,14 @@ autor lo borre o lo vuelva privado, sin exponer el original.
 | S-03 | `POST` sin token CSRF responde 403 en las rutas MVC | AC-18 |
 | S-04 | `POST`/`DELETE` sin token CSRF responde 403 en el endpoint REST | AC-18 |
 | S-05 | Un usuario no puede clonar el guardado de otro | AC-14 |
-| S-06 | El HTML publico de un plan no contiene datos de los guardados de nadie | AC-14 |
+| S-06 | El HTML publico de un plan no contiene datos de los guardados de nadie ni el boton de guardar, que con sesion si esta | AC-05, AC-14 |
 
 ### E2E (minimos)
 
 | # | Test | Flujo | AC que cubre |
 |---|------|-------|-------------|
 | E-01 | `BookmarkE2E` | Login USER → guardar un plan publico desde una card de `/for-you` → el icono queda relleno → abrir el modal y "Guardados" → la card aparece en `#bookmarks` → "Clonar plan" → caer en el detalle de la copia → volver y "Quitar": la card se va, el foco pasa a "Deshacer" y Enter la devuelve; al quitar otra vez queda el estado vacio | AC-01, AC-02, AC-06, AC-07, AC-08, AC-13, AC-17 |
-| E-02 | `BookmarkE2E` | Guardar y quitar desde `/for-you` y desde la vista publica sin recarga; el icono cambia en el lugar, "Deshacer" lo vuelve a guardar y el estado persiste al recargar | AC-01, AC-02, AC-06, AC-19 |
+| E-02 | `BookmarkE2E` | Guardar y quitar desde `/for-you` y desde la vista publica sin recarga; el icono y `aria-pressed` cambian en el lugar y el nombre del boton no, "Deshacer" lo vuelve a guardar y el estado persiste al recargar | AC-01, AC-02, AC-06, AC-19 |
 | E-03 | `BookmarkE2E` | La API responde 500 al guardar: el icono vuelve al contorno y el toast global explica el fallo | AC-19 |
 | E-04 | `BookmarkE2E` | El sidebar de `/explore` guarda, quita, deshace y revierte un 500 sin recarga, con el banner de la vista | AC-19 |
 
@@ -150,11 +151,14 @@ autor lo borre o lo vuelva privado, sin exponer el original.
   la seccion. La excepcion es un guardado cuyo plan ya no es publico: la API no lo dejaria volver a
   guardar (AC-04), asi que pregunta con `components/confirm-dialog`. Sin JS el form sigue
   funcionando, solo no pregunta ni ofrece deshacer.
-- **Optimista con rollback.** El icono, `aria-pressed` y el texto accesible cambian antes de la
+- **Optimista con rollback.** El icono y `aria-pressed` cambian antes de la
   respuesta; el boton queda `aria-busy` y no atiende otro click mientras vuela (en `/explore`, ademas, `disabled`). Si la API falla, se vuelve al
   estado anterior. Las vistas server-rendered muestran el error en `#bookmark-alert` (toast global
   con `role="alert"`); `/explore` usa su banner. Un 404 dice que el plan ya no esta disponible y un
   401 muestra la sesion vencida antes de redirigir al login.
+- **Un solo nombre para el boton.** Si cambiaran a la vez el nombre y `aria-pressed`, un plan
+  guardado se leeria "Quitar de Guardados, presionado", que dice dos cosas opuestas. El nombre
+  queda fijo y el estado lo dice `aria-pressed`.
 - **El form sigue siendo el fallback.** El modulo `bookmark-toggle.js` intercepta el submit, pero
   `components/bookmark-button.html` conserva `action`, `method="post"`, `returnTo` y el token CSRF.
   Sin JavaScript el navegador guarda o quita con una recarga normal.
@@ -225,8 +229,9 @@ public class PlanBookmark {
 
 ### 4. UI
 
-- `components/bookmark-button.html`: fragmento `toggle(planId, bookmarked, returnTo)` con los dos
-  iconos (relleno/contorno), `data-plan-id`, `aria-pressed` y `title`. El form POST es el fallback
+- `components/bookmark-button.html`: fragmento `toggle(planId, planName, bookmarked, returnTo,
+  bookmarkCount)` con los dos iconos (relleno/contorno), `data-plan-id`, `aria-pressed`,
+  `aria-label` ("Guardar {plan}") y `title`. El form POST es el fallback
   sin JavaScript.
 - `resources/core/js/bookmark-toggle.js`: intercepta ese submit, usa `POST/DELETE
   /api/plans/{id}/bookmarks`, pinta el estado antes de la respuesta, bloquea el boton, revierte y

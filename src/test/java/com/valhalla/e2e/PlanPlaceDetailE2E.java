@@ -695,6 +695,24 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertThat(more).isVisible();
   }
 
+  /** Los botones que se repiten en cada parada dicen de cuál son, con su texto visible adelante. */
+  @Test
+  void everyStopButtonNamesItsStop() {
+    String planId = arrange().createPlan(PlanDraft.named("Finde en Palermo").withStops(2));
+    open("/plans/" + planId);
+    Locator stops = page.locator("li.place-item");
+    assertThat(stops).hasCount(2);
+
+    for (int index = 0; index < 2; index++) {
+      Locator stop = stops.nth(index);
+      String place = stop.locator(".stop-title").innerText();
+      assertThat(stop.locator(".drag-handle"))
+        .hasAccessibleName("Arrastrar para reordenar " + place);
+      assertThat(stop.locator(".stop-details")).hasAccessibleName("Ver más de " + place);
+      assertThat(stop.locator(".stop-directions")).hasAccessibleName("Cómo llegar a " + place);
+    }
+  }
+
   private void assertStackedInReadingOrder() {
     List<String> blocks = List.of(
       "#plan-summary",

@@ -58,6 +58,9 @@ public class ReturnAfterLoginTest {
   private static final String LOGIN = "/auth/login";
   private static final String ADMIN_LOGIN = "/admin/login";
   private static final String SESSION_CLOSED = "id=\"session-closed\"";
+  /** Editar un usuario: su dirección recibe el form, y la página se abre en otra. */
+  private static final String ONLY_TAKES_FORMS =
+    "/admin/users/00000000-0000-0000-0000-000000000000";
   private static final String ID = "00000000-0000-0000-0000-000000000000";
 
   @Autowired
@@ -281,14 +284,51 @@ public class ReturnAfterLoginTest {
   /** Lo que se mandó no se repite: se vuelve a la página del form, no a la dirección del POST. */
   @Test
   public void aFormSentFromAClosedSessionComesBackToItsPage() throws Exception {
-    MockHttpServletRequestBuilder submit = post("/profile/change-password")
-      .with(csrf())
-      .session(closedSession(USER, login(USER)))
-      .header(ACCEPT, PAGE_ACCEPT)
-      .header(FETCH_MODE, "navigate")
-      .header("Referer", "http://localhost/profile/change-password?x=1");
+    MockHttpServletRequestBuilder submit = fromPage(
+      post("/profile/change-password"),
+      "/profile/change-password?x=1"
+    )
+      .session(closedSession(USER, login(USER)));
 
     assertThat(destinationOf(locationOf(submit), LOGIN), is("/profile/change-password?x=1"));
+  }
+
+  /**
+   * La página de la que salió el form la había dibujado otro envío (volvió con errores, o era un
+   * aviso): su dirección solo recibe forms, así que no es un lugar al que volver.
+   */
+  @Test
+  public void aFormSentFromAnAddressThatOnlyTakesFormsDoesNotComeBackToIt() throws Exception {
+    MockHttpServletRequestBuilder edit = fromPage(post(ONLY_TAKES_FORMS), ONLY_TAKES_FORMS);
+    MockHttpServletRequestBuilder join = fromPage(post("/profile/theme"), "/plans/join");
+
+    mvc
+      .perform(edit.session(closedSession(ADMIN, adminLogin(ADMIN, PASSWORD))))
+      .andExpect(redirectedUrl(ADMIN_LOGIN));
+    mvc.perform(join.session(closedSession(USER, login(USER)))).andExpect(redirectedUrl(LOGIN));
+  }
+
+  /** Quien vuelve a abrir una dirección así desde la barra tampoco la encuentra. */
+  @Test
+  public void aClosedSessionDoesNotRepeatAnAddressThatOnlyTakesForms() throws Exception {
+    mvc
+      .perform(
+        navigation(ONLY_TAKES_FORMS).session(closedSession(ADMIN, adminLogin(ADMIN, PASSWORD)))
+      )
+      .andExpect(redirectedUrl(ADMIN_LOGIN));
+    mvc
+      .perform(navigation("/auth/recover").session(closedSession(USER, login(USER))))
+      .andExpect(redirectedUrl(LOGIN));
+  }
+
+  /** Lo que no atiende un controller se pide de nuevo: un archivo, una página que no existe. */
+  @Test
+  public void aClosedSessionStillRepeatsWhatNoControllerServes() throws Exception {
+    for (String path : new String[] { "/css/brand.css", "/no-existe" }) {
+      mvc
+        .perform(navigation(path).session(closedSession(USER, login(USER))))
+        .andExpect(redirectedUrl(path));
+    }
   }
 
   /** El pedido de un script sigue la redirección hasta el login, pero esa página no la ve nadie. */
@@ -323,6 +363,17 @@ public class ReturnAfterLoginTest {
       .getSession();
     userSessions.closeAllOf(email);
     return session;
+  }
+
+  private static MockHttpServletRequestBuilder fromPage(
+    MockHttpServletRequestBuilder submit,
+    String page
+  ) {
+    return submit
+      .with(csrf())
+      .header(ACCEPT, PAGE_ACCEPT)
+      .header(FETCH_MODE, "navigate")
+      .header("Referer", "http://localhost" + page);
   }
 
   private static MockHttpServletRequestBuilder navigation(String page) {

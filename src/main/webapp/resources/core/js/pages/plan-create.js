@@ -116,13 +116,14 @@ function setupWizard(root) {
     if (hasPlaces()) hint.hidden = true;
   };
 
-  const iconButton = (name, paths, disabled, onClick, variant = 'btn-app--neutral') => {
+  /* El nombre dice sobre qué parada actúa; el tooltip, solo la acción. */
+  const iconButton = (action, place, paths, disabled, onClick, variant = 'btn-app--neutral') => {
     const button = el(
       'button',
       {
         type: 'button',
-        'aria-label': name,
-        title: name,
+        'aria-label': action + ' ' + place.name,
+        title: action,
         class: 'btn-app btn-app--sm btn-app--icon ' + variant,
         disabled: disabled ? '' : null
       },
@@ -150,12 +151,14 @@ function setupWizard(root) {
     const noteId = 'draft-note-' + index;
     const modeId = 'draft-mode-' + index;
     const travelId = 'draft-travel-' + index;
+    const place = item.place;
 
     const description = el('input', {
       id: noteId,
       type: 'text',
       name: prefix + 'description',
       maxlength: '255',
+      'aria-label': 'Nota (opcional) de ' + place.name,
       class: INPUT_CLASS,
       value: item.description
     });
@@ -166,6 +169,7 @@ function setupWizard(root) {
     const mode = el('select', {
       id: modeId,
       name: prefix + 'transportModeToNext',
+      'aria-label': 'Traslado a la siguiente desde ' + place.name,
       class: INPUT_CLASS
     });
     mode.append(transportOptions.content.cloneNode(true));
@@ -180,6 +184,7 @@ function setupWizard(root) {
       min: '1',
       name: prefix + 'travelMinutesToNext',
       placeholder: 'Automático',
+      'aria-label': 'Minutos de traslado desde ' + place.name,
       class: INPUT_CLASS,
       value: item.travelMinutesToNext
     });
@@ -187,7 +192,6 @@ function setupWizard(root) {
       item.travelMinutesToNext = travel.value;
     });
 
-    const place = item.place;
     const details = [categoryLabel(place.category), place.address].filter(Boolean).join(' · ');
     const isLast = index === draft.length - 1;
     return el('li', { class: 'py-4 first:pt-0' }, [
@@ -199,9 +203,9 @@ function setupWizard(root) {
           el('p', { class: 'break-words text-sm text-gray-600', text: details })
         ]),
         el('div', { class: 'ml-auto flex shrink-0 gap-2' }, [
-          iconButton('Mover arriba', ICON_UP, index === 0, () => move(index, -1)),
-          iconButton('Mover abajo', ICON_DOWN, isLast, () => move(index, 1)),
-          iconButton('Quitar lugar', ICON_CLOSE, false, () => remove(index), 'btn-app--danger')
+          iconButton('Subir', place, ICON_UP, index === 0, () => move(index, -1)),
+          iconButton('Bajar', place, ICON_DOWN, isLast, () => move(index, 1)),
+          iconButton('Quitar', place, ICON_CLOSE, false, () => remove(index), 'btn-app--danger')
         ])
       ]),
       el('div', { class: 'mt-3' }, [

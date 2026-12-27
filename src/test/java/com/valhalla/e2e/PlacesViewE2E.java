@@ -12,6 +12,7 @@ import static org.hamcrest.Matchers.not;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
@@ -65,6 +66,31 @@ public class PlacesViewE2E extends E2eBase {
       new WebPage(page).getNavbarItems(),
       contains("PlanIt", "Planes públicos", "Explorar lugares", "Mis planes", "A", "Cambiar tema")
     );
+  }
+
+  /** AC-24: sin JavaScript la página dice por qué no hay mapa y ofrece adónde ir. */
+  @Test
+  void shouldExplainItselfWithoutJavaScript() {
+    title();
+
+    newContext(new Browser.NewContextOptions().setJavaScriptEnabled(false));
+    open("/explore");
+
+    assertThat(title().isVisible(), is(true));
+    assertThat(title().textContent(), is("Explorar lugares"));
+    // Por CSS: los selectores de texto de Playwright no miran adentro de un noscript.
+    Locator notice = page.locator("main noscript p");
+    assertThat(notice.isVisible(), is(true));
+    assertThat(notice.textContent(), is("El mapa necesita JavaScript. Ver planes públicos"));
+    notice.locator("a").click();
+    new WebPage(page).waitForPath("/for-you");
+  }
+
+  /** El único título de la página que se ve. */
+  private Locator title() {
+    Locator visible = page.locator("h1").filter(new Locator.FilterOptions().setVisible(true));
+    assertThat(visible.count(), is(1));
+    return visible;
   }
 
   @Test

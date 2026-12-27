@@ -33,9 +33,17 @@ function clearError() {
 }
 
 let applying = null;
+let loadingMore = null;
+
+/* Lo que se estaba cargando es de la lista que se va: ni sus cards ni su foco llegan a la nueva. */
+function cancelLoadMore() {
+  loadingMore?.abort();
+  loadingMore = null;
+}
 
 async function applyFilters(select) {
   applying?.abort();
+  cancelLoadMore();
   applying = new AbortController();
   const { signal } = applying;
   const url = `${form.action}?${new URLSearchParams(new FormData(form))}`;
@@ -47,6 +55,8 @@ async function applyFilters(select) {
     const next = new DOMParser().parseFromString(await fetchFragment(url, { signal }), 'text/html');
     // Sin el feed adentro no es el feed: "Siguiendo" con la sesion vencida contesta el login.
     if (!partIn(next, 'results')) throw new Error('La respuesta no trae el feed.');
+    // Tambien el que se pidio mientras llegaba esta lista.
+    cancelLoadMore();
     const focused = document.activeElement;
     document.querySelectorAll('[data-feed-part]').forEach((part) => {
       part.replaceWith(document.importNode(partIn(next, part.dataset.feedPart), true));
@@ -69,10 +79,7 @@ async function applyFilters(select) {
 
 filters.addEventListener('change', (event) => applyFilters(event.target));
 
-let loading = false;
-
 function setLoading(button, grid, value) {
-  loading = value;
   button.setAttribute('aria-disabled', String(value));
   button.style.pointerEvents = value ? 'none' : '';
   button.textContent = value ? 'Cargando…' : 'Cargar más';
@@ -84,16 +91,16 @@ document.addEventListener('click', async (event) => {
   // Deja pasar ctrl/cmd/shift-click: abrir el fallback en otra pestana sigue siendo util.
   if (!button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (loading) return;
+  if (loadingMore) return;
 
+  const request = new AbortController();
+  loadingMore = request;
   const grid = document.querySelector('[data-feed-grid]');
   setLoading(button, grid, true);
   status.textContent = '';
   clearError();
   try {
-    const html = await fetchFragment(button.dataset.loadMoreUrl);
-    // Mientras llegaba se eligio otro filtro: estas cards ya no son de la lista que se ve.
-    if (!grid.isConnected) return;
+    const html = await fetchFragment(button.dataset.loadMoreUrl, { signal: request.signal });
     const page = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-feed-page]');
     if (!page) throw new Error('El feed no devolvió una página válida.');
 
@@ -113,10 +120,11 @@ document.addEventListener('click', async (event) => {
       status.textContent = `${plansLabel(cards.length)} más.`;
     }
   } catch {
-    if (!grid.isConnected) return;
+    if (request.signal.aborted) return;
     error.textContent = 'No se pudieron cargar más planes. Probá de nuevo.';
     error.hidden = false;
   } finally {
     setLoading(button, grid, false);
+    if (loadingMore === request) loadingMore = null;
   }
 });

@@ -56,7 +56,8 @@ const kept = new Map();
 /**
  * Cuida un form: guarda lo escrito al enviarlo y, si la vez anterior lo rechazaron, lo repone ahora.
  * `save` y `restore` son para lo que no está en un campo visible: `save()` devuelve un valor que pase
- * por JSON y `restore(valor)` lo recibe al volver.
+ * por JSON y `restore(valor)` lo recibe al volver. Si ese valor era el que la página ya muestra,
+ * `restore` devuelve `false`: con eso solo no se avisa que algo volvió.
  */
 export function keepForm(form, { save, restore } = {}) {
   kept.set(form, save);
@@ -65,9 +66,9 @@ export function keepForm(form, { save, restore } = {}) {
   forget();
   // Otra cuenta en la misma pestaña: lo que escribió la anterior no es suyo.
   if (entry.owner !== ownerOf(form)) return;
-  const changed = putBack(form, entry.values);
-  if (entry.extra != null) restore?.(entry.extra);
-  if (changed || entry.extra != null) window.planitToast?.('Recuperamos lo que habías escrito.');
+  const typed = putBack(form, entry.values);
+  const chosen = entry.extra != null && restore?.(entry.extra) !== false;
+  if (typed || chosen) window.planitToast?.('Recuperamos lo que habías escrito.');
 }
 
 /* En el documento corre después que los listeners del form: si alguno frenó el envío, acá ya se sabe. */

@@ -376,6 +376,32 @@ public class UserAuthViewE2E extends E2eBase {
     assertThat(page.inputValue("#firstName"), is("Otra"));
   }
 
+  /** El avatar viaja en un campo oculto: tiene que volver si se eligió otro, y solo entonces. */
+  @Test
+  void shouldOnlySayTheProfileWasRecoveredWhenSomethingCameBack() throws MalformedURLException {
+    String avatar = "/images/avatars/avatar-2.svg";
+    arrange().registerUser(FIRST_NAME, LAST_NAME, EMAIL);
+    whenTheSessionEndsWhileEditingTheProfile(FIRST_NAME);
+    page.click(BACK_LINK);
+    page.waitForSelector("#btn-login");
+    whenSigningInOnTheOpenPage(EMAIL, PASSWORD);
+    page.waitForSelector("#profile-form");
+    page.waitForFunction("() => sessionStorage.getItem('planit-kept-form') === null");
+    assertThat("no se había cambiado nada", page.locator(".planit-toast").count(), is(0));
+
+    page.click("[data-avatar-value='" + avatar + "']");
+    whenTheSessionEndsOnTheOpenProfile();
+    page.click(BACK_LINK);
+    page.waitForSelector("#btn-login");
+    whenSigningInOnTheOpenPage(EMAIL, PASSWORD);
+    thenWhatWasTypedIsBack();
+    assertThat(page.inputValue("#avatarUrl"), is(avatar));
+    assertThat(
+      page.getAttribute("[data-avatar-value='" + avatar + "']", "aria-pressed"),
+      is("true")
+    );
+  }
+
   @Test
   void shouldTellADeactivatedAccountOnlyWithItsPassword() throws MalformedURLException {
     givenASignedOutUser();
@@ -428,6 +454,10 @@ public class UserAuthViewE2E extends E2eBase {
     open("/profile");
     awaitStyles();
     page.fill("#firstName", firstName);
+    whenTheSessionEndsOnTheOpenProfile();
+  }
+
+  private void whenTheSessionEndsOnTheOpenProfile() {
     context.clearCookies(new BrowserContext.ClearCookiesOptions().setName("JSESSIONID"));
     page.click("#profile-form button[type='submit']");
     thenTheHeadingIs("Tu sesión se cerró");
