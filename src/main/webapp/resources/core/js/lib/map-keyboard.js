@@ -11,6 +11,16 @@
    este cerrado. */
 L.Popup.mergeOptions({ closeOnEscapeKey: false });
 
+/* Los pines reciben la tecla y no un clic: despues de arrastrar el mapa, Leaflet descarta todo clic
+   que no venga de apretar el mouse. */
+const activate = (element) => {
+  if (element.matches('.leaflet-marker-icon')) {
+    element.dispatchEvent(new KeyboardEvent('keypress', { key: 'Enter', keyCode: 13, bubbles: true }));
+  } else {
+    element.click();
+  }
+};
+
 const focusPinOf = (map, popup) => {
   const pin = popup._source;
   // Un pin que se redibujo ya no esta, y quien lo saco decide adonde va el foco.
@@ -37,7 +47,7 @@ L.Map.addInitHook(function () {
     }
     if (event.key === ' ' && event.target.matches('[role="button"]')) {
       event.preventDefault();
-      if (!event.repeat) event.target.click();
+      if (!event.repeat) activate(event.target);
     }
   });
 });

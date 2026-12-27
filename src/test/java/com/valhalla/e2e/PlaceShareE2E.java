@@ -6,9 +6,11 @@ import static org.hamcrest.Matchers.is;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import com.microsoft.playwright.options.AriaRole;
+import com.microsoft.playwright.options.BoundingBox;
 import com.microsoft.playwright.options.WaitUntilState;
 import com.valhalla.e2e.views.WebPage;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,6 +150,18 @@ public class PlaceShareE2E extends E2eBase {
       PlaywrightAssertions.assertThat(pin).isFocused();
     }
     PlaywrightAssertions.assertThat(page.getByText("Usá dos dedos para mover el mapa.")).isHidden();
+
+    // Leaflet descarta los clics que siguen a un arrastre: Espacio tiene que abrirlo igual.
+    double before = pin.boundingBox().x;
+    BoundingBox map = page.locator("#place-map").boundingBox();
+    page.mouse().move(map.x + 60, map.y + map.height - 40);
+    page.mouse().down();
+    page.mouse().move(map.x + 120, map.y + map.height - 40, new Mouse.MoveOptions().setSteps(6));
+    page.mouse().up();
+    awaitLayout();
+    assertThat("el mapa acompaña al mouse", pin.boundingBox().x > before + 30, is(true));
+    pin.press("Space");
+    PlaywrightAssertions.assertThat(popup).isVisible();
   }
 
   /** T-PSHARE-011: deslizar sobre el mapa mueve la página, también en el ancho más chico. */

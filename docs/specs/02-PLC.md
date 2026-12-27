@@ -119,7 +119,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | E-11 | `CreatePlanLinkE2E.reloadingKeepsTheFormAndWhatWasTyped` | Recargar vuelve a mostrar el formulario, con lo que se habia cargado | AC-20 |
 | E-12 | `CreatePlanLinkE2E.aNewAccountLandsOnTheFormOnAPhone` | En un telefono de 320px y sin cuenta: feed, registro y el formulario a la vista | AC-20 |
 | E-13 | `CreatePlanLinkE2E.aPlaceInTheUrlNeverTakesTheFocusFromTheForm` | Con un lugar, con uno que no existe y a 1024px | AC-20 |
-| E-14 | `PlaceShareE2E.thePinIsNamedAndItsPopupWorksWithTheKeyboard` | El pin de la ficha por su nombre: Enter, Espacio, Escape y la cruz del globo, con el foco de vuelta | AC-21 |
+| E-14 | `PlaceShareE2E.thePinIsNamedAndItsPopupWorksWithTheKeyboard` | El pin de la ficha por su nombre: Enter, Espacio (tambien despues de arrastrar el mapa), Escape y la cruz del globo, con el foco de vuelta | AC-21 |
 | E-15 | `PlaceShareE2E.oneFingerOverTheMapScrollsThePageAndTwoMoveTheMap` | A 320px y con el dedo: uno desplaza la pagina, dos mueven el mapa, y el aviso a la vista | AC-22 |
 | E-16 | `ExploreDarkContrastE2E.theMapCreditAndTheFocusRingReadInBothThemes` | Credito y anillo de foco contra agua, tierra y parques, cambiando el tema sin recargar | AC-23 |
 
