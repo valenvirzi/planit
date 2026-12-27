@@ -64,12 +64,16 @@ export async function apiFetch(url, { method = 'GET', body, headers = {}, signal
 
   // The login page is the tell, not the status: the redirect lands on a 200 whose body
   // is HTML. Keying off the content type also catches a deployment that rewrites the
-  // redirect away and leaves the page as a plain 200.
+  // redirect away and leaves the page as a plain 200. HTML with an error status is not the
+  // login: it is an error page, the app's own or a proxy's, and it is told by its status.
   const contentType = response.headers.get('content-type') || '';
-  // A PUT or a DELETE never gets that far: its CSRF token went away with the session, and the
-  // refusal is a 403 with no body. The API itself never answers one like that.
-  const staleToken = response.status === 403 && !contentType;
-  if (response.redirected || contentType.includes('text/html') || staleToken) {
+  const isPage = contentType.includes('text/html');
+  const isLogin = response.ok && (response.redirected || isPage);
+  // A write never gets that far: its CSRF token went away with the session, and the refusal is
+  // a 403. The app sends it bare, and Jetty adds a page of its own when the method is POST, so
+  // the body cannot be asked for. A GET carries no token to be refused: its 403 page is a real no.
+  const staleToken = response.status === 403 && (!contentType || (isPage && method !== 'GET'));
+  if (isLogin || staleToken) {
     throw new ApiError(`Tu sesión venció. ${SIGN_IN_AGAIN}.`, 401);
   }
 

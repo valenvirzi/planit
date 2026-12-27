@@ -164,11 +164,13 @@ export async function apiFetch(url, { method, body, headers, signal } = {}) { /*
 `apiFetch` returns the `Response`, so the caller keeps its own `.json()` / `.text()`. It
 throws `ApiError` in three cases:
 
-- the response is a redirect or carries `text/html` -- an expired session answers `/api/*`
-  with the login page and **status 200**, which is what used to reach the user as a parse
-  error. A `PUT` or a `DELETE` gets a 403 with no body instead, because its CSRF token went
-  away with the session: same error, same sentence;
-- `!response.ok`, with the API's `message` when the body has one, or the status otherwise;
+- the session ended, as status 401. An expired session answers `/api/*` with the login page and
+  **status 200**, redirected or not, which is what used to reach the user as a parse error. A write
+  gets a 403 instead, because its CSRF token went away with the session: with no body, or with the
+  page Jetty adds to a `POST`. So a 403 with an HTML body is an ended session for a write, and a
+  refusal like any other for a `GET`, which carries no token;
+- any other `!response.ok`, with the API's `message` when the body has one, or the status otherwise.
+  An error page from the server or a proxy is here: `text/html` alone does not mean the login;
 - there was no response at all: `status` is 0 and the message is "Sin conexión. Probá de nuevo.",
   ready to be shown. The browser's own `TypeError` travels as `cause`.
 
