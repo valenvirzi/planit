@@ -371,13 +371,15 @@ stale or the session closed. `layouts/base.html` loads it everywhere, so a form 
 
 - `<form data-keep-form>` keeps its named, visible fields on submit and puts them back, once, when the
   form with the same `action` opens after the refusal. Each field gets `input` and `change`, and a
-  toast says it. Any other page that follows the submit means it was processed, and forgets it.
+  toast says it, only if something came back different from what the page shows. Any other page that
+  follows the submit means it was processed, and forgets it.
 - A form of a signed-in person **must** carry `data-keep-owner` with the account id
   (`th:data-keep-owner="${owner.id}"`): with another account in the same tab nothing is shown.
 - State outside a visible field (a hidden value, a list Vue owns) goes through the function, called
   after the page's own listeners are ready, instead of `data-keep-form`:
   `keepForm(form, { save: () => value, restore: (value) => {} })`. `value` has to survive JSON.
-  `pages/profile-edit.js` is the example.
+  `restore` returns `false` when `value` is what the page already shows, so that alone shows no toast; any
+  other return counts as recovered. `pages/profile-edit.js` is the example.
 - Passwords, files and hidden fields are never kept, and neither is a secret in `save`. It lives in
   this tab's `sessionStorage`, one form at a time, and signing out clears it. Only native submits: a
   form sent with `apiFetch` never leaves the page, so it has nothing to recover.
