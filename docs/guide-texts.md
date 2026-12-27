@@ -49,8 +49,9 @@ sign-up pages (`auth`) and `bookmark-toggle.js` are the examples to copy.
 ## Tests
 
 Unit, integration and browser tests run in Spanish. `LanguageTest` and `LanguageE2E` cover English; add a
-case there only for behaviour, not for each text. A test that reads a text from a template file now reads
-its key.
+case there only for behavior, not for each text. A test that reads a text from a template file now reads
+its key. A test that validates a form uses `new ValidationConfig().validator()`, as `AuthControllerTest`
+does: with a plain `LocalValidatorFactoryBean` the message comes out as `{topic.key}`.
 
 ## Voice
 
