@@ -115,6 +115,54 @@ public class ProfileViewE2E extends E2eBase {
     assertEquals("navbar-notifications", focusedId());
   }
 
+  // [NAV] AC-17: salir del menu con Tab lo cierra y deja el foco en la pagina, sin tapar el
+  // control alcanzado; Shift+Tab desde el panel tambien lo cierra.
+  @Test
+  void leavingTheMenuWithTabClosesItAndKeepsFocusOnThePage() {
+    open("/plans");
+    awaitStyles();
+    page.locator("#navbar-avatar").focus();
+    page.keyboard().press("Enter");
+    assertEquals("navbar-menu", focusedId());
+
+    int tabs = 0;
+    while (!"btn-logout".equals(focusedId()) && tabs < 20) {
+      page.keyboard().press("Tab");
+      tabs++;
+    }
+    assertEquals("btn-logout", focusedId());
+    page.keyboard().press("Tab");
+
+    assertFalse(page.locator("#navbar-menu").isVisible());
+    assertEquals("false", page.locator("#navbar-avatar").getAttribute("aria-expanded"));
+    assertTrue(
+      focusIsOnUncoveredPageControl(),
+      "el foco queda en un control de la pagina sin tapar"
+    );
+
+    page.locator("#navbar-avatar").focus();
+    page.keyboard().press("Enter");
+    assertEquals("navbar-menu", focusedId());
+    page.keyboard().press("Shift+Tab");
+
+    assertFalse(page.locator("#navbar-menu").isVisible());
+    assertEquals("false", page.locator("#navbar-avatar").getAttribute("aria-expanded"));
+    assertTrue(focusIsOnUncoveredPageControl(), "Shift+Tab deja el foco en un control sin tapar");
+  }
+
+  /** El foco esta fuera del menu y el punto central del control no lo tapa el panel. */
+  private boolean focusIsOnUncoveredPageControl() {
+    return (Boolean) page.evaluate(
+      "() => { const a = document.activeElement;" +
+      " const menu = document.getElementById('navbar-menu');" +
+      " if (!a || a === document.body || menu.contains(a)) return false;" +
+      " const r = a.getBoundingClientRect();" +
+      " if (r.width === 0 || r.height === 0) return false;" +
+      " const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);" +
+      " return !!top && !menu.contains(top); }"
+    );
+  }
+
   // --- E-08 (AC-27): el admin va del sitio al panel y vuelve ---
 
   @Test

@@ -258,8 +258,9 @@
     </div>
   </div>
 
-  <!-- Abrir/cerrar: click en cualquier [data-menu-toggle]; Esc y click-afuera cierran.
-       Vanilla y embebido: el fragment viaja con la página y no depende de bundles. -->
+  <!-- Abrir/cerrar: click en cualquier [data-menu-toggle]; Esc, click-afuera y que el foco
+       aterrice fuera del panel y de sus botones [data-menu-toggle] cierran. Vanilla y embebido:
+       el fragment viaja con la página y no depende de bundles. -->
   <script>
     (function () {
       const menu = document.getElementById("navbar-menu");
@@ -289,6 +290,15 @@
         // El menú es la capa de arriba: la página no cierra además lo que tenga abierto debajo.
         e.preventDefault();
         closeAndReturnFocus();
+      });
+      document.addEventListener("focusin", function (e) {
+        if (menu.hidden) return;
+        if (menu.contains(e.target)) return;
+        for (let j = 0; j < openers.length; j++) {
+          if (openers[j].contains(e.target)) return;
+        }
+        // El foco sigue donde llegó: solo se cierra el panel que lo tapaba.
+        setIsOpen(false);
       });
       document.addEventListener("click", function (e) {
         if (menu.hidden) return;
