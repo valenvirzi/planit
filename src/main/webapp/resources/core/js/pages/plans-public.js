@@ -12,7 +12,7 @@ import { el } from '../lib/dom.js';
 import { letOneFingerScroll } from '../lib/map-gestures.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { overlapNotes } from '../lib/plan-schedule.js';
-import { MAP_FRAME, MAP_POPUP, buildMarker, directionsLink } from '../lib/places-map.js';
+import { MAP_FRAME, MAP_POPUP, buildMarker, directionsLink, stopName } from '../lib/places-map.js';
 import { markPrintOverlaps } from '../lib/print-sheet.js';
 import { submitOnce } from '../lib/submit-once.js';
 
@@ -60,7 +60,7 @@ function renderMap() {
       el('br'),
       directionsLink(stop, { class: 'link link--alone mt-1 inline-block py-1 font-medium' })
     ]);
-    buildMarker(stop, { badge }).addTo(map).bindPopup(popup, MAP_POPUP);
+    buildMarker(stop, { name: stopName(index + 1, stop), badge }).addTo(map).bindPopup(popup, MAP_POPUP);
     bounds.push([stop.latitude, stop.longitude]);
   });
 

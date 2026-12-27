@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.BoundingBox;
 import com.valhalla.e2e.views.LoginPage;
 import com.valhalla.e2e.views.PlansPage;
@@ -61,6 +62,19 @@ public class PublicPlanViewE2E extends E2eBase {
       is("1")
     );
     assertThat(page.locator("#plan-map path.leaflet-interactive").count() > 0, is(true));
+    // Cada pin se llama como su parada en la lista, con el mismo número.
+    List<String> stopNames = page.locator("[data-plan-stop-head] > p:first-child").allInnerTexts();
+    assertThat(stopNames.size(), is(2));
+    for (int i = 0; i < stopNames.size(); i++) {
+      String pinName = "Parada " + (i + 1) + ": " + stopNames.get(i).trim();
+      assertThat(
+        pinName,
+        page
+          .getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(pinName).setExact(true))
+          .count(),
+        is(1)
+      );
+    }
 
     // La cabecera firma el plan y dice cuanta gente lo acompana.
     assertThat(body, containsString("Creado por"));

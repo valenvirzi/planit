@@ -232,6 +232,18 @@ public class PlacesViewE2E extends E2eBase {
     waitForFocusOn("#place-details-aside h2");
     detailsPanel().locator("button[aria-label='Cerrar el detalle']").click();
     waitForFocusOn(".leaflet-marker-icon");
+
+    // Con el globo y el detalle abiertos y el foco de nuevo en el pin, Escape va de a uno.
+    Locator pin = page.locator(".leaflet-marker-icon").first();
+    pin.press("Space");
+    waitForFocusOn("#place-details-aside h2");
+    pin.press("Escape");
+    page.waitForFunction("() => document.querySelector('.leaflet-popup') === null");
+    assertThat("el detalle sigue", detailsPanel().isVisible(), is(true));
+    waitForFocusOn(".leaflet-marker-icon");
+    page.keyboard().press("Escape");
+    page.waitForFunction("() => document.querySelector('#place-details-aside') === null");
+    waitForFocusOn(".leaflet-marker-icon");
   }
 
   private void waitForFocusOn(String selector) {

@@ -314,8 +314,9 @@ src/main/webapp/resources/core/js/
   lib/api.js               csrfToken(), apiFetch(), ApiError, signInUrl() [shipped]
   lib/dom.js               el()                                          [shipped]
   lib/confirm-dialog.js    asks before a form with `data-confirm-title`, and for a reason with `data-confirm-reason` (components/confirm-dialog.html) [shipped]
-  lib/places-map.js        buildMarker(), directionsLink(), categoryIcon*() [shipped]
-  lib/map-labels.js        rótulos de zoom de Leaflet en castellano       [shipped]
+  lib/places-map.js        buildMarker(), stopName(), directionsLink(), categoryIcon*() [shipped]
+  lib/map-labels.js        los textos propios de Leaflet, en castellano   [shipped]
+  lib/map-keyboard.js      en todo mapa: Escape cierra el globo, el foco vuelve al pin y Espacio activa como Enter [shipped]
   lib/map-gestures.js      letOneFingerScroll(): un dedo desplaza la página, dos mueven el mapa [shipped]
   lib/map-picker.js        los mapas de lugares del panel: createMap(), createPoiLayer() con sus grupos, normalizeName() [shipped]
   lib/opening-hours.js     readableHours(): los horarios de OSM en castellano, solo para mostrar [shipped]
@@ -352,7 +353,9 @@ directions URL: the category icon as a Lucide name, an SVG element or markup
 from the place's name and address, or its coordinates when it has no address (`directionsUrl`,
 `directionsLink`; `Directions.java` is the same rule for the server templates), and `buildMarker()`,
 which returns a marker that is **not** added to a map -- callers chain
-`.addTo(map).bindPopup(popup)`. Its `badge` option is a DOM Element, not markup: Leaflet 1.9
+`.addTo(map).bindPopup(popup)`. Its `name` option is required, and without it the call throws:
+Leaflet makes the pin a focusable button with no name. A place's pin carries the place's name, a
+stop's pin what `stopName()` returns ("Parada 1: MALBA"). Its `badge` option is a DOM Element, not markup: Leaflet 1.9
 appends an `Element` passed as `divIcon({ html })`, which is why no view hands Leaflet HTML
 any more. The two icon tables that used to live in `plans-detail.js` and `places-list.js`
 are the one table here.

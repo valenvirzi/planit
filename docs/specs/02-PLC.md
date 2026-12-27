@@ -29,12 +29,15 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | AC-12 | El endpoint GET /api/places retorna todos los lugares en JSON |
 | AC-13 | El endpoint GET /api/places?category=X filtra por categoria |
 | AC-14 | GET /places retorna la vista con la lista de lugares |
-| AC-15 | El detalle de un lugar recibe el foco en su titulo al abrirse, desde una card o un marker, con mouse o teclado. Escape o la cruz lo cierran y devuelven el foco a donde estaba. Con el menu, un dialogo o el wizard abiertos, Escape cierra solo esa capa; si el detalle tapa al wizard, cierra el detalle |
+| AC-15 | El detalle de un lugar recibe el foco en su titulo al abrirse, desde una card o un marker, con mouse o teclado. Escape o la cruz lo cierran y devuelven el foco a donde estaba. Con el menu, un dialogo o el wizard abiertos, Escape cierra solo esa capa; si el detalle tapa al wizard, cierra el detalle. Con el foco en el mapa y un globo abierto, el primer Escape cierra solo el globo |
 | AC-16 | Los botones de zoom y el credito de OpenStreetMap quedan a la vista: encima de la barra de pestañas en celular y sin paneles que los tapen. Entre 768 y 1279px el detalle ocupa el lugar del panel Planes; desde 1280px va a la derecha. "Crear un plan" desde el detalle deja a la vista el formulario con el foco en el nombre: debajo de 1280px cierra el detalle, y en celular pasa a la pestaña Planes |
 | AC-17 | La ficha publica `/places/{id}` tiene nombre, categoria, direccion, foto, descripcion, mapa y los planes publicos que vienen con ese lugar. Su accion principal es "Sumar a un plan"; "Compartir" y "Ver más lugares" (a `/explore`) la acompañan. Un id que no existe responde 404 con "No encontramos este lugar" |
 | AC-18 | "Sumar a un plan" abre `/explore?place={id}` con el detalle de ese lugar ya abierto, el foco en su titulo y el selector de plan a mano (05-APL-FE AC-01), en celular y en desktop. Sin sesion pasa por el login, o por el registro, y vuelve ahi. Cerrar el detalle lleva el foco a su pin y saca `place` de la URL; Atras vuelve a la ficha. Un id que no existe deja el explorador como siempre y avisa "No encontramos ese lugar. Puede que ya no esté en PlanIt." |
 | AC-19 | "Cómo llegar" abre Google Maps con el mismo destino en la ficha, el explorador, el detalle del plan y la vista publica: nombre y direccion. Sin direccion usa las coordenadas; sin ninguna de las dos no hay link |
 | AC-20 | `/explore?create` abre la creacion de un plan apenas carga: el formulario a la vista, en celular en la pestaña Planes, y el foco en el nombre (en pantallas tactiles, en el paso). Es el destino de "Crear plan" en el feed, en su estado vacio, en "Mis planes" y, sin sesion, en el panel Planes. Sin sesion pasa por el login, o por el registro, y vuelve ahi. Recargar conserva el formulario y lo que se habia cargado (05-APL-FE, AC-18); cerrarlo saca `create` de la URL y Atras vuelve a la pagina anterior. Con `place` el lugar se muestra al lado desde 1280px, sin tomar el foco; debajo de ese ancho, o si no existe, solo se ve el formulario. `/explore` sin `create` no cambia |
+| AC-21 | En todo mapa del sitio el pin de un lugar se llama como el lugar, Enter y Espacio abren su globo, y Escape lo cierra y deja el foco en el pin. Si el globo se cierra con el foco adentro, el foco tambien vuelve al pin. Los textos propios de Leaflet estan en español |
+| AC-22 | En la ficha, con pantalla tactil, un dedo sobre el mapa desplaza la pagina y dos lo mueven; un texto debajo lo dice. Con mouse no cambia nada |
+| AC-23 | Sobre cualquier parte del mapa, en claro y en oscuro y sin recargar al cambiar de tema, el credito llega a 4.5:1 y el foco de pines, zoom, cruz del globo, links del credito y mapa a 3:1 |
 
 ## Escenarios de Test
 
@@ -106,7 +109,7 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | E-01 | `PlacesViewE2E` | Ir a /places, verificar mapa y markers, filtrar por categoria | AC-01, AC-02, AC-03, AC-06 |
 | E-02 | `PlacesViewE2E.shouldShowDetailsFromMarkerWithoutLeavingPlacesPage` | Click en marker: popup con sus dos links, panel lateral con los detalles, la URL no cambia | AC-04 |
 | E-03 | `PlacesViewE2E.shouldCenterSelectedCardAndShowClosablePlaceDetails` | Click en card: el mapa centra y el panel muestra imagen, direccion y descripcion | AC-04, AC-08 |
-| E-04 | `PlacesViewE2E.theDetailTakesTheFocusAndEscapeClosesOnlyTheTopLayer` | Con teclado: abrir desde una card y desde un marker, Escape con el menu abierto y sin el, foco de vuelta | AC-15 |
+| E-04 | `PlacesViewE2E.theDetailTakesTheFocusAndEscapeClosesOnlyTheTopLayer` | Con teclado: abrir desde una card y desde un marker, Escape con el menu abierto y sin el, foco de vuelta; con el globo tambien abierto, Escape cierra de a uno | AC-15 |
 | E-05 | `PlanPickerE2E.E05_createFromTheDetailShowsTheFormWhenBothShareTheColumn` | Sin planes, "Crear un plan" desde el detalle a 1024 y a 390: el detalle se cierra y el campo del nombre queda a la vista con el foco | AC-16 |
 | E-06 | `PlaceShareE2E.addingThePlaceSurvivesTheRegistrationAndOpensItInExplore` | En un telefono y sin cuenta: ficha, "Sumar a un plan", registro y el lugar abierto en `/explore` | AC-18 |
 | E-07 | `PlaceShareE2E.theOpenedPlaceClosesIntoItsPinAndGoesBackToTheSheet` | Con sesion: se agrega al plan, Escape lleva el foco al pin y limpia la URL, Atras vuelve a la ficha | AC-18 |
@@ -116,6 +119,9 @@ El sistema muestra un mapa interactivo de Buenos Aires con markers por cada luga
 | E-11 | `CreatePlanLinkE2E.reloadingKeepsTheFormAndWhatWasTyped` | Recargar vuelve a mostrar el formulario, con lo que se habia cargado | AC-20 |
 | E-12 | `CreatePlanLinkE2E.aNewAccountLandsOnTheFormOnAPhone` | En un telefono de 320px y sin cuenta: feed, registro y el formulario a la vista | AC-20 |
 | E-13 | `CreatePlanLinkE2E.aPlaceInTheUrlNeverTakesTheFocusFromTheForm` | Con un lugar, con uno que no existe y a 1024px | AC-20 |
+| E-14 | `PlaceShareE2E.thePinIsNamedAndItsPopupWorksWithTheKeyboard` | El pin de la ficha por su nombre: Enter, Espacio (tambien despues de arrastrar el mapa), Escape y la cruz del globo, con el foco de vuelta | AC-21 |
+| E-15 | `PlaceShareE2E.oneFingerOverTheMapScrollsThePageAndTwoMoveTheMap` | A 320px y con el dedo: uno desplaza la pagina, dos mueven el mapa, y el aviso a la vista | AC-22 |
+| E-16 | `ExploreDarkContrastE2E.theMapCreditAndTheFocusRingReadInBothThemes` | Credito y anillo de foco contra agua, tierra y parques, cambiando el tema sin recargar | AC-23 |
 
 ## Notas / decisiones de diseño
 

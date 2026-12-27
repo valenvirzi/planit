@@ -257,6 +257,7 @@ Leaflet vive en los módulos de `resources/core/js/pages/` (`places-list.js`,
 | Popups | Place name y categoría **sin link** — los detalles van al panel lateral de `/places`, sin navegar |
 | Responsive | Fullscreen on mobile, sidebar on desktop |
 | Filters | Category filter toggles marker visibility |
+| Keyboard and names | Every map gets them from `lib/map-keyboard.js` and `lib/map-labels.js`, no per-page setup |
 | Route lines | Leaflet.Polyline between plan places |
 
 ## 5. User Flows

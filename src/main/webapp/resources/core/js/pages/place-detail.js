@@ -8,6 +8,7 @@
 import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
+import { letOneFingerScroll } from '../lib/map-gestures.js';
 import { buildMarker, categoryIconNode } from '../lib/places-map.js';
 
 const place = window.PLACE_DETAIL_SEED || {};
@@ -20,6 +21,7 @@ function renderMap() {
   }
 
   const map = L.map(container).setView([place.latitude, place.longitude], 15);
+  letOneFingerScroll(map);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
@@ -46,7 +48,9 @@ function renderMap() {
     ...(place.category ? [el('br'), el('small', { text: categoryLabel(place.category) })] : [])
   ]);
 
-  buildMarker(place, { badge, className: 'custom-marker', size: 32, popupAnchor: [0, -16] })
+  buildMarker(place, {
+    name: place.name, badge, className: 'custom-marker', size: 32, popupAnchor: [0, -16]
+  })
     .addTo(map)
     .bindPopup(popup);
 }
