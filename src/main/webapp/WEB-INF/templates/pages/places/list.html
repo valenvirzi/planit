@@ -112,14 +112,14 @@
 
       /* En celular la barra de pestañas mide 3rem: subimos los controles inferiores del mapa
          (zoom y crédito de OpenStreetMap) para que queden visibles y clickeables encima. */
-      @media (max-width: 767.98px) {
+      @media (width < 48rem) {
         #map .leaflet-bottom {
           bottom: 3rem;
         }
       }
 
       /* [MOBILE] El wizard ocupa lo que su paso necesita, sin tapar nunca del todo el mapa. */
-      @media (max-width: 767.98px) {
+      @media (width < 48rem) {
         .wizard-sheet {
           max-height: min(82dvh, calc(100dvh - var(--nav-h) - 3.5rem));
         }
@@ -177,10 +177,29 @@
 
       /* Desde xl el detalle del lugar se abre sobre el borde derecho del mapa: corremos los
          controles de la esquina inferior derecha para que no queden tapados. */
-      @media (min-width: 1280px) {
+      @media (width >= 80rem) {
         #explore-app:has(#place-details-aside) #map .leaflet-bottom.leaflet-right {
           right: 20rem;
         }
+      }
+
+      /* Con la letra muy grande en una pantalla angosta los márgenes ceden, la foto baja y la ficha
+         corre entera: con el pie fijo no quedaba lugar para leerla. */
+      @media (width < 20rem) {
+        #plans-aside { padding: 0.75rem; }
+
+        #place-details-aside {
+          inset-inline: 0.5rem;
+          overflow-y: auto;
+        }
+
+        #place-details-aside > div {
+          flex: none;
+          overflow: visible;
+          padding-inline: 0.75rem;
+        }
+
+        #place-details-aside > div:first-child { padding: 0; }
       }
     </style>
 
@@ -279,9 +298,9 @@
           <article v-for="place in filteredPlaces" :key="place.id"
             class="relative rounded-lg bg-white border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
             :style="{ borderLeftWidth: '4px', borderLeftColor: categoryColor(place.category) }">
-            <div class="flex items-stretch">
+            <div class="flex items-stretch max-[20rem]:flex-col">
               <div class="flex min-w-0 flex-1 flex-col gap-1 p-4">
-                <h3 class="text-base font-medium text-gray-900">{{ place.name }}</h3>
+                <h3 class="break-words text-base font-medium text-gray-900">{{ place.name }}</h3>
                 <span class="place-category-label text-xs font-semibold" :style="{ '--category-color': categoryColor(place.category) }">{{ categoryLabel(place.category)
                   }}</span>
                 <p class="text-sm text-gray-600 line-clamp-2">{{ place.address }}</p>
@@ -292,7 +311,7 @@
               </div>
               <img :src="place.imageUrl || '/images/place-placeholder.svg'" :alt="place.name"
                 loading="lazy" decoding="async" @error="onImageError"
-                class="w-28 shrink-0 self-stretch bg-gray-100 object-cover" />
+                class="w-28 shrink-0 self-stretch bg-gray-100 object-cover max-[20rem]:h-24 max-[20rem]:w-full" />
             </div>
             <button v-if="showCreatePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
               :data-place-category="place.category" :data-place-latitude="place.latitude"
@@ -558,13 +577,13 @@
                      la card: con pr-20 en el <a> la fila de estrellas se quedaba sin ancho y
                      se partia en dos lineas dentro del sidebar de 320px. Sin sesion hay un solo
                      boton y el titulo recupera ese ancho. -->
-                <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="line-clamp-2 break-words text-base font-medium text-gray-900">{{ plan.name }}</h4>
+                <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="max-[20rem]:pt-10 max-[20rem]:pr-0! line-clamp-2 break-words text-base font-medium text-gray-900">{{ plan.name }}</h4>
                 <p class="text-xs text-gray-600">{{ plan.eventDay || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
                 <!-- [CAL] Indicador read-only del agregado (16-CAL.md, AC-10): la version Vue
                      del fragment components/rating :: indicator, con los mismos estilos de
                      base.html. Solo lectura: el voto vive en la vista del plan. Sin
                      calificaciones no se muestra, igual que en /for-you. -->
-                <p v-if="plan.ratingAverage != null" class="rating-line mt-1 flex items-center gap-1.5">
+                <p v-if="plan.ratingAverage != null" class="rating-line mt-1 flex max-[20rem]:flex-wrap items-center gap-1.5">
                   <span class="relative inline-block select-none leading-none" role="img"
                     :aria-label="'Puntuación ' + plan.ratingAverage.toFixed(1).replace('.', ',') + ' de 5, con ' + plan.ratingCount + (plan.ratingCount === 1 ? ' calificación' : ' calificaciones')">
                     <span class="rating-stars-base text-base" aria-hidden="true">
@@ -600,7 +619,7 @@
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] wizard-sheet flex w-auto md:w-80 max-w-full flex-col overflow-y-auto md:overflow-hidden bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
-            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums">{{ stopsTotal }}</span>
+            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums max-[15rem]:hidden">{{ stopsTotal }}</span>
             <button type="button" @click="requestCloseCreatePlan" :disabled="creatingPlan" aria-label="Cerrar el formulario"
               class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -713,21 +732,21 @@
                           <div class="rounded-lg border border-gray-200 bg-white p-3">
                             <input type="hidden" :name="'places[' + stop.index + '].placeId'"
                               :value="stop.item.place.id" />
-                            <div class="flex items-start gap-2">
+                            <div class="flex items-start gap-2 max-[20rem]:flex-wrap">
                               <span class="stop-number">{{ stop.order }}</span>
-                              <span class="min-w-0 flex-1 break-words py-1.5 text-sm font-medium text-gray-900">{{ stop.item.place.name }}</span>
+                              <span class="min-w-0 flex-1 break-words py-1.5 text-sm font-medium text-gray-900 max-[20rem]:order-1 max-[20rem]:basis-full">{{ stop.item.place.name }}</span>
                               <button type="button" @click="removeDraft(stop.index)" :aria-label="'Quitar ' + stop.item.place.name"
-                                class="btn-app btn-app--quiet btn-app--icon btn-app--sm -mr-1 -mt-0.5 shrink-0 pointer-coarse:-mt-1.5 pointer-coarse:-mr-2">
+                                class="btn-app btn-app--quiet btn-app--icon btn-app--sm -mr-1 -mt-0.5 shrink-0 max-[20rem]:ml-auto pointer-coarse:-mt-1.5 pointer-coarse:-mr-2">
                                 <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                   <path d="M18 6 6 18M6 6l12 12" />
                                 </svg>
                               </button>
                             </div>
-                            <div class="mt-1 flex items-center gap-2">
-                              <p class="min-w-0 flex-1 text-xs tabular-nums text-gray-600">
+                            <div class="mt-1 flex items-center gap-2 max-[20rem]:flex-wrap">
+                              <p class="min-w-0 flex-1 max-[20rem]:basis-full text-xs tabular-nums text-gray-600">
                                 {{ categoryLabel(stop.item.place.category) }} · <span class="whitespace-nowrap">{{ stop.timeRange }}</span> · <span class="whitespace-nowrap">{{ stop.duration }}</span></p>
-                              <div class="-mr-1 flex shrink-0">
+                              <div class="-mr-1 ml-auto flex shrink-0">
                                 <button type="button" @click="moveDraft(stop.index, -1, $event)" :disabled="stop.index === 0"
                                   :aria-label="'Subir ' + stop.item.place.name" class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
                                   <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -753,11 +772,11 @@
                           <!-- [SCH] El tramo es UNA linea: selector de modo + input de minutos,
                                con el default calculado en el placeholder. Sin rotulo propio ni
                                hint "≈ N min calculado": los inputs ya dicen lo mismo. -->
-                          <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 border-l-2 border-dashed border-gray-300 py-1 pl-4">
+                          <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 max-[20rem]:ml-2 max-[20rem]:flex-wrap border-l-2 border-dashed border-gray-300 py-1 pl-4">
                             <select v-model="stop.item.transportModeToNext"
                               :name="'places[' + stop.index + '].transportModeToNext'"
                               :aria-label="'Cómo van a la siguiente desde ' + stop.item.place.name"
-                              class="field field--sm w-auto!">
+                              class="field field--sm w-auto! min-w-0 max-w-full">
                               <option value="">Según el plan</option>
                               <option v-for="(label, mode) in transportLabels" :key="mode" :value="mode">{{ label }}</option>
                             </select>
