@@ -1717,16 +1717,21 @@ createApp({
                 } catch (error) {
                     // Sin una respuesta clara no se sabe si se guardó: lo dice el recorrido del servidor.
                     const entries = isRefusal(error) ? null : await itineraryRequest().catch(() => null);
-                    if (entries) await applyItinerary(entries);
+                    const isGone = entries !== null && !entries.some(({ id }) => id === moved.entryId);
+                    if (entries) await applyItinerary(entries, isGone);
                     else planPlaces.value = previous;
+                    // Alguien quitó la parada: ya lo dijo la lista nueva y no hay nada que reintentar.
+                    if (isGone) return;
                     if (planPlaces.value.map((item) => item.entryId).join() !== order.join()) throw error;
                 }
                 // [SCH] Reordenar vuelve a derivar el horario: el refresco trae las horas nuevas y
                 // deja intacto el orden optimista que ya está pintado.
                 await refreshSchedule();
                 syncEstimatedCost();
-            }, '', (_, error) => setFailure(moved, 'order', error, () =>
-                commitReorder(planPlaces.value.indexOf(moved), Math.min(to, planPlaces.value.length - 1))));
+            }, '', (_, error) => setFailure(moved, 'order', error, () => {
+                const current = planPlaces.value.findIndex(({ entryId }) => entryId === moved.entryId);
+                if (current >= 0) return commitReorder(current, Math.min(to, planPlaces.value.length - 1));
+            }));
         };
 
         /* [SURPRISE] "Otra sugerencia" se lleva las paradas de ahora: hay que preguntar si se va
