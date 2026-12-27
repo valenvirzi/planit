@@ -1627,11 +1627,15 @@ html[data-theme="dark"] .leaflet-popup-tip {
 
 html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
 
+/* El crédito va sobre un fondo entero: el de Leaflet deja pasar el 20% del mapa, y los links quedan
+   por debajo de 4.5:1 encima de una calle o una vía. */
+body .leaflet-container .leaflet-control-attribution { background: var(--white); }
+
 /* --- Mapa en oscuro -----------------------------------------------------------
  * Los azulejos de OpenStreetMap son claros: invertidos y con el tono devuelto a su lugar, el agua
  * sigue azul y los parques verdes. El filtro va solo en la capa de azulejos: pines, recorrido,
- * popups y el crédito quedan como están. El fondo del contenedor es lo que se ve mientras los
- * azulejos bajan. El recorrido (la única línea punteada) trae --primary desde el JS, que sobre el
+ * popups y botones quedan como están; el crédito pasa a la tarjeta oscura. El fondo del contenedor
+ * es lo que se ve mientras los azulejos bajan. El recorrido (la única línea punteada) trae --primary desde el JS, que sobre el
  * mapa oscuro no se ve; la regla le gana al atributo y responde al cambio de tema sin redibujar.
  * Solo en pantalla: en papel el mapa sale claro. --- */
 @media screen {
@@ -1641,9 +1645,61 @@ html[data-theme="dark"] .leaflet-container a.link { color: var(--dark-link); }
 
   html[data-theme="dark"] .leaflet-container { background: var(--dark-card); }
   html[data-theme="dark"] .leaflet-overlay-pane path[stroke-dasharray] { stroke: var(--dark-link); }
+
+  html[data-theme="dark"] .leaflet-container .leaflet-control-attribution {
+    background: var(--dark-card);
+    color: var(--dark-text-muted);
+  }
+
+  html[data-theme="dark"] .leaflet-control-attribution a { color: var(--dark-link); }
 }
 
-/* --- Puntos del importador ---------------------------------------------------
+/* --- Foco sobre un mapa --------------------------------------------------------
+ * El anillo del sitio (--secondary) no llega a 3:1 sobre el agua y la tierra del mapa claro. Acá
+ * suma una línea por fuera, de tinta en claro y blanca en oscuro, que se lee sobre cualquier
+ * parte. Lo que va adentro de un globo no la necesita: tiene de fondo una tarjeta. --- */
+.leaflet-container { --map-ring-edge: var(--black); }
+html[data-theme="dark"] .leaflet-container { --map-ring-edge: var(--white); }
+
+.leaflet-marker-icon:focus-visible,
+.leaflet-control a:focus-visible,
+.leaflet-popup-close-button:focus-visible {
+  outline: 2px solid var(--map-ring-edge);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--secondary);
+}
+
+div.leaflet-marker-icon:focus-visible { border-radius: 50%; }
+
+/* Los botones de zoom van pegados: sin esto el de abajo tapa el anillo del de arriba. */
+.leaflet-bar a:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* El crédito es una línea de texto contra el borde del mapa: el mismo anillo, sin el aire. */
+.leaflet-control-attribution a:focus-visible {
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--secondary);
+}
+
+/* El mapa entero toma el foco para moverse con las flechas. El anillo va por dentro, porque por
+ * fuera lo recorta la pantalla o el marco, y encima de todas las capas de Leaflet. */
+.leaflet-container:focus-visible { outline: none; }
+
+.leaflet-container:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1001;
+  border: 2px solid var(--map-ring-edge);
+  border-radius: inherit;
+  outline: 2px solid var(--secondary);
+  outline-offset: -4px;
+  pointer-events: none;
+}
+
+/* --- Puntos de los mapas del panel (importador y picker) ------------------------
  * Sin variante oscura: todos llevan un borde blanco, que los despega del mapa claro y del oscuro.
  * El punto lleva el color de su categoría; el grupo, la cantidad en blanco sobre tinta; el
  * elegido, un aro azul. */

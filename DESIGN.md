@@ -378,7 +378,7 @@ Quien puede editar ve una manija de seis puntos. Al arrastrar, la fila se levant
 
 ### Ficha de lugar y pines
 
-En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su categoría y foto a la derecha. En tema oscuro, un filtro oscurece solo los azulejos del mapa y la línea del recorrido pasa a #60a5fa; pines, popups y crédito no cambian. El pin es un círculo de 32px con borde blanco, el color de la categoría y su ícono en blanco. En el recorrido de un plan, el pin lleva el número de la parada en Tinta de Barra sobre blanco, con el color de la categoría como anillo.
+En `/explore`, cada lugar es una tarjeta con canto izquierdo del color de su categoría y foto a la derecha. En tema oscuro, un filtro oscurece solo los azulejos del mapa y la línea del recorrido pasa a #60a5fa; los pines no cambian, y los popups y el crédito pasan a la tarjeta oscura. El pin es un círculo de 32px con borde blanco, el color de la categoría y su ícono en blanco. En el recorrido de un plan, el pin lleva el número de la parada en Tinta de Barra sobre blanco, con el color de la categoría como anillo.
 
 ### Aviso temporal
 
@@ -400,7 +400,7 @@ No hay deriva conocida: ningún uso vigente contradice este documento.
 - **Do** partir de `.place-card` para mostrar una parada, con su orden y su horario visibles.
 - **Do** leer los colores de categoría desde los tokens `--category-*`, junto con su ícono o su nombre.
 - **Do** definir las tarjetas con un borde de 1px y reservar la sombra para lo que flota, reacciona o se arrastra.
-- **Do** dejar que el foco lo dibuje la regla global de `brand.css` (2px, #6681fc, separado 2px). No se apaga con `outline-none` sin reponerlo.
+- **Do** dejar que el foco lo dibuje la regla global de `brand.css` (2px, #6681fc, separado 2px). No se apaga con `outline-none` sin reponerlo. Sobre un mapa suma una línea por fuera, Tinta de Barra en claro y blanca en oscuro: el azul solo no llega a 3:1 sobre el agua ni la tierra.
 - **Do** partir de las piezas compartidas (`.btn-app`, `.field`, `.panel`, `.badge-app`, `.notice`, `.plan-card`, `.table-app`) antes de repetir utilidades.
 - **Do** mantener 44px de alto mínimo en los controles de navegación y las acciones principales y, con pantalla táctil, en los links sueltos y el zoom del mapa.
 - **Do** resolver el tema oscuro con los tokens `--dark-*` y comprobar AA en los dos temas.

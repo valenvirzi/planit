@@ -32,6 +32,8 @@ export const hasCoordinates = (poi) =>
   poi.latitude !== null && poi.latitude !== undefined &&
   poi.longitude !== null && poi.longitude !== undefined;
 
+const latLngOf = (poi) => [poi.latitude, poi.longitude];
+
 /* El panel muestra todo lo que el alta va a recibir, con un guion largo (U+2014) donde OSM no trajo
    nada: es el mismo caracter que el importador usaba antes de compartir este modulo. */
 const EMPTY = '\u2014';
@@ -56,6 +58,15 @@ export const createMap = (elementId, { center, zoom }) => {
   return map;
 };
 
+/* El punto de un lugar. El borde blanco lo pone .poi-dot en brand.css. */
+const dotStyle = (poi) => ({
+  className: 'poi-dot',
+  radius: 8,
+  weight: 2,
+  fillColor: categoryColor(poi.category),
+  fillOpacity: 1
+});
+
 /**
  * Redibuja los markers de categoria: quita los anteriores y dibuja uno por punto con
  * coordenadas. El color sale del mismo token que usa /explore, asi un punto se lee igual en los
@@ -64,14 +75,7 @@ export const createMap = (elementId, { center, zoom }) => {
 export const drawPoiMarkers = (map, previous, pois, onSelect) => {
   previous.forEach((marker) => map.removeLayer(marker));
   return pois.filter(hasCoordinates).map((poi) => {
-    const color = categoryColor(poi.category);
-    const marker = L.circleMarker([poi.latitude, poi.longitude], {
-      radius: 9,
-      color: color,
-      weight: 3,
-      fillColor: color,
-      fillOpacity: 0.9
-    }).addTo(map);
+    const marker = L.circleMarker(latLngOf(poi), dotStyle(poi)).addTo(map);
     /* Leaflet parsea un popup String como HTML y el nombre de OSM no viene sanitizado: el
        rotulo es un nodo, no markup. */
     marker.bindPopup(el('strong', { text: poi.name }));
@@ -92,8 +96,6 @@ const RING_PX = 21;
 /* Capa del elegido: por encima de los grupos (600 en Leaflet) y por debajo de los rótulos (650). */
 const SELECTED_PANE = 'poi-selected';
 const SELECTED_Z_INDEX = 610;
-
-const latLngOf = (poi) => [poi.latitude, poi.longitude];
 
 /* Los puntos de cada celda. La grilla se cuenta en píxeles del mundo y no de la pantalla: al
    arrastrar el mapa los grupos se quedan donde estaban. */
@@ -142,20 +144,11 @@ const groupMarker = (map, cell) => {
   }).on('click', () => zoomInto(map, cell));
 };
 
-const poiMarker = (poi, onSelect, options) => {
-  const color = categoryColor(poi.category);
-  return L.circleMarker(latLngOf(poi), {
-    className: 'poi-dot',
-    radius: 8,
-    weight: 2,
-    fillColor: color,
-    fillOpacity: 1,
-    ...options
-  })
+const poiMarker = (poi, onSelect, options) =>
+  L.circleMarker(latLngOf(poi), { ...dotStyle(poi), ...options })
     /* Leaflet parsea un rótulo String como HTML y el nombre de OSM no viene sanitizado. */
     .bindTooltip(el('span', { text: poi.name }), { direction: 'top', offset: [0, -8] })
     .on('click', () => onSelect(poi));
-};
 
 /* El aro del elegido: azul sobre un borde blanco, para que se lea sobre cualquier parte del mapa,
    también con el tema oscuro. */

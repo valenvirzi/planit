@@ -109,6 +109,62 @@ public class ExploreDarkContrastE2E extends E2eBase {
     }
     """;
 
+  /**
+   * El crédito y la línea de afuera del anillo de foco, contra el agua, la tierra y los parques de
+   * OpenStreetMap (en oscuro, después del filtro). El tema se cambia sin recargar: los colores no
+   * pueden quedar leídos de antes.
+   */
+  private static final String MAP_AUDIT =
+    """
+    () => {
+      const lum = (color) => {
+        const [r, g, b] = color.match(/[\\d.]+/g).slice(0, 3).map((v) => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a, b) =>
+        (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+      const MAP_COLORS = {
+        light: ['rgb(170, 211, 223)', 'rgb(242, 239, 233)', 'rgb(200, 250, 204)'],
+        dark: ['rgb(50, 69, 75)', 'rgb(51, 51, 51)', 'rgb(23, 47, 25)']
+      };
+      const failures = [];
+      const pin = document.querySelector('#map .leaflet-marker-icon');
+      const credit = document.querySelector('#map .leaflet-control-attribution');
+      for (const theme of ['light', 'dark', 'light']) {
+        document.documentElement.dataset.theme = theme;
+        const { backgroundColor, color } = getComputedStyle(credit);
+        if (/rgba|transparent/.test(backgroundColor)) failures.push(theme + ': credito translucido');
+        for (const text of [color, getComputedStyle(credit.querySelector('a')).color]) {
+          if (ratio(text, backgroundColor) < 4.5) failures.push(theme + ': credito ' + text);
+        }
+        pin.focus();
+        const ring = getComputedStyle(pin);
+        if (ring.outlineStyle !== 'solid') failures.push(theme + ': sin anillo');
+        for (const map of MAP_COLORS[theme]) {
+          if (ratio(ring.outlineColor, map) < 3) {
+            failures.push(theme + ': anillo ' + ring.outlineColor + ' sobre ' + map);
+          }
+        }
+      }
+      return failures;
+    }
+    """;
+
+  @Test
+  void theMapCreditAndTheFocusRingReadInBothThemes() {
+    open("/explore");
+    page.waitForSelector("#map .leaflet-marker-icon");
+    // El anillo es para el teclado: sin una tecla antes, :focus-visible no se prende.
+    page.keyboard().press("Tab");
+
+    @SuppressWarnings("unchecked")
+    List<String> failures = (List<String>) page.evaluate(MAP_AUDIT);
+    assertThat("contraste sobre el mapa: " + failures, failures, is(empty()));
+  }
+
   @Test
   void keepsCategoryLabelsAndPermissionOptionsReadableInDarkMode() {
     arrange().signInAsAdmin();

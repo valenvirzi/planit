@@ -104,6 +104,15 @@ public class AdminPlansE2E extends E2eBase {
     assertEquals("77", durationOfStop(1).inputValue());
     assertEquals("Plan con otro nombre", page.inputValue("#name"));
 
+    // Los puntos del mapa se despegan de el por su borde blanco, tambien con el tema oscuro.
+    assertEquals(
+      "rgb(255, 255, 255)",
+      page
+        .locator("#plan-places-map path.leaflet-interactive")
+        .first()
+        .evaluate("dot => getComputedStyle(dot).stroke")
+    );
+
     // El alta de un lugar sale desde el mapa, no desde un boton del form.
     page.locator("ul[aria-label='Lugares de la zona visible'] button").first().click();
     submitAndWaitFor(page.locator("#plan-places-add"), "Lugar agregado al plan.");
