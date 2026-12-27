@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.security;
 
+import com.valhalla.language.Languages;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.servlet.DispatcherServlet;
+import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.ViewResolver;
@@ -31,13 +33,16 @@ public class SecurityPages {
 
   // Se pide recién con el primer pedido: la cadena de seguridad se arma antes que Spring MVC.
   private final ObjectProvider<ViewResolver> viewResolver;
+  private final ObjectProvider<LocaleResolver> localeResolver;
 
   public SecurityPages(
     ApplicationContext applicationContext,
-    @Qualifier("viewResolver") ObjectProvider<ViewResolver> viewResolver
+    @Qualifier("viewResolver") ObjectProvider<ViewResolver> viewResolver,
+    ObjectProvider<LocaleResolver> localeResolver
   ) {
     this.applicationContext = applicationContext;
     this.viewResolver = viewResolver;
+    this.localeResolver = localeResolver;
   }
 
   /** @param page la página a mostrar, con su status; se arma con el contexto ya puesto */
@@ -52,6 +57,10 @@ public class SecurityPages {
       DispatcherServlet.WEB_APPLICATION_CONTEXT_ATTRIBUTE,
       this.applicationContext
     );
+    request.setAttribute(
+      DispatcherServlet.LOCALE_RESOLVER_ATTRIBUTE,
+      this.localeResolver.getObject()
+    );
     if (previousContext.getAuthentication() == null) {
       SecurityContextHolder.setContext(guest());
     }
@@ -59,7 +68,7 @@ public class SecurityPages {
     try {
       ModelAndView shown = page.get();
       View view =
-        this.viewResolver.getObject().resolveViewName(shown.getViewName(), request.getLocale());
+        this.viewResolver.getObject().resolveViewName(shown.getViewName(), Languages.current());
       response.setStatus(shown.getStatus().value());
       view.render(shown.getModel(), request, response);
     } catch (Exception ex) {

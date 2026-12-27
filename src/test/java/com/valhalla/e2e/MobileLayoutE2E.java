@@ -440,7 +440,7 @@ public class MobileLayoutE2E extends E2eBase {
       );
       page.locator("#navbar-menu-btn").click();
       page.locator("#navbar-menu").evaluate("menu => { menu.scrollTop = 0; }");
-      page.locator("#menu-following").focus();
+      page.locator("#menu-language").focus();
       page.keyboard().press("Tab");
       assertThat(
         where + ": Tab llega a la última entrada",

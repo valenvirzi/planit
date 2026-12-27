@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
 <!-- Ficha publica de un lugar: es el destino de /places/{id} y la pagina que se
      comparte por URL. El modelo lo arma PlaceController: @place (direccion, coordenadas y
@@ -118,6 +118,7 @@
     </script>
     <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
     <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/categories.js}">
     <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">

@@ -156,7 +156,7 @@ public class ProfileControllerIntegrationTest {
       .andExpect(content().string(containsString("Grace Hopper")));
   }
 
-  // --- v2.3: la vista publica es abierta para anonimos ---
+  // --- La vista publica es abierta para anonimos ---
 
   @Test
   public void anonymousVisitorsSeeThePublicProfile() throws Exception {

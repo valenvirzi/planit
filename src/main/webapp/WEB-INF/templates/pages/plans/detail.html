@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <!-- This page owns its <head> and inherits layouts/base :: headContent, which deliberately
@@ -1344,6 +1344,7 @@
     </script>
     <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
     <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/categories.js}">
     <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
     <link rel="modulepreload" th:href="@{/js/lib/kept-drafts.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">

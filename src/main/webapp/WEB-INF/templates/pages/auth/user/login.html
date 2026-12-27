@@ -1,28 +1,28 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Iniciar sesión - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{auth.login.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
     <th:block th:if="${sessionClosed}"><th:block th:replace="~{components/form-rejected :: mark}"></th:block></th:block>
     <div class="w-full max-w-md panel p-6 sm:p-8">
-      <h1 class="mb-6 text-2xl font-semibold text-gray-900">Iniciar sesión</h1>
+      <h1 class="mb-6 text-2xl font-semibold text-gray-900">[[#{auth.login.title}]]</h1>
 
       <p th:if="${error}" id="login-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">
-        Correo o contraseña inválidos.
+        [[#{auth.login.wrong}]]
       </p>
       <p th:if="${accountDeactivated}" th:text="${accountDeactivated}" id="login-error" role="alert"
         class="alert alert-danger mb-4 notice notice--danger"></p>
       <p th:if="${param.logout}" role="status" class="notice notice--ok">
-        Cerraste sesión.
+        [[#{auth.login.signed-out}]]
       </p>
       <p th:if="${param.reset}" role="status" class="notice notice--ok">
-        Cambiaste tu contraseña. Ingresá con la nueva.
+        [[#{auth.login.password-changed}]]
       </p>
       <p th:if="${sessionClosed and param.reset == null}" id="session-closed" role="status" class="notice">
-        Tu sesión se cerró en este navegador: cambió la contraseña o PlanIt actualizó tu cuenta. Ingresá de nuevo.
+        [[#{auth.login.session-closed}]]
       </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
@@ -34,7 +34,7 @@
         <input type="hidden" name="redirect" th:value="${destination}" th:if="${destination != null}">
 
         <div class="mt-4">
-          <label for="email" class="field-label">Correo electrónico</label>
+          <label for="email" class="field-label">[[#{auth.email}]]</label>
           <!-- `email` es el que ya se escribió (un intento fallido, o el registro con un correo que ya
                tiene cuenta): con ese dato puesto, lo que falta es la contraseña y el foco va ahí. -->
           <input type="email" id="email" name="username" autocomplete="username" required
@@ -44,7 +44,7 @@
         </div>
 
         <div class="mt-4">
-          <label for="password" class="field-label">Contraseña</label>
+          <label for="password" class="field-label">[[#{auth.password}]]</label>
           <input type="password" id="password" name="password" autocomplete="current-password" required
             th:autofocus="${email != null}"
             th:attr="aria-describedby=${error or accountDeactivated != null} ? 'login-error' : (${email != null and planIsPrivate != null} ? 'plan-notice')"
@@ -53,7 +53,7 @@
 
         <button id="btn-login" type="submit"
           class="btn-app mt-6 w-full">
-          Ingresar
+          [[#{auth.login.submit}]]
         </button>
       </form>
 
@@ -61,12 +61,12 @@
         <p>
           <a
             th:href="${destination == null} ? @{/auth/forgot-password} : @{/auth/forgot-password(redirect=${destination})}"
-            class="link link--alone">¿Olvidaste tu contraseña?</a>
+            class="link link--alone">[[#{auth.login.forgot}]]</a>
         </p>
         <p class="text-gray-600">
-          ¿No tenés cuenta? <a
+          [[#{auth.login.no-account}]] <a
             th:href="${destination == null} ? @{/auth/register} : @{/auth/register(redirect=${destination})}"
-            class="link link--alone">Registrate acá</a>
+            class="link link--alone">[[#{auth.login.register}]]</a>
         </p>
       </div>
     </div>

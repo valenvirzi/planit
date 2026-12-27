@@ -82,6 +82,7 @@ templates Thymeleaf.
 | [Architecture](docs/architecture.md) | Layered architecture, domain model, dependency rules |
 | [Adding a Feature](docs/adding-a-feature.md) | Step-by-step: domain, repository, service, controller, template |
 | [Frontend Stack](docs/frontend-stack.md) | Why each tool exists and team conventions |
+| [Texts Guide](docs/guide-texts.md) | How to write texts in both languages, and the word list |
 | [Vue + Tailwind Guide](docs/guide-vue.md) | How to create views with Vue |
 | [CSS + JS Guide](docs/guide-css-js.md) | How to create views with plain CSS + JS |
 | [Error Handling](docs/error-handling.md) | Validation, custom exceptions, GlobalExceptionHandler |

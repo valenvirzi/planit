@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
 <!-- Vista publica read-only de un plan compartido. Es el destino de /plans/{id}/public:
      no hereda los formularios de edicion de pages/plans/detail.html. Usa el modelo que arma
@@ -391,6 +391,7 @@
     </script>
     <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
     <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/categories.js}">
     <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-gestures.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">

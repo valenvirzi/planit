@@ -436,7 +436,7 @@ public class BrandTokensTest {
     assertThat(
       "anónimo, usuario y admin comparten la clase del link",
       occurrences(navbar, "class=\"navbar-link focus-ring\""),
-      is(8)
+      is(9)
     );
     assertThat(
       "cada destino marca su sección",

@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
 <head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar plan - PlanIt' : 'Nuevo plan - PlanIt')}"></head>
 
@@ -504,6 +504,7 @@
          edicion: en la otra no hacen nada. -->
     <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
     <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/categories.js}">
     <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">

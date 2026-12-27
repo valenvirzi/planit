@@ -277,8 +277,9 @@
                     <!-- C1 only (TieredStopAtLevel): these JVMs live too briefly for C2 to pay
                          for itself. Load Mockito as a real agent so it stops self-attaching and
                          stops warning about dynamic agent loading. @{argLine} keeps
-                         the JaCoCo agent injected by prepare-agent. -->
-                    <argLine>@{argLine} -Xshare:off -XX:TieredStopAtLevel=1 -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
+                         the JaCoCo agent injected by prepare-agent. user.language: the texts the
+                         tests expect are the Spanish ones, whatever the machine speaks. -->
+                    <argLine>@{argLine} -Duser.language=es -Duser.country=AR -Xshare:off -XX:TieredStopAtLevel=1 -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
                 </configuration>
             </plugin>
 

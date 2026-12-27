@@ -47,6 +47,9 @@ abstract class E2eBase {
   static final String BLOCKED_HOSTS =
     "--host-resolver-rules=MAP *.tile.openstreetmap.org ~NOTFOUND";
 
+  /** The suite reads the Spanish texts. LanguageE2E is the one that asks for English. */
+  private static final String SPANISH = "--accept-lang=es-AR";
+
   static Browser browser;
 
   BrowserContext context;
@@ -86,7 +89,7 @@ abstract class E2eBase {
         new BrowserType.LaunchOptions()
           .setHeadless(!HEADED)
           .setSlowMo(SLOW_MO)
-          .setArgs(List.of("--hide-scrollbars", BLOCKED_HOSTS))
+          .setArgs(List.of("--hide-scrollbars", BLOCKED_HOSTS, SPANISH))
       );
     return new SharedBrowser(playwright, chromium);
   }

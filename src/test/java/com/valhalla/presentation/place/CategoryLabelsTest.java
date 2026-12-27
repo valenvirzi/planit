@@ -6,25 +6,34 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 
 import com.valhalla.domain.place.PlaceCategory;
+import com.valhalla.language.Languages;
+import com.valhalla.language.Texts;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 public class CategoryLabelsTest {
 
   private static final Path JS_LABELS = Path.of(
-    "src/main/webapp/resources/core/js/lib/category-labels.js"
+    "src/main/webapp/resources/core/js/texts/categories.js"
   );
 
   private final CategoryLabels labels = new CategoryLabels();
 
   @Test
-  public void everyCategoryHasTheSameLabelAsTheJavaScriptTable() throws IOException {
+  public void everyCategoryHasTheSameLabelsAsTheJavaScriptTable() throws IOException {
     String js = Files.readString(JS_LABELS, StandardCharsets.UTF_8);
     for (PlaceCategory category : PlaceCategory.values()) {
-      assertThat(js, containsString(category.name() + ": '" + labels.of(category) + "'"));
+      String key = "common.category." + category.name().toLowerCase(Locale.ROOT);
+      String spanish = Texts.messageSource().getMessage(key, null, Languages.SPANISH);
+      String english = Texts.messageSource().getMessage(key, null, Languages.ENGLISH);
+      assertThat(
+        js,
+        containsString("%s: { es: '%s', en: '%s' }".formatted(category, spanish, english))
+      );
     }
   }
 

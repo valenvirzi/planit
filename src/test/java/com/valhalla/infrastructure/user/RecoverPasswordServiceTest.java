@@ -28,7 +28,7 @@ import org.springframework.core.task.TaskRejectedException;
 import org.springframework.mail.MailSendException;
 
 /**
- * What the service does outside the request: The rules of the link
+ * What the service does outside the request. The rules of the link
  * itself run against a real database in {@code integration/PasswordRecoveryTest}.
  */
 public class RecoverPasswordServiceTest {

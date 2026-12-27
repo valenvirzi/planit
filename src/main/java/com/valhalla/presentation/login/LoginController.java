@@ -2,6 +2,7 @@ package com.valhalla.presentation.login;
 
 import com.valhalla.domain.exception.UserAlreadyExists;
 import com.valhalla.domain.login.LoginService;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.ClosedSession;
 import com.valhalla.presentation.shared.DeactivatedAccount;
 import com.valhalla.presentation.shared.LoginEmail;
@@ -68,10 +69,7 @@ public class LoginController {
     if (deactivated || error != null) {
       // Spring Security redirects here with ?error=true on failed login.
       // The view's Vue error alert reads ${error}.
-      model.put(
-        "error",
-        deactivated ? DeactivatedAccount.MESSAGE : "Correo o contraseña inválidos."
-      );
+      model.put("error", Texts.get(deactivated ? "auth.login.deactivated" : "auth.login.wrong"));
     }
     model.put("email", LoginEmail.take(request));
     model.put("sessionClosed", ClosedSession.take(request, response));

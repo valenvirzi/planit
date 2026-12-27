@@ -1,5 +1,7 @@
 package com.valhalla.config;
 
+import com.valhalla.language.Texts;
+import com.valhalla.language.VisitorLanguage;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -12,10 +14,12 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Scope;
-import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.core.env.Environment;
 import org.springframework.http.CacheControl;
+import org.springframework.validation.Validator;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration;
@@ -226,17 +230,22 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
   /** Lo lee layouts/base.html para elegir entre la hoja compilada y el compilador del navegador. */
   public record CompiledStyles(boolean present) {}
 
-  /**
-   * Los mensajes de {@code messages.properties}: hoy, qué decir cuando un campo no se puede
-   * convertir. Spring busca el bean por este nombre exacto.
-   */
+  /** Los textos de {@code i18n/}. Spring busca el bean por este nombre exacto. */
   @Bean
   public MessageSource messageSource() {
-    ResourceBundleMessageSource messages = new ResourceBundleMessageSource();
-    messages.setBasename("messages");
-    messages.setDefaultEncoding("UTF-8");
-    messages.setFallbackToSystemLocale(false);
-    return messages;
+    return Texts.messageSource();
+  }
+
+  /** También por este nombre exacto. */
+  @Bean
+  public LocaleResolver localeResolver() {
+    return new VisitorLanguage();
+  }
+
+  /** El de ValidationConfig, que lee los mensajes de {@code i18n/}. Spring MVC arma otro si no. */
+  @Override
+  public Validator getValidator() {
+    return applicationContext.getBean(LocalValidatorFactoryBean.class);
   }
 
   @Override

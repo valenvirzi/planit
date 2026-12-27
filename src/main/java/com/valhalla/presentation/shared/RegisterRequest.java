@@ -10,22 +10,22 @@ import jakarta.validation.constraints.Pattern;
  */
 public class RegisterRequest {
 
-  @NotBlank(message = "Ingresá tu nombre")
+  @NotBlank(message = "{auth.register.first-name.required}")
   private String firstName;
 
-  @NotBlank(message = "Ingresá tu apellido")
+  @NotBlank(message = "{auth.register.last-name.required}")
   private String lastName;
 
-  @NotBlank(message = "Ingresá tu correo")
-  @Email(message = "Ingresá un correo válido")
+  @NotBlank(message = "{auth.register.email.required}")
+  @Email(message = "{auth.register.email.invalid}")
   private String email;
 
-  @NotBlank(message = "Ingresá una contraseña")
+  @NotBlank(message = "{auth.register.password.required}")
   // Una vacía ya tiene su mensaje arriba: con @Size se verían los dos.
-  @Pattern(regexp = "(?s)\\s*|.{8,}", message = "La contraseña debe tener al menos 8 caracteres")
+  @Pattern(regexp = "(?s)\\s*|.{8,}", message = "{auth.register.password.short}")
   private String password;
 
-  @NotBlank(message = "Repetí la contraseña")
+  @NotBlank(message = "{auth.register.repeat-password.required}")
   private String confirmPassword;
 
   public RegisterRequest() {}

@@ -1,19 +1,19 @@
 <!DOCTYPE HTML>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Crear cuenta - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{auth.register.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
     <div class="w-full max-w-md panel p-6 sm:p-8">
-      <h1 class="mb-6 text-2xl font-semibold text-gray-900">Crear cuenta</h1>
+      <h1 class="mb-6 text-2xl font-semibold text-gray-900">[[#{auth.register.title}]]</h1>
 
       <!-- El correo ya tiene cuenta: el login que se abre lo trae escrito (LoginEmail). -->
       <p th:if="${errorMessage}" id="register-error" role="alert" class="alert alert-danger mb-4 notice notice--danger">
-        <th:block th:text="${errorMessage}">Ese correo ya está registrado.</th:block>
+        [[${errorMessage}]]
         <a th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
-          class="link link--alone">Iniciá sesión con ese correo</a>
+          class="link link--alone">[[#{auth.register.taken-sign-in}]]</a>
       </p>
       <th:block th:replace="~{components/plan-notice :: notice}"></th:block>
 
@@ -25,13 +25,13 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
-            <label for="firstName" class="field-label">Nombre</label>
+            <label for="firstName" class="field-label">[[#{auth.register.first-name}]]</label>
             <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error' : (${planIsPrivate != null} ? 'plan-notice')" th:field="*{firstName}" autocomplete="given-name" required autofocus
               class="field" />
             <span id="firstName-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}" class="mt-1 block text-sm text-red-600"></span>
           </div>
           <div>
-            <label for="lastName" class="field-label">Apellido</label>
+            <label for="lastName" class="field-label">[[#{auth.register.last-name}]]</label>
             <input type="text" id="lastName" th:attr="aria-invalid=${#fields.hasErrors('lastName')}, aria-describedby=${#fields.hasErrors('lastName')} ? 'lastName-error'" th:field="*{lastName}" autocomplete="family-name" required
               class="field" />
             <span id="lastName-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}" class="mt-1 block text-sm text-red-600"></span>
@@ -39,28 +39,28 @@
         </div>
 
         <div class="mt-4">
-          <label for="email" class="field-label">Correo electrónico</label>
+          <label for="email" class="field-label">[[#{auth.email}]]</label>
           <input type="email" id="email" th:attr="aria-invalid=${errorMessage != null or #fields.hasErrors('email')}, aria-describedby=${#fields.hasErrors('email')} ? 'email-error' : (${errorMessage != null} ? 'register-error')" th:field="*{email}" autocomplete="username" required
             class="field" />
           <span id="email-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 block text-sm text-red-600"></span>
         </div>
 
         <div class="mt-4">
-          <label for="password" class="field-label">Contraseña</label>
+          <label for="password" class="field-label">[[#{auth.password}]]</label>
           <input type="password" id="password" th:attr="aria-invalid=${#fields.hasErrors('password')}" aria-describedby="password-error password-hint" th:field="*{password}" autocomplete="new-password" required
-            data-min-length="8" data-too-short="La contraseña debe tener al menos 8 caracteres"
+            data-min-length="8" th:data-too-short="#{auth.register.password.short}"
             class="field" />
           <!-- Está siempre, como el de abajo: también lo escribe js/lib/password-fields.js, antes de
                enviar, porque al volver del servidor las contraseñas llegan vacías. -->
           <span id="password-error" th:hidden="${!#fields.hasErrors('password')}" class="mt-1 block text-sm text-red-600"><th:block
               th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></th:block></span>
-          <p id="password-hint" class="mt-1 text-xs text-gray-600">Mínimo 8 caracteres.</p>
+          <p id="password-hint" class="mt-1 text-xs text-gray-600">[[#{auth.register.password-hint}]]</p>
         </div>
 
         <div class="mt-4">
-          <label for="confirmPassword" class="field-label">Repetir contraseña</label>
+          <label for="confirmPassword" class="field-label">[[#{auth.register.repeat-password}]]</label>
           <input type="password" id="confirmPassword" th:attr="aria-invalid=${#fields.hasErrors('confirmPassword')}" aria-describedby="confirmPassword-error" th:field="*{confirmPassword}" autocomplete="new-password" required
-            data-matches="password" data-mismatch="Las contraseñas no coinciden"
+            data-matches="password" th:data-mismatch="#{auth.register.repeat-password.mismatch}"
             class="field" />
           <span id="confirmPassword-error" th:hidden="${!#fields.hasErrors('confirmPassword')}" class="mt-1 block text-sm text-red-600"><th:block
               th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></th:block></span>
@@ -68,14 +68,14 @@
 
         <button id="btn-register" type="submit"
           class="btn-app mt-6 w-full">
-          Registrarme
+          [[#{auth.register.submit}]]
         </button>
       </form>
 
       <p class="mt-6 text-sm text-gray-600">
-        ¿Ya tenés cuenta? <a
+        [[#{auth.register.has-account}]] <a
           th:href="${destination == null} ? @{/auth/login} : @{/auth/login(redirect=${destination})}"
-          class="link link--alone">Iniciá sesión acá</a>
+          class="link link--alone">[[#{auth.register.sign-in}]]</a>
       </p>
     </div>
 

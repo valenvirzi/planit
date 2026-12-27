@@ -11,9 +11,6 @@ import jakarta.servlet.http.HttpSession;
  */
 public final class DeactivatedAccount {
 
-  public static final String MESSAGE =
-    "Tu cuenta está desactivada: mientras siga así no podés ingresar.";
-
   private static final String ATTRIBUTE = "deactivatedAccount";
 
   private DeactivatedAccount() {}

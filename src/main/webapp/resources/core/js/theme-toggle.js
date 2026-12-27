@@ -7,9 +7,10 @@
  * servidor conteste, la siguiente ya abre con él (lo lee el <head>) y termina de guardarlo.
  */
 import { apiFetch } from './lib/api.js';
+import t from './texts/layout.js';
 
 const UNSAVED = 'planit-theme-unsaved';
-const NAMES = { dark: 'Tema oscuro', light: 'Tema claro' };
+const NAMES = { dark: t.darkTheme, light: t.lightTheme };
 
 const form = document.getElementById('navbar-theme-form');
 let unsaved = null;

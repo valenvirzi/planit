@@ -6,6 +6,7 @@ import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.ClosedSession;
 import com.valhalla.presentation.shared.DeactivatedAccount;
 import com.valhalla.presentation.shared.LoginEmail;
@@ -80,7 +81,7 @@ public class AuthController {
     model.addAttribute("sessionClosed", ClosedSession.take(httpRequest, httpResponse));
     model.addAttribute(
       "accountDeactivated",
-      DeactivatedAccount.take(httpRequest) ? DeactivatedAccount.MESSAGE : null
+      DeactivatedAccount.take(httpRequest) ? Texts.get("auth.login.deactivated") : null
     );
     addDestination(model, redirect);
     return LOGIN_VIEW;
@@ -110,7 +111,11 @@ public class AuthController {
     }
 
     if (!request.getPassword().equals(request.getConfirmPassword())) {
-      bindingResult.rejectValue("confirmPassword", null, "Las contraseñas no coinciden");
+      bindingResult.rejectValue(
+        "confirmPassword",
+        null,
+        Texts.get("auth.register.repeat-password.mismatch")
+      );
       return registerView(model, redirect);
     }
 
@@ -131,7 +136,7 @@ public class AuthController {
       );
       return LoginRedirects.viewOf(LoginRedirects.afterLogin(redirect, authentication));
     } catch (UserAlreadyExists e) {
-      model.addAttribute("errorMessage", "Ese correo ya está registrado.");
+      model.addAttribute("errorMessage", Texts.get("auth.register.taken"));
       // El aviso ofrece iniciar sesión: la página de login lo va a traer escrito.
       LoginEmail.remember(httpRequest, request.getEmail());
       return registerView(model, redirect);

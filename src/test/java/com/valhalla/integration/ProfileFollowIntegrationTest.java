@@ -31,7 +31,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * Seguir y dejar de seguir desde el perfil publico, contra la cadena real de seguridad y
- * HSQLDB:
+ * HSQLDB.
  *
  * <p>El seguidor sale siempre de la sesion ({@code .with(user(email))}), nunca del path: el path
  * solo nombra al seguido. Los usuarios se crean aca mismo porque el controller los cruza por email

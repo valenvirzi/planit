@@ -10,15 +10,12 @@
  * (data-bookmark-card) la tarjeta se va de la lista y "Deshacer" la devuelve a su lugar.
  */
 import { ApiError, apiFetch } from './lib/api.js';
-
-const REMOVED = 'Plan quitado de Guardados.';
-const GENERIC_ERROR = 'No se pudo actualizar Guardados. Intentá de nuevo.';
-const GONE_ERROR = 'No se pudo guardar: el plan ya no está disponible.';
+import t from './texts/layout.js';
 
 function messageFor(error) {
   if (error.status === 401) return error.message;
-  if (error.status === 404) return GONE_ERROR;
-  return GENERIC_ERROR;
+  if (error.status === 404) return t.bookmarkGone;
+  return t.bookmarkFailed;
 }
 
 function hideAlert() {
@@ -79,7 +76,7 @@ async function save(planId, saving) {
     method: saving ? 'POST' : 'DELETE'
   });
   if (response.status !== 204) {
-    throw new ApiError(`La operación falló (${response.status}).`, response.status);
+    throw new ApiError(t.requestFailed(response.status), response.status);
   }
 }
 
@@ -110,8 +107,8 @@ async function toggle(button) {
   try {
     await save(planId, !removing);
     if (removing) {
-      window.planitToast(REMOVED, {
-        label: 'Deshacer',
+      window.planitToast(t.bookmarkRemoved, {
+        label: t.undo,
         run: () => {
           button.focus();
           if (button.dataset.bookmarked === 'false' && !isBusy(button)) toggle(button);
@@ -146,8 +143,8 @@ async function removeCard(form) {
   hideAlert();
   showCard(card, false);
   const removal = save(planId, false);
-  const undo = window.planitToast(REMOVED, {
-    label: 'Deshacer',
+  const undo = window.planitToast(t.bookmarkRemoved, {
+    label: t.undo,
     run: async () => {
       button.setAttribute('aria-busy', 'true');
       showCard(card, true);
