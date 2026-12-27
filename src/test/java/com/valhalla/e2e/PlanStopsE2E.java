@@ -475,9 +475,10 @@ public class PlanStopsE2E extends E2eBase {
   }
 
   private void returnToTheFirstPlace() {
-    this.firstPlaceId = (String) page.evaluate(
-      "async () => (await (await fetch(PLAN_DETAIL_SEED.itineraryUrl)).json())[0].placeId"
-    );
+    this.firstPlaceId =
+      (String) page.evaluate(
+        "async () => (await (await fetch(PLAN_DETAIL_SEED.itineraryUrl)).json())[0].placeId"
+      );
     addTheFirstPlaceElsewhere();
     page.reload();
     awaitStyles();
