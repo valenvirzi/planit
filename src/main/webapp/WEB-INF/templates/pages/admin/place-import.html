@@ -7,7 +7,10 @@
 
   <main id="place-import-page" class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
     <style>
-      /* App-shell: la página no scrollea, el mapa y el panel ocupan el alto que deja la barra.
+      /* App-shell: la página no scrollea, el mapa y el panel ocupan el alto visible que deja la
+         barra. layouts/base.html pone min-h-screen (100vh) en el body y en celulares 100vh cuenta
+         el espacio detrás de la barra del navegador: 100dvh con min-height: 0 sigue el alto real,
+         y overflow: clip impide que el navegador desplace el documento al enfocar un control.
          El override de la barra (body>nav sticky, z-index 1000, flex-shrink 0) se retiró:
          el fragmento ya trae shrink-0 y z-50, el sticky no hace nada en un body que no
          scrollea, y el mapa no puede pintar encima porque .leaflet-container es su propio
@@ -15,7 +18,10 @@
       html,
       body {
         height: 100%;
+        height: 100dvh;
+        min-height: 0;
         overflow: hidden;
+        overflow: clip;
       }
     </style>
 

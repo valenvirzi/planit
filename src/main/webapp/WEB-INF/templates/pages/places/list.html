@@ -8,7 +8,10 @@
 
   <main id="places-page" class="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
     <style>
-      /* App-shell: la página no scrollea, el mapa y el panel ocupan el alto que deja la barra.
+      /* App-shell: la página no scrollea, el mapa y el panel ocupan el alto visible que deja la
+         barra. layouts/base.html pone min-h-screen (100vh) en el body y en celulares 100vh cuenta
+         el espacio detrás de la barra del navegador: 100dvh con min-height: 0 sigue el alto real,
+         y overflow: clip impide que el navegador desplace el documento al enfocar un control.
          El override de la barra (body>nav sticky, z-index 1000, flex-shrink 0) se retiró:
          el fragmento ya trae shrink-0 y z-50, el sticky no hace nada en un body que no
          scrollea, y el mapa no puede pintar encima porque .leaflet-container es su propio
@@ -16,7 +19,10 @@
       html,
       body {
         height: 100%;
+        height: 100dvh;
+        min-height: 0;
         overflow: hidden;
+        overflow: clip;
       }
 
       /* Marcador numerado del borrador sobre el mapa. Es el mismo círculo de marca
@@ -231,7 +237,7 @@
          solo con sesión; sin ella el fetch de /api/plans devuelve [] igual que en un
          usuario sin planes y el frontend no podría distinguirlos. -->
     <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-today=${today}"
-      class="group flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
+      class="group relative flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
       <h1 class="sr-only left-0 top-0">Explorar lugares</h1>
       <!-- Error surface for the whole view: the 5 request paths below and the add-to-plan
            module all report here instead of opening a browser alert box. role="alert"
@@ -254,7 +260,7 @@
 
       <!-- Sidebar -->
       <aside
-        class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-places:checked]:visible group-has-[#tab-places:checked]:pointer-events-auto group-has-[#tab-places:checked]:translate-y-0 group-has-[#tab-places:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute md:static inset-x-0 bottom-12 z-[1040] md:z-auto w-full md:w-80 md:min-w-[20rem] max-h-[60vh] md:max-h-none min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-3 md:p-4 flex flex-col gap-3 md:gap-4">
+        class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-places:checked]:visible group-has-[#tab-places:checked]:pointer-events-auto group-has-[#tab-places:checked]:translate-y-0 group-has-[#tab-places:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute md:static inset-x-0 bottom-12 z-[1040] md:z-auto w-full md:w-80 md:min-w-[20rem] max-h-[60dvh] md:max-h-none min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-3 md:p-4 flex flex-col gap-3 md:gap-4">
         <div class="flex shrink-0 items-center justify-between">
           <h2 ref="placesTitle" tabindex="-1" class="text-2xl font-semibold text-gray-900 outline-none!">Lugares</h2>
           <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile,
@@ -361,7 +367,7 @@
              costados, esquinas redondeadas, cuerpo scrolleable y acción fija abajo); entre md y xl
              reemplaza al panel Planes a la izquierda para dejar mapa útil; desde xl va a la derecha. -->
         <aside v-if="selectedPlace" id="place-details-aside" role="complementary" :aria-label="'Detalle de ' + selectedPlace.name"
-          class="absolute left-4 right-4 top-1/2 z-[1100] max-h-[75vh] -translate-y-1/2 rounded-2xl shadow-xl md:left-0 md:right-auto md:top-0 md:bottom-0 md:z-[1050] md:max-h-none md:translate-y-0 md:rounded-none xl:left-auto xl:right-0 xl:z-[1000] flex w-auto md:w-80 max-w-full flex-col overflow-hidden bg-white"
+          class="absolute left-4 right-4 top-1/2 z-[1100] max-h-[75dvh] -translate-y-1/2 rounded-2xl shadow-xl md:left-0 md:right-auto md:top-0 md:bottom-0 md:z-[1050] md:max-h-none md:translate-y-0 md:rounded-none xl:left-auto xl:right-0 xl:z-[1000] flex w-auto md:w-80 max-w-full flex-col overflow-hidden bg-white"
           :style="{ borderLeft: '5px solid ' + categoryColor(selectedPlace.category) }">
           <div class="relative shrink-0">
             <img :src="selectedPlace.imageUrl || '/images/place-placeholder.svg'" :alt="selectedPlace.name"
@@ -499,7 +505,7 @@
         <!-- Plans discovery: en mobile se despliega desde la tab Planes; en desktop es sidebar. -->
         <aside v-if="!showCreatePlan" id="plans-aside" role="complementary" aria-label="Planes"
           :inert="plansCovered ? '' : null"
-          class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35vh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
+          class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35dvh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
           <div class="flex shrink-0 items-center justify-between">
             <h2 class="text-xl font-semibold text-gray-900">Planes</h2>
             <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile. -->
