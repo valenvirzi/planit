@@ -634,6 +634,128 @@ public class MobileLayoutE2E extends E2eBase {
     return control.boundingBox();
   }
 
+  /**
+   * En celulares con barra de direcciones visible, 100vh incluye el alto detrás de esa barra y
+   * supera al área visible (100dvh). La regla de app-shell tiene que neutralizar min-h-screen del
+   * layout para que la barra inferior nunca caiga fuera de pantalla, el foco en el zoom o el
+   * buscador no desplace el documento y los paneles nazcan pegados a las pestañas.
+   */
+  @Test
+  void shouldKeepExploreAndImportInsideVisiblePhoneViewport() {
+    newContext(
+      new Browser.NewContextOptions()
+        .setViewportSize(PHONE_W, 664)
+        .setIsMobile(true)
+        .setHasTouch(true)
+    );
+    arrange().signInAsAdmin();
+    page.route(
+      "https://*.tile.openstreetmap.org/**",
+      route ->
+        route.fulfill(new Route.FulfillOptions().setContentType("image/png").setBodyBytes(TILE))
+    );
+
+    open("/explore");
+    page.waitForSelector("#map .leaflet-control-zoom-out");
+    awaitStyles();
+    simulatePhoneAddressBar();
+
+    assertAppShellFitsViewport("/explore inicial", ".explore-tabs");
+    assertThat(
+      "Lugares se posiciona dentro de #explore-app y no contra el viewport inicial",
+      Boolean.TRUE.equals(
+        page.evaluate(
+          "() => document.querySelector('#explore-app > aside').offsetParent === document.getElementById('explore-app')"
+        )
+      ),
+      is(true)
+    );
+
+    page.locator("#map .leaflet-control-zoom-in").click();
+    page.locator("#map .leaflet-control-zoom-out").click();
+    assertAppShellFitsViewport("/explore tras zoom", ".explore-tabs");
+
+    page.locator("label[for='tab-places']").click();
+    Locator placesSheet = page.locator("#explore-app > aside").first();
+    page.waitForFunction(
+      "() => getComputedStyle(document.querySelector('#explore-app > aside')).visibility === 'visible'"
+    );
+    assertSheetFlushWithTabs("Lugares", placesSheet, ".explore-tabs");
+
+    Locator search = placesSheet.locator("input[type='text']");
+    search.click();
+    search.fill("MALBA");
+    assertAppShellFitsViewport("/explore al escribir en búsqueda", ".explore-tabs");
+
+    page.locator("label[for='tab-plans']").click();
+    Locator plansSheet = page.locator("#plans-aside");
+    page.waitForFunction(
+      "() => getComputedStyle(document.querySelector('#plans-aside')).visibility === 'visible'"
+    );
+    assertSheetFlushWithTabs("Planes", plansSheet, ".explore-tabs");
+
+    // Cambios dinámicos de alto (barra del navegador que aparece y se esconde).
+    page.setViewportSize(PHONE_W, 764);
+    assertAppShellFitsViewport("/explore sin barra del navegador", ".explore-tabs");
+    assertSheetFlushWithTabs("Planes sin barra", plansSheet, ".explore-tabs");
+    page.setViewportSize(PHONE_W, 664);
+    assertAppShellFitsViewport("/explore con barra otra vez", ".explore-tabs");
+
+    open("/admin/places/import");
+    page.waitForSelector("#tab-list");
+    awaitStyles();
+    simulatePhoneAddressBar();
+    assertAppShellFitsViewport("/admin/places/import", "[aria-label='Qué ver']");
+  }
+
+  /** Simula un navegador móvil donde 100vh mide 100px más que el área visible (100dvh). */
+  private void simulatePhoneAddressBar() {
+    page.addStyleTag(
+      new Page.AddStyleTagOptions()
+        .setContent("@layer utilities { .min-h-screen { min-height: calc(100dvh + 100px); } }")
+    );
+  }
+
+  private void assertAppShellFitsViewport(String where, String tabsSelector) {
+    double viewportHeight = ((Number) page.evaluate("() => window.innerHeight")).doubleValue();
+    double bodyHeight =
+      ((Number) page.evaluate("() => document.body.getBoundingClientRect().height")).doubleValue();
+    double scrollTop =
+      ((Number) page.evaluate(
+          "() => Math.max(document.documentElement.scrollTop, document.body.scrollTop)"
+        )).doubleValue();
+    BoundingBox navBox = page.locator("body > nav").boundingBox();
+    BoundingBox tabsBox = page.locator(tabsSelector).boundingBox();
+
+    assertThat(
+      where + ": body no supera el área visible",
+      bodyHeight,
+      is(lessThanOrEqualTo(viewportHeight + 1.0))
+    );
+    assertThat(where + ": el documento no scrollea", scrollTop, is(lessThanOrEqualTo(0.5)));
+    assertThat(
+      where + ": la barra superior queda pegada arriba",
+      Math.abs(navBox.y),
+      is(lessThanOrEqualTo(1.0))
+    );
+    assertThat(
+      where + ": los botones inferiores entran enteros en pantalla",
+      tabsBox.y + tabsBox.height,
+      is(lessThanOrEqualTo(viewportHeight + 1.0))
+    );
+  }
+
+  private void assertSheetFlushWithTabs(String panelName, Locator sheet, String tabsSelector) {
+    BoundingBox sheetBox = sheet.boundingBox();
+    BoundingBox tabsBox = page.locator(tabsSelector).boundingBox();
+    double gap = Math.abs((sheetBox.y + sheetBox.height) - tabsBox.y);
+    assertThat(
+      panelName + ": nace pegado sobre los botones inferiores",
+      gap,
+      is(lessThanOrEqualTo(1.5))
+    );
+  }
+
   private void assertNoSideScroll(String where) {
     Object ok = page.evaluate(
       "() => document.documentElement.scrollWidth <= window.innerWidth + 1"
