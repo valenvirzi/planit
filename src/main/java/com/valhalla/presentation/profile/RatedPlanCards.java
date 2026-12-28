@@ -2,6 +2,7 @@ package com.valhalla.presentation.profile;
 
 import com.valhalla.domain.rating.RatedPlanView;
 import com.valhalla.domain.rating.RatingSummary;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.plan.PlanFeedCards;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,9 +16,6 @@ import java.util.Map;
  */
 public final class RatedPlanCards {
 
-  /** El plan calificado dejo de ser accesible; la fila queda con el nombre y sin link. */
-  public static final String UNAVAILABLE_BADGE = "No disponible";
-
   private RatedPlanCards() {}
 
   public static Map<String, Object> row(RatedPlanView view, RatingSummary summary) {
@@ -29,7 +27,7 @@ public final class RatedPlanCards {
     model.put("member", view.member());
     model.put("ratingAverage", PlanFeedCards.roundOneDecimal(summary.average()));
     model.put("ratingCount", summary.count());
-    model.put("badge", view.accessible() ? null : UNAVAILABLE_BADGE);
+    model.put("badge", view.accessible() ? null : Texts.get("profile.ratings.unavailable"));
     return model;
   }
 }

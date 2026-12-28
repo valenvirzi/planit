@@ -46,7 +46,7 @@
       <section th:if="${!#strings.isEmpty(q) and results.isEmpty()}" data-search-empty
         class="panel px-6 py-10 text-center">
         <p class="text-lg text-gray-700">
-          [[#{profile.search.empty}]]
+          [[#{profile.search.empty.before}]]
           <span class="font-semibold" th:text="${'“' + q + '”'}">“consulta”</span>.
         </p>
         <p class="mt-2 text-sm text-gray-600">
@@ -58,7 +58,7 @@
       <!-- Una fila por persona; el boton refleja el grafo ya existente. -->
       <section th:if="${!#strings.isEmpty(q) and !results.isEmpty()}" aria-labelledby="results-title">
         <h2 id="results-title" class="text-lg font-semibold text-gray-900">
-          [[#{profile.search.results}]] <span th:text="${'“' + q + '”'}">“consulta”</span>
+          [[#{profile.search.results(${q})}]]
         </h2>
 
         <ul class="mt-4 space-y-3">
