@@ -1,6 +1,7 @@
 package com.valhalla.infrastructure.security;
 
 import com.valhalla.config.DevelopmentMode;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.NavbarModel;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -98,8 +99,8 @@ public class SignInLimitFilter extends OncePerRequestFilter {
       this.navbarModel.getObject()
         .of(SecurityContextHolder.getContext().getAuthentication(), request)
     );
-    model.put("errorTitle", "Demasiados intentos");
-    model.put("error", "Esperá unos minutos y probá de nuevo.");
+    model.put("errorTitle", Texts.get("error.rate-limit.title"));
+    model.put("error", Texts.get("error.rate-limit.message"));
     return new ModelAndView("pages/error", model, HttpStatus.TOO_MANY_REQUESTS);
   }
 

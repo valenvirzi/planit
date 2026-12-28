@@ -7,6 +7,7 @@
  * último que se envió. Nunca guarda contraseñas, archivos ni campos ocultos: ahí viaja el token.
  */
 import { forgetPlanDraft } from './plan-draft.js';
+import t from '../texts/layout.js';
 
 const KEY = 'planit-kept-form';
 const NEVER_KEPT = ['password', 'hidden', 'file', 'submit', 'button', 'reset', 'image'];
@@ -68,7 +69,7 @@ export function keepForm(form, { save, restore } = {}) {
   if (entry.owner !== ownerOf(form)) return;
   const typed = putBack(form, entry.values);
   const chosen = entry.extra != null && restore?.(entry.extra) !== false;
-  if (typed || chosen) window.planitToast?.('Recuperamos lo que habías escrito.');
+  if (typed || chosen) window.planitToast?.(t.formRestored);
 }
 
 /* En el documento corre después que los listeners del form: si alguno frenó el envío, acá ya se sabe. */
