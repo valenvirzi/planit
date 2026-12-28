@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Los días que ocupa un plan en el calendario (docs/calendar-prototype.md). */
+/** Los días que ocupa un plan en el calendario. */
 class PlanCalendarEntryTest {
 
   @Test

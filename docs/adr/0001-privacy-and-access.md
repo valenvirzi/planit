@@ -12,3 +12,10 @@
   recovering it or deactivating the account closes all of them.
 - Coming back from sign-in to join or clone a plan asks for confirmation. Anyone can write that link,
   so it never acts on its own.
+- Entering a private plan's short code creates a join request instead of adding the person directly.
+- A ban blocks a plan even if it is public; anonymous visitors keep access. Lifting a ban lets the
+  person join again without restoring their participation or previous role.
+- Banned plans appear in My plans by name only, without details or links, so the person knows why
+  access was lost.
+- Without SMTP configured, invitations still stay in My plans and neither tokens nor recipients are
+  written to logs.
