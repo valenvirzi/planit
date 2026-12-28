@@ -6,9 +6,6 @@ src/main/java/com/valhalla/domain/plan/PlanSettings.java
 src/main/java/com/valhalla/domain/plan/SurpriseStyle.java
 src/main/java/com/valhalla/infrastructure/plan/PlanServiceImpl.java
 src/main/java/com/valhalla/infrastructure/rating/PlanRatingServiceImpl.java
-src/main/java/com/valhalla/infrastructure/security/HomeOnAccessDeniedHandler.java
-src/main/java/com/valhalla/infrastructure/security/SignInLimitFilter.java
-src/main/java/com/valhalla/infrastructure/security/StalePageHandler.java
 src/main/java/com/valhalla/presentation/bookmark/BookmarkCards.java
 src/main/java/com/valhalla/presentation/landing/LandingController.java
 src/main/java/com/valhalla/presentation/notification/NotificationTimes.java
@@ -37,7 +34,6 @@ src/main/java/com/valhalla/presentation/profile/ProfileController.java
 src/main/java/com/valhalla/presentation/profile/ProfileForm.java
 src/main/java/com/valhalla/presentation/shared/AdminList.java
 src/main/java/com/valhalla/presentation/shared/AvatarUrlPolicy.java
-src/main/java/com/valhalla/presentation/shared/GlobalExceptionHandler.java
 src/main/java/com/valhalla/presentation/shared/SuccessRedirects.java
 src/main/java/com/valhalla/presentation/user/EditUserRequest.java
 src/main/java/com/valhalla/presentation/user/UserController.java
@@ -62,7 +58,6 @@ src/main/webapp/WEB-INF/templates/pages/admin/plan-form.html
 src/main/webapp/WEB-INF/templates/pages/admin/plans.html
 src/main/webapp/WEB-INF/templates/pages/admin/user-form.html
 src/main/webapp/WEB-INF/templates/pages/admin/users.html
-src/main/webapp/WEB-INF/templates/pages/error.html
 src/main/webapp/WEB-INF/templates/pages/home.html
 src/main/webapp/WEB-INF/templates/pages/landing.html
 src/main/webapp/WEB-INF/templates/pages/notifications/list.html
@@ -79,10 +74,8 @@ src/main/webapp/WEB-INF/templates/pages/plans/surprise.html
 src/main/webapp/WEB-INF/templates/pages/profile/change-password.html
 src/main/webapp/WEB-INF/templates/pages/profile/edit.html
 src/main/webapp/WEB-INF/templates/pages/profile/view.html
-src/main/webapp/WEB-INF/templates/pages/stale-page.html
 src/main/webapp/WEB-INF/templates/pages/users/search.html
 src/main/webapp/resources/core/js/add-to-plan.js
-src/main/webapp/resources/core/js/lib/kept-form.js
 src/main/webapp/resources/core/js/lib/map-labels.js
 src/main/webapp/resources/core/js/lib/map-picker.js
 src/main/webapp/resources/core/js/lib/opening-hours.js

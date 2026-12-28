@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.security;
 
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.LoginRedirects;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +35,6 @@ import org.springframework.web.servlet.support.SessionFlashMapManager;
 public class HomeOnAccessDeniedHandler implements AccessDeniedHandler {
 
   private static final String PUBLIC_LANDING = "/";
-  private static final String NO_PANEL = "Esa sección no está disponible para tu cuenta.";
 
   /** El mismo que usa Spring MVC, que todavía no corrió: lo que se deja acá lo lee la página de llegada. */
   private static final FlashMapManager FLASH = new SessionFlashMapManager();
@@ -77,7 +77,7 @@ public class HomeOnAccessDeniedHandler implements AccessDeniedHandler {
     HttpServletResponse response
   ) {
     var flash = new FlashMap();
-    flash.put("successToast", NO_PANEL);
+    flash.put("successToast", Texts.get("error.access-denied.section"));
     flash.setTargetRequestPath(request.getContextPath() + target);
     FLASH.saveOutputFlashMap(flash, request, response);
   }

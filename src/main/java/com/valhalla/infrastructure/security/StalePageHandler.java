@@ -1,5 +1,6 @@
 package com.valhalla.infrastructure.security;
 
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.LoginEmail;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.NavbarModel;
@@ -39,7 +40,6 @@ public class StalePageHandler implements AccessDeniedHandler {
   private static final String USER_LOGIN = "/auth/login";
   private static final String ADMIN_LOGIN = "/admin/login";
   private static final String FORGOT_PASSWORD = "/auth/forgot-password";
-  private static final String OLD_PAGE = "La página quedó vieja";
 
   /** Los forms que se usan sin sesión: a dónde se mandan y en qué página están. */
   private static final Map<String, String> PUBLIC_FORMS = Map.of(
@@ -117,9 +117,9 @@ public class StalePageHandler implements AccessDeniedHandler {
     String login = action.startsWith("/admin/") ? ADMIN_LOGIN : USER_LOGIN;
     if (isSignOut(action)) {
       return link(
-        "Tu sesión ya estaba cerrada",
-        "No hay ninguna cuenta abierta en este navegador.",
-        "Iniciar sesión",
+        Texts.get("error.stale.already-signed-out.title"),
+        Texts.get("error.stale.already-signed-out.message"),
+        Texts.get("layout.nav.sign-in"),
         login
       );
     }
@@ -130,19 +130,19 @@ public class StalePageHandler implements AccessDeniedHandler {
     if (form != null) {
       LoginEmail.remember(request, request.getParameter(emailParameterOf(action)));
       return backToForm(
-        OLD_PAGE,
-        "No pudimos enviar el formulario. Volvé a abrirlo y probá de nuevo.",
-        "Volver al formulario",
+        oldPageTitle(),
+        Texts.get("error.stale.public-form.message"),
+        Texts.get("error.stale.public-form.action"),
         form
       );
     }
     String page = ReturningLoginEntryPoint.pageBefore(request);
     return backToForm(
-      "Tu sesión se cerró",
+      Texts.get("error.stale.session-closed.title"),
       page == null
-        ? "No guardamos lo último que hiciste. Iniciá sesión y probá de nuevo."
-        : "No guardamos lo último que hiciste. Iniciá sesión para volver a la página donde estabas.",
-      "Iniciar sesión",
+        ? Texts.get("error.stale.session-closed.message")
+        : Texts.get("error.stale.session-closed.return-message"),
+      Texts.get("layout.nav.sign-in"),
       LoginRedirects.withDestination(login, page)
     );
   }
@@ -151,9 +151,9 @@ public class StalePageHandler implements AccessDeniedHandler {
     String action = ReturningLoginEntryPoint.pathOf(request);
     if (isSignOut(action)) {
       return new StalePage(
-        "Todavía no saliste",
-        "La página quedó vieja y no pudimos cerrar tu sesión. Cerrala desde acá.",
-        "Cerrar sesión",
+        Texts.get("error.stale.sign-out.title"),
+        Texts.get("error.stale.sign-out.message"),
+        Texts.get("layout.menu.sign-out"),
         LoginRedirects.isAdmin(authentication) ? "/admin/logout" : "/auth/logout",
         true,
         false
@@ -165,27 +165,25 @@ public class StalePageHandler implements AccessDeniedHandler {
     String form = publicForm(action, request);
     if (form != null && !form.startsWith(FORGOT_PASSWORD)) {
       return link(
-        "Ya iniciaste sesión",
-        "Tu cuenta ya está abierta en este navegador, así que no hace falta el formulario.",
-        "Continuar",
+        Texts.get("error.stale.already-signed-in.title"),
+        Texts.get("error.stale.already-signed-in.message"),
+        Texts.get("error.stale.already-signed-in.action"),
         LoginRedirects.afterLogin(destinationOf(request), authentication)
       );
     }
     String page = form == null ? ReturningLoginEntryPoint.pageBefore(request) : form;
     if (page == null) {
       return link(
-        OLD_PAGE,
-        "Tu sesión cambió desde que la abriste y no guardamos lo último que hiciste. Volvé a entrar a" +
-        " la página y probá de nuevo.",
-        "Ir al inicio",
+        oldPageTitle(),
+        Texts.get("error.stale.session-changed.no-page-message"),
+        Texts.get("error.stale.session-changed.home-action"),
         LoginRedirects.landingFor(authentication)
       );
     }
     return backToForm(
-      OLD_PAGE,
-      "Tu sesión cambió desde que la abriste y no guardamos lo último que hiciste. Volvé a abrirla y" +
-      " probá de nuevo.",
-      "Volver a la página",
+      oldPageTitle(),
+      Texts.get("error.stale.session-changed.message"),
+      Texts.get("error.stale.session-changed.back-action"),
       page
     );
   }
@@ -193,11 +191,15 @@ public class StalePageHandler implements AccessDeniedHandler {
   /** El link del correo se lee una vez y queda en la sesión, que ya no está: hay que abrirlo de nuevo. */
   private static StalePage newPassword() {
     return link(
-      OLD_PAGE,
-      "La contraseña no cambió. Abrí de nuevo el link que te mandamos por correo para elegirla.",
-      "Pedir otro link",
+      oldPageTitle(),
+      Texts.get("error.stale.new-password.message"),
+      Texts.get("error.stale.new-password.action"),
       FORGOT_PASSWORD
     );
+  }
+
+  private static String oldPageTitle() {
+    return Texts.get("error.stale.old-page.title");
   }
 
   private static StalePage link(String title, String message, String linkText, String link) {

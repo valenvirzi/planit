@@ -5,6 +5,7 @@ import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.PlanUnavailableException;
 import com.valhalla.domain.exception.UserNotFoundException;
+import com.valhalla.language.Texts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.logging.Level;
@@ -32,8 +33,6 @@ public class GlobalExceptionHandler {
   private static final String ERROR_TITLE_KEY = "errorTitle";
   private static final String ERROR_VIEW = "pages/error";
   private static final String PLAN_PATH = "/plans/";
-  private static final String PLAN_NOT_FOUND_TITLE = "No encontramos este plan";
-  private static final String PLAN_NOT_FOUND = "Este plan ya no existe o el link está incompleto.";
 
   private final NavbarModel navbarModel;
 
@@ -43,7 +42,7 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(UserNotFoundException.class)
   public ModelAndView handleUserNotFound(RedirectAttributes redirectAttributes) {
-    redirectAttributes.addFlashAttribute(ERROR_KEY, "No encontramos ese usuario.");
+    redirectAttributes.addFlashAttribute(ERROR_KEY, Texts.get("error.user.not-found"));
     return new ModelAndView("redirect:/admin/users");
   }
 
@@ -51,8 +50,8 @@ public class GlobalExceptionHandler {
   public ModelAndView handlePlanBanned(Authentication authentication, HttpServletRequest request) {
     return errorPage(
       HttpStatus.FORBIDDEN,
-      "No tenés acceso a este plan",
-      "Fuiste baneado de este plan. No podés acceder ni volver a unirte.",
+      Texts.get("error.plan.banned.title"),
+      Texts.get("error.plan.banned.message"),
       authentication,
       request
     );
@@ -75,17 +74,17 @@ public class GlobalExceptionHandler {
     ) {
       if (exception instanceof PlanUnavailableException) {
         return notFound(
-          "Este plan no está disponible por ahora",
-          "Mientras tanto, podés mirar otros planes públicos.",
+          Texts.get("error.plan.unavailable.title"),
+          Texts.get("error.plan.unavailable.message"),
           authentication,
           request
         );
       }
-      return notFound(PLAN_NOT_FOUND_TITLE, PLAN_NOT_FOUND, authentication, request);
+      return planNotFound(authentication, request);
     }
     return notFound(
-      "No pudimos completar la acción",
-      "El plan cambió, ya no existe o no tenés permiso para hacer esto.",
+      Texts.get("error.plan.action-failed.title"),
+      Texts.get("error.plan.action-failed.message"),
       authentication,
       request
     );
@@ -97,9 +96,8 @@ public class GlobalExceptionHandler {
     HttpServletRequest request
   ) {
     return notFound(
-      "Esta invitación no está disponible",
-      "Ya se respondió, se canceló, es para otra cuenta o el link está incompleto. Si la aceptaste, " +
-      "el plan está en Mis planes.",
+      Texts.get("error.invitation.not-found.title"),
+      Texts.get("error.invitation.not-found.message"),
       authentication,
       request
     );
@@ -124,11 +122,11 @@ public class GlobalExceptionHandler {
   public ModelAndView handleNotFound(Authentication authentication, HttpServletRequest request) {
     String path = request.getRequestURI().substring(request.getContextPath().length());
     if (path.startsWith(PLAN_PATH)) {
-      return notFound(PLAN_NOT_FOUND_TITLE, PLAN_NOT_FOUND, authentication, request);
+      return planNotFound(authentication, request);
     }
     return notFound(
-      "Esta página no existe",
-      "Puede que el link esté mal escrito o incompleto.",
+      Texts.get("error.not-found.title"),
+      Texts.get("error.not-found.message"),
       authentication,
       request
     );
@@ -141,8 +139,8 @@ public class GlobalExceptionHandler {
   ) {
     return errorPage(
       HttpStatus.METHOD_NOT_ALLOWED,
-      "Esta acción no está disponible",
-      "Esta página no admite esa acción.",
+      Texts.get("error.method-not-allowed.title"),
+      Texts.get("error.method-not-allowed.message"),
       authentication,
       request
     );
@@ -161,8 +159,8 @@ public class GlobalExceptionHandler {
   ) {
     return errorPage(
       ex.getStatusCode(),
-      "No pudimos procesar el pedido",
-      ex.getReason() == null ? "Volvé atrás y probá de nuevo." : ex.getReason(),
+      Texts.get("error.bad-request.title"),
+      ex.getReason() == null ? Texts.get("error.bad-request.message") : ex.getReason(),
       authentication,
       request
     );
@@ -177,8 +175,17 @@ public class GlobalExceptionHandler {
     LOGGER.log(Level.SEVERE, "Unhandled error", ex);
     return errorPage(
       HttpStatus.INTERNAL_SERVER_ERROR,
-      "Algo falló de nuestro lado",
-      "Probá de nuevo en un rato.",
+      Texts.get("error.unexpected.title"),
+      Texts.get("error.unexpected.message"),
+      authentication,
+      request
+    );
+  }
+
+  private ModelAndView planNotFound(Authentication authentication, HttpServletRequest request) {
+    return notFound(
+      Texts.get("error.plan.not-found.title"),
+      Texts.get("error.plan.not-found.message"),
       authentication,
       request
     );
