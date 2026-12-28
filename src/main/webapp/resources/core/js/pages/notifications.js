@@ -8,26 +8,27 @@
  * entra una fila de la siguiente y un grupo puede cambiar de nombre o dejar de serlo.
  */
 import { apiFetch, fetchFragment } from '../lib/api.js';
+import t from '../texts/notifications.js';
 
 const API = '/api/notifications';
 const ACTIONS = {
   'read': {
     send: (ids) => apiFetch(`${API}/read?ids=${ids}`, { method: 'POST' }),
-    error: 'No se pudo marcar como leída. Intentá de nuevo.',
-    groupError: 'No se pudo marcar el grupo como leído. Cerralo y volvé a abrirlo.'
+    error: t.readError,
+    groupError: t.groupReadError
   },
   'read-all': {
     send: () => apiFetch(`${API}/read-all`, { method: 'POST' }),
-    error: 'No se pudieron marcar como leídas. Intentá de nuevo.'
+    error: t.readAllError
   },
   'delete': {
     send: (ids) => apiFetch(`${API}?ids=${ids}`, { method: 'DELETE' }),
-    error: 'No se pudo eliminar. Intentá de nuevo.',
+    error: t.deleteError,
     refresh: true
   },
   'delete-read': {
     send: () => apiFetch(`${API}/read`, { method: 'DELETE' }),
-    error: 'No se pudieron borrar las leídas. Intentá de nuevo.',
+    error: t.deleteReadError,
     refresh: true
   }
 };
@@ -55,8 +56,9 @@ function countLabel(badge, unread) {
   const [name] = badge.getAttribute('aria-label').split(',');
   if (unread === 0) return name;
   // La campana ya se llama "Notificaciones"; el botón del menú tiene que decir de qué habla.
-  const noun = badge.id === 'navbar-notifications' ? '' : ` ${unread === 1 ? 'notificación' : 'notificaciones'}`;
-  return `${name}, ${unread}${noun} sin leer`;
+  return badge.id === 'navbar-notifications'
+    ? t.bellUnread(name, unread)
+    : t.menuUnread(name, unread);
 }
 
 function paintCounts({ unread, read }) {
@@ -69,7 +71,7 @@ function paintCounts({ unread, read }) {
     inMenu.textContent = unread;
     inMenu.hidden = unread === 0;
   }
-  summary.textContent = unread > 0 ? `${unread} sin leer` : 'Todo al día';
+  summary.textContent = unread > 0 ? t.unreadSummary(unread) : t.allRead;
   summary.classList.toggle('text-primary', unread > 0);
   summary.classList.toggle('font-medium', unread > 0);
   summary.classList.toggle('text-gray-600', unread === 0);
@@ -100,7 +102,7 @@ async function loadFeed(page) {
   const html = await fetchFragment(`${window.location.pathname}?page=${page}&partial=1`);
   const next = new DOMParser().parseFromString(html, 'text/html').getElementById('notifications-feed');
   // La sesión venció: la respuesta es la pantalla de login.
-  if (!next) throw new Error('La respuesta no trae la bandeja.');
+  if (!next) throw new Error('Missing notifications feed in response.');
 
   // La pregunta abierta es sobre un grupo de esta bandeja: se reemplaza después de contestarla.
   if (dialog.open) await new Promise((done) => dialog.addEventListener('close', done, { once: true }));
