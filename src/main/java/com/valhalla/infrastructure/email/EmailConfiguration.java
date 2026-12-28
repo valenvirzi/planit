@@ -2,6 +2,7 @@ package com.valhalla.infrastructure.email;
 
 import com.valhalla.domain.plan.EmailNotifier;
 import com.valhalla.domain.user.PasswordResetNotifier;
+import com.valhalla.language.Texts;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,15 +52,12 @@ public class EmailConfiguration {
       SimpleMailMessage message = new SimpleMailMessage();
       message.setFrom(from());
       message.setTo(recipient);
-      message.setSubject("Invitación a un plan en PlanIt");
+      message.setSubject(Texts.get("email.invitation.subject"));
       message.setText(
-        "Recibiste una invitación. Iniciá sesión con esta cuenta para aceptarla: " +
-        origin +
-        "/plans/" +
-        planId +
-        "/invitations/" +
-        token +
-        "/accept"
+        Texts.get(
+          "email.invitation.body",
+          origin + "/plans/" + planId + "/invitations/" + token + "/accept"
+        )
       );
       sender.send(message);
     };
@@ -105,7 +103,7 @@ public class EmailConfiguration {
   private String origin() {
     String origin = baseUrl();
     if (!origin.matches("https?://[^\\s]+")) throw new IllegalArgumentException(
-      "APP_BASE_URL inválida"
+      "Invalid APP_BASE_URL"
     );
     return origin;
   }

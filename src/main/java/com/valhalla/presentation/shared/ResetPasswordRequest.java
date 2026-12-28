@@ -9,15 +9,12 @@ import jakarta.validation.constraints.Pattern;
  */
 public class ResetPasswordRequest {
 
-  @NotBlank(message = "Ingresá la contraseña nueva")
+  @NotBlank(message = "{auth.reset.password.required}")
   // Una vacía ya tiene su mensaje arriba: con @Size se verían los dos.
-  @Pattern(
-    regexp = "(?s)\\s*|.{8,}",
-    message = "La contraseña nueva debe tener al menos 8 caracteres"
-  )
+  @Pattern(regexp = "(?s)\\s*|.{8,}", message = "{auth.reset.password.short}")
   private String newPassword;
 
-  @NotBlank(message = "Repetí la contraseña nueva")
+  @NotBlank(message = "{auth.reset.repeat-password.required}")
   private String confirmPassword;
 
   public String getNewPassword() {

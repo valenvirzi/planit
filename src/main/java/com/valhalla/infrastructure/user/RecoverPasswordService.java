@@ -3,9 +3,12 @@ package com.valhalla.infrastructure.user;
 import com.valhalla.domain.user.PasswordReset;
 import com.valhalla.domain.user.PasswordResetNotifier;
 import com.valhalla.infrastructure.security.UserSessions;
+import com.valhalla.language.Languages;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.logging.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
@@ -72,13 +75,18 @@ public class RecoverPasswordService {
     return true;
   }
 
+  /** El correo sale en otro hilo: el idioma se toma del pedido antes de encolarlo. */
   private void inBackground(Runnable task) {
+    Locale language = Languages.current();
     try {
       mailExecutor.execute(() -> {
+        LocaleContextHolder.setLocale(language);
         try {
           task.run();
         } catch (RuntimeException e) {
           LOGGER.warning(() -> "Falló un pedido de recuperación: " + e.getClass().getName());
+        } finally {
+          LocaleContextHolder.resetLocaleContext();
         }
       });
     } catch (TaskRejectedException e) {

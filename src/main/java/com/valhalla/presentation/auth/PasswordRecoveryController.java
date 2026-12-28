@@ -2,6 +2,7 @@ package com.valhalla.presentation.auth;
 
 import com.valhalla.domain.user.PasswordReset;
 import com.valhalla.infrastructure.user.RecoverPasswordService;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.OpenSessionMark;
 import com.valhalla.presentation.shared.RecoverPasswordRequest;
@@ -145,13 +146,13 @@ public class PasswordRecoveryController {
   private static void checkPasswords(ResetPasswordRequest form, BindingResult bindingResult) {
     String password = form.getNewPassword();
     if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-      bindingResult.rejectValue(
-        "newPassword",
-        null,
-        "La contraseña nueva es demasiado larga: usá hasta 72 caracteres, sin acentos ni emojis"
-      );
+      bindingResult.rejectValue("newPassword", null, Texts.get("auth.reset.password.too-long"));
     } else if (!password.equals(form.getConfirmPassword())) {
-      bindingResult.rejectValue("confirmPassword", null, "Las contraseñas no coinciden");
+      bindingResult.rejectValue(
+        "confirmPassword",
+        null,
+        Texts.get("auth.register.repeat-password.mismatch")
+      );
     }
   }
 

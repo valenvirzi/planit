@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.valhalla.domain.user.PasswordResetNotifier;
+import com.valhalla.language.Languages;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.mail.MailSender;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mock.env.MockEnvironment;
@@ -112,6 +114,21 @@ public class PasswordResetNotifierTest {
 
     assertThat(mail.getSubject(), is("Tu contraseña de PlanIt cambió"));
     assertThat(mail.getText(), containsString("https://planit.test/auth/forgot-password"));
+  }
+
+  @Test
+  public void shouldMailInEnglishWhenThatIsTheRequestLanguage() {
+    LocaleContextHolder.setLocale(Languages.ENGLISH);
+    try {
+      SimpleMailMessage reset = mailSentBy(smtp -> smtp.sendResetLink(RECIPIENT, TOKEN, VALIDITY));
+      SimpleMailMessage changed = mailSentBy(smtp -> smtp.sendPasswordChanged(RECIPIENT));
+
+      assertThat(reset.getSubject(), is("Choose a new password for PlanIt"));
+      assertThat(reset.getText(), containsString("It expires in 30 minutes and works once."));
+      assertThat(changed.getSubject(), is("Your PlanIt password changed"));
+    } finally {
+      LocaleContextHolder.resetLocaleContext();
+    }
   }
 
   @Test

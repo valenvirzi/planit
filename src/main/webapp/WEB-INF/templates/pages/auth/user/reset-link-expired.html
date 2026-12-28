@@ -1,23 +1,22 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('El link ya no sirve - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{auth.expired.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex flex-1 items-center justify-center p-4">
     <div class="w-full max-w-md panel p-6 sm:p-8">
-      <h1 class="mb-2 text-2xl font-semibold text-gray-900">Este link venció o ya se usó</h1>
+      <h1 class="mb-2 text-2xl font-semibold text-gray-900">[[#{auth.expired.title}]]</h1>
       <p class="text-gray-600">
-        Cada link dura <span th:text="${linkMinutes}">30</span> minutos y sirve una sola vez. Si
-        pediste más de uno, vale solo el último.
+        [[#{auth.expired.body(${linkMinutes})}]]
       </p>
 
       <a id="ask-again" th:href="@{/auth/forgot-password}" class="btn-app mt-6 w-full">
-        Pedir otro link
+        [[#{auth.sent.ask-again}]]
       </a>
       <p class="mt-6 text-sm text-gray-600">
-        ¿Ya cambiaste la contraseña? <a th:href="@{/auth/login}" class="link link--alone">Iniciá sesión</a>
+        [[#{auth.expired.already-changed}]] <a th:href="@{/auth/login}" class="link link--alone">[[#{auth.expired.sign-in}]]</a>
       </p>
     </div>
   </main>
