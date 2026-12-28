@@ -2,7 +2,7 @@
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{layouts/base :: head(${#strings.isEmpty(profileName) ? 'Perfil - PlanIt' : profileName + ' - PlanIt'})}"></head>
+<head th:replace="~{layouts/base :: head(${#strings.isEmpty(profileName)} ? #{profile.view.page-title.default} : #{profile.view.page-title(${profileName})})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -28,7 +28,7 @@
             <h1 class="break-words text-2xl font-semibold text-gray-900" th:text="${profileName}">Nombre</h1>
             <!-- Los dos contadores son los reales. -->
             <p class="text-sm text-gray-600">
-              <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
+              <span th:text="#{profile.follow.counts(${followerCount}, ${followingCount})}">0 seguidores · 0 seguidos</span>
             </p>
           </div>
 
@@ -41,15 +41,16 @@
           </div>
           <a sec:authorize="!isAuthenticated()" id="btn-follow-anon"
             th:href="@{/auth/login(redirect=${'/profile/' + owner.id})}"
-            th:attr="aria-label=|Seguir a ${#strings.isEmpty(profileName) ? 'esta persona' : profileName}|"
+            th:with="person=${#strings.isEmpty(profileName)} ? #{profile.person.fallback} : ${profileName}"
+            th:attr="aria-label=#{profile.follow.label(${person})}"
             class="btn-app">
-            Seguir
+            [[#{profile.follow}]]
           </a>
         </div>
       </div>
 
       <section class="space-y-4">
-        <h2 class="text-lg font-semibold text-gray-900">Planes públicos</h2>
+        <h2 class="text-lg font-semibold text-gray-900">[[#{profile.view.public-plans}]]</h2>
 
         <!-- Unicamente los plans PUBLICOS del dueno (PlanFeedCards.planCard, el
              mismo payload del feed /for-you), con el link a la vista publica del plan. -->
@@ -60,8 +61,8 @@
                  HTML invalido); sin sesion el fragmento no se monta. -->
             <div class="absolute right-3 top-3 z-10 flex items-center gap-2">
               <button type="button" data-share-plan
-                th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}, aria-label=|Compartir ${plan.name}|"
-                title="Compartir plan"
+                th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}, aria-label=#{profile.plan.share.label(${plan.name})}"
+                th:title="#{profile.plan.share}"
                 class="cover-action">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
               </button>
@@ -83,11 +84,9 @@
                 <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
                   <p th:if="${plan.eventDate != null or @planDates.hasPassed(plan.lastDay)}">
                     <th:block th:if="${plan.eventDate != null}" th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</th:block>
-                    <span th:if="${@planDates.hasPassed(plan.lastDay)}" class="badge-app" data-plan-past>Ya pasó</span>
+                    <span th:if="${@planDates.hasPassed(plan.lastDay)}" class="badge-app" data-plan-past>[[#{profile.plan.past}]]</span>
                   </p>
-                  <p>
-                    <span th:text="${plan.placeCount}">0</span> <span th:text="${plan.placeCount == 1 ? 'lugar' : 'lugares'}">lugares</span> en el itinerario
-                  </p>
+                  <p th:text="#{profile.plan.places(${plan.placeCount})}">0 lugares en el itinerario</p>
                   <p th:if="${plan.ratingAverage != null}" class="rating-line flex items-center gap-1.5">
                     <th:block th:replace="~{components/rating :: indicator(${plan.ratingAverage}, ${plan.ratingCount}, 'text-base', 'text-xs', true)}"></th:block>
                   </p>
@@ -97,7 +96,7 @@
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
                       <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-3.8L5.5 20.5v-16a1 1 0 0 1 1-1z"></path>
                     </svg>
-                    <span th:text="|${plan.bookmarkCount} ${plan.bookmarkCount == 1 ? 'guardado' : 'guardados'}|">1 guardado</span>
+                    <span th:text="#{profile.plan.saves(${plan.bookmarkCount})}">1 guardado</span>
                   </p>
                 </div>
               </div>
@@ -106,21 +105,21 @@
         </div>
 
         <div th:if="${profilePlans.isEmpty()}" class="panel px-6 py-10 text-center">
-          <p class="text-lg text-gray-700">Este usuario todavía no comparte planes públicos.</p>
+          <p class="text-lg text-gray-700">[[#{profile.view.public-plans.empty}]]</p>
         </div>
       </section>
 
       <!-- Las dos listas del perfil, cada entrada con avatar, nombre y link al
            perfil del usuario. Sin email ni rol y sin paginacion (limitacion aceptada). -->
       <section id="follow" class="panel p-6 sm:p-8">
-        <h2 class="text-lg font-semibold text-gray-900">Seguidores y seguidos</h2>
+        <h2 class="text-lg font-semibold text-gray-900">[[#{profile.follow.title}]]</h2>
         <p class="mt-1 text-sm text-gray-600">
-          <span th:text="|${followerCount} ${followerCount == 1 ? 'seguidor' : 'seguidores'} · ${followingCount} ${followingCount == 1 ? 'seguido' : 'seguidos'}|">0 seguidores · 0 seguidos</span>
+          <span th:text="#{profile.follow.counts(${followerCount}, ${followingCount})}">0 seguidores · 0 seguidos</span>
         </p>
 
         <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
-            <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidores</h3>
+            <h3 class="mb-2 text-sm font-semibold text-gray-700">[[#{profile.followers.title}]]</h3>
             <ul th:if="${!followers.isEmpty()}" data-testid="followers-list" class="space-y-1">
               <li th:each="follower : ${followers}">
                 <a th:href="@{/profile/{id}(id=${follower.id})}"
@@ -138,12 +137,12 @@
               </li>
             </ul>
             <p th:if="${followers.isEmpty()}" class="text-sm text-gray-600">
-              Todavía no tiene seguidores.
+              [[#{profile.view.followers.empty}]]
             </p>
           </div>
 
           <div>
-            <h3 class="mb-2 text-sm font-semibold text-gray-700">Seguidos</h3>
+            <h3 class="mb-2 text-sm font-semibold text-gray-700">[[#{profile.following.title}]]</h3>
             <ul th:if="${!following.isEmpty()}" data-testid="following-list" class="space-y-1">
               <li th:each="seguido : ${following}">
                 <a th:href="@{/profile/{id}(id=${seguido.id})}"
@@ -161,7 +160,7 @@
               </li>
             </ul>
             <p th:if="${following.isEmpty()}" class="text-sm text-gray-600">
-              Todavía no sigue a nadie.
+              [[#{profile.view.following.empty}]]
             </p>
           </div>
         </div>

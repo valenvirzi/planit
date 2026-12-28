@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Buscar usuarios - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{profile.search.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -12,20 +12,20 @@
     <div class="mx-auto max-w-3xl space-y-6">
 
       <section class="panel p-6 sm:p-8" aria-labelledby="user-search-title">
-        <h1 id="user-search-title" class="text-2xl font-semibold text-gray-900">Buscar usuarios</h1>
+        <h1 id="user-search-title" class="text-2xl font-semibold text-gray-900">[[#{profile.search.title}]]</h1>
         <p class="mt-1 text-sm text-gray-600">
-          Encontrá personas por nombre o apellido para seguir sus planes públicos.
+          [[#{profile.search.intro}]]
         </p>
 
         <!-- GET nativo: sin JS el boton sigue funcionando. -->
         <form th:action="@{/users}" method="get" role="search" class="mt-4 flex flex-wrap gap-2">
-          <label for="user-search" class="sr-only">Buscar por nombre o apellido</label>
+          <label for="user-search" class="sr-only">[[#{profile.search.label}]]</label>
           <input id="user-search" name="q" type="search" th:value="${q}"
-            placeholder="Nombre o apellido" autocomplete="off" autofocus
+            th:placeholder="#{profile.search.placeholder}" autocomplete="off" autofocus
             class="field min-w-0 flex-1 max-[20rem]:basis-32" />
           <button type="submit"
             class="btn-app">
-            Buscar
+            [[#{profile.search.submit}]]
           </button>
         </form>
       </section>
@@ -33,11 +33,11 @@
       <!-- Estado inicial: no hay consulta, asi que no hay listado. -->
       <section th:if="${#strings.isEmpty(q)}" data-search-idle
         class="panel px-6 py-10 text-center">
-        <p class="text-lg text-gray-700">Escribí un nombre o apellido para empezar.</p>
+        <p class="text-lg text-gray-700">[[#{profile.search.idle}]]</p>
         <p class="mt-2 text-sm text-gray-600">
-          También podés
-          <a th:href="@{/for-you}" class="link">llegar a una persona desde un plan</a>
-          que te haya gustado.
+          [[#{profile.search.idle.tip.before}]]
+          <a th:href="@{/for-you}" class="link">[[#{profile.search.tip.link}]]</a>
+          [[#{profile.search.idle.tip.after}]]
         </p>
       </section>
 
@@ -46,19 +46,19 @@
       <section th:if="${!#strings.isEmpty(q) and results.isEmpty()}" data-search-empty
         class="panel px-6 py-10 text-center">
         <p class="text-lg text-gray-700">
-          No encontramos usuarios para
+          [[#{profile.search.empty}]]
           <span class="font-semibold" th:text="${'“' + q + '”'}">“consulta”</span>.
         </p>
         <p class="mt-2 text-sm text-gray-600">
-          Probá con otro nombre o apellido. También podés
-          <a th:href="@{/for-you}" class="link">llegar a una persona desde un plan</a>.
+          [[#{profile.search.empty.tip}]]
+          <a th:href="@{/for-you}" class="link">[[#{profile.search.tip.link}]]</a>.
         </p>
       </section>
 
       <!-- Una fila por persona; el boton refleja el grafo ya existente. -->
       <section th:if="${!#strings.isEmpty(q) and !results.isEmpty()}" aria-labelledby="results-title">
         <h2 id="results-title" class="text-lg font-semibold text-gray-900">
-          Resultados para <span th:text="${'“' + q + '”'}">“consulta”</span>
+          [[#{profile.search.results}]] <span th:text="${'“' + q + '”'}">“consulta”</span>
         </h2>
 
         <ul class="mt-4 space-y-3">
@@ -76,10 +76,9 @@
             <div class="min-w-16 flex-1">
               <a th:href="@{/profile/{id}(id=${result.id})}"
                 class="block truncate py-0.5 text-base font-semibold text-gray-900 hover:underline max-[20rem]:whitespace-normal max-[20rem]:break-words"
-                th:text="${#strings.isEmpty(result.name) ? 'Usuario' : result.name}">Nombre</a>
-              <p class="text-sm text-gray-600">
-                <span th:text="${result.publicPlanCount}">0</span>
-                <span th:text="${result.publicPlanCount == 1} ? 'plan público' : 'planes públicos'">planes públicos</span>
+                th:text="${#strings.isEmpty(result.name)} ? #{profile.role.user} : ${result.name}">Nombre</a>
+              <p class="text-sm text-gray-600" th:text="#{profile.search.public-plans(${result.publicPlanCount})}">
+                0 planes públicos
               </p>
             </div>
 

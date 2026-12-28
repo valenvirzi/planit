@@ -10,6 +10,7 @@ import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
 import com.valhalla.infrastructure.security.UserSessions;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.bookmark.BookmarkCards;
 import com.valhalla.presentation.plan.PlanFeedCards;
 import com.valhalla.presentation.shared.AvatarUrlPolicy;
@@ -55,9 +56,6 @@ public class ProfileController {
   private static final String VIEW_CHANGE_PASSWORD = "pages/profile/change-password";
   private static final String VIEW_ERROR = "pages/error";
   private static final String REDIRECT_PROFILE = "redirect:/profile/";
-
-  private static final String UNAVAILABLE_TITLE = "Este perfil no está disponible";
-  private static final String UNAVAILABLE_MESSAGE = "La cuenta no existe o está desactivada.";
 
   private final UserService userService;
   private final PlanService planService;
@@ -177,7 +175,7 @@ public class ProfileController {
     User me = sessionUser(authentication);
     if (!AvatarUrlPolicy.isValid(form.getAvatarUrl())) {
       // Solo https:// o la galeria /images/avatars — corta javascript:/data:/http.
-      bindingResult.rejectValue("avatarUrl", null, AvatarUrlPolicy.REJECT_MESSAGE);
+      bindingResult.rejectValue("avatarUrl", null, AvatarUrlPolicy.rejectMessage());
     }
     if (bindingResult.hasErrors()) {
       // Re-rende el editor con todos los errores de campo juntos: el form ya trae lo
@@ -224,7 +222,11 @@ public class ProfileController {
       form.getNewPassword()
     );
     if (!changed) {
-      bindingResult.rejectValue("currentPassword", null, "La contraseña actual no es correcta");
+      bindingResult.rejectValue(
+        "currentPassword",
+        null,
+        Texts.get("profile.password.current.wrong")
+      );
       return new ModelAndView(VIEW_CHANGE_PASSWORD);
     }
     userSessions.closeOthersOf(authentication.getName(), session.getId());
@@ -264,7 +266,7 @@ public class ProfileController {
   private void saveTheme(String theme, Authentication authentication) {
     User me = sessionUser(authentication);
     if (!User.isValidTheme(theme)) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese tema no es válido.");
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Texts.get("profile.theme.invalid"));
     }
     userService.updateThemePreference(me.getId(), theme);
   }
@@ -363,7 +365,7 @@ public class ProfileController {
     );
     model.put("profilePlans", publicPlanCards(publicPlansOf(owner), bookmarkedPlanIds));
     String profileName = displayName(owner);
-    String description = "Perfil de " + profileName + " en PlanIt. Descubrí sus planes públicos.";
+    String description = Texts.get("profile.view.description", profileName);
     model.put("pageTitle", profileName);
     model.put("ogTitle", profileName);
     model.put("ogType", "profile");
@@ -429,7 +431,12 @@ public class ProfileController {
   private static ModelAndView unavailable() {
     return new ModelAndView(
       VIEW_ERROR,
-      Map.of("errorTitle", UNAVAILABLE_TITLE, "error", UNAVAILABLE_MESSAGE),
+      Map.of(
+        "errorTitle",
+        Texts.get("profile.unavailable.title"),
+        "error",
+        Texts.get("profile.unavailable.message")
+      ),
       HttpStatus.NOT_FOUND
     );
   }

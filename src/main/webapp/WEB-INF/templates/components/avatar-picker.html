@@ -17,14 +17,14 @@
        Va dentro del form (th:object): lee sus errores. savedValue es el avatar guardado. -->
 
   <div role="group" aria-labelledby="avatar-label">
-    <span id="avatar-label" class="field-label">Avatar</span>
+    <span id="avatar-label" class="field-label">[[#{profile.avatar.label}]]</span>
     <div class="flex flex-wrap items-center gap-3">
       <!-- aria-pressed marca la opcion activa segun el valor actual; el anillo sale de ahi (.avatar-choice). -->
       <button type="button" data-avatar-value=""
         class="avatar-choice bg-secondary font-serif text-xl font-bold text-black"
         th:attr="aria-pressed=${#strings.isEmpty(#strings.trim(currentValue))} ? 'true' : 'false',
-                 aria-label=|Sin imagen, con tu inicial: ${initial}|"
-        title="Sin imagen" th:text="${initial}">U</button>
+                 aria-label=#{profile.avatar.none.label(${initial})}"
+        th:title="#{profile.avatar.none}" th:text="${initial}">U</button>
 
       <!-- overflow-hidden + img que llena el boton: el preflight de Tailwire pone max-width:100%
            en los img, y con la clase h-14 del img el alto no la pisaba -> ovalo (52x56 dentro del
@@ -32,19 +32,19 @@
       <button type="button" data-avatar-value="/images/avatars/avatar-1.svg"
         class="avatar-choice"
         th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-1.svg'} ? 'true' : 'false'">
-        <img src="/images/avatars/avatar-1.svg" alt="Avatar 1" class="h-full w-full object-cover" />
+        <img src="/images/avatars/avatar-1.svg" th:alt="#{profile.avatar.option(1)}" class="h-full w-full object-cover" />
       </button>
 
       <button type="button" data-avatar-value="/images/avatars/avatar-2.svg"
         class="avatar-choice"
         th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-2.svg'} ? 'true' : 'false'">
-        <img src="/images/avatars/avatar-2.svg" alt="Avatar 2" class="h-full w-full object-cover" />
+        <img src="/images/avatars/avatar-2.svg" th:alt="#{profile.avatar.option(2)}" class="h-full w-full object-cover" />
       </button>
 
       <button type="button" data-avatar-value="/images/avatars/avatar-3.svg"
         class="avatar-choice"
         th:attr="aria-pressed=${currentValue == '/images/avatars/avatar-3.svg'} ? 'true' : 'false'">
-        <img src="/images/avatars/avatar-3.svg" alt="Avatar 3" class="h-full w-full object-cover" />
+        <img src="/images/avatars/avatar-3.svg" th:alt="#{profile.avatar.option(3)}" class="h-full w-full object-cover" />
       </button>
     </div>
   </div>
@@ -55,12 +55,12 @@
     th:attr="value=${currentValue != null ? currentValue : ''}" />
 
   <div>
-    <label for="avatarUrlText" class="field-label">URL de una imagen propia (opcional)</label>
+    <label for="avatarUrlText" class="field-label">[[#{profile.avatar.custom}]]</label>
     <input type="text" id="avatarUrlText" inputmode="url" autocomplete="off"
       th:attr="value=${isCustom ? currentValue : ''},
                aria-invalid=${rejected ? 'true' : null},
                aria-describedby=${rejected ? 'avatarUrl-error' : null}"
-      placeholder="https://…"
+      th:placeholder="#{profile.avatar.custom.placeholder}"
       class="field" />
     <span id="avatarUrl-error" th:if="${rejected}" th:errors="*{avatarUrl}"
       class="mt-1 block text-sm text-red-600"></span>
