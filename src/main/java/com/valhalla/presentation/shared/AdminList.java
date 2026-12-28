@@ -1,6 +1,7 @@
 package com.valhalla.presentation.shared;
 
 import com.valhalla.domain.paging.ResultPage;
+import com.valhalla.language.Texts;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -46,9 +47,31 @@ public record AdminList<T>(String path, Map<String, String> filters, ResultPage<
 
   /** "120 usuarios", "26–50 de 120 usuarios" o "3 usuarios · 120 en total", según el caso. */
   public String summary(String one, String many) {
-    String range = results.pages() > 1 ? results.first() + "–" + results.last() + " de " : "";
-    String found = results.matches() + " " + (results.matches() == 1 ? one : many);
-    return range + found + (filtered() ? " · " + results.total() + " en total" : "");
+    String unit = results.matches() == 1 ? one : many;
+    boolean paged = results.pages() > 1;
+    if (paged && filtered()) {
+      return Texts.get(
+        "admin.list.summary-paged-filtered",
+        results.first(),
+        results.last(),
+        results.matches(),
+        unit,
+        results.total()
+      );
+    }
+    if (paged) {
+      return Texts.get(
+        "admin.list.summary-paged",
+        results.first(),
+        results.last(),
+        results.matches(),
+        unit
+      );
+    }
+    if (filtered()) {
+      return Texts.get("admin.list.summary-filtered", results.matches(), unit, results.total());
+    }
+    return Texts.get("admin.list.summary", results.matches(), unit);
   }
 
   /** Filtros y página actuales como query string, o {@code null} si es la primera sin filtrar. */

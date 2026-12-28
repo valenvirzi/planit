@@ -1,14 +1,14 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head(${isEdit} ? 'Editar usuario - PlanIt' : 'Nuevo usuario - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(${isEdit} ? #{admin.user-form.edit-page-title} : #{admin.user-form.new-page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 flex items-center justify-center p-4">
     <div class="w-full max-w-md panel p-6 sm:p-8">
       <h1 class="mb-6 text-2xl font-semibold text-gray-900"
-        th:text="${isEdit} ? 'Editar usuario' : 'Nuevo usuario'">Usuario</h1>
+        th:text="${isEdit} ? #{admin.user-form.edit-title} : #{admin.users.new}">Usuario</h1>
 
       <!-- Los errores van en cada campo, y el foco al primero por corregir (layouts/base). -->
       <form id="user-form" th:object="${userForm}"
@@ -18,14 +18,14 @@
 
         <div class="flex gap-4 max-[20rem]:flex-col">
           <div class="min-w-0 flex-1">
-            <label for="firstName" class="field-label">Nombre</label>
+            <label for="firstName" class="field-label">[[#{admin.user-form.first-name}]]</label>
             <input type="text" id="firstName" th:attr="aria-invalid=${#fields.hasErrors('firstName')}, aria-describedby=${#fields.hasErrors('firstName')} ? 'firstName-error'" th:field="*{firstName}" autocomplete="off" required autofocus
               class="field" />
             <span id="firstName-error" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"
               class="mt-1 block text-sm text-red-600"></span>
           </div>
           <div class="min-w-0 flex-1">
-            <label for="lastName" class="field-label">Apellido</label>
+            <label for="lastName" class="field-label">[[#{admin.user-form.last-name}]]</label>
             <input type="text" id="lastName" th:attr="aria-invalid=${#fields.hasErrors('lastName')}, aria-describedby=${#fields.hasErrors('lastName')} ? 'lastName-error'" th:field="*{lastName}" autocomplete="off" required
               class="field" />
             <span id="lastName-error" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"
@@ -34,7 +34,7 @@
         </div>
 
         <div class="mt-4">
-          <label for="email" class="field-label">Correo</label>
+          <label for="email" class="field-label">[[#{admin.users.email}]]</label>
           <input type="email" id="email" th:attr="aria-invalid=${#fields.hasErrors('email')}, aria-describedby=${#fields.hasErrors('email')} ? 'email-error'" th:field="*{email}" autocomplete="off" required
             class="field" />
           <span id="email-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
@@ -42,12 +42,12 @@
         </div>
 
         <div class="mt-4">
-          <label for="role" class="field-label">Rol</label>
+          <label for="role" class="field-label">[[#{admin.users.role}]]</label>
           <select id="role" th:attr="aria-invalid=${#fields.hasErrors('role')}, aria-describedby=${#fields.hasErrors('role')} ? 'role-error'" th:field="*{role}" required
             class="field">
-            <option value="">Elegí un rol</option>
-            <option value="USER">Usuario</option>
-            <option value="ADMIN">Administrador</option>
+            <option value="">[[#{admin.user-form.role-placeholder}]]</option>
+            <option value="USER">[[#{admin.users.role.user}]]</option>
+            <option value="ADMIN">[[#{admin.users.role.admin}]]</option>
           </select>
           <span id="role-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"
             class="mt-1 block text-sm text-red-600"></span>
@@ -55,10 +55,11 @@
 
         <div class="mt-6 flex flex-wrap gap-3">
           <button type="submit" id="btn-create" class="btn-app flex-1"
-            th:text="${isEdit} ? 'Guardar' : 'Crear'">Guardar</button>
+            th:data-saving="#{admin.user-form.saving}"
+            th:text="${isEdit} ? #{admin.user-form.save} : #{admin.user-form.create}">Guardar</button>
           <a th:href="@{/admin/users} + ${from == null ? '' : '?' + from}"
             class="btn-app btn-app--neutral flex-1">
-            Cancelar
+            [[#{common.cancel}]]
           </a>
         </div>
       </form>
@@ -71,7 +72,7 @@
         const label = button.textContent;
         const setSending = function (sending) {
           button.disabled = sending;
-          button.textContent = sending ? 'Guardando…' : label;
+          button.textContent = sending ? button.dataset.saving : label;
         };
         document.getElementById('user-form').addEventListener('submit', function () { setSending(true); });
         window.addEventListener('pageshow', function () { setSending(false); });

@@ -1,17 +1,17 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Planes - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{admin.plans.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
     <div class="mx-auto max-w-6xl" th:with="back=${from == null ? '' : '?from=' + #uris.escapeQueryParam(from)}">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Planes</h1>
+        <h1 class="text-2xl font-semibold text-gray-900">[[#{layout.nav.admin.plans}]]</h1>
         <a th:href="@{/admin/plans/new}" class="btn-app">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-          Nuevo plan
+          [[#{admin.plans.new}]]
         </a>
       </div>
 
@@ -20,53 +20,53 @@
       <form method="get" th:action="@{/admin/plans}"
         class="mb-4 grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
         <label class="field-label col-span-2 mb-0! md:min-w-52 md:flex-1">
-          Buscar
+          [[#{admin.filter.search}]]
           <input type="search" name="q" th:value="${list.filters()['q']}" maxlength="100"
-            placeholder="Plan o dueño"
+            th:placeholder="#{admin.plans.search-placeholder}"
             class="field mt-1" />
         </label>
 
         <label class="field-label mb-0! max-[15rem]:col-span-2">
-          Visibilidad
+          [[#{admin.plans.visibility}]]
           <select name="visibility" class="field mt-1">
-            <option value="">Todas</option>
-            <option value="public" th:selected="${list.filters()['visibility'] == 'public'}">Público</option>
-            <option value="private" th:selected="${list.filters()['visibility'] == 'private'}">Privado</option>
+            <option value="">[[#{admin.filter.all-feminine}]]</option>
+            <option value="public" th:selected="${list.filters()['visibility'] == 'public'}">[[#{admin.plans.visibility.public}]]</option>
+            <option value="private" th:selected="${list.filters()['visibility'] == 'private'}">[[#{admin.plans.visibility.private}]]</option>
           </select>
         </label>
 
         <label class="field-label mb-0! max-[15rem]:col-span-2">
-          Estado
+          [[#{admin.filter.status}]]
           <select name="status" class="field mt-1">
-            <option value="">Todos</option>
-            <option value="active" th:selected="${list.filters()['status'] == 'active'}">Activo</option>
-            <option value="inactive" th:selected="${list.filters()['status'] == 'inactive'}">Inactivo</option>
+            <option value="">[[#{admin.filter.all}]]</option>
+            <option value="active" th:selected="${list.filters()['status'] == 'active'}">[[#{admin.status.active}]]</option>
+            <option value="inactive" th:selected="${list.filters()['status'] == 'inactive'}">[[#{admin.status.inactive}]]</option>
           </select>
         </label>
 
         <button type="submit" class="btn-app btn-app--neutral col-span-2 md:col-span-1">
-          Buscar
+          [[#{admin.filter.search}]]
         </button>
 
         <a th:if="${list.filtered()}" th:href="@{/admin/plans}"
           class="btn-link col-span-2 justify-self-center md:col-span-1">
-          Limpiar
+          [[#{admin.filter.clear}]]
         </a>
       </form>
 
-      <p th:replace="~{components/admin-list :: count('plan', 'planes')}"></p>
+      <p th:replace="~{components/admin-list :: count(#{admin.plans.count-one}, #{admin.plans.count-many})}"></p>
 
       <!-- En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
       <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
         <table class="table-app table-app--cards">
         <thead>
           <tr>
-            <th>Plan</th>
-            <th>Dueño</th>
-            <th>Visibilidad</th>
-            <th>Estado</th>
-            <th class="text-right!">Participantes</th>
-            <th class="text-right!">Acciones</th>
+            <th>[[#{admin.plans.column.plan}]]</th>
+            <th>[[#{admin.plans.column.owner}]]</th>
+            <th>[[#{admin.plans.visibility}]]</th>
+            <th>[[#{admin.filter.status}]]</th>
+            <th class="text-right!">[[#{admin.plans.column.participants}]]</th>
+            <th class="text-right!">[[#{admin.column.actions}]]</th>
           </tr>
         </thead>
         <tbody>
@@ -74,50 +74,51 @@
             <td class="table-app-primary lg:min-w-44">
               <a th:href="@{/admin/plans/{id}(id=${p.id})} + ${back}" class="link font-medium" th:text="${p.name}">name</a>
             </td>
-            <td data-label="Dueño" class="text-gray-700" th:with="owner=${p.administrator}"
+            <td th:data-label="#{admin.plans.column.owner}" class="text-gray-700" th:with="owner=${p.administrator}"
               th:text="${owner == null ? '—' : #strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}">owner</td>
-            <td data-label="Visibilidad">
-              <span th:if="${p.isPublic}" class="badge-app badge-app--ok">Público</span>
-              <span th:unless="${p.isPublic}" class="badge-app">Privado</span>
+            <td th:data-label="#{admin.plans.visibility}">
+              <span th:if="${p.isPublic}" class="badge-app badge-app--ok">[[#{admin.plans.visibility.public}]]</span>
+              <span th:unless="${p.isPublic}" class="badge-app">[[#{admin.plans.visibility.private}]]</span>
             </td>
-            <td data-label="Estado">
-              <span th:if="${p.active}" class="badge-app badge-app--ok">Activo</span>
-              <span th:unless="${p.active}" class="badge-app">Inactivo</span>
+            <td th:data-label="#{admin.filter.status}">
+              <span th:if="${p.active}" class="badge-app badge-app--ok">[[#{admin.status.active}]]</span>
+              <span th:unless="${p.active}" class="badge-app">[[#{admin.status.inactive}]]</span>
             </td>
-            <td data-label="Participantes" class="text-right tabular-nums text-gray-700"
+            <td th:data-label="#{admin.plans.column.participants}" class="text-right tabular-nums text-gray-700"
               th:text="${participantCounts[p.id]}">0</td>
             <td class="table-app-actions">
               <div class="cell-actions">
-                <a th:href="@{/admin/plans/{id}/edit(id=${p.id})} + ${back}" th:attr="aria-label=|Editar ${p.name}|"
+                <a th:href="@{/admin/plans/{id}/edit(id=${p.id})} + ${back}" th:aria-label="#{admin.action.edit-item(${p.name})}"
                   class="btn-app btn-app--neutral btn-app--sm">
-                  Editar
+                  [[#{admin.action.edit}]]
                 </a>
                 <!-- El form manda el estado destino, no el actual: un solo boton sirve para las dos
                      direcciones. Solo desactivar pregunta antes. El color del estado lo lleva el badge, no el boton. -->
                 <form th:action="@{/admin/plans/{id}/toggle-active(id=${p.id})}" method="POST"
-                  th:data-confirm-title="${p.active ? '¿Desactivar ' + p.name + '?' : null}"
-                  data-confirm-message="Sale de los listados y el link deja de abrir. Quienes son parte del plan lo siguen viendo y reciben un aviso."
-                  data-confirm-action="Desactivar"
-                  data-confirm-reason="Motivo (opcional)" data-confirm-reason-hint="Lo lee solo el dueño del plan."
+                  th:data-confirm-title="${p.active} ? #{admin.plans.deactivate.title(${p.name})} : null"
+                  th:data-confirm-message="#{admin.plans.deactivate.message}"
+                  th:data-confirm-action="#{admin.action.deactivate}"
+                  th:data-confirm-reason="#{admin.plans.deactivate.reason}"
+                  th:data-confirm-reason-hint="#{admin.plans.deactivate.reason-hint}"
                   th:onsubmit="${p.active} ? 'return false' : null">
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
                   <input type="hidden" name="active" th:value="${!p.active}" />
                   <input type="hidden" name="reason" th:if="${p.active}" />
                   <button type="submit" class="btn-app btn-app--quiet btn-app--sm min-w-26"
-                    th:attr="aria-label=|${p.active ? 'Desactivar' : 'Activar'} ${p.name}|"
-                    th:text="${p.active} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                    th:aria-label="${p.active} ? #{admin.action.deactivate-item(${p.name})} : #{admin.action.activate-item(${p.name})}"
+                    th:text="${p.active} ? #{admin.action.deactivate} : #{admin.action.activate}">Desactivar</button>
                 </form>
                 <form th:action="@{/admin/plans/{id}/delete(id=${p.id})}" method="POST"
-                  th:data-confirm-title="|¿Eliminar ${p.name}?|"
-                  data-confirm-message="El plan se elimina también para quienes participan. No se puede deshacer."
-                  data-confirm-action="Eliminar" onsubmit="return false">
+                  th:data-confirm-title="#{admin.action.delete-confirm(${p.name})}"
+                  th:data-confirm-message="#{admin.plans.delete.message}"
+                  th:data-confirm-action="#{admin.action.delete}" onsubmit="return false">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-                  <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
+                  <button type="submit" th:aria-label="#{admin.action.delete-item(${p.name})}"
                     class="btn-app btn-app--danger btn-app--sm">
-                    Eliminar
+                    [[#{admin.action.delete}]]
                   </button>
                 </form>
               </div>
@@ -129,7 +130,7 @@
 
       <nav th:replace="~{components/admin-list :: pages}"></nav>
 
-      <div th:replace="~{components/admin-list :: empty('Todavía no hay planes.', 'No encontramos planes con esos filtros.')}"></div>
+      <div th:replace="~{components/admin-list :: empty(#{admin.plans.empty}, #{admin.plans.empty-filtered})}"></div>
     </div>
 
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>

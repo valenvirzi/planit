@@ -1,23 +1,23 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Lugares - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{admin.places.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
     <div id="places-app" v-cloak class="mx-auto max-w-6xl" th:attr="data-error=${error}"
       th:with="back=${from == null ? '' : '?from=' + #uris.escapeQueryParam(from)}">
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Lugares</h1>
+      <div v-pre class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold text-gray-900">[[#{layout.nav.admin.places}]]</h1>
         <div class="flex flex-wrap items-center gap-2">
           <a th:href="@{/admin/places/import}" class="btn-app btn-app--neutral">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
-            Importar del mapa
+            [[#{admin.places.import}]]
           </a>
           <a th:href="@{/admin/places/new}" class="btn-app">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-            Nuevo lugar
+            [[#{admin.places.new}]]
           </a>
         </div>
       </div>
@@ -27,16 +27,16 @@
       <form v-pre method="get" th:action="@{/admin/places}"
         class="mb-4 grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
         <label class="field-label col-span-2 mb-0! md:min-w-52 md:flex-1">
-          Buscar
+          [[#{admin.filter.search}]]
           <input type="search" name="q" th:value="${list.filters()['q']}" maxlength="100"
-            placeholder="Nombre o dirección"
+            th:placeholder="#{admin.places.search-placeholder}"
             class="field mt-1" />
         </label>
 
         <label class="field-label col-span-2 mb-0! sm:col-span-1">
-          Categoría
+          [[#{admin.places.category}]]
           <select name="category" class="field mt-1">
-            <option value="">Todas</option>
+            <option value="">[[#{admin.filter.all-feminine}]]</option>
             <option th:each="c : ${categories}" th:value="${c.name()}"
               th:text="${@categoryLabels.of(c)}"
               th:selected="${c.name() == list.filters()['category']}">Categoría</option>
@@ -44,27 +44,27 @@
         </label>
 
         <button type="submit" class="btn-app btn-app--neutral col-span-2 sm:col-span-1">
-          Buscar
+          [[#{admin.filter.search}]]
         </button>
 
         <a th:if="${list.filtered()}" th:href="@{/admin/places}"
           class="btn-link col-span-2 justify-self-center md:col-span-1">
-          Limpiar
+          [[#{admin.filter.clear}]]
         </a>
       </form>
 
-      <p th:replace="~{components/admin-list :: count('lugar', 'lugares')}"></p>
+      <p th:replace="~{components/admin-list :: count(#{admin.places.count-one}, #{admin.places.count-many})}"></p>
 
       <!-- En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
       <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
         <table class="table-app table-app--cards">
-        <thead>
+        <thead v-pre>
           <tr>
-            <th>Nombre</th>
-            <th>Categoría</th>
-            <th>Dirección</th>
-            <th>Imagen</th>
-            <th class="text-right!">Acciones</th>
+            <th>[[#{admin.column.name}]]</th>
+            <th>[[#{admin.places.category}]]</th>
+            <th>[[#{admin.places.address}]]</th>
+            <th>[[#{admin.places.image}]]</th>
+            <th class="text-right!">[[#{admin.column.actions}]]</th>
           </tr>
         </thead>
         <!-- v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
@@ -72,12 +72,12 @@
         <tbody v-pre>
           <tr th:each="p : ${list.items()}" th:with="plans=${planCounts[p.id]}">
             <td class="table-app-primary font-medium text-gray-900 lg:min-w-44" th:text="${p.name}">name</td>
-            <td data-label="Categoría">
+            <td th:data-label="#{admin.places.category}">
               <span class="place-category-label font-medium sm:whitespace-nowrap" th:style="${@categoryLabels.colorStyle(p.category)}"
                 th:text="${@categoryLabels.of(p.category)}">category</span>
             </td>
-            <td data-label="Dirección" class="text-gray-700 lg:min-w-44" th:text="${#strings.isEmpty(p.address) ? '—' : p.address}">address</td>
-            <td data-label="Imagen">
+            <td th:data-label="#{admin.places.address}" class="text-gray-700 lg:min-w-44" th:text="${#strings.isEmpty(p.address) ? '—' : p.address}">address</td>
+            <td th:data-label="#{admin.places.image}">
               <!-- La foto puede ser de un host caido: vuelve al dibujo del catalogo en vez del icono
                    roto. alt vacio: el nombre ya esta en la fila. -->
               <img th:src="${p.imageUrl ?: '/images/place-placeholder.svg'}" alt=""
@@ -87,32 +87,33 @@
             </td>
             <td class="table-app-actions">
               <div class="cell-actions">
-                <a th:href="@{/admin/places/{id}/edit(id=${p.id})} + ${back}" th:attr="aria-label=|Editar ${p.name}|"
+                <a th:href="@{/admin/places/{id}/edit(id=${p.id})} + ${back}" th:aria-label="#{admin.action.edit-item(${p.name})}"
                   class="btn-app btn-app--neutral btn-app--sm">
-                  Editar
+                  [[#{admin.action.edit}]]
                 </a>
                 <!-- Un lugar en uso no se puede borrar, y se dice antes de preguntar. El
                      motivo va escrito: un title no se ve con el dedo ni lo lee un botón deshabilitado. -->
                 <button th:if="${plans != null}" type="button" disabled
-                  th:attr="aria-label=|Eliminar ${p.name}|,aria-describedby=|in-use-${p.id}|"
+                  th:aria-label="#{admin.action.delete-item(${p.name})}"
+                  th:aria-describedby="|in-use-${p.id}|"
                   class="btn-app btn-app--danger btn-app--sm">
-                  Eliminar
+                  [[#{admin.action.delete}]]
                 </button>
                 <form th:if="${plans == null}" th:action="@{/admin/places/{id}/delete(id=${p.id})}" method="POST"
-                  th:data-confirm-title="|¿Eliminar ${p.name}?|"
-                  data-confirm-message="El lugar sale del catálogo. No se puede deshacer."
-                  data-confirm-action="Eliminar" onsubmit="return false">
+                  th:data-confirm-title="#{admin.action.delete-confirm(${p.name})}"
+                  th:data-confirm-message="#{admin.places.delete.message}"
+                  th:data-confirm-action="#{admin.action.delete}" onsubmit="return false">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-                  <button type="submit" th:attr="aria-label=|Eliminar ${p.name}|"
+                  <button type="submit" th:aria-label="#{admin.action.delete-item(${p.name})}"
                     class="btn-app btn-app--danger btn-app--sm">
-                    Eliminar
+                    [[#{admin.action.delete}]]
                   </button>
                 </form>
               </div>
               <p th:if="${plans != null}" th:id="|in-use-${p.id}|" class="mt-2 text-sm text-gray-600 sm:text-right"
-                th:text="|Está en ${plans == 1 ? '1 plan' : plans + ' planes'}: no se puede eliminar.|">Está en un plan</p>
+                th:text="#{admin.places.in-use(${plans})}">Está en un plan</p>
             </td>
           </tr>
         </tbody>
@@ -121,7 +122,7 @@
 
       <nav th:replace="~{components/admin-list :: pages}"></nav>
 
-      <div th:replace="~{components/admin-list :: empty('Todavía no hay lugares.', 'No encontramos lugares con esos filtros.')}"></div>
+      <div th:replace="~{components/admin-list :: empty(#{admin.places.empty}, #{admin.places.empty-filtered})}"></div>
     </div>
 
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>

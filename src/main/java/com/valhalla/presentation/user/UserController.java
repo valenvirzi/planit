@@ -8,6 +8,7 @@ import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
 import com.valhalla.infrastructure.security.ProgrammaticSignIn;
 import com.valhalla.infrastructure.security.UserSessions;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.AdminList;
 import com.valhalla.presentation.shared.ListReturn;
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,7 +51,6 @@ public class UserController {
   private static final String ATTR_CURRENT_USER_EMAIL = "currentUserEmail";
   private static final String ATTR_GENERATED_PASSWORD = "generatedPassword";
   private static final String ATTR_GENERATED_PASSWORD_EMAIL = "generatedPasswordEmail";
-  private static final String ERROR_EMAIL_TAKEN = "Ese correo ya está registrado.";
 
   private final UserService userService;
   private final PlanService planService;
@@ -150,12 +150,12 @@ public class UserController {
         userForm.getLastName()
       );
     } catch (UserAlreadyExists e) {
-      bindingResult.rejectValue("email", "email.taken", ERROR_EMAIL_TAKEN);
+      bindingResult.rejectValue("email", "email.taken", Texts.get("auth.register.taken"));
       return renderForm(userForm, null);
     }
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD, password);
     redirectAttributes.addFlashAttribute(ATTR_GENERATED_PASSWORD_EMAIL, userForm.getEmail());
-    return confirmed(REDIRECT_USERS, "Usuario creado.");
+    return confirmed(REDIRECT_USERS, Texts.get("admin.users.created"));
   }
 
   @GetMapping("/{id}/edit")
@@ -196,7 +196,7 @@ public class UserController {
         userForm.getLastName()
       );
     } catch (UserAlreadyExists e) {
-      bindingResult.rejectValue("email", "email.taken", ERROR_EMAIL_TAKEN);
+      bindingResult.rejectValue("email", "email.taken", Texts.get("auth.register.taken"));
       return renderForm(userForm, id);
     }
     if (!sameAccess) {
@@ -206,7 +206,7 @@ public class UserController {
         programmaticSignIn.signIn(userForm.getEmail(), request, response);
       }
     }
-    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario actualizado.");
+    return confirmed(ListReturn.to(REDIRECT_USERS), Texts.get("admin.users.updated"));
   }
 
   @RequestMapping(value = "/{id}/deactivate", method = { RequestMethod.POST, RequestMethod.PUT })
@@ -222,7 +222,7 @@ public class UserController {
   @RequestMapping(value = "/{id}/activate", method = { RequestMethod.POST, RequestMethod.PUT })
   public ModelAndView activateUser(@PathVariable UUID id) {
     userService.activate(id);
-    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario activado.");
+    return confirmed(ListReturn.to(REDIRECT_USERS), Texts.get("admin.users.activated"));
   }
 
   @RequestMapping(
@@ -248,7 +248,7 @@ public class UserController {
     String email = userService.findById(id).getEmail();
     userService.delete(id);
     userSessions.closeAllOf(email);
-    return confirmed(ListReturn.to(REDIRECT_USERS), "Usuario eliminado.");
+    return confirmed(ListReturn.to(REDIRECT_USERS), Texts.get("admin.users.deleted"));
   }
 
   /** Cierra la cuenta en todos lados. Si es la del admin que hizo el cambio, acá sigue abierta. */

@@ -1,24 +1,27 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Usuarios - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{admin.users.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
   <main class="flex-1 px-4 py-6">
     <div id="users-app" v-cloak class="mx-auto max-w-6xl" th:attr="data-error=${error}"
+      th:data-copy-label="#{admin.users.copy}"
+      th:data-copied-label="#{admin.users.copied}"
+      th:data-copy-manual-label="#{admin.users.copy-manual}"
       th:with="back=${from == null ? '' : '?from=' + #uris.escapeQueryParam(from)}">
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-semibold text-gray-900">Usuarios</h1>
+      <div v-pre class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold text-gray-900">[[#{layout.nav.admin.users}]]</h1>
         <a th:href="@{/admin/users/new}" class="btn-app">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-          Nuevo usuario
+          [[#{admin.users.new}]]
         </a>
       </div>
 
       <div th:if="${generatedPassword}" role="status" class="mb-4 notice notice--ok">
         <p class="font-semibold" v-pre
-          th:text="|Contraseña nueva de ${generatedPasswordEmail} (se muestra una sola vez):|">Contraseña nueva</p>
+          th:text="#{admin.users.password-banner(${generatedPasswordEmail})}">Contraseña nueva</p>
         <div class="mt-2 flex flex-wrap items-center gap-2">
           <code ref="password"
             class="select-all break-all rounded bg-white px-2 py-1 font-mono text-base text-gray-900"><span v-pre th:text="${generatedPassword}">password</span></code>
@@ -33,52 +36,52 @@
       <form v-pre method="get" th:action="@{/admin/users}"
         class="mb-4 grid grid-cols-2 items-end gap-3 md:flex md:flex-wrap">
         <label class="field-label col-span-2 mb-0! md:min-w-52 md:flex-1">
-          Buscar
+          [[#{admin.filter.search}]]
           <input type="search" name="q" th:value="${list.filters()['q']}" maxlength="100"
-            placeholder="Nombre o correo"
+            th:placeholder="#{admin.users.search-placeholder}"
             class="field mt-1" />
         </label>
 
         <label class="field-label mb-0! max-[15rem]:col-span-2">
-          Rol
+          [[#{admin.users.role}]]
           <select name="role" class="field mt-1">
-            <option value="">Todos</option>
-            <option value="USER" th:selected="${list.filters()['role'] == 'USER'}">Usuario</option>
-            <option value="ADMIN" th:selected="${list.filters()['role'] == 'ADMIN'}">Administrador</option>
+            <option value="">[[#{admin.filter.all}]]</option>
+            <option value="USER" th:selected="${list.filters()['role'] == 'USER'}">[[#{admin.users.role.user}]]</option>
+            <option value="ADMIN" th:selected="${list.filters()['role'] == 'ADMIN'}">[[#{admin.users.role.admin}]]</option>
           </select>
         </label>
 
         <label class="field-label mb-0! max-[15rem]:col-span-2">
-          Estado
+          [[#{admin.filter.status}]]
           <select name="status" class="field mt-1">
-            <option value="">Todos</option>
-            <option value="active" th:selected="${list.filters()['status'] == 'active'}">Activo</option>
-            <option value="inactive" th:selected="${list.filters()['status'] == 'inactive'}">Inactivo</option>
+            <option value="">[[#{admin.filter.all}]]</option>
+            <option value="active" th:selected="${list.filters()['status'] == 'active'}">[[#{admin.status.active}]]</option>
+            <option value="inactive" th:selected="${list.filters()['status'] == 'inactive'}">[[#{admin.status.inactive}]]</option>
           </select>
         </label>
 
         <button type="submit" class="btn-app btn-app--neutral col-span-2 md:col-span-1">
-          Buscar
+          [[#{admin.filter.search}]]
         </button>
 
         <a th:if="${list.filtered()}" th:href="@{/admin/users}"
           class="btn-link col-span-2 justify-self-center md:col-span-1">
-          Limpiar
+          [[#{admin.filter.clear}]]
         </a>
       </form>
 
-      <p th:replace="~{components/admin-list :: count('usuario', 'usuarios')}"></p>
+      <p th:replace="~{components/admin-list :: count(#{admin.users.count-one}, #{admin.users.count-many})}"></p>
 
       <!-- En celular cada fila se apila como tarjeta para que las acciones queden a la vista. -->
       <div th:unless="${list.items().isEmpty()}" class="panel sm:overflow-x-auto">
         <table class="table-app table-app--cards">
-        <thead>
+        <thead v-pre>
           <tr>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Rol</th>
-            <th>Estado</th>
-            <th class="text-right!">Acciones</th>
+            <th>[[#{admin.column.name}]]</th>
+            <th>[[#{admin.users.email}]]</th>
+            <th>[[#{admin.users.role}]]</th>
+            <th>[[#{admin.filter.status}]]</th>
+            <th class="text-right!">[[#{admin.column.actions}]]</th>
           </tr>
         </thead>
         <!-- v-pre: las filas las escriben usuarios y Vue no tiene que compilarlas (ver
@@ -87,45 +90,45 @@
           <tr th:each="u : ${list.items()}"
             th:with="fullName=${#strings.trim((u.firstName != null ? u.firstName : '') + ' ' + (u.lastName != null ? u.lastName : ''))},person=${fullName == '' ? u.email : fullName}">
             <td class="table-app-primary font-medium text-gray-900 lg:min-w-32" th:text="${fullName == '' ? u.email : fullName}">name</td>
-            <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${u.email}">email</td>
-            <td data-label="Rol" class="text-gray-700" th:text="${u.role == 'ADMIN' ? 'Administrador' : 'Usuario'}">rol</td>
-            <td data-label="Estado">
-              <span th:if="${u.active}" class="badge-app badge-app--ok">Activo</span>
-              <span th:unless="${u.active}" class="badge-app">Inactivo</span>
+            <td th:data-label="#{admin.users.email}" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${u.email}">email</td>
+            <td th:data-label="#{admin.users.role}" class="text-gray-700" th:text="${u.role == 'ADMIN'} ? #{admin.users.role.admin} : #{admin.users.role.user}">rol</td>
+            <td th:data-label="#{admin.filter.status}">
+              <span th:if="${u.active}" class="badge-app badge-app--ok">[[#{admin.status.active}]]</span>
+              <span th:unless="${u.active}" class="badge-app">[[#{admin.status.inactive}]]</span>
             </td>
             <!-- El flex va en un div: en el <td> saca la celda de la tabla y la fila
                  deja de compartir alto y borde. Solo Editar lleva marco; lo demas es de apoyo y
                  lo destructivo se distingue por el rojo, no por el relleno. -->
             <td class="table-app-actions">
               <div class="cell-actions">
-                <a th:href="@{/admin/users/{id}/edit(id=${u.id})} + ${back}" th:attr="aria-label=|Editar ${u.email}|"
+                <a th:href="@{/admin/users/{id}/edit(id=${u.id})} + ${back}" th:aria-label="#{admin.action.edit-item(${u.email})}"
                   class="btn-app btn-app--neutral btn-app--sm">
-                  Editar
+                  [[#{admin.action.edit}]]
                 </a>
                 <form th:action="@{/admin/users/{id}/rotate-password(id=${u.id})}" method="POST"
                   th:if="${u.email != currentUserEmail}"
-                  th:data-confirm-title="|¿Rotar la contraseña de ${person}?|"
-                  th:data-confirm-message="|La contraseña actual de ${u.email} deja de funcionar. La nueva se muestra una sola vez, en esta página: copiala para pasársela.|"
-                  data-confirm-action="Rotar contraseña" onsubmit="return false">
+                  th:data-confirm-title="#{admin.users.rotate.title(${person})}"
+                  th:data-confirm-message="#{admin.users.rotate.message(${u.email})}"
+                  th:data-confirm-action="#{admin.users.rotate}" onsubmit="return false">
                   <input type="hidden" name="_method" value="PUT" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-                  <button type="submit" th:attr="aria-label=|Rotar contraseña: ${u.email}|"
+                  <button type="submit" th:aria-label="#{admin.users.rotate.aria(${u.email})}"
                     class="btn-app btn-app--quiet btn-app--sm">
-                    Rotar contraseña
+                    [[#{admin.users.rotate}]]
                   </button>
                 </form>
                 <form th:action="@{/admin/users/{id}/deactivate(id=${u.id})}" method="POST"
                   th:if="${u.active and u.email != currentUserEmail}"
-                  th:data-confirm-title="|¿Desactivar a ${person}?|"
+                  th:data-confirm-title="#{admin.users.deactivate.title(${person})}"
                   th:data-confirm-message="${deactivationWarnings[u.id]}"
-                  data-confirm-action="Desactivar" onsubmit="return false">
+                  th:data-confirm-action="#{admin.action.deactivate}" onsubmit="return false">
                   <input type="hidden" name="_method" value="PUT" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-                  <button type="submit" th:attr="aria-label=|Desactivar ${u.email}|"
+                  <button type="submit" th:aria-label="#{admin.action.deactivate-item(${u.email})}"
                     class="btn-app btn-app--quiet btn-app--sm min-w-26">
-                    Desactivar
+                    [[#{admin.action.deactivate}]]
                   </button>
                 </form>
                 <form th:action="@{/admin/users/{id}/activate(id=${u.id})}" method="POST"
@@ -133,22 +136,22 @@
                   <input type="hidden" name="_method" value="PUT" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-                  <button type="submit" th:attr="aria-label=|Activar ${u.email}|"
+                  <button type="submit" th:aria-label="#{admin.action.activate-item(${u.email})}"
                     class="btn-app btn-app--quiet btn-app--sm min-w-26">
-                    Activar
+                    [[#{admin.action.activate}]]
                   </button>
                 </form>
                 <form th:action="@{/admin/users/{id}/delete(id=${u.id})}" method="POST"
                   th:if="${u.email != currentUserEmail}"
-                  th:data-confirm-title="|¿Eliminar a ${person}?|"
-                  th:data-confirm-message="|Se eliminan la cuenta ${u.email} y todos sus planes. No se puede deshacer.|"
-                  data-confirm-action="Eliminar" onsubmit="return false">
+                  th:data-confirm-title="#{admin.users.delete.title(${person})}"
+                  th:data-confirm-message="#{admin.users.delete.message(${u.email})}"
+                  th:data-confirm-action="#{admin.action.delete}" onsubmit="return false">
                   <input type="hidden" name="_method" value="DELETE" />
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                   <input type="hidden" name="from" th:if="${from}" th:value="${from}" />
-                  <button type="submit" th:attr="aria-label=|Eliminar ${u.email}|"
+                  <button type="submit" th:aria-label="#{admin.action.delete-item(${u.email})}"
                     class="btn-app btn-app--danger btn-app--sm">
-                    Eliminar
+                    [[#{admin.action.delete}]]
                   </button>
                 </form>
               </div>
@@ -160,7 +163,7 @@
 
       <nav th:replace="~{components/admin-list :: pages}"></nav>
 
-      <div th:replace="~{components/admin-list :: empty('Todavía no hay usuarios.', 'No encontramos usuarios con esos filtros.')}"></div>
+      <div th:replace="~{components/admin-list :: empty(#{admin.users.empty}, #{admin.users.empty-filtered})}"></div>
     </div>
 
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>
@@ -171,15 +174,16 @@
 
       createApp({
         setup() {
-          const error = ref(document.getElementById('users-app').dataset.error || '');
+          const data = document.getElementById('users-app').dataset;
+          const error = ref(data.error || '');
           const password = ref(null);
-          const copyLabel = ref('Copiar');
+          const copyLabel = ref(data.copyLabel);
           // Sin https el navegador no expone el portapapeles: el boton lo dice y la clave queda a mano.
           const copyPassword = async () => {
             try {
               await navigator.clipboard.writeText(password.value.textContent);
-              copyLabel.value = 'Copiada';
-            } catch (failure) { copyLabel.value = 'Copiala a mano'; }
+              copyLabel.value = data.copiedLabel;
+            } catch (failure) { copyLabel.value = data.copyManualLabel; }
           };
           return { error, password, copyLabel, copyPassword };
         }
