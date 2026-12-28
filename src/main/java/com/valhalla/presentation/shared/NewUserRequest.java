@@ -6,18 +6,18 @@ import jakarta.validation.constraints.Size;
 
 public class NewUserRequest {
 
-  @NotBlank(message = "El nombre es obligatorio")
+  @NotBlank(message = "{auth.new-user.first-name.required}")
   private String firstName;
 
-  @NotBlank(message = "El apellido es obligatorio")
+  @NotBlank(message = "{auth.new-user.last-name.required}")
   private String lastName;
 
-  @NotBlank(message = "El correo es obligatorio")
-  @Email(message = "El correo no es válido")
+  @NotBlank(message = "{auth.new-user.email.required}")
+  @Email(message = "{auth.new-user.email.invalid}")
   private String email;
 
-  @NotBlank(message = "La contraseña es obligatoria")
-  @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
+  @NotBlank(message = "{auth.new-user.password.required}")
+  @Size(min = 8, message = "{auth.register.password.short}")
   private String password;
 
   public NewUserRequest() {}

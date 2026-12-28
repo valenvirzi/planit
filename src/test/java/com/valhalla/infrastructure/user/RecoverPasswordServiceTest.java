@@ -15,15 +15,19 @@ import static org.mockito.Mockito.when;
 import com.valhalla.domain.user.PasswordReset;
 import com.valhalla.domain.user.PasswordResetNotifier;
 import com.valhalla.infrastructure.security.UserSessions;
+import com.valhalla.language.Languages;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.mail.MailSendException;
 
@@ -148,5 +152,31 @@ public class RecoverPasswordServiceTest {
     assertThat(service.resetPassword(TOKEN, PASSWORD), is(false));
 
     verifyNoInteractions(sessions, notifier);
+  }
+
+  /** El correo sale en otro hilo: tiene que conservar el idioma que tenía el pedido. */
+  @Test
+  public void shouldCarryTheRequestLanguageToTheMailQueue() {
+    AtomicReference<Locale> seen = new AtomicReference<>();
+    when(tokens.issue(EMAIL)).thenReturn(Optional.of(TOKEN));
+    org.mockito.Mockito
+      .doAnswer(invocation -> {
+        seen.set(Languages.current());
+        return null;
+      })
+      .when(notifier)
+      .sendResetLink(EMAIL, TOKEN, PasswordReset.VALIDITY);
+
+    LocaleContextHolder.setLocale(Languages.ENGLISH);
+    try {
+      service.requestLink(EMAIL);
+    } finally {
+      LocaleContextHolder.resetLocaleContext();
+    }
+
+    queue.getFirst().run();
+
+    assertThat(seen.get(), is(Languages.ENGLISH));
+    assertThat(LocaleContextHolder.getLocaleContext(), is(org.hamcrest.Matchers.nullValue()));
   }
 }

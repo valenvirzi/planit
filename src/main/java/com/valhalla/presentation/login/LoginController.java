@@ -104,7 +104,7 @@ public class LoginController {
       );
       return new ModelAndView(REDIRECT_LOGIN);
     } catch (UserAlreadyExists e) {
-      return renderNewUserWithError(newUserData, "Ese correo ya está registrado.");
+      return renderNewUserWithError(newUserData, Texts.get("auth.register.taken"));
     }
   }
 
@@ -116,10 +116,7 @@ public class LoginController {
   }
 
   private ModelAndView renderNewUserWithError(NewUserRequest newUserData) {
-    return renderNewUserWithError(
-      newUserData,
-      "Revisá los datos del usuario: hay campos vacíos o inválidos."
-    );
+    return renderNewUserWithError(newUserData, Texts.get("auth.new-user.invalid"));
   }
 
   private ModelAndView renderNewUserWithError(NewUserRequest newUserData, String message) {
