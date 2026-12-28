@@ -9,3 +9,6 @@
   in the menu is kept in a cookie and not in the account, so it also works without one.
 - What visitors write is never translated.
 - The original logo stays: a redrawn one was tried and discarded.
+- Toasts are reserved for destructive actions, security or permission changes, and submissions whose
+  effect is not already obvious on screen. Frequent actions that update the UI directly do not show a
+  toast.

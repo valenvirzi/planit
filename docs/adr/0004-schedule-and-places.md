@@ -9,3 +9,4 @@
 - Creating places straight from the import map never touches one that already exists: an admin may have
   edited it.
 - OpenStreetMap is queried only when an admin asks for it. Moving the map reads what is already saved.
+- The user calendar is read-only and shows only plans you own or joined, never pending invitations.
