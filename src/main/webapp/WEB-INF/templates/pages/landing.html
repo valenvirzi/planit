@@ -147,12 +147,11 @@
                  producto ni la ciudad: "Buenos Aires" recién aparecía al 69% de la página. -->
             <h1 id="hero-title"
               class="hero-title max-w-[18ch] font-serif text-4xl font-bold leading-tight text-balance max-[15rem]:text-2xl sm:text-5xl lg:text-6xl">
-              Armá el itinerario de tu día en Buenos Aires y compartilo con un link
+              [[#{landing.hero.title}]]
             </h1>
 
             <p class="mt-6 max-w-[46ch] text-lg text-gray-600 text-pretty">
-              Buscás lugares en el mapa, armás el plan con horarios y se lo pasás al grupo con un
-              link. Si el plan es público, lo abren sin cuenta.
+              [[#{landing.hero.lead}]]
             </p>
 
             <!-- Una sola acción rellena arriba del fold. Los dos links de abajo son el camino
@@ -160,11 +159,11 @@
             <div class="mt-8">
               <a th:unless="${authenticated}" th:href="@{/auth/register}"
                 class="btn-cta">
-                Crear cuenta gratis
+                [[#{layout.nav.sign-up}]]
               </a>
               <a th:if="${authenticated}" th:href="@{/explore}"
                 class="btn-cta">
-                Explorar lugares
+                [[#{layout.nav.explore}]]
               </a>
             </div>
 
@@ -177,19 +176,19 @@
             <div class="mt-3 flex flex-wrap items-center gap-x-4">
               <a th:unless="${authenticated}" th:href="@{/for-you}"
                 class="btn-link focus-ring">
-                Ver planes públicos
+                [[#{landing.hero.public-plans}]]
               </a>
               <a th:unless="${authenticated}" th:href="@{/auth/login}"
                 class="btn-link focus-ring">
-                Iniciar sesión
+                [[#{layout.nav.sign-in}]]
               </a>
               <a th:if="${authenticated and not isAdmin}" th:href="@{/plans}"
                 class="btn-link focus-ring">
-                Mis planes
+                [[#{layout.nav.my-plans}]]
               </a>
               <a th:if="${authenticated and isAdmin}" th:href="@{/admin/users}"
                 class="btn-link focus-ring">
-                Administrar usuarios
+                [[#{landing.hero.manage-users}]]
               </a>
             </div>
           </div>
@@ -204,9 +203,7 @@
           <figure class="rounded-2xl border border-gray-200 bg-white p-3">
             <div class="rounded-lg bg-gray-50 p-3">
               <div class="flex items-center justify-between gap-3 max-[20rem]:flex-wrap">
-                <p class="font-serif text-2xl text-gray-900 max-[15rem]:text-lg" th:text="${heroPlanTitle} ?: 'Un sábado por Buenos Aires'">
-                  Un sábado por Buenos Aires
-                </p>
+                <p class="font-serif text-2xl text-gray-900 max-[15rem]:text-lg" th:text="${heroPlanTitle} ?: #{landing.hero.default-title}"></p>
                 <!-- El chip de estado no puede vestirse con el relleno sólido del CTA: arriba del
                      fold quedaban dos formas #004aad y el chip se leía como un botón que no hace
                      nada. El relleno sólido es solo de .btn-cta. -->
@@ -219,7 +216,7 @@
                     <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
                     <circle cx="9" cy="7" r="4" />
                   </svg>
-                  Público
+                  [[#{landing.hero.public}]]
                 </span>
               </div>
 
@@ -231,7 +228,7 @@
 
               <!-- Con el modelo vacío la tarjeta no promete paradas que no muestra. -->
               <p class="mt-3 text-sm text-gray-500" th:if="${#lists.isEmpty(heroItinerary)}">
-                Todavía no hay paradas para mostrar en este ejemplo.
+                [[#{landing.hero.empty}]]
               </p>
 
               <!-- Debajo de sm brand.css corta el mock en dos paradas para que el h1 y el CTA
@@ -240,32 +237,26 @@
                    escucha cuentan lo mismo (el figcaption sigue describiendo el itinerario
                    entero, que es el que está en el DOM). -->
               <p class="mt-2 text-sm text-gray-500 sm:hidden"
-                th:if="${heroItinerary != null and #lists.size(heroItinerary) > 2}">
-                +<span th:text="${#lists.size(heroItinerary) - 2}">1</span>
-                <span th:text="${#lists.size(heroItinerary) - 2 == 1} ? 'parada más' : 'paradas más'">parada más</span>:
-                <span th:text="${heroItinerary[2].time}">17:30</span> ·
-                <span th:text="${heroItinerary[2].place}">El Ateneo</span>
-              </p>
+                th:if="${heroItinerary != null and #lists.size(heroItinerary) > 2}"
+                th:text="#{landing.hero.more-stops(${#lists.size(heroItinerary) - 2}, ${heroItinerary[2].time}, ${heroItinerary[2].place})}"></p>
 
               <div class="mt-3 flex flex-wrap items-center justify-between gap-2"
                 th:if="${heroPlanUrl != null and !#lists.isEmpty(heroItinerary)}">
-                <p class="text-sm text-gray-500">Cada parada con su hora y su dirección.</p>
+                <p class="text-sm text-gray-500">[[#{landing.hero.caption}]]</p>
                 <a th:href="@{${heroPlanUrl}}" class="btn-link focus-ring text-sm">
-                  Abrilo como lo ve tu grupo
+                  [[#{landing.hero.open-example}]]
                 </a>
               </div>
 
               <p class="mt-3 text-sm text-gray-500"
                 th:if="${heroPlanUrl == null and !#lists.isEmpty(heroItinerary)}">
-                Cada parada con su hora y su dirección.
+                [[#{landing.hero.caption}]]
               </p>
             </div>
             <!-- El conteo sale del mismo modelo que dibuja la lista: si el itinerario de ejemplo
                  cambia, el texto que lo describe cambia con él. -->
-            <figcaption class="sr-only" th:if="${!#lists.isEmpty(heroItinerary)}">
-              Ejemplo de plan con <span th:text="${#lists.size(heroItinerary)}">tres</span> paradas,
-              horario y categoría por cada lugar.
-            </figcaption>
+            <figcaption class="sr-only" th:if="${!#lists.isEmpty(heroItinerary)}"
+              th:text="#{landing.hero.figcaption(${#lists.size(heroItinerary)})}"></figcaption>
           </figure>
         </div>
       </section>
@@ -280,11 +271,10 @@
         <div class="mx-auto max-w-3xl">
           <h2 id="problema-title"
             class="max-w-[38ch] font-serif text-xl font-medium text-gray-900 text-balance sm:text-2xl">
-            El plan de sábado termina siendo tres mensajes sueltos
+            [[#{landing.problem.title}]]
           </h2>
           <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty">
-            Uno propone el museo, otro el bar de siempre, el tercero responde a las tres de la
-            tarde. Al final nadie recuerda a qué hora era el café.
+            [[#{landing.problem.body}]]
           </p>
         </div>
       </section>
@@ -296,14 +286,12 @@
       <section class="landing-section bg-white px-4" aria-labelledby="beneficios-title">
         <div class="mx-auto max-w-6xl">
           <h2 id="beneficios-title" class="font-serif text-2xl font-bold text-gray-900 text-balance sm:text-3xl">
-            Qué deja de pasar cuando el plan está escrito
+            [[#{landing.benefits.title}]]
           </h2>
-          <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:if="${placeCount > 0}">
-            <span th:text="${placeCount}">10</span> lugares de Buenos Aires para empezar, de MALBA a
-            Plaza Serrano.
-          </p>
+          <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:if="${placeCount > 0}"
+            th:text="#{landing.benefits.places(${placeCount})}"></p>
           <p class="mt-4 max-w-[60ch] text-base text-gray-600 text-pretty" th:unless="${placeCount > 0}">
-            Estamos sumando los primeros lugares: en cuanto estén, aparecen acá.
+            [[#{landing.benefits.places-empty}]]
           </p>
 
           <!-- Bloques de lectura, no de acción: sin borde, sin superficie propia y sin hover.
@@ -321,10 +309,9 @@
                   <path d="M12 6v6l4 2" />
                 </svg>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Cada parada con su hora</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.benefits.time.title}]]</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                El café es a las 10 y el museo a las 13:30. El itinerario dice a qué hora es cada
-                parada antes de que alguien pregunte.
+                [[#{landing.benefits.time.body}]]
               </p>
             </article>
 
@@ -337,10 +324,9 @@
                   <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                 </svg>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Partí de un plan o del mapa</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.benefits.start.title}]]</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Un plan público se copia tal cual y queda como tuyo para editarlo, o buscás lugares
-                por categoría directo en el mapa.
+                [[#{landing.benefits.start.body}]]
               </p>
             </article>
 
@@ -354,10 +340,9 @@
                   <rect x="6" y="14" width="12" height="8" rx="1" />
                 </svg>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Listo para llevar en papel</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.benefits.print.title}]]</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                El plan se imprime o se guarda como PDF con horarios y direcciones para no depender
-                de la conexión en la calle.
+                [[#{landing.benefits.print.body}]]
               </p>
             </article>
 
@@ -370,10 +355,9 @@
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
               </span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Vos decidís quién edita</h3>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.benefits.edit.title}]]</h3>
               <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Quien recibe el link mira el plan sin cuenta, y solo lo modifican vos y quienes
-                nombres editores.
+                [[#{landing.benefits.edit.body}]]
               </p>
             </article>
           </div>
@@ -381,8 +365,7 @@
           <!-- Cierre de la sección: el plan puede llevar presupuesto estimado por persona. -->
           <p data-reveal
             class="tagline-word mt-10 max-w-[46ch] text-xl font-medium leading-snug text-gray-600 text-balance sm:mt-12 sm:text-2xl">
-            Y el plan puede llevar un presupuesto estimado por persona, así nadie pregunta cuánto
-            sale.
+            [[#{landing.benefits.budget}]]
           </p>
         </div>
       </section>
@@ -391,7 +374,7 @@
       <section class="landing-section bg-gray-100 px-4" aria-labelledby="como-title">
         <div class="mx-auto max-w-6xl">
           <h2 id="como-title" class="font-serif text-2xl font-bold text-gray-900 text-balance sm:text-3xl">
-            De cero al plan compartido en tres pasos
+            [[#{landing.steps.title}]]
           </h2>
 
           <!-- Divisores entre columnas en CSS plano (.landing-divide-cols en brand.css) para que
@@ -399,23 +382,20 @@
           <ol class="landing-divide-cols mt-8 grid gap-6 md:grid-cols-3">
             <li data-reveal class="md:px-6">
               <span class="font-serif text-4xl text-gray-500">01</span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Creás tu cuenta</h3>
-              <p class="mt-2 text-sm text-gray-600 text-pretty">Un mail y una contraseña.</p>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.steps.one.title}]]</h3>
+              <p class="mt-2 text-sm text-gray-600 text-pretty">[[#{landing.steps.one.body}]]</p>
             </li>
 
             <li data-reveal class="md:px-6">
               <span class="font-serif text-4xl text-gray-500">02</span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Elegís los lugares</h3>
-              <p class="mt-2 text-sm text-gray-600 text-pretty">
-                Buscás en el mapa y filtrás por las <span th:text="${categoryCount}">10</span>
-                categorías del catálogo: del café al parque, todas con su dirección.
-              </p>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.steps.two.title}]]</h3>
+              <p class="mt-2 text-sm text-gray-600 text-pretty" th:text="#{landing.steps.two.body(${categoryCount})}"></p>
             </li>
 
             <li data-reveal class="md:px-6">
               <span class="font-serif text-4xl text-gray-500">03</span>
-              <h3 class="mt-4 text-lg font-semibold text-gray-900">Compartís el link</h3>
-              <p class="mt-2 text-sm text-gray-600 text-pretty">El plan queda listo para abrirlo en el celu.</p>
+              <h3 class="mt-4 text-lg font-semibold text-gray-900">[[#{landing.steps.three.title}]]</h3>
+              <p class="mt-2 text-sm text-gray-600 text-pretty">[[#{landing.steps.three.body}]]</p>
             </li>
           </ol>
         </div>
@@ -430,7 +410,7 @@
       <section class="landing-section bg-white px-4" aria-labelledby="faq-title">
         <div class="mx-auto max-w-3xl">
           <h2 id="faq-title" class="font-serif text-2xl font-bold text-gray-900 text-balance sm:text-3xl">
-            Preguntas frecuentes
+            [[#{landing.faq.title}]]
           </h2>
 
           <div class="mt-8 flex flex-col gap-2">
@@ -438,11 +418,10 @@
               class="group rounded-xl border border-gray-200 bg-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-gray-300">
               <summary
                 class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold text-gray-900 focus-ring">
-                ¿Necesito crear una cuenta para ver un plan que me compartieron?
+                [[#{landing.faq.q1}]]
               </summary>
               <p class="px-4 pb-4 text-sm text-gray-600 text-pretty">
-                Si es público, no: el link abre el itinerario directamente. Si es privado, tenés que
-                iniciar sesión: desde ahí ves un resumen y podés solicitar participar.
+                [[#{landing.faq.a1}]]
               </p>
             </details>
 
@@ -450,10 +429,10 @@
               class="group rounded-xl border border-gray-200 bg-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-gray-300">
               <summary
                 class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold text-gray-900 focus-ring">
-                ¿PlanIt cuesta algo?
+                [[#{landing.faq.q2}]]
               </summary>
               <p class="px-4 pb-4 text-sm text-gray-600 text-pretty">
-                No. La cuenta y los planes son gratuitos y no pedimos tarjeta.
+                [[#{landing.faq.a2}]]
               </p>
             </details>
 
@@ -461,10 +440,10 @@
               class="group rounded-xl border border-gray-200 bg-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-gray-300">
               <summary
                 class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold text-gray-900 focus-ring">
-                ¿Funciona desde el celu?
+                [[#{landing.faq.q3}]]
               </summary>
               <p class="px-4 pb-4 text-sm text-gray-600 text-pretty">
-                Sí. La página se adapta al teléfono y el link se abre sin instalar nada.
+                [[#{landing.faq.a3}]]
               </p>
             </details>
 
@@ -472,41 +451,41 @@
               class="group rounded-xl border border-gray-200 bg-white transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:border-gray-300">
               <summary
                 class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold text-gray-900 focus-ring">
-                ¿Sirve para una ciudad que no es Buenos Aires?
+                [[#{landing.faq.q4}]]
               </summary>
               <p class="px-4 pb-4 text-sm text-gray-600 text-pretty">
-                Por ahora, no. El catálogo de lugares es de Buenos Aires.
+                [[#{landing.faq.a4}]]
               </p>
             </details>
           </div>
 
           <!-- Los mismos datos del FAQ, en JSON-LD, para que los buscadores puedan citar la
-               página. Las respuestas se copian textuales: Google exige que el texto marcado esté
-               en la página, y el bloque solo se declara si la vista existe. -->
-          <script type="application/ld+json" th:if="${authenticated != null}">
+               página. Las respuestas salen de las mismas claves: Google exige que el texto marcado
+               esté en la página, y el bloque solo se declara si la vista existe. -->
+          <script type="application/ld+json" th:if="${authenticated != null}" th:inline="javascript">
             {
               "@context": "https://schema.org",
               "@type": "FAQPage",
               "mainEntity": [
                 {
                   "@type": "Question",
-                  "name": "¿Necesito crear una cuenta para ver un plan que me compartieron?",
-                  "acceptedAnswer": { "@type": "Answer", "text": "Si es público, no: el link abre el itinerario directamente. Si es privado, tenés que iniciar sesión: desde ahí ves un resumen y podés solicitar participar." }
+                  "name": [[#{landing.faq.q1}]],
+                  "acceptedAnswer": { "@type": "Answer", "text": [[#{landing.faq.a1}]] }
                 },
                 {
                   "@type": "Question",
-                  "name": "¿PlanIt cuesta algo?",
-                  "acceptedAnswer": { "@type": "Answer", "text": "No. La cuenta y los planes son gratuitos y no pedimos tarjeta." }
+                  "name": [[#{landing.faq.q2}]],
+                  "acceptedAnswer": { "@type": "Answer", "text": [[#{landing.faq.a2}]] }
                 },
                 {
                   "@type": "Question",
-                  "name": "¿Funciona desde el celu?",
-                  "acceptedAnswer": { "@type": "Answer", "text": "Sí. La página se adapta al teléfono y el link se abre sin instalar nada." }
+                  "name": [[#{landing.faq.q3}]],
+                  "acceptedAnswer": { "@type": "Answer", "text": [[#{landing.faq.a3}]] }
                 },
                 {
                   "@type": "Question",
-                  "name": "¿Sirve para una ciudad que no es Buenos Aires?",
-                  "acceptedAnswer": { "@type": "Answer", "text": "Por ahora, no. El catálogo de lugares es de Buenos Aires." }
+                  "name": [[#{landing.faq.q4}]],
+                  "acceptedAnswer": { "@type": "Answer", "text": [[#{landing.faq.a4}]] }
                 }
               ]
             }
@@ -523,16 +502,16 @@
         <div class="mx-auto max-w-3xl text-center">
           <h2 id="cta-title"
             class="font-serif text-4xl font-bold leading-tight text-gray-900 text-balance max-[15rem]:text-2xl sm:text-5xl">
-            El próximo plan que compartís lo armás de una vez.
+            [[#{landing.cta.title}]]
           </h2>
           <div class="mt-8">
             <a th:unless="${authenticated}" th:href="@{/auth/register}"
               class="btn-cta">
-              Crear cuenta gratis
+              [[#{layout.nav.sign-up}]]
             </a>
             <a th:if="${authenticated}" th:href="@{/plans}"
               class="btn-cta">
-              Mis planes
+              [[#{layout.nav.my-plans}]]
             </a>
           </div>
         </div>
@@ -551,21 +530,21 @@
            ramifican por sesión, como el hero: el pie no puede ofrecerle a un anónimo un link que
            rebota en el login ni a un usuario una cuenta que ya tiene. No hay link "Inicio": era
            un objetivo de 44px que apuntaba a la página en la que ya está el visitante. -->
-      <nav aria-label="Links del pie"
+      <nav th:aria-label="#{landing.footer.nav}"
         class="flex flex-wrap items-center gap-x-4 text-sm text-gray-600">
         <a th:href="@{/explore}" class="inline-flex min-h-11 items-center rounded underline-offset-4 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-primary hover:underline focus-ring">
-          Explorar lugares
+          [[#{layout.nav.explore}]]
         </a>
         <a th:if="${authenticated}" th:href="@{/plans}" class="inline-flex min-h-11 items-center rounded underline-offset-4 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-primary hover:underline focus-ring">
-          Mis planes
+          [[#{layout.nav.my-plans}]]
         </a>
         <a th:unless="${authenticated}" th:href="@{/auth/register}" class="inline-flex min-h-11 items-center rounded underline-offset-4 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-primary hover:underline focus-ring">
-          Crear cuenta gratis
+          [[#{layout.nav.sign-up}]]
         </a>
       </nav>
       <!-- text-gray-600 y no gray-500: sobre el gris del pie, el 500 quedaba en 4.39:1, el único
            texto claro de la página por debajo de AA. -->
-      <p class="text-xs text-gray-600">Proyecto del Taller Web I</p>
+      <p class="text-xs text-gray-600">[[#{landing.footer.credit}]]</p>
     </div>
   </footer>
 

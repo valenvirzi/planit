@@ -7,7 +7,6 @@ src/main/java/com/valhalla/domain/plan/SurpriseStyle.java
 src/main/java/com/valhalla/infrastructure/plan/PlanServiceImpl.java
 src/main/java/com/valhalla/infrastructure/rating/PlanRatingServiceImpl.java
 src/main/java/com/valhalla/presentation/bookmark/BookmarkCards.java
-src/main/java/com/valhalla/presentation/landing/LandingController.java
 src/main/java/com/valhalla/presentation/notification/NotificationTimes.java
 src/main/java/com/valhalla/presentation/place/EditPlaceRequest.java
 src/main/java/com/valhalla/presentation/place/PlaceAdminController.java
@@ -48,7 +47,6 @@ src/main/webapp/WEB-INF/templates/pages/admin/place-form.html
 src/main/webapp/WEB-INF/templates/pages/admin/place-import.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-detail.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-form.html
-src/main/webapp/WEB-INF/templates/pages/landing.html
 src/main/webapp/WEB-INF/templates/pages/notifications/list.html
 src/main/webapp/WEB-INF/templates/pages/places/detail.html
 src/main/webapp/WEB-INF/templates/pages/places/list.html
