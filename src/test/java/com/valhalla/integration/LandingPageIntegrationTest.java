@@ -2,6 +2,7 @@ package com.valhalla.integration;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.login.LoginService;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
@@ -16,10 +19,13 @@ import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.language.LanguageFilter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -117,6 +123,50 @@ public class LandingPageIntegrationTest {
     } finally {
       planService.deleteOwnedPlan(created.getId(), PlanDiscovery.PLANIT_EMAIL);
     }
+  }
+
+  @Test
+  public void shouldRenderValidFaqJsonLdInBothLanguages() throws Exception {
+    MockMvc localizedMvc = MockMvcBuilders
+      .webAppContextSetup(wac)
+      .addFilters(new LanguageFilter())
+      .apply(springSecurity())
+      .build();
+    ObjectMapper json = new ObjectMapper();
+    Pattern block = Pattern.compile("(?s)<script type=\"application/ld\\+json\">(.*?)</script>");
+
+    String spanishHtml = localizedMvc
+      .perform(get("/").header("Accept-Language", "es"))
+      .andExpect(status().isOk())
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+    Matcher spanishMatch = block.matcher(spanishHtml);
+    assertThat("el landing en español declara el JSON-LD del FAQ", spanishMatch.find(), is(true));
+    JsonNode spanishFaq = json.readTree(spanishMatch.group(1));
+    assertThat(spanishFaq.get("@type").asText(), is("FAQPage"));
+    assertThat(spanishFaq.get("mainEntity").size(), is(4));
+    assertThat(
+      spanishFaq.get("mainEntity").get(1).get("name").asText(),
+      is("¿PlanIt cuesta algo?")
+    );
+
+    String englishHtml = localizedMvc
+      .perform(get("/").header("Accept-Language", "en"))
+      .andExpect(status().isOk())
+      .andExpect(content().string(containsString("Plan your day in Buenos Aires")))
+      .andReturn()
+      .getResponse()
+      .getContentAsString();
+    Matcher englishMatch = block.matcher(englishHtml);
+    assertThat("el landing en inglés declara el JSON-LD del FAQ", englishMatch.find(), is(true));
+    JsonNode englishFaq = json.readTree(englishMatch.group(1));
+    assertThat(englishFaq.get("@type").asText(), is("FAQPage"));
+    assertThat(englishFaq.get("mainEntity").size(), is(4));
+    assertThat(
+      englishFaq.get("mainEntity").get(1).get("name").asText(),
+      is("Does PlanIt cost anything?")
+    );
   }
 
   @Test

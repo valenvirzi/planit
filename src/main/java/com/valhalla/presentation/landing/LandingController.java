@@ -7,6 +7,7 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.place.CategoryLabels;
 import com.valhalla.presentation.plan.PlanDates;
 import java.time.format.DateTimeFormatter;
@@ -30,24 +31,11 @@ import org.springframework.web.servlet.ModelAndView;
 public class LandingController {
 
   private static final String VIEW_LANDING = "pages/landing";
-  private static final String DEFAULT_HERO_TITLE = "Un sábado por Buenos Aires";
   private static final int HERO_STOP_LIMIT = 3;
   private static final DateTimeFormatter HERO_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
-  private static final String PAGE_TITLE =
-    "PlanIt | Armá tu plan de un día y compartilo con un link";
-  private static final String PAGE_DESCRIPTION =
-    "PlanIt junta lugares de Buenos Aires en un itinerario con horarios y lo convierte en un link " +
-    "público. Creá tu plan gratis y compartilo sin pedir cuentas.";
-
   /** Fila del itinerario ilustrativo: hora, nombre del lugar, categoría y dirección. */
   record HeroStop(String time, String place, String category, String address) {}
-
-  private static final List<HeroStop> HERO_ITINERARY = List.of(
-    new HeroStop("10:00", "Cafe Tortoni", "Café", "Av. de Mayo 825"),
-    new HeroStop("13:30", "MALBA", "Museo", "Figueroa Alcorta 3415"),
-    new HeroStop("17:30", "El Ateneo Grand Splendid", "Cultura", "Av. Santa Fe 1860")
-  );
 
   private final PlaceService placeService;
   private final PlanService planService;
@@ -75,8 +63,8 @@ public class LandingController {
       userDetails.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))
     );
 
-    model.put("pageTitle", PAGE_TITLE);
-    model.put("pageDescription", PAGE_DESCRIPTION);
+    model.put("pageTitle", Texts.get("landing.page-title"));
+    model.put("pageDescription", Texts.get("landing.page-description"));
 
     Optional<Plan> featured = findFeaturedPlan(userDetails);
     if (featured.isPresent()) {
@@ -85,15 +73,39 @@ public class LandingController {
       model.put("heroPlanUrl", "/plans/" + plan.getId() + "/public");
       model.put("heroItinerary", toHeroStops(plan));
     } else {
-      model.put("heroPlanTitle", DEFAULT_HERO_TITLE);
+      model.put("heroPlanTitle", Texts.get("landing.hero.default-title"));
       model.put("heroPlanUrl", null);
-      model.put("heroItinerary", HERO_ITINERARY);
+      model.put("heroItinerary", defaultHeroItinerary());
     }
 
     model.put("placeCount", placeService.getAllPlaces().size());
     model.put("categoryCount", PlaceCategory.values().length);
 
     return new ModelAndView(VIEW_LANDING, model);
+  }
+
+  /** Respaldo editorial cuando todavía no hay un plan público de PlanIt para mostrar. */
+  private List<HeroStop> defaultHeroItinerary() {
+    return List.of(
+      new HeroStop(
+        "10:00",
+        Texts.get("landing.hero.example.1.place"),
+        CategoryLabels.labelOf(PlaceCategory.CAFE),
+        Texts.get("landing.hero.example.1.address")
+      ),
+      new HeroStop(
+        "13:30",
+        Texts.get("landing.hero.example.2.place"),
+        CategoryLabels.labelOf(PlaceCategory.MUSEUM),
+        Texts.get("landing.hero.example.2.address")
+      ),
+      new HeroStop(
+        "17:30",
+        Texts.get("landing.hero.example.3.place"),
+        CategoryLabels.labelOf(PlaceCategory.CULTURE),
+        Texts.get("landing.hero.example.3.address")
+      )
+    );
   }
 
   /** Solo planes de PlanIt: la home no muestra el plan de una persona que no lo pidió. */
