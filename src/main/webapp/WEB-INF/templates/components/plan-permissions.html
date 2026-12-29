@@ -1,34 +1,34 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="selectors(settings, prefix)" class="space-y-4">
+<div th:fragment="selectors(settings, prefix)" v-pre class="space-y-4">
   <div>
-    <label for="permission-inviteInternal" class="field-label">Quién puede invitar dentro de la app</label>
+    <label for="permission-inviteInternal" class="field-label">[[#{plan-form.permissions.invite-internal}]]</label>
     <select id="permission-inviteInternal" th:name="${prefix + 'inviteInternal'}" class="field">
-      <option value="OWNER" th:selected="${settings.inviteInternal.name() == 'OWNER'}">Solo dueño</option>
-      <option value="EDITORS" th:selected="${settings.inviteInternal.name() == 'EDITORS'}">Dueño y editores</option>
-      <option value="PARTICIPANTS" th:selected="${settings.inviteInternal.name() == 'PARTICIPANTS'}">Todos los participantes</option>
+      <option value="OWNER" th:selected="${settings.inviteInternal.name() == 'OWNER'}">[[#{plan-form.permissions.owner}]]</option>
+      <option value="EDITORS" th:selected="${settings.inviteInternal.name() == 'EDITORS'}">[[#{plan-form.permissions.editors}]]</option>
+      <option value="PARTICIPANTS" th:selected="${settings.inviteInternal.name() == 'PARTICIPANTS'}">[[#{plan-form.permissions.participants}]]</option>
     </select>
   </div>
   <div>
-    <label for="permission-inviteByEmail" class="field-label">Quién puede invitar por email</label>
+    <label for="permission-inviteByEmail" class="field-label">[[#{plan-form.permissions.invite-by-email}]]</label>
     <select id="permission-inviteByEmail" th:name="${prefix + 'inviteByEmail'}" class="field">
-      <option value="OWNER" th:selected="${settings.inviteByEmail.name() == 'OWNER'}">Solo dueño</option>
-      <option value="EDITORS" th:selected="${settings.inviteByEmail.name() == 'EDITORS'}">Dueño y editores</option>
-      <option value="PARTICIPANTS" th:selected="${settings.inviteByEmail.name() == 'PARTICIPANTS'}">Todos los participantes</option>
+      <option value="OWNER" th:selected="${settings.inviteByEmail.name() == 'OWNER'}">[[#{plan-form.permissions.owner}]]</option>
+      <option value="EDITORS" th:selected="${settings.inviteByEmail.name() == 'EDITORS'}">[[#{plan-form.permissions.editors}]]</option>
+      <option value="PARTICIPANTS" th:selected="${settings.inviteByEmail.name() == 'PARTICIPANTS'}">[[#{plan-form.permissions.participants}]]</option>
     </select>
   </div>
   <div>
-    <label for="permission-handleRequests" class="field-label">Quién puede gestionar solicitudes</label>
+    <label for="permission-handleRequests" class="field-label">[[#{plan-form.permissions.handle-requests}]]</label>
     <select id="permission-handleRequests" th:name="${prefix + 'handleRequests'}" class="field">
-      <option value="OWNER" th:selected="${settings.handleRequests.name() == 'OWNER'}">Solo dueño</option>
-      <option value="EDITORS" th:selected="${settings.handleRequests.name() == 'EDITORS'}">Dueño y editores</option>
+      <option value="OWNER" th:selected="${settings.handleRequests.name() == 'OWNER'}">[[#{plan-form.permissions.owner}]]</option>
+      <option value="EDITORS" th:selected="${settings.handleRequests.name() == 'EDITORS'}">[[#{plan-form.permissions.editors}]]</option>
     </select>
   </div>
   <!-- El alta de /explore ya explica la visibilidad al lado de su interruptor (visibilityExplained). -->
-  <p class="text-sm text-gray-600"><th:block th:unless="${visibilityExplained}"><th:block th:insert="~{:: visibilityHelp}"></th:block> </th:block>Las invitaciones requieren una cuenta registrada. Solo el dueño y los editores pueden invitar con rol de editor.</p>
+  <p class="text-sm text-gray-600"><th:block th:unless="${visibilityExplained}"><th:block th:insert="~{:: visibilityHelp}"></th:block> </th:block>[[#{plan-form.permissions.help}]]</p>
 </div>
 
-<th:block th:fragment="visibilityHelp">En un plan privado, el link permite ver un resumen y pedir acceso. Un plan público lo puede ver cualquiera, sin cuenta, y aparece en Planes públicos.</th:block>
+<th:block th:fragment="visibilityHelp"><span v-pre>[[#{plan-form.permissions.visibility-help}]]</span></th:block>
 </body>
 </html>

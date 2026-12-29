@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Detalle del plan - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{plan-form.detail.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -13,68 +13,68 @@
         <div class="flex flex-wrap items-center gap-2">
           <a th:href="@{/admin/plans} + ${from == null ? '' : '?' + from}"
             class="btn-app btn-app--neutral">
-            Volver a Planes
+            [[#{plan-form.detail.back}]]
           </a>
           <a th:href="@{/admin/plans/{id}/edit(id=${plan.id})} + ${from == null ? '' : '?from=' + #uris.escapeQueryParam(from)}"
             class="btn-app">
-            Editar
+            [[#{plan-form.detail.edit}]]
           </a>
         </div>
       </div>
 
       <!-- 1. Datos basicos -->
       <section class="panel p-5 sm:p-6">
-        <h2 class="mb-4 text-lg font-semibold text-gray-900">Datos básicos</h2>
+        <h2 class="mb-4 text-lg font-semibold text-gray-900">[[#{plan-form.detail.basic-info}]]</h2>
         <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <div>
-            <dt class="text-gray-600">Nombre</dt>
+            <dt class="text-gray-600">[[#{plan-form.field.name}]]</dt>
             <dd class="break-words text-gray-900" th:text="${plan.name}">name</dd>
           </div>
           <div>
-            <dt class="text-gray-600">Fecha</dt>
+            <dt class="text-gray-600">[[#{plan-form.field.date}]]</dt>
             <dd class="text-gray-900"
-              th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, 'dd/MM/yyyy') : '—'}">date</dd>
+              th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : '—'}">date</dd>
           </div>
           <div>
-            <dt class="text-gray-600">Hora de inicio</dt>
+            <dt class="text-gray-600">[[#{plan-form.field.start-time}]]</dt>
             <dd class="text-gray-900" th:text="${plan.eventTime ?: '—'}">time</dd>
           </div>
           <div>
-            <dt class="text-gray-600">Cómo se trasladan</dt>
+            <dt class="text-gray-600">[[#{plan-form.field.transport}]]</dt>
             <dd class="text-gray-900" th:text="${plan.transportMode == null ? '—' : transportLabels[plan.transportMode]}">modo</dd>
           </div>
           <div>
-            <dt class="text-gray-600">Código corto</dt>
+            <dt class="text-gray-600">[[#{plan-form.detail.short-code}]]</dt>
             <dd class="text-gray-900" th:text="${plan.shortCode ?: '—'}">code</dd>
           </div>
           <div>
-            <dt class="text-gray-600">Visibilidad</dt>
+            <dt class="text-gray-600">[[#{plan-form.field.visibility}]]</dt>
             <dd>
               <span th:if="${plan.isPublic}"
-                class="badge-app badge-app--ok">Público</span>
+                class="badge-app badge-app--ok">[[#{plan-form.visibility.public}]]</span>
               <span th:unless="${plan.isPublic}"
-                class="badge-app">Privado</span>
+                class="badge-app">[[#{plan-form.visibility.private}]]</span>
             </dd>
           </div>
           <div>
-            <dt class="text-gray-600">Estado</dt>
+            <dt class="text-gray-600">[[#{plan-form.detail.status}]]</dt>
             <dd>
               <span th:if="${plan.active}"
-                class="badge-app badge-app--ok">Activo</span>
+                class="badge-app badge-app--ok">[[#{plan-form.status.active}]]</span>
               <span th:unless="${plan.active}"
-                class="badge-app">Inactivo</span>
+                class="badge-app">[[#{plan-form.status.inactive}]]</span>
             </dd>
           </div>
           <div th:if="${plan.deactivationReason != null}" class="sm:col-span-2">
-            <dt class="text-gray-600">Motivo de la desactivación</dt>
+            <dt class="text-gray-600">[[#{plan-form.detail.deactivation-reason}]]</dt>
             <dd class="break-words text-gray-900" th:text="${plan.deactivationReason}">motivo</dd>
           </div>
           <div class="sm:col-span-2">
-            <dt class="text-gray-600">Descripción</dt>
+            <dt class="text-gray-600">[[#{plan-form.field.description}]]</dt>
             <dd class="whitespace-pre-wrap break-words text-gray-900" th:text="${plan.description ?: '—'}">description</dd>
           </div>
           <div class="sm:col-span-2">
-            <dt class="text-gray-600">Dueño</dt>
+            <dt class="text-gray-600">[[#{plan-form.role.owner}]]</dt>
             <dd class="text-gray-900"
               th:with="admin=${plan.administrator}, adminName=${admin == null ? '' : #strings.trim((admin.firstName == null ? '' : admin.firstName) + ' ' + (admin.lastName == null ? '' : admin.lastName))}"
               th:text="${admin == null ? '—' : (adminName == '' ? admin.email : adminName)}">admin</dd>
@@ -84,14 +84,14 @@
 
       <!-- 2. Participantes: solo lectura (rol y baja viven en el form de edicion) -->
       <section class="panel p-5 sm:p-6">
-        <h2 class="mb-4 text-lg font-semibold text-gray-900">Participantes</h2>
+        <h2 class="mb-4 text-lg font-semibold text-gray-900">[[#{plan-form.participants.title}]]</h2>
         <div class="sm:overflow-x-auto">
           <table class="table-app table-app--cards">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>Correo</th>
-                <th>Rol</th>
+                <th>[[#{plan-form.field.name}]]</th>
+                <th>[[#{plan-form.participants.email}]]</th>
+                <th>[[#{plan-form.participants.role}]]</th>
               </tr>
             </thead>
             <tbody>
@@ -100,36 +100,36 @@
                 <td class="table-app-primary font-medium text-gray-900 lg:min-w-32"
                   th:with="ownerName=${#strings.trim((owner.firstName == null ? '' : owner.firstName) + ' ' + (owner.lastName == null ? '' : owner.lastName))}"
                   th:text="${ownerName == '' ? owner.email : ownerName}">owner</td>
-                <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${owner.email}">email</td>
-                <td data-label="Rol">
-                  <span class="badge-app badge-app--info">Dueño</span>
+                <td th:data-label="#{plan-form.participants.email}" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${owner.email}">email</td>
+                <td th:data-label="#{plan-form.participants.role}">
+                  <span class="badge-app badge-app--info">[[#{plan-form.role.owner}]]</span>
                 </td>
               </tr>
               <tr th:each="participant : ${plan.participants}"
                 th:with="fullName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
                 <td class="table-app-primary font-medium text-gray-900 lg:min-w-32"
                   th:text="${fullName == '' ? participant.email : fullName}">name</td>
-                <td data-label="Correo" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${participant.email}">email</td>
-                <td data-label="Rol">
+                <td th:data-label="#{plan-form.participants.email}" class="break-words text-gray-700 sm:max-w-40 lg:max-w-52" th:text="${participant.email}">email</td>
+                <td th:data-label="#{plan-form.participants.role}">
                   <span th:if="${plan.isEditor(participant.email)}"
-                    class="badge-app badge-app--info">Editor</span>
+                    class="badge-app badge-app--info">[[#{plan-form.role.editor}]]</span>
                   <span th:unless="${plan.isEditor(participant.email)}"
-                    class="badge-app">Participante</span>
+                    class="badge-app">[[#{plan-form.role.participant}]]</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
         <p th:if="${#lists.isEmpty(plan.participants)}" class="mt-4 text-sm text-gray-600">
-          Todavía no hay otros participantes.
+          [[#{plan-form.participants.empty}]]
         </p>
       </section>
 
       <!-- 3. Lugares del plan, con todos los datos de la parada -->
       <section class="panel p-5 sm:p-6">
-        <h2 class="mb-4 text-lg font-semibold text-gray-900">Lugares</h2>
+        <h2 class="mb-4 text-lg font-semibold text-gray-900">[[#{plan-form.places.title}]]</h2>
         <p th:if="${#lists.isEmpty(plan.planPlaces)}" class="text-sm text-gray-600">
-          Este plan todavía no tiene lugares.
+          [[#{plan-form.places.empty}]]
         </p>
         <ul th:unless="${#lists.isEmpty(plan.planPlaces)}" class="divide-y divide-gray-200">
           <li th:each="entry, stat : ${plan.planPlaces}" class="py-4 first:pt-0 last:pb-0">
@@ -143,28 +143,28 @@
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums max-[15rem]:grid-cols-1 sm:grid-cols-5 sm:pl-11">
               <div>
-                <dt class="text-gray-600">Fecha de visita</dt>
+                <dt class="text-gray-600">[[#{plan-form.stop.visit-date}]]</dt>
                 <dd class="text-gray-900"
-                  th:text="${entry.visitDate != null ? #temporals.format(entry.visitDate, 'dd/MM/yyyy') : '—'}">date</dd>
+                  th:text="${entry.visitDate != null ? @planDates.day(entry.visitDate) : '—'}">date</dd>
               </div>
               <div>
-                <dt class="text-gray-600">Hora de visita</dt>
+                <dt class="text-gray-600">[[#{plan-form.stop.visit-time}]]</dt>
                 <dd class="text-gray-900" th:text="${entry.visitTime ?: '—'}">time</dd>
               </div>
               <div>
-                <dt class="text-gray-600">Duración (min)</dt>
+                <dt class="text-gray-600">[[#{plan-form.stop.duration}]]</dt>
                 <dd class="text-gray-900" th:text="${entry.durationMinutes ?: '—'}">duration</dd>
               </div>
               <div>
-                <dt class="text-gray-600">Traslado a la siguiente</dt>
+                <dt class="text-gray-600">[[#{plan-form.stop.transport-to-next}]]</dt>
                 <dd class="text-gray-900"
-                  th:text="${stat.last ? '—' : (entry.transportModeToNext != null ? transportLabels[entry.transportModeToNext] : 'Según el plan (' + transportLabels[plan.transportMode] + ')')}">modo</dd>
+                  th:text="${stat.last} ? '—' : (${entry.transportModeToNext != null} ? ${transportLabels[entry.transportModeToNext]} : #{plan-form.transport.plan-default-named(${transportLabels[plan.transportMode]})})">modo</dd>
               </div>
               <div>
-                <dt class="text-gray-600">Minutos de traslado</dt>
+                <dt class="text-gray-600">[[#{plan-form.stop.travel-minutes}]]</dt>
                 <dd class="text-gray-900"
                   th:with="minutes=${legMinutes[entry.id]}"
-                  th:text="${minutes == null ? '—' : minutes + ' min' + (entry.travelMinutesToNext == null ? ' (estimado)' : '')}">travel</dd>
+                  th:text="${minutes == null} ? '—' : (${entry.travelMinutesToNext == null} ? #{plan-form.detail.leg-minutes-estimated(${minutes})} : #{plan-form.detail.leg-minutes(${minutes})})">travel</dd>
               </div>
             </dl>
           </li>
@@ -173,36 +173,36 @@
 
       <!-- 4. Configuracion: badges de solo lectura -->
       <section class="panel p-5 sm:p-6">
-        <h2 class="mb-4 text-lg font-semibold text-gray-900">Configuración</h2>
+        <h2 class="mb-4 text-lg font-semibold text-gray-900">[[#{plan-form.settings.title}]]</h2>
         <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <div>
-            <dt class="text-gray-600">Quién puede gestionar solicitudes</dt>
+            <dt class="text-gray-600">[[#{plan-form.permissions.handle-requests}]]</dt>
             <dd>
               <span class="badge-app"
                 th:text="${permissionLabels[plan.settings.handleRequests]}">Solo dueño</span>
             </dd>
           </div>
           <div>
-            <dt class="text-gray-600">Quién puede invitar dentro de la app</dt>
+            <dt class="text-gray-600">[[#{plan-form.permissions.invite-internal}]]</dt>
             <dd>
               <span class="badge-app"
                 th:text="${permissionLabels[plan.settings.inviteInternal]}">Dueño y editores</span>
             </dd>
           </div>
           <div>
-            <dt class="text-gray-600">Quién puede invitar por email</dt>
+            <dt class="text-gray-600">[[#{plan-form.permissions.invite-by-email}]]</dt>
             <dd>
               <span class="badge-app"
                 th:text="${permissionLabels[plan.settings.inviteByEmail]}">Solo dueño</span>
             </dd>
           </div>
           <div>
-            <dt class="text-gray-600">Horario automático</dt>
+            <dt class="text-gray-600">[[#{plan-form.settings.auto-schedule}]]</dt>
             <dd>
               <span th:if="${plan.settings.autoSchedule}"
-                class="badge-app badge-app--ok">Activo</span>
+                class="badge-app badge-app--ok">[[#{plan-form.auto-schedule.on}]]</span>
               <span th:unless="${plan.settings.autoSchedule}"
-                class="badge-app">Inactivo</span>
+                class="badge-app">[[#{plan-form.auto-schedule.off}]]</span>
             </dd>
           </div>
         </dl>

@@ -14,16 +14,16 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 public class PlanRequest {
 
-  @NotBlank(message = "El nombre del plan es obligatorio")
-  @Size(max = 255, message = "El nombre del plan admite hasta 255 caracteres")
+  @NotBlank(message = "{plan-form.validation.name.required}")
+  @Size(max = 255, message = "{plan-form.validation.name.too-long}")
   private String name;
 
-  @Size(max = 2048, message = "La descripción admite hasta 2048 caracteres")
+  @Size(max = 2048, message = "{plan-form.validation.description.too-long}")
   private String description;
 
   // La fecha es la base del itinerario: sin ella no hay jornada donde ubicar las paradas, asi
   // que el plan no se puede crear.
-  @NotNull(message = "La fecha del plan es obligatoria")
+  @NotNull(message = "{plan-form.validation.date.required}")
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   private LocalDate eventDate;
 
