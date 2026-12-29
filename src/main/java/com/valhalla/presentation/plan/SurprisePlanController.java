@@ -7,6 +7,7 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.SurprisePlanService;
+import com.valhalla.language.Texts;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -74,7 +75,7 @@ public class SurprisePlanController {
   ) {
     // "Hoy" es el de Buenos Aires, el mismo que ofrece el campo: @FutureOrPresent usa el del servidor.
     if (form.getDate() != null && form.getDate().isBefore(PlanDiscovery.today(clock))) {
-      bindingResult.rejectValue("date", "date", "La fecha no puede ser anterior a hoy");
+      bindingResult.rejectValue("date", "date", Texts.get("surprise.date.past"));
     }
     if (bindingResult.hasErrors()) {
       return surpriseView(form, bindingResult);
@@ -104,23 +105,22 @@ public class SurprisePlanController {
     return switch (
       surprisePlanService.suggestOtherStops(id, discardEdits, authentication.getName())
     ) {
-      case CHANGED -> confirmed(detail + ITINERARY, "Cambiamos las paradas del plan por otras.");
+      case CHANGED -> confirmed(detail + ITINERARY, Texts.get("surprise.suggest.changed"));
       case CHANGED_WITH_FEWER_STOPS -> confirmed(
         detail + ITINERARY,
-        "Cambiamos las paradas. Ahora son menos, para no repetir lugares ni pasarnos del presupuesto."
+        Texts.get("surprise.suggest.changed-fewer")
       );
       case NO_OTHER_PLACES -> {
         redirectAttributes.addFlashAttribute(
           NOTICE_ATTR,
-          "No cambiamos nada: no hay otros lugares para el estilo y el presupuesto de este plan."
+          Texts.get("surprise.suggest.no-other-places")
         );
         yield new ModelAndView(detail);
       }
       case WOULD_LOSE_EDITS -> {
         redirectAttributes.addFlashAttribute(
           NOTICE_ATTR,
-          "No cambiamos nada: hay paradas agregadas, notas, horarios o duraciones que se perderían. " +
-          "Si igual querés otras, volvé a tocar “Otra sugerencia”."
+          Texts.get("surprise.suggest.would-lose-edits")
         );
         yield new ModelAndView(detail);
       }

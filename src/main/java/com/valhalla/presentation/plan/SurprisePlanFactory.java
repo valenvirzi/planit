@@ -8,6 +8,7 @@ import com.valhalla.domain.plan.SurpriseStops;
 import com.valhalla.domain.plan.SurpriseStyle;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.language.Texts;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -19,15 +20,15 @@ final class SurprisePlanFactory {
 
   private static final LocalTime DAY_END = LocalTime.of(23, 0);
 
-  private static final Map<SurpriseStyle, String> TITLES = Map.of(
+  private static final Map<SurpriseStyle, String> TITLE_KEYS = Map.of(
     SurpriseStyle.GASTRONOMIA,
-    "Sabores sorpresa",
+    "surprise.plan-title.gastronomia",
     SurpriseStyle.CULTURA,
-    "Cultura sorpresa",
+    "surprise.plan-title.cultura",
     SurpriseStyle.AIRE_LIBRE,
-    "Aire libre sorpresa",
+    "surprise.plan-title.aire-libre",
     SurpriseStyle.MIXTO,
-    "Sorpresa completa"
+    "surprise.plan-title.mixto"
   );
 
   private static final Map<SurpriseStyle, LocalTime> START_TIMES = Map.of(
@@ -56,7 +57,7 @@ final class SurprisePlanFactory {
     SurpriseStyle style = SurpriseStyle.of(form.getStyle());
     List<Place> candidates = SurpriseStops.candidates(style, places);
     if (candidates.isEmpty()) {
-      throw new IllegalArgumentException("No hay lugares cargados para armar el plan.");
+      throw new IllegalArgumentException(Texts.get("surprise.error.no-places"));
     }
     BigDecimal minimum = candidates
       .stream()
@@ -66,18 +67,17 @@ final class SurprisePlanFactory {
     BigDecimal budget = form.getBudget();
     if (budget.compareTo(minimum) < 0) {
       throw new IllegalArgumentException(
-        "Con $" +
-        formatAmount(budget) +
-        " no te alcanza para ningún lugar de " +
-        style.getLabel() +
-        ". El mínimo estimado es $" +
-        formatAmount(minimum) +
-        "."
+        Texts.get(
+          "surprise.error.budget-too-low",
+          formatAmount(budget),
+          style.getLabel(),
+          formatAmount(minimum)
+        )
       );
     }
 
     Plan plan = new Plan();
-    plan.setName(TITLES.get(style));
+    plan.setName(Texts.get(TITLE_KEYS.get(style)));
     plan.setDescription(style.getDescription());
     plan.setEventDate(form.getDate());
     plan.setEventTime(START_TIMES.get(style));
