@@ -167,7 +167,8 @@
       </section>
 
     </div>
-    <script th:src="@{/js/share-plan.js}"></script>
+    <link rel="modulepreload" th:href="@{/js/texts/share.js}">
+    <script type="module" th:src="@{/js/share-plan.js}"></script>
   </main>
 </body>
 

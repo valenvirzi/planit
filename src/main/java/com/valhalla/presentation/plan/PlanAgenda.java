@@ -2,6 +2,7 @@ package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.user.User;
+import com.valhalla.language.Texts;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -48,7 +49,9 @@ public record PlanAgenda(List<Card> upcoming, List<Card> undated, List<Card> pas
       String name = organizer == null
         ? ""
         : (orEmpty(organizer.getFirstName()) + " " + orEmpty(organizer.getLastName())).trim();
-      return name.isEmpty() ? "Participás en este plan" : "Organiza " + name;
+      return name.isEmpty()
+        ? Texts.get("my-plans.card.participating")
+        : Texts.get("my-plans.card.organized-by", name);
     }
 
     private static String orEmpty(String value) {

@@ -4,12 +4,13 @@
  * en el diálogo, que es el gesto que piden el menú del sistema y el portapapeles.
  */
 import { submitOnce } from '../lib/submit-once.js';
+import t from '../texts/share.js';
 
 const dialog = document.getElementById('private-share-dialog');
 const accept = document.getElementById('private-share-accept');
 let share = null;
 
-accept.textContent = navigator.share ? 'Compartir igual' : 'Copiar igual';
+accept.textContent = navigator.share ? t.shareAnyway : t.copyAnyway;
 
 document.addEventListener('share-plan', (event) => {
   if (!('privatePlan' in event.target.dataset)) return;

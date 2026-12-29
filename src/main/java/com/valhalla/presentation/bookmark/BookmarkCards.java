@@ -2,6 +2,7 @@ package com.valhalla.presentation.bookmark;
 
 import com.valhalla.domain.bookmark.BookmarkEntry;
 import com.valhalla.domain.bookmark.BookmarkStatus;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.plan.PlanCovers;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,10 +15,6 @@ import java.util.Map;
  * card en todos los casos; la vista decide si abrir es un link o no con {@code openable}.
  */
 public final class BookmarkCards {
-
-  /** Mismo aviso para "Eliminado" y "Privado", la salida es clonar. */
-  public static final String UNAVAILABLE_TOOLTIP =
-    "El plan original ya no está disponible. Podés clonarlo para seguir usándolo.";
 
   private BookmarkCards() {}
 
@@ -36,20 +33,23 @@ public final class BookmarkCards {
     model.put("openable", bookmark.openable());
     model.put("publicPlan", bookmark.publicPlan());
     model.put("badge", badgeOf(bookmark.status()));
-    model.put("unavailableTooltip", bookmark.openable() ? null : UNAVAILABLE_TOOLTIP);
+    model.put(
+      "unavailableTooltip",
+      bookmark.openable() ? null : Texts.get("feed.bookmark.unavailable")
+    );
     return model;
   }
 
   /** Una cuenta sin nombre se muestra como "Alguien"; sin autor, la card no lo menciona. */
   private static String authorOf(String name) {
-    return name != null && name.isBlank() ? "Alguien" : name;
+    return name != null && name.isBlank() ? Texts.get("feed.bookmark.someone") : name;
   }
 
   /** Etiqueta visible del estado; un plan accesible no lleva badge. */
   private static String badgeOf(BookmarkStatus status) {
     return switch (status) {
-      case DELETED -> "Eliminado";
-      case PRIVATE -> "Privado";
+      case DELETED -> Texts.get("feed.bookmark.deleted");
+      case PRIVATE -> Texts.get("feed.bookmark.private");
       case AVAILABLE -> null;
     };
   }

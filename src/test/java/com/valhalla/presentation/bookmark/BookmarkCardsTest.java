@@ -43,7 +43,10 @@ public class BookmarkCardsTest {
     assertThat(card.get("openable"), is(false));
     assertThat(card.get("publicPlan"), is(false));
     assertThat(card.get("badge"), is(equalTo("Privado")));
-    assertThat(card.get("unavailableTooltip"), is(BookmarkCards.UNAVAILABLE_TOOLTIP));
+    assertThat(
+      card.get("unavailableTooltip"),
+      is(equalTo("El plan original ya no está disponible. Podés clonarlo para seguir usándolo."))
+    );
   }
 
   @Test
@@ -52,7 +55,10 @@ public class BookmarkCardsTest {
 
     assertThat(card.get("openable"), is(false));
     assertThat(card.get("badge"), is(equalTo("Eliminado")));
-    assertThat(card.get("unavailableTooltip"), is(BookmarkCards.UNAVAILABLE_TOOLTIP));
+    assertThat(
+      card.get("unavailableTooltip"),
+      is(equalTo("El plan original ya no está disponible. Podés clonarlo para seguir usándolo."))
+    );
   }
 
   @Test

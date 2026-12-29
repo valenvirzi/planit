@@ -6,16 +6,16 @@
        post-login y tambien la puerta de descubrimiento del visitante. Server-side con Thymeleaf,
        sin endpoint REST nuevo. -->
 
-  <head th:replace="~{layouts/base :: head('Planes públicos - PlanIt')}"></head>
+  <head th:replace="~{layouts/base :: head(#{feed.page-title})}"></head>
 
   <body th:replace="~{layouts/base :: layout(~{::main})}">
     <main class="flex-1 px-4 py-6">
       <div class="mx-auto max-w-5xl">
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 class="text-2xl font-semibold text-gray-900">Planes públicos</h1>
+            <h1 class="text-2xl font-semibold text-gray-900">[[#{feed.title}]]</h1>
             <p class="mt-1 text-gray-600">
-              Planes que alguien decidió compartir con todo el mundo.
+              [[#{feed.subtitle}]]
             </p>
           </div>
           <!-- Como en un muro: si nada de lo que hay te interesa, armás el tuyo desde cero.
@@ -27,7 +27,7 @@
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
             </svg>
-            Sorprendeme
+            [[#{feed.surprise}]]
           </a>
           <a th:href="@{/explore?create}"
             class="btn-app">
@@ -35,7 +35,7 @@
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
-            Crear plan
+            [[#{feed.create}]]
           </a>
           </div>
         </div>
@@ -43,12 +43,12 @@
         <!-- Dos scopes del mismo feed. El scope viaja en la URL (compartible) y
              "Siguiendo" sin sesion rebota al login con vuelta a esta misma pestana.
              Sin sesion no hay a quien seguir: las pestañas no se muestran. -->
-        <nav sec:authorize="isAuthenticated()" class="mb-4 flex flex-wrap gap-2" aria-label="Alcance del feed">
+        <nav sec:authorize="isAuthenticated()" class="mb-4 flex flex-wrap gap-2" th:aria-label="#{feed.scope.label}">
           <a th:href="@{/for-you}" th:attr="aria-current=${followingScope ? null : 'page'}" class="pill">
-            Todos
+            [[#{feed.scope.all}]]
           </a>
           <a th:href="@{/for-you(scope='following')}" th:attr="aria-current=${followingScope ? 'page' : null}" class="pill">
-            Siguiendo
+            [[#{feed.scope.following}]]
           </a>
         </nav>
 
@@ -69,9 +69,9 @@
             <!-- El scope no se pierde al buscar: viaja como hidden en el mismo GET. -->
             <input type="hidden" name="scope" value="following" th:if="${followingScope}" />
             <label class="field-label col-span-2 mb-0! md:min-w-48 md:flex-1">
-              Buscar
+              [[#{feed.filter.search}]]
               <input type="search" name="q" th:value="${q}"
-                placeholder="Nombre o descripción"
+                th:placeholder="#{feed.filter.search.placeholder}"
                 class="field mt-1" />
             </label>
 
@@ -81,20 +81,20 @@
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
               </svg>
-              Filtros
+              [[#{feed.filter.toggle}]]
               <span data-feed-part="count" class="contents">
                 <span th:if="${active > 0}" class="badge-app badge-app--info">
                   <span th:text="${active}">1</span>
-                  <span class="sr-only" th:text="${active == 1 ? 'aplicado' : 'aplicados'}">aplicado</span>
+                  <span class="sr-only" th:text="#{feed.filter.active(${active})}">aplicado</span>
                 </span>
               </span>
             </button>
 
             <div id="feed-filters" class="contents max-md:hidden">
             <label class="field-label mb-0! max-[15rem]:col-span-2">
-              Categoría
+              [[#{feed.filter.category}]]
               <select name="category" class="field mt-1">
-                <option value="">Todas</option>
+                <option value="">[[#{feed.filter.category.all}]]</option>
                 <option th:each="category : ${categories}" th:value="${category.name()}"
                   th:text="${@categoryLabels.of(category)}"
                   th:selected="${category.name() == selectedCategory}"></option>
@@ -102,20 +102,20 @@
             </label>
 
             <label class="field-label mb-0! max-[15rem]:col-span-2">
-              Fecha
+              [[#{feed.filter.when}]]
               <select name="when" class="field mt-1">
-                <option value="all" th:selected="${selectedWhen == 'all'}">Cualquier fecha</option>
-                <option value="upcoming" th:selected="${selectedWhen == 'upcoming'}">Próximos</option>
-                <option value="past" th:selected="${selectedWhen == 'past'}">Pasados</option>
+                <option value="all" th:selected="${selectedWhen == 'all'}">[[#{feed.filter.when.all}]]</option>
+                <option value="upcoming" th:selected="${selectedWhen == 'upcoming'}">[[#{feed.filter.when.upcoming}]]</option>
+                <option value="past" th:selected="${selectedWhen == 'past'}">[[#{feed.filter.when.past}]]</option>
               </select>
             </label>
 
             <label class="field-label mb-0! max-[15rem]:col-span-2">
-              Ordenar por
+              [[#{feed.filter.sort}]]
               <select name="sort" class="field mt-1">
-                <option value="popular" th:selected="${selectedSort == 'popular'}">Populares</option>
-                <option value="date" th:selected="${selectedSort == 'date'}">Fecha</option>
-                <option value="name" th:selected="${selectedSort == 'name'}">Nombre</option>
+                <option value="popular" th:selected="${selectedSort == 'popular'}">[[#{feed.filter.sort.popular}]]</option>
+                <option value="date" th:selected="${selectedSort == 'date'}">[[#{feed.filter.sort.date}]]</option>
+                <option value="name" th:selected="${selectedSort == 'name'}">[[#{feed.filter.sort.name}]]</option>
               </select>
             </label>
             </div>
@@ -126,7 +126,7 @@
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
-              Buscar
+              [[#{feed.filter.submit}]]
             </button>
 
             <!-- Salida rapida mientras hay algo aplicado: vuelve a la misma pestaña, sin
@@ -137,7 +137,7 @@
                 th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
                 data-testid="clear-filters"
                 class="btn-link col-span-2 justify-self-center">
-                Limpiar
+                [[#{feed.filter.clear}]]
               </a>
             </span>
           </form>
@@ -153,13 +153,13 @@
                y del de un feed sin planes. Sin seguidos el problema no son los filtros. -->
           <div th:if="${followingScope and followsNobody}"
             data-testid="following-empty" class="panel px-6 py-10 text-center">
-            <p class="mb-4 text-lg text-gray-700">Todavía no seguís a nadie.</p>
+            <p class="mb-4 text-lg text-gray-700">[[#{feed.empty.following-none.title}]]</p>
             <p class="mb-4 text-sm text-gray-600">
-              Seguí a otros usuarios desde su perfil y sus planes públicos aparecen acá.
+              [[#{feed.empty.following-none.body}]]
             </p>
             <div class="flex flex-wrap items-center justify-center gap-3">
-              <a th:href="@{/users}" class="btn-app">Explorar usuarios</a>
-              <a th:href="@{/for-you}" class="btn-link">Ver todos los planes</a>
+              <a th:href="@{/users}" class="btn-app">[[#{feed.empty.following-none.explore}]]</a>
+              <a th:href="@{/for-you}" class="btn-link">[[#{feed.empty.following-none.all}]]</a>
             </div>
           </div>
 
@@ -167,17 +167,17 @@
           <div
             th:if="${publicPlans.isEmpty() and followingScope and !followsNobody and !filtersApplied}"
             data-testid="following-no-plans" class="panel px-6 py-10 text-center">
-            <p class="text-lg text-gray-700">Los usuarios que seguís no tienen planes públicos.</p>
+            <p class="text-lg text-gray-700">[[#{feed.empty.following-empty}]]</p>
           </div>
 
           <!-- Estado vacio con filtros activos: no es lo mismo que una base sin planes
                publicos, asi que ofrece la salida de limpiar el query string. -->
           <div th:if="${publicPlans.isEmpty() and filtersApplied and !(followingScope and followsNobody)}"
             class="panel px-6 py-10 text-center">
-            <p class="mb-4 text-lg text-gray-700">No encontramos planes con esos filtros.</p>
+            <p class="mb-4 text-lg text-gray-700">[[#{feed.empty.filtered.title}]]</p>
             <a th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
               class="btn-app">
-              Limpiar filtros
+              [[#{feed.empty.filtered.clear}]]
             </a>
           </div>
 
@@ -185,10 +185,10 @@
                aca tiene sesion y no necesita registrarse de nuevo. -->
           <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
             class="panel px-6 py-10 text-center">
-            <p class="mb-4 text-lg text-gray-700">Todavía no hay planes públicos.</p>
+            <p class="mb-4 text-lg text-gray-700">[[#{feed.empty.all.title}]]</p>
             <a th:href="@{/explore?create}"
               class="btn-app">
-              Sé el primero en crear uno
+              [[#{feed.empty.all.create}]]
             </a>
           </div>
         </div>
@@ -197,7 +197,9 @@
         <p id="feed-load-more-error" role="alert" hidden
           class="mt-4 text-center text-sm font-medium text-red-700"></p>
       </div>
-      <script th:src="@{/js/share-plan.js}"></script>
+      <link rel="modulepreload" th:href="@{/js/texts/feed.js}">
+      <link rel="modulepreload" th:href="@{/js/texts/share.js}">
+      <script type="module" th:src="@{/js/share-plan.js}"></script>
       <script type="module" th:src="@{/js/pages/for-you.js}"></script>
     </main>
   </body>

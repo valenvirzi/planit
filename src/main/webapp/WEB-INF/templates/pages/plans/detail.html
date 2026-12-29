@@ -1276,7 +1276,7 @@
     <!-- Pregunta antes de eliminar el plan, salir, eliminar o banear a alguien. Va fuera de #plan-app: no es de Vue. -->
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>
 
-    <script th:if="${canShare}" th:src="@{/js/share-plan.js}" defer></script>
+    <script th:if="${canShare}" type="module" th:src="@{/js/share-plan.js}"></script>
     <!-- Leaflet vendorizado (1.9.4 fija): mismo motivo que la hoja de estilos. -->
     <script th:src="@{/js/leaflet.js}" defer></script>
     <script th:src="@{/js/vue.global.prod.js}" defer></script>
@@ -1358,6 +1358,7 @@
     <link rel="modulepreload" th:href="@{/js/lib/private-share.js}">
     <link rel="modulepreload" th:href="@{/js/lib/read-more.js}">
     <link rel="modulepreload" th:href="@{/js/lib/save-failure.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/share.js}">
     <script type="module" th:src="@{/js/pages/plans-detail.js}"></script>
 
     <!-- Hoja imprimible: hermano de #plan-app, no hijo, asi Vue no la toca y en pantalla
