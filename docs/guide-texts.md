@@ -5,8 +5,8 @@ bar or the account menu wins over it and lasts a year (`VisitorLanguage`). What 
 translated.
 
 `TranslationTest` fails when a text is missing in one language, when a key does not exist, and when a
-file writes its own text. Files not translated yet are listed in
-`src/test/resources/translation-pending.txt`: remove a file from the list when you translate it.
+file writes its own text. It only recognizes accents and some Spanish words, so `EnglishPagesE2E` also
+opens the pages in English and fails on Spanish it finds on screen: add a new page to it.
 
 ## Where a text goes
 
@@ -25,8 +25,10 @@ sign-up pages (`auth`) and `bookmark-toggle.js` are the examples to copy.
 
 - **Data** goes in as `{0}`: `{0} places by {1}`. Never build a sentence by joining pieces: the order
   changes between languages.
-- **Plurals:** `{0} {0,choice,0#places|1#place|1<places}`. In JavaScript, a function:
+- **Plurals:** `{0,number,#} {0,choice,0#places|1#place|1<places}`. In JavaScript, a function:
   `{ es: (n) => ..., en: (n) => ... }`.
+- **Numbers:** `{0,number,#}` for counts, minutes and stop numbers; a bare `{0}` turns 1234 into
+  `1,234`. It only takes a number: text goes in as `{0}`.
 - **Straight apostrophes are not allowed** in `.properties`: write `’` (`Don’t`). A straight one eats the
   text after it. Date patterns are the exception; their key contains `.date.`.
 - **A name in bold inside a sentence:** two keys, `.before` and `.after`, around the `<strong>`. Never

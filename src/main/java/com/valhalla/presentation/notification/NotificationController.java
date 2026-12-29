@@ -91,7 +91,6 @@ public class NotificationController {
     model.addObject("totalPages", Math.max(1, totalPages));
     model.addObject("hasPrev", currentPage > 0);
     model.addObject("hasNext", currentPage + 1 < totalPages);
-    model.addObject("pageTitle", "Notificaciones - PlanIt");
     return model;
   }
 

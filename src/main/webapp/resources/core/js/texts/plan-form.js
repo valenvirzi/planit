@@ -28,10 +28,10 @@ export default texts({
     es: (name) => `Nota (opcional) de ${name}`,
     en: (name) => `Note (optional) for ${name}`
   },
-  transportToNextLabel: { es: 'Traslado a la siguiente', en: 'Leg to next stop' },
+  transportToNextLabel: { es: 'Traslado a la siguiente', en: 'How you get to the next stop' },
   transportToNextAria: {
     es: (name) => `Traslado a la siguiente desde ${name}`,
-    en: (name) => `Leg to next stop from ${name}`
+    en: (name) => `How you get to the next stop from ${name}`
   },
   travelMinutesPlaceholder: { es: 'Automático', en: 'Automatic' },
   travelMinutesLabel: { es: 'Minutos de traslado', en: 'Travel minutes' },
