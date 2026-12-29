@@ -10,6 +10,7 @@ import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.SuccessRedirects;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -110,9 +111,9 @@ public class PlanRestController {
           true
         );
     } catch (IllegalArgumentException unknownPlace) {
-      return CreationAnswer.rejected("places", "Un lugar del plan ya no está disponible");
+      return CreationAnswer.rejected("places", Texts.get("plan.error.place-unavailable"));
     }
-    SuccessRedirects.confirmedAt(answer.url(), PlanController.PLAN_CREATED, request, response);
+    SuccessRedirects.confirmedAt(answer.url(), Texts.get("plan.created"), request, response);
     return answer;
   }
 
@@ -168,7 +169,7 @@ public class PlanRestController {
   public ResponseEntity<Map<String, String>> notFound() {
     return ResponseEntity
       .status(HttpStatus.NOT_FOUND)
-      .body(Map.of("error", "El plan ya no existe o no tenés permiso para cambiarlo."));
+      .body(Map.of("error", Texts.get("plan.error.gone")));
   }
 
   /**

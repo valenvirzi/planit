@@ -396,13 +396,13 @@
             <!-- Editar el título en el lugar: solo en planes sorpresa y para quien
                  puede editar (el PUT rechaza al resto). -->
             <th:block th:if="${canEditPlan and plan.surprise}">
-            <button ref="renameButton" v-show="!renaming" data-needs-app="room" type="button" class="plan-rename shrink-0" aria-label="Editar el nombre del plan" title="Editar el nombre del plan" @click="startRename">
+            <button ref="renameButton" v-show="!renaming" data-needs-app="room" type="button" class="plan-rename shrink-0" th:aria-label="#{plan.name.edit}" th:title="#{plan.name.edit}" @click="startRename">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>
             </button>
             <form v-if="renaming" data-needs-app="hide" class="flex min-w-0 flex-1 flex-wrap items-center gap-2" @submit.prevent="saveName" @keydown.esc.prevent="cancelRename">
-                <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" aria-label="Nombre del plan" class="field field--sm w-auto! min-w-40 flex-1 max-[20rem]:basis-full">
-                <button type="submit" class="btn-app btn-app--sm btn-app--neutral">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
-                <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename">Cancelar</button>
+                <input ref="nameInput" v-model="nameDraft" type="text" required maxlength="255" th:aria-label="#{plan.name.label}" class="field field--sm w-auto! min-w-40 flex-1 max-[20rem]:basis-full">
+                <button type="submit" class="btn-app btn-app--sm btn-app--neutral">{{ saving ? t.saving : t.save }}</button>
+                <button type="button" class="plan-rename px-3 text-sm font-medium" @click="cancelRename"><span v-pre>[[#{common.cancel}]]</span></button>
             </form>
             </th:block>
             <!-- El aviso y Guardados viven en la banda, que tiene lugar de sobra: en la
@@ -413,7 +413,7 @@
             <button th:if="${canHandleRequests and !#lists.isEmpty(joinRequests)}" type="button"
                     class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room"
                     aria-haspopup="dialog" aria-controls="join-requests-dialog"
-                    data-dialog="join-requests-dialog" @click="openRequests">Solicitudes <span v-pre class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
+                    data-dialog="join-requests-dialog" @click="openRequests"><span v-pre>[[#{plan.requests.title}]]</span> <span v-pre class="badge-app badge-app--warn" th:text="${#lists.size(joinRequests)}">1</span></button>
             <!-- Guardar para clonar despues: solo planes publicos y con sesion. -->
             <th:block th:if="${canBookmark}">
                 <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${plan.name}, ${isBookmarked}, ${currentPath}, 0)}"></div>
@@ -427,7 +427,7 @@
                 th:attr="data-share-url=@{/plans/{id}/public(id=${plan.id})}"
                 class="btn-app btn-app--sm btn-app--neutral">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-                Compartir
+                <span v-pre>[[#{plan.share}]]</span>
             </button>
             <!-- Exportar el itinerario: abre el dialogo del navegador, que ya ofrece
                  "Guardar como PDF". La hoja impresa reemplaza al tablero (brand.css), asi que el
@@ -435,36 +435,36 @@
             <button type="button" data-print-plan onclick="window.print()"
                 class="btn-app btn-app--sm btn-app--neutral print-hide">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></svg>
-                Imprimir
+                <span v-pre>[[#{plan.print}]]</span>
             </button>
             <form th:if="${isPlanParticipant == true and isPlanAdministrator != true}" th:action="@{/plans/{id}/clone(id=${plan.id})}" method="POST">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn-app btn-app--sm btn-app--neutral"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>Clonar plan</button>
+                <button v-pre type="submit" class="btn-app btn-app--sm btn-app--neutral"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>[[#{plan.clone}]]</button>
             </form>
             <form v-pre th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/delete(id=${plan.id})}" method="POST"
                 th:with="others=${#lists.size(participantEmails) - 1}"
-                th:data-confirm-title="|¿Eliminar ${plan.name}?|"
-                th:data-confirm-message="${'No se puede deshacer.' + (others == 0 ? '' : others == 1 ? ' Otra persona que participa pierde el acceso.' : ' Otras ' + others + ' personas que participan pierden el acceso.')}"
-                data-confirm-action="Eliminar plan" onsubmit="return false" data-needs-app="wait">
+                th:data-confirm-title="#{plan.delete.title(${plan.name})}"
+                th:data-confirm-message="#{plan.delete.message(${others})}"
+                th:data-confirm-action="#{plan.delete.action}" onsubmit="return false" data-needs-app="wait">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>Eliminar plan</button>
+                <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>[[#{plan.delete.action}]]</button>
             </form>
             <form v-pre th:if="${isPlanParticipant == true and isPlanAdministrator != true}" th:action="@{/plans/{id}/leave(id=${plan.id})}" method="POST"
-                th:data-confirm-title="|¿Salir de ${plan.name}?|"
-                th:data-confirm-message="${plan.isPublic != null and plan.isPublic ? 'Dejás de participar en este plan. Como es público, podés volver a unirte cuando quieras.' : 'Dejás de participar en este plan privado. Para volver vas a necesitar aprobación o una nueva invitación.'}"
-                th:data-leave-public="${plan.isPublic ? null : 'Dejás de participar en este plan. Como es público, podés volver a unirte cuando quieras.'}"
-                data-confirm-action="Salir del plan" onsubmit="return false" data-needs-app="wait">
+                th:data-confirm-title="#{plan.leave.title(${plan.name})}"
+                th:data-confirm-message="${plan.isPublic != null and plan.isPublic} ? #{plan.leave.message.public} : #{plan.leave.message.private}"
+                th:data-leave-public="${plan.isPublic} ? null : #{plan.leave.message.public}"
+                th:data-confirm-action="#{plan.leave.action}" onsubmit="return false" data-needs-app="wait">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>Salir del plan</button>
+                <button type="submit" class="btn-app btn-app--sm btn-app--danger"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></svg>[[#{plan.leave.action}]]</button>
             </form>
         </div>
     </div>
 
     <!-- El motivo es para el dueño; quienes participan ven solo el estado. -->
     <div v-pre th:unless="${plan.active}" id="plan-deactivated" class="notice notice--warn mb-4 break-words">
-        <p class="font-semibold">Desactivado por PlanIt</p>
-        <p th:if="${isPlanAdministrator and plan.deactivationReason != null}" class="mt-1" th:text="|Motivo: ${plan.deactivationReason}|">Motivo: usa fotos que no son tuyas</p>
-        <p class="mt-1"><th:block th:text="|Por ahora no aparece en los listados y el link no abre para nadie más. ${isPlanAdministrator ? 'Vos y quienes' : 'Quienes'} participan lo siguen viendo.|">Por ahora no aparece en los listados.</th:block></p>
+        <p class="font-semibold">[[#{plan.deactivated.title}]]</p>
+        <p th:if="${isPlanAdministrator and plan.deactivationReason != null}" class="mt-1" th:text="#{plan.deactivated.reason(${plan.deactivationReason})}">Motivo: usa fotos que no son tuyas</p>
+        <p class="mt-1" th:text="${isPlanAdministrator} ? #{plan.deactivated.note.owner} : #{plan.deactivated.note}">Por ahora no aparece en los listados.</p>
         <!-- Se invitó desde una página abierta antes: el formulario con su error ya no está. -->
         <p th:if="${invitationError}" class="mt-2 font-semibold" role="alert" th:text="${invitationError}">No podés invitar.</p>
     </div>
@@ -480,26 +480,27 @@
         <div id="plan-summary" class="panel plan-sheet">
             <div class="plan-chips">
                 <span class="plan-chip">
-                    <small class="plan-chip__label">Fecha</small>
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.date}]]</small>
                     <!-- La fecha en palabras, igual que en la vista pública. -->
-                    <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : 'Sin fecha'}">Martes 1 de diciembre</span>
+                    <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null} ? ${@planDates.day(plan.eventDate)} : #{plan.no-date}">Martes 1 de diciembre</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">Hora de inicio</small>
-                    <span v-pre class="plan-chip__value" th:text="${plan.eventTime != null ? #temporals.format(plan.eventTime, 'HH:mm') : 'Sin hora'}">18:30</span>
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.start-time}]]</small>
+                    <span v-pre class="plan-chip__value" th:text="${plan.eventTime != null} ? ${#temporals.format(plan.eventTime, 'HH:mm')} : #{plan.no-time}">18:30</span>
                 </span>
                 <!-- Con qué se calculan los traslados: sin modo elegido, a pie. -->
                 <span class="plan-chip">
-                    <small class="plan-chip__label">Traslado</small>
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.transport}]]</small>
                     <span v-pre class="plan-chip__value" data-plan-mode
-                        th:text="${ {'WALK': 'A pie', 'BIKE': 'Bicicleta', 'BUS': 'Colectivo', 'CAR': 'Auto'}.get(planTransportMode) }">A pie</span>
+                        th:with="walk=#{plan-form.transport.walk}, bike=#{plan-form.transport.bike}, bus=#{plan-form.transport.bus}, car=#{plan-form.transport.car}"
+                        th:text="${ {'WALK': walk, 'BIKE': bike, 'BUS': bus, 'CAR': car}.get(planTransportMode) }">A pie</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">Visibilidad</small>
-                    <span v-pre class="plan-chip__value" data-plan-visibility th:text="${plan.isPublic != null && plan.isPublic ? 'Público' : 'Privado'}">Privado</span>
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.visibility}]]</small>
+                    <span v-pre class="plan-chip__value" data-plan-visibility th:text="${plan.isPublic != null && plan.isPublic} ? #{plan-form.visibility.public} : #{plan-form.visibility.private}">Privado</span>
                 </span>
                 <span class="plan-chip">
-                    <small class="plan-chip__label">Código</small>
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.code}]]</small>
                     <span v-pre class="plan-chip__value" th:text="${plan.shortCode}">BD0F615A</span>
                 </span>
                 <!-- Resumen del itinerario derivado, con la misma calculadora del horario.
@@ -511,7 +512,7 @@
                      manda, sin mostrarlo: es lo que aparece al agregar la primera. -->
                 <span class="plan-chip plan-chip--wide" v-if="planPlaces.length > 0"
                     th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? null : 'hide'}">
-                    <small class="plan-chip__label">Itinerario</small>
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.itinerary}]]</small>
                     <span v-pre class="plan-chip__value" th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</span>
                 </span>
             </div>
@@ -519,9 +520,9 @@
             <div v-pre data-plan-description class="mt-4 text-sm"
                  th:unless="${plan.surprise and plan.description == plan.surpriseStyle.description}">
                 <p id="plan-description" class="plan-description-clamp"
-                   th:text="${#strings.isEmpty(plan.description) ? 'Sin descripci&oacute;n' : plan.description}">Descripci&oacute;n del plan</p>
+                   th:text="${#strings.isEmpty(plan.description)} ? #{plan.no-description} : ${plan.description}">Descripci&oacute;n del plan</p>
                 <!-- Aparece solo si el texto se corta (lib/read-more.js). -->
-                <button type="button" class="link link--alone cursor-pointer" aria-controls="plan-description" aria-expanded="false" hidden>Ver m&aacute;s</button>
+                <button type="button" class="link link--alone cursor-pointer" aria-controls="plan-description" aria-expanded="false" hidden>[[#{plan.read-more}]]</button>
             </div>
             <th:block th:replace="~{components/plan-budget :: summary}"></th:block>
             <!-- Avisos del plan: cambiar el nombre o traer el horario nuevo. Lo que pasa al agregar,
@@ -534,30 +535,30 @@
                 <!-- Otras paradas para este mismo plan. Pregunta antes solo si con las
                      de ahora se va algo que cargó una persona; al aceptar, discardEdits se lo dice al servidor. -->
                 <form th:if="${plan.surprise}" method="post" th:action="@{/plans/{id}/surprise(id=${plan.id})}"
-                    :data-confirm-title="suggestionLosesWork ? '¿Cambiar las paradas?' : null"
-                    data-confirm-message="Se reemplazan todas las paradas de ahora, también las que se agregaron, y se pierden sus notas, horarios y duraciones."
-                    data-confirm-action="Cambiar las paradas" @submit="onSuggest" @confirmed="onSuggestConfirmed">
+                    :data-confirm-title="suggestionLosesWork ? t.replaceStopsTitle : null"
+                    th:data-confirm-message="#{plan.suggest.message}"
+                    th:data-confirm-action="#{plan.suggest.action}" @submit="onSuggest" @confirmed="onSuggestConfirmed">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <input type="hidden" name="discardEdits" value="false">
-                    <button type="submit" class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room" :disabled="saving || suggesting">Otra sugerencia</button>
+                    <button type="submit" class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room" :disabled="saving || suggesting"><span v-pre>[[#{plan.suggest.submit}]]</span></button>
                 </form>
                 <!-- El boton de edicion vive al pie de la ficha: al lado de los
                      chips quedaba aplastado. Abre la card de configuración centrada, sin
                      sumar scroll a la página. -->
                 <button type="button" class="btn-app btn-app--sm btn-app--neutral" data-needs-app="room"
                         aria-haspopup="dialog" aria-controls="plan-config-dialog" data-dialog="plan-config-dialog"
-                        @click="openConfig">Editar</button>
+                        @click="openConfig"><span v-pre>[[#{plan.edit}]]</span></button>
             </div>
         </div>
 
         <div class="itinerary-frame panel">
         <section id="itinerary-panel" ref="itineraryList" class="itinerary-panel plan-sheet" aria-labelledby="itinerary-heading">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="itinerary-heading" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">Tu recorrido</h2>
+                <h2 id="itinerary-heading" tabindex="-1" v-pre class="scroll-mt-6 text-lg font-semibold">[[#{plan.itinerary.title}]]</h2>
                 <div class="flex items-center gap-3">
                     <!-- Mientras un cambio se guarda la lista queda bloqueada, y esto dice por qué. -->
-                    <span th:if="${canEditPlan}" role="status" data-needs-app="hide"><span v-if="saving" class="saving-note">Guardando…</span></span>
-                    <span class="badge-app" data-needs-app="room">{{ planPlaces.length }} {{ planPlaces.length === 1 ? 'parada' : 'paradas' }}</span>
+                    <span th:if="${canEditPlan}" role="status" data-needs-app="hide"><span v-if="saving" class="saving-note">{{ t.saving }}</span></span>
+                    <span class="badge-app" data-needs-app="room">{{ t.stops(planPlaces.length) }}</span>
                 </div>
             </div>
             <p v-if="itineraryNotice" data-needs-app="hide" ref="itineraryNoticeBox" class="notice mt-3" role="alert">{{ itineraryNotice }}</p>
@@ -568,16 +569,16 @@
             <button th:if="${canEditPlan}" ref="addPlaceToggle" data-needs-app="room" type="button" class="btn-app mt-3 w-full"
                 :class="{ 'btn-app--neutral': addPlaceOpen }"
                 aria-controls="add-place-panel" :aria-expanded="addPlaceOpen"
-                @click="addPlaceOpen = !addPlaceOpen"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path v-if="!addPlaceOpen" d="M12 5v14" /></svg>Agregar lugar al plan</button>
+                @click="addPlaceOpen = !addPlaceOpen"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path v-if="!addPlaceOpen" d="M12 5v14" /></svg><span v-pre>[[#{plan.places.add}]]</span></button>
             <!-- Un campo y una lista de botones: elegir un resultado lo agrega. La lista muestra unos
                  pocos y dice cuántos faltan, así en un teléfono el recorrido queda cerca. -->
             <div th:if="${canEditPlan}" id="add-place-panel" data-needs-app="hide" v-show="addPlaceOpen" class="mt-3">
-                <label for="place-search" class="field-label">Buscar un lugar</label>
+                <label v-pre for="place-search" class="field-label">[[#{plan.places.search}]]</label>
                 <input id="place-search" v-model="placeQuery" type="search" class="field" autocomplete="off"
-                    placeholder="Nombre, tipo o dirección" aria-describedby="place-search-status">
+                    th:placeholder="#{plan.places.search.placeholder}" aria-describedby="place-search-status">
                 <p v-if="addNotice && !addNotice.entryId" class="notice mt-3" :class="addNotice.kind"><error-text :text="addNotice.text" :return-to="planUrl"></error-text></p>
                 <p id="place-search-status" class="mt-2 text-sm text-gray-600" role="status"><error-text :text="pickerStatus" :return-to="planUrl"></error-text></p>
-                <button v-if="catalogError" type="button" class="btn-app btn-app--sm btn-app--neutral mt-2" @click="loadCatalog">Reintentar</button>
+                <button v-if="catalogError" type="button" class="btn-app btn-app--sm btn-app--neutral mt-2" @click="loadCatalog">{{ t.retry }}</button>
                 <ul ref="placeResults" class="mt-2 space-y-2">
                     <li v-for="{ place, distance } in shownPlaces" :key="place.id">
                         <button type="button" class="choice-row place-result" :disabled="saving" @click="addPlace(place)">
@@ -586,15 +587,15 @@
                                 <span v-else class="place-category-label" :style="categoryStyle(place.category)" v-html="categoryIconHtml(place.category, 18)"></span>
                             </span>
                             <span class="place-result__text">
-                                <span class="place-result__name"><span class="sr-only">Agregar </span>{{ place.name }}</span>
-                                <span class="place-result__meta">{{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }}{{ distance ? ' · a ' + distance : '' }}</span>
+                                <span class="place-result__name"><span v-pre class="sr-only">[[#{plan.places.add.prefix}]] </span>{{ place.name }}</span>
+                                <span class="place-result__meta">{{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }}{{ distance ? t.away(distance) : '' }}</span>
                                 <span v-if="place.address" class="place-result__meta place-result__meta--address">{{ place.address }}</span>
                             </span>
                             <span class="link" v-html="iconHtml('plus', 18)"></span>
                         </button>
                     </li>
                 </ul>
-                <p v-if="matchingPlaces.length > shownPlaces.length" class="mt-2 text-sm text-gray-600">Hay {{ matchingPlaces.length - shownPlaces.length }} más. Escribí para encontrarlos.</p>
+                <p v-if="matchingPlaces.length > shownPlaces.length" class="mt-2 text-sm text-gray-600">{{ t.morePlaces(matchingPlaces.length - shownPlaces.length) }}</p>
             </div>
             <p class="sr-only" id="add-live" data-needs-app="hide" aria-live="polite">{{ addNotice ? addNotice.text : '' }}</p>
             <!-- Resumen del recorrido en vivo, solo mientras la manija está agarrada:
@@ -605,7 +606,7 @@
                 th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? 'room' : 'hide'}">
                 <!-- Con el dedo se arrastra solo desde la manija; con mouse, desde toda la fila. Donde hay
                      pantalla táctil, aunque también haya mouse, se dice lo que sirve para los dos. -->
-                <p :class="{ invisible: dragSummary }"><span class="any-pointer-coarse:hidden">Arrastr&aacute; cada parada para cambiar el orden del recorrido.</span><span class="hidden any-pointer-coarse:inline">Arrastr&aacute; una parada desde los seis puntos para cambiar el orden.</span></p>
+                <p :class="{ invisible: dragSummary }"><span v-pre class="any-pointer-coarse:hidden">[[#{plan.itinerary.drag-hint}]]</span><span v-pre class="hidden any-pointer-coarse:inline">[[#{plan.itinerary.drag-hint.touch}]]</span></p>
                 <p v-if="dragSummary" class="drag-summary" aria-hidden="true">
                     <span v-html="iconHtml('route', 14)"></span>
                     <span>{{ dragSummary }}</span>
@@ -614,8 +615,8 @@
             <div v-if="planPlaces.length === 0" th:attr="data-needs-app=${itinerarySummary.stopCount > 0 ? 'hide' : null}"
                 class="itinerary-empty flex flex-col items-center px-4 py-8 text-center">
                 <span class="mb-3 text-gray-500" v-html="iconHtml('map-pinned', 28)"></span>
-                <p class="font-semibold">El recorrido est&aacute; por comenzar</p>
-                <p class="mt-1 text-sm text-gray-600">Los lugares del plan aparecer&aacute;n ac&aacute;.</p>
+                <p v-pre class="font-semibold">[[#{plan.itinerary.empty}]]</p>
+                <p v-pre class="mt-1 text-sm text-gray-600">[[#{plan.itinerary.empty.hint}]]</p>
             </div>
             <!-- Las mismas paradas que imprime la hoja, mientras Vue no montó: con v-if="false" Vue no
                  las dibuja nunca y el recorrido de verdad ocupa su lugar. -->
@@ -648,7 +649,7 @@
                              lleva cursor grab y touch-action none solo acá, para que el drag
                              táctil no scrollee la página. -->
                         <button th:if="${canEditPlan}" type="button" class="drag-handle"
-                            :disabled="saving" :aria-label="'Arrastrar para reordenar ' + stop.item.name"
+                            :disabled="saving" :aria-label="t.dragToReorder(stop.item.name)"
                             @pointerdown="onHandleDown($event, stop.planIndex)"
                             @keydown="onHandleKeydown($event, stop.planIndex)">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -673,11 +674,11 @@
                                 <div class="stop-schedule">
                                     <!-- Quien puede editar cambia la hora desde la hora misma. -->
                                     <button th:if="${canEditPlan}" type="button" class="stop-time" :class="{ 'font-mono font-semibold text-primary': stop.timeRange }"
-                                        aria-haspopup="dialog" :aria-label="(stop.timeRange || 'Horario por definir') + ', cambiar la hora de ' + stop.item.name"
-                                        @click="showPlace(stop.item, 'visitTime')"><span v-html="iconHtml('clock', 14)"></span><span class="stop-time__text">{{ stop.timeRange || 'Horario por definir' }}</span></button>
+                                        aria-haspopup="dialog" :aria-label="t.changeTimeOf(stop.timeRange || printTexts.noSchedule, stop.item.name)"
+                                        @click="showPlace(stop.item, 'visitTime')"><span v-html="iconHtml('clock', 14)"></span><span class="stop-time__text">{{ stop.timeRange || printTexts.noSchedule }}</span></button>
                                     <th:block th:unless="${canEditPlan}">
                                         <span v-if="stop.timeRange" class="font-mono font-semibold text-primary"><span v-html="iconHtml('clock', 14)"></span>{{ stop.timeRange }}</span>
-                                        <span v-else>Horario por definir</span>
+                                        <span v-else>{{ printTexts.noSchedule }}</span>
                                     </th:block>
                                     <span v-if="stop.durationLabel"><span v-html="iconHtml('hourglass', 14)"></span>{{ stop.durationLabel }}</span>
                                     <!-- La fecha solo aparece cuando la parada cae fuera de la
@@ -694,8 +695,8 @@
                                     <span class="stop-category badge-app"><span class="place-category-label" :style="categoryStyle(stop.item.category)" v-html="categoryIconHtml(stop.item.category, 14)"></span>{{ getCategoryLabel(stop.item.category) }}</span>
                                     <span class="stop-category badge-app tabular-nums">{{ costLabel(stop.item.estimatedCost) }}</span>
                                     <!-- El pin distingue la hora elegida a mano de la derivada. -->
-                                    <span v-if="stop.item.timePinned" class="stop-pinned badge-app badge-app--info" title="Horario fijado a mano">
-                                        <span v-html="iconHtml('pin', 12)"></span>Fijado
+                                    <span v-if="stop.item.timePinned" class="stop-pinned badge-app badge-app--info" :title="t.pinnedTitle">
+                                        <span v-html="iconHtml('pin', 12)"></span>{{ t.pinned }}
                                     </span>
                                 </div>
                                 <p v-if="stop.item.description && !stop.item.description.startsWith('Costo estimado')" class="stop-description">{{ stop.item.description }}</p>
@@ -704,21 +705,21 @@
                                 <!-- Como llegar en la lista del itinerario, ademas del mapa:
                                      mismo link que la ficha y el popup. -->
                                 <a v-if="directionsUrl(stop.item)" class="stop-directions link link--alone" :href="directionsUrl(stop.item)"
-                                    :aria-label="'Cómo llegar a ' + stop.item.name" target="_blank" rel="noopener">
-                                    <span v-html="iconHtml('navigation', 14)"></span>C&oacute;mo llegar
+                                    :aria-label="t.directionsTo(stop.item.name)" target="_blank" rel="noopener">
+                                    <span v-html="iconHtml('navigation', 14)"></span>{{ mapTexts.directions }}
                                 </a>
-                                <button type="button" class="stop-details btn-app btn-app--sm btn-app--neutral" aria-haspopup="dialog" :aria-label="'Ver más de ' + stop.item.name" @click="showPlace(stop.item)">Ver m&aacute;s</button>
+                                <button type="button" class="stop-details btn-app btn-app--sm btn-app--neutral" aria-haspopup="dialog" :aria-label="t.moreAbout(stop.item.name)" @click="showPlace(stop.item)">{{ publicPlanTexts.showMore }}</button>
                                 <!-- "Quitar" y no "Eliminar" en el nombre accesible: el plan tiene su
                                      propio boton de borrar el plan y son acciones distintas. -->
                                 <button th:if="${canEditPlan}" @click="removePlace(stop.planIndex, $event)" type="button" class="stop-remove btn-app btn-app--sm btn-app--icon btn-app--danger" :disabled="saving"
-                                    :aria-label="'Quitar ' + stop.item.name + ' del recorrido'" title="Quitar del recorrido">
+                                    :aria-label="t.removeFromItinerary(stop.item.name)" :title="t.removeFromItineraryTitle">
                                     <span v-html="iconHtml('trash-2', 16)"></span>
                                 </button>
                             </div>
                         </div>
                         <!-- Cómo se llega a la siguiente y cuánto tarda, al lado de la línea que las
                              une. Los minutos calculados son una estimación y se dicen así. -->
-                        <p v-if="stop.leg" class="stop-leg"><span v-html="iconHtml(LEG_ICONS[stop.leg.mode], 16)"></span><span><span class="sr-only">Hasta la próxima parada: </span>{{ stop.leg.estimated ? 'Unos ' : '' }}{{ stop.leg.label }}</span></p>
+                        <p v-if="stop.leg" class="stop-leg"><span v-html="iconHtml(LEG_ICONS[stop.leg.mode], 16)"></span><span><span class="sr-only">{{ t.toNextStop }} </span>{{ stop.leg.estimated ? t.aboutLeg(stop.leg.label) : stop.leg.label }}</span></p>
                     </li>
                 </ol>
             </div>
@@ -730,17 +731,17 @@
             <span ref="itineraryEnd" class="block"></span>
         </section>
         <!-- Es para la vista: con teclado o con lector la lista ya sigue sola. -->
-        <p v-if="moreBelow" data-needs-app="hide" class="itinerary-more" aria-hidden="true"><span v-html="iconHtml('chevron-down', 16)"></span>El recorrido sigue m&aacute;s abajo</p>
+        <p v-if="moreBelow" data-needs-app="hide" class="itinerary-more" aria-hidden="true"><span v-html="iconHtml('chevron-down', 16)"></span><span v-pre>[[#{plan.itinerary.more}]]</span></p>
         </div>
 
         <!-- Con el dedo el mapa se mueve de a dos (map-gestures.js): uno solo desplaza la página, y
              el texto lo dice donde hay pantalla táctil. -->
         <div class="plan-map">
-            <div id="map" role="region" aria-label="Mapa del recorrido"></div>
-            <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">Usá dos dedos para mover el mapa.</p>
+            <div id="map" role="region" th:aria-label="#{plan.map.label}"></div>
+            <p v-pre class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">[[#{plan.map.touch-hint}]]</p>
         </div>
 
-        <aside class="plan-side" aria-label="Personas del plan">
+        <aside class="plan-side" th:aria-label="#{plan.people.label}">
             <section id="participants-section" class="panel plan-sheet plan-summary-card" aria-labelledby="participants-heading">
                 <!-- Los avisos de éxito son toasts: se ven tras el redirect aunque la card
                      centrada esté cerrada. -->
@@ -748,22 +749,22 @@
                 <span v-pre hidden data-toast th:if="${invitationSuccess}" th:text="${invitationSuccess}"></span>
                 <div class="flex items-center justify-between gap-3 max-[20rem]:flex-wrap">
                     <h2 id="participants-heading" class="flex min-w-0 items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap">
-                        Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
+                        <span v-pre>[[#{plan.participants.title}]]</span> <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
                     </h2>
                     <button type="button" data-needs-app="room" class="btn-app btn-app--sm btn-app--neutral"
-                            aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants">Ver <span class="sr-only">participantes</span></button>
+                            aria-haspopup="dialog" aria-controls="participants-dialog" data-dialog="participants-dialog" @click="openParticipants"><span v-pre>[[#{plan.participants.view}]] <span class="sr-only">[[#{plan.participants.view.object}]]</span></span></button>
                 </div>
                 <ul th:unless="${#lists.isEmpty(participantEmails)}" class="mt-2 space-y-2 text-sm">
                     <li th:each="participant, stat : ${participants}" th:if="${stat.count lt 4}"
                         class="flex items-center justify-between gap-2 max-[20rem]:flex-wrap"
                         th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
-                        <span v-pre class="min-w-0 break-words" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre</span>
-                        <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
-                        <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
+                        <span v-pre class="min-w-0 break-words" th:text="${#strings.isEmpty(displayName)} ? #{plan.unnamed} : ${displayName}">Nombre</span>
+                        <span th:if="${plan.isAdministrator(email)}" v-pre class="badge badge-app badge-app--info">[[#{plan-form.role.owner}]]</span>
+                        <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email)} ? #{plan-form.role.editor} : #{plan-form.role.participant}">Participante</span>
                     </li>
                 </ul>
-                <p v-pre th:if="${#lists.size(participants) gt 3}" class="mt-2 text-sm text-gray-600" th:text="${'+' + (#lists.size(participants) - 3) + ' más'}">+2 más</p>
-                <p th:if="${#lists.isEmpty(participantEmails)}" class="mt-1 text-sm text-gray-600">Todav&iacute;a no se unió nadie al plan.</p>
+                <p v-pre th:if="${#lists.size(participants) gt 3}" class="mt-2 text-sm text-gray-600" th:text="#{plan.participants.more(${#lists.size(participants) - 3})}">+2 más</p>
+                <p v-pre th:if="${#lists.isEmpty(participantEmails)}" class="mt-1 text-sm text-gray-600">[[#{plan.participants.empty}]]</p>
             </section>
         </aside>
     </div>
@@ -773,21 +774,21 @@
     <dialog th:if="${canShare and !plan.isPublic}" id="private-share-dialog" ref="shareDialog" class="plan-modal plan-modal--narrow"
             aria-labelledby="private-share-heading" aria-describedby="private-share-text">
         <div class="modal-head">
-            <h2 id="private-share-heading" class="text-lg font-semibold">{{ planIsPublic ? 'El plan ya es público' : 'Este plan es privado' }}</h2>
-            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar sin compartir"
+            <h2 id="private-share-heading" class="text-lg font-semibold">{{ planIsPublic ? t.planAlreadyPublic : t.planIsPrivate }}</h2>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.private-share.close}"
                     data-close-dialog @click="shareDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
         <div id="private-share-text" class="space-y-2">
-            <p v-if="planIsPublic">Cualquiera con el link lo ve, sin cuenta.</p>
+            <p v-if="planIsPublic"><span v-pre>[[#{plan.private-share.already-public}]]</span></p>
             <template v-else>
-                <p>Quien reciba el link va a necesitar una cuenta y que le aprueben la solicitud para verlo.</p>
-                <p th:if="${canEditPlan}">Si lo hacés público, cualquiera lo ve sin cuenta y aparece en Planes públicos.</p>
+                <p v-pre>[[#{plan.private-share.body}]]</p>
+                <p v-pre th:if="${canEditPlan}">[[#{plan.private-share.publish-help}]]</p>
             </template>
         </div>
         <p v-if="shareError" class="notice notice--danger mt-4" role="alert"><error-text :text="shareError" :return-to="planUrl"></error-text></p>
         <div class="mt-6 flex flex-wrap justify-end gap-2">
-            <button th:if="${canEditPlan}" v-if="!planIsPublic" type="button" class="btn-app btn-app--neutral" :aria-disabled="publishing" @click="publishAndShare">{{ publishing ? 'Guardando…' : 'Hacer público' }}</button>
-            <button ref="shareNowButton" type="button" autofocus class="btn-app" @click="shareNow">{{ (opensShareSheet ? 'Compartir' : 'Copiar') + (planIsPublic ? ' el link' : ' igual') }}</button>
+            <button th:if="${canEditPlan}" v-if="!planIsPublic" type="button" class="btn-app btn-app--neutral" :aria-disabled="publishing" @click="publishAndShare">{{ publishing ? t.saving : t.makePublic }}</button>
+            <button ref="shareNowButton" type="button" autofocus class="btn-app" @click="shareNow">{{ t.shareButton(opensShareSheet, planIsPublic) }}</button>
         </div>
     </dialog>
 
@@ -797,108 +798,108 @@
             th:attr="data-invite-invalid=${invitationError != null and canInvite}">
         <div class="modal-head">
             <h2 id="participants-dialog-heading" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap">
-                Participantes <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
+                <span v-pre>[[#{plan.participants.title}]]</span> <span v-pre class="badge-app" th:text="${participantEmails == null ? 0 : #lists.size(participantEmails)}">0</span>
             </h2>
-            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar participantes"
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.participants.close}"
                     data-close-dialog @click="participantsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
         <button th:if="${canInvite}" type="button" class="btn-app mb-2 w-full sm:w-auto"
                 :class="{ 'btn-app--neutral': inviteOpen }"
                 aria-controls="invite-panel" :aria-expanded="inviteOpen"
-                @click="inviteOpen = !inviteOpen">Invitar a alguien</button>
+                @click="inviteOpen = !inviteOpen"><span v-pre>[[#{plan.invite.open}]]</span></button>
         <div th:if="${canInvite}" id="invite-panel" v-cloak v-show="inviteOpen">
             <form th:action="@{/plans/{id}/participants/invite(id=${plan.id})}" method="POST" class="space-y-4 border-b border-gray-200 pb-6 pt-3">
                 <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                 <div>
-                    <label for="invitation-email" class="field-label">Correo electr&oacute;nico</label>
-                    <input id="invitation-email" name="participantEmail" type="email" required class="field" placeholder="persona@ejemplo.com" autocomplete="off"
+                    <label v-pre for="invitation-email" class="field-label">[[#{plan.invite.email}]]</label>
+                    <input id="invitation-email" name="participantEmail" type="email" required class="field" th:placeholder="#{plan.invite.email.placeholder}" autocomplete="off"
                            th:value="${invitationEmail}"
                            th:attr="aria-invalid=${invitationError != null ? 'true' : null},aria-describedby=${invitationError != null ? 'invitation-error invitation-help' : 'invitation-help'}" />
                     <p v-pre th:if="${invitationError}" id="invitation-error" class="mt-1 text-sm text-red-600" role="alert" th:text="${invitationError}"></p>
-                    <p id="invitation-help" class="mt-1 text-sm text-gray-600">La persona debe tener una cuenta registrada. Podr&aacute; aceptar o rechazar la invitaci&oacute;n en Mis planes.</p>
+                    <p v-pre id="invitation-help" class="mt-1 text-sm text-gray-600">[[#{plan.invite.help}]]</p>
                 </div>
                 <div th:if="${canEditPlan}">
-                    <label for="invitation-role" class="field-label">Rol</label>
-                    <select id="invitation-role" name="role" class="field">
-                        <option value="guest" th:selected="${invitationRole == null or invitationRole == 'guest'}">Participante</option>
-                        <option value="editor" th:selected="${invitationRole == 'editor'}">Editor</option>
+                    <label v-pre for="invitation-role" class="field-label">[[#{plan.invite.role}]]</label>
+                    <select v-pre id="invitation-role" name="role" class="field">
+                        <option value="guest" th:selected="${invitationRole == null or invitationRole == 'guest'}">[[#{plan-form.role.participant}]]</option>
+                        <option value="editor" th:selected="${invitationRole == 'editor'}">[[#{plan-form.role.editor}]]</option>
                     </select>
                 </div>
                 <input th:unless="${canEditPlan}" type="hidden" name="role" value="guest" />
                 <div>
-                    <label for="invitation-channel" class="field-label">Enviar invitación</label>
-                    <select id="invitation-channel" name="channel" class="field">
-                        <option th:if="${canInviteInternal}" value="app" th:selected="${invitationChannel == null or invitationChannel == 'app'}">Dentro de la app</option>
-                        <option th:if="${canInviteByEmail}" value="email" th:selected="${invitationChannel == 'email'}">Por email y en Mis planes</option>
+                    <label v-pre for="invitation-channel" class="field-label">[[#{plan.invite.channel}]]</label>
+                    <select v-pre id="invitation-channel" name="channel" class="field">
+                        <option th:if="${canInviteInternal}" value="app" th:selected="${invitationChannel == null or invitationChannel == 'app'}">[[#{plan.invite.channel.app}]]</option>
+                        <option th:if="${canInviteByEmail}" value="email" th:selected="${invitationChannel == 'email'}">[[#{plan.invite.channel.email}]]</option>
                     </select>
                 </div>
-                <button type="submit" class="btn-app w-full sm:w-auto">Invitar</button>
+                <button v-pre type="submit" class="btn-app w-full sm:w-auto">[[#{plan.invite.submit}]]</button>
             </form>
         </div>
-        <p class="text-sm text-gray-600" th:if="${#lists.isEmpty(participantEmails)}">Todav&iacute;a no se unió nadie al plan.</p>
+        <p v-pre class="text-sm text-gray-600" th:if="${#lists.isEmpty(participantEmails)}">[[#{plan.participants.empty}]]</p>
         <!-- Solo si hay a quién: quien edita sin ser dueño no puede sacar al dueño ni a otro editor. -->
-        <p th:if="${canEditPlan and !#lists.isEmpty(participantEmails.?[!#vars.plan.isAdministrator(#this) and (#vars.isPlanAdministrator or !#vars.plan.isEditor(#this))])}" class="mb-2 mt-2 text-sm text-gray-600">
-            Eliminar saca a la persona, que puede volver a unirse. Banear además le impide volver hasta que le quites el baneo.
+        <p v-pre th:if="${canEditPlan and !#lists.isEmpty(participantEmails.?[!#vars.plan.isAdministrator(#this) and (#vars.isPlanAdministrator or !#vars.plan.isEditor(#this))])}" class="mb-2 mt-2 text-sm text-gray-600">
+            [[#{plan.participants.moderation-help}]]
         </p>
-        <ul class="divide-y divide-gray-200" th:unless="${#lists.isEmpty(participantEmails)}">
+        <ul v-pre class="divide-y divide-gray-200" th:unless="${#lists.isEmpty(participantEmails)}">
             <li class="py-3" th:each="participant : ${participants}" th:with="email=${participant.email}, displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}">
                 <div class="flex items-center justify-between gap-3 max-[20rem]:flex-wrap">
                     <!-- El nombre del participante linkea a su
                          perfil publico. El email es interno: no se muestra como texto,
                          solo viaja en los inputs hidden de las acciones autorizadas. -->
                     <a v-pre th:if="${participant.active}" th:href="@{/profile/{id}(id=${participant.id})}" class="link min-w-0 break-words py-1 font-medium"
-                      th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</a>
+                      th:text="${#strings.isEmpty(displayName)} ? #{plan.unnamed} : ${displayName}">Nombre completo</a>
                     <!-- El perfil de una cuenta desactivada no abre. -->
                     <span v-pre th:unless="${participant.active}" class="min-w-0 break-words py-1 font-medium"
-                      th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</span>
-                    <span th:if="${plan.isAdministrator(email)}" class="badge badge-app badge-app--info">Due&ntilde;o</span>
+                      th:text="${#strings.isEmpty(displayName)} ? #{plan.unnamed} : ${displayName}">Nombre completo</span>
+                    <span th:if="${plan.isAdministrator(email)}" v-pre class="badge badge-app badge-app--info">[[#{plan-form.role.owner}]]</span>
                     <!-- El dueño es el único que reasigna roles existentes; los editores ven el
                          rol como badge (siguen pudiendo invitar y proponer Editor). -->
-                    <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email) ? 'Editor' : 'Participante'}">Participante</span>
+                    <span v-pre th:if="${!isPlanAdministrator and !plan.isAdministrator(email)}" class="badge badge-app" th:text="${plan.isEditor(email)} ? #{plan-form.role.editor} : #{plan-form.role.participant}">Participante</span>
                 </div>
                 <div th:if="${(canEditPlan or isPlanAdministrator) and !plan.isAdministrator(email) and (isPlanAdministrator or !plan.isEditor(email))}" class="participant-actions mt-2 flex flex-wrap items-center gap-2"
-                     th:with="person=${#strings.isEmpty(displayName) ? 'esta persona' : displayName}">
+                     th:with="thisPerson=#{plan.person.this}, person=${#strings.isEmpty(displayName) ? thisPerson : displayName}">
                     <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/participants/role(id=${plan.id})}" method="POST" class="flex min-w-0 flex-wrap items-center gap-2">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <select name="role" class="field field--sm w-auto!" th:aria-label="${'Rol de ' + person}">
-                            <option value="guest" th:selected="${!plan.isEditor(email)}">Participante</option>
-                            <option value="editor" th:selected="${plan.isEditor(email)}">Editor</option>
+                        <select name="role" class="field field--sm w-auto!" th:aria-label="#{plan.role.of(${person})}">
+                            <option value="guest" th:selected="${!plan.isEditor(email)}">[[#{plan-form.role.participant}]]</option>
+                            <option value="editor" th:selected="${plan.isEditor(email)}">[[#{plan-form.role.editor}]]</option>
                         </select>
-                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral whitespace-nowrap" th:aria-label="${'Guardar rol de ' + person}">Guardar rol</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral whitespace-nowrap" th:aria-label="#{plan.role.save.of(${person})}">[[#{plan.role.save}]]</button>
                     </form>
                     <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/remove(id=${plan.id})}" method="POST"
-                          th:data-confirm-title="|¿Eliminar a ${person} del plan?|"
-                          data-confirm-message="Sale del plan y pierde su rol. Puede volver a unirse."
-                          data-confirm-action="Eliminar del plan" onsubmit="return false">
+                          th:data-confirm-title="#{plan.participant.remove.title(${person})}"
+                          th:data-confirm-message="#{plan.participant.remove.message}"
+                          th:data-confirm-action="#{plan.participant.remove.action}" onsubmit="return false">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Eliminar del plan a ' + person}" title="Puede volver a unirse al plan">Eliminar del plan</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="#{plan.participant.remove.aria(${person})}" th:title="#{plan.participant.remove.hint}">[[#{plan.participant.remove.action}]]</button>
                     </form>
                     <form th:if="${canEditPlan}" th:action="@{/plans/{id}/participants/ban(id=${plan.id})}" method="POST"
-                          th:data-confirm-title="|¿Banear a ${person}?|"
-                          data-confirm-message="Sale del plan y no puede verlo ni volver a unirse hasta que le quites el baneo desde “Ver miembros baneados”."
-                          data-confirm-action="Banear" onsubmit="return false">
+                          th:data-confirm-title="#{plan.participant.ban.title(${person})}"
+                          th:data-confirm-message="#{plan.participant.ban.message}"
+                          th:data-confirm-action="#{plan.participant.ban.action}" onsubmit="return false">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="${'Banear del plan a ' + person}" title="No podr&aacute; volver a unirse al plan">Banear</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--danger whitespace-nowrap" th:aria-label="#{plan.participant.ban.aria(${person})}" th:title="#{plan.participant.ban.hint}">[[#{plan.participant.ban.action}]]</button>
                     </form>
                 </div>
             </li>
         </ul>
         <div v-pre th:if="${sentInvitations != null and !#lists.isEmpty(sentInvitations)}" id="pending-sent-invitations" class="mt-4 border-t border-gray-200 pt-4">
             <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold">
-                Invitaciones pendientes <span class="badge-app" th:text="${#lists.size(sentInvitations)}">1</span>
+                [[#{plan.invitations.pending}]] <span class="badge-app" th:text="${#lists.size(sentInvitations)}">1</span>
             </h3>
             <ul class="divide-y divide-gray-200">
                 <li th:each="inv : ${sentInvitations}" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <div class="flex min-w-0 items-center gap-2 max-[20rem]:flex-wrap">
                         <a th:href="@{/profile/{id}(id=${inv.recipientId})}" class="link min-w-0 break-words font-medium" th:text="${inv.recipientName}">Nombre</a>
-                        <span class="badge badge-app" th:text="${inv.role == 'editor' ? 'Editor' : 'Participante'}">Participante</span>
+                        <span class="badge badge-app" th:text="${inv.role == 'editor'} ? #{plan-form.role.editor} : #{plan-form.role.participant}">Participante</span>
                     </div>
                     <form th:if="${inv.canCancel}" th:action="@{/plans/{id}/invitations/{invitationId}/cancel(id=${plan.id},invitationId=${inv.id})}" method="POST">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral" th:aria-label="${'Cancelar invitación de ' + inv.recipientName}">Cancelar</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral" th:aria-label="#{plan.invitations.cancel.aria(${inv.recipientName})}">[[#{common.cancel}]]</button>
                     </form>
                 </li>
             </ul>
@@ -910,7 +911,7 @@
             <button ref="bannedTrigger" type="button" class="btn-app btn-app--sm btn-app--neutral"
                     aria-haspopup="dialog" aria-controls="banned-participants"
                     data-dialog="banned-participants" @click="openBanned">
-                Ver miembros baneados
+                <span v-pre>[[#{plan.banned.view}]]</span>
                 <span v-pre th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
                       class="badge-app" th:text="${#lists.size(bannedParticipants)}">0</span>
             </button>
@@ -921,19 +922,19 @@
     <dialog th:if="${canHandleRequests}" id="join-requests-dialog" ref="requestsDialog" class="plan-modal"
             aria-labelledby="join-requests-dialog-heading" tabindex="-1">
         <div class="modal-head">
-            <h2 id="join-requests-dialog-heading" class="text-lg font-semibold">Solicitudes</h2>
-            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar solicitudes"
+            <h2 v-pre id="join-requests-dialog-heading" class="text-lg font-semibold">[[#{plan.requests.title}]]</h2>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.requests.close}"
                     data-close-dialog @click="requestsDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-        <p th:if="${#lists.isEmpty(joinRequests)}" class="text-sm text-gray-600">No hay solicitudes pendientes.</p>
-        <ul th:unless="${#lists.isEmpty(joinRequests)}" class="divide-y divide-gray-200">
+        <p v-pre th:if="${#lists.isEmpty(joinRequests)}" class="text-sm text-gray-600">[[#{plan.requests.empty}]]</p>
+        <ul v-pre th:unless="${#lists.isEmpty(joinRequests)}" class="divide-y divide-gray-200">
             <!-- Una cuenta sin nombre llega como "Ver perfil", el texto de su link (PlanServiceImpl). -->
-            <li th:each="request : ${joinRequests}" th:with="person=${#strings.isEmpty(request.requesterName) or request.requesterName == 'Ver perfil' ? 'esta persona' : request.requesterName}" class="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li th:each="request : ${joinRequests}" th:with="viewProfile=#{plan.requests.view-profile}, thisPerson=#{plan.person.this}, person=${#strings.isEmpty(request.requesterName) or request.requesterName == viewProfile ? thisPerson : request.requesterName}" class="flex flex-wrap items-center justify-between gap-3 py-3">
                 <a v-pre th:href="@{/profile/{id}(id=${request.requesterId})}" class="link min-w-0 break-words py-1 font-medium" th:text="${request.requesterName}">Ver perfil</a>
                 <form th:action="@{/plans/{id}/join-requests/{rid}/respond(id=${plan.id},rid=${request.id})}" method="post" class="flex flex-wrap gap-2">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" name="action" value="accept" class="btn-app btn-app--sm" th:aria-label="${'Aceptar a ' + person}">Aceptar</button>
-                    <button type="submit" name="action" value="reject" class="btn-app btn-app--sm btn-app--danger" th:aria-label="${'Rechazar a ' + person}">Rechazar</button>
+                    <button type="submit" name="action" value="accept" class="btn-app btn-app--sm" th:aria-label="#{plan.requests.accept.aria(${person})}">[[#{plan.requests.accept}]]</button>
+                    <button type="submit" name="action" value="reject" class="btn-app btn-app--sm btn-app--danger" th:aria-label="#{plan.requests.reject.aria(${person})}">[[#{plan.requests.reject}]]</button>
                 </form>
             </li>
         </ul>
@@ -945,8 +946,8 @@
             aria-labelledby="configuracion-heading" tabindex="-1" @cancel="closeConfig" @close="onConfigClosed"
             th:attr="data-budget-invalid=${#fields.hasErrors('budgetForm.*')},data-plan-invalid=${#fields.hasErrors('planForm.*')}">
         <div class="modal-head">
-            <h2 id="configuracion-heading" class="text-lg font-semibold">Configuración del plan</h2>
-            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar la configuración"
+            <h2 v-pre id="configuracion-heading" class="text-lg font-semibold">[[#{plan.config.title}]]</h2>
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.config.close}"
                     data-close-dialog @click="closeConfig"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
         <div id="configuracion" @input="onConfigInput" @focusin="onConfigFocus" @submit="onConfigSubmit">
@@ -954,57 +955,57 @@
                 <button id="tab-config-datos" type="button" role="tab" class="pill"
                         aria-controls="config-datos" :aria-selected="activeConfigTab === 'datos'"
                         :tabindex="activeConfigTab === 'datos' ? 0 : -1"
-                        @click="selectConfigTab('datos')">Datos básicos</button>
+                        @click="selectConfigTab('datos')"><span v-pre>[[#{plan.config.tab.details}]]</span></button>
                 <button id="tab-config-presupuesto" type="button" role="tab" class="pill"
                         aria-controls="config-presupuesto" :aria-selected="activeConfigTab === 'presupuesto'"
                         :tabindex="activeConfigTab === 'presupuesto' ? 0 : -1"
-                        @click="selectConfigTab('presupuesto')">Presupuesto</button>
+                        @click="selectConfigTab('presupuesto')"><span v-pre>[[#{budget.title}]]</span></button>
                 <button id="tab-config-roles" type="button" role="tab" class="pill"
                         aria-controls="config-roles" :aria-selected="activeConfigTab === 'roles'"
                         :tabindex="activeConfigTab === 'roles' ? 0 : -1"
-                        @click="selectConfigTab('roles')">Roles y permisos</button>
+                        @click="selectConfigTab('roles')"><span v-pre>[[#{plan.config.tab.roles}]]</span></button>
             </div>
             <div v-if="pendingConfig" class="notice mb-4" role="alert">
-                <p class="text-sm">Tenés cambios sin guardar en esta pestaña. {{ pendingConfig === CLOSE_CONFIG ? 'Si cerrás' : 'Si pasás a otra' }}, se pierden.</p>
+                <p class="text-sm">{{ pendingConfig === CLOSE_CONFIG ? t.unsavedOnClose : t.unsavedOnSwitch }}</p>
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <button type="button" class="btn-app btn-app--sm btn-app--danger" @click="discardConfigChanges">Descartar y {{ pendingConfig === CLOSE_CONFIG ? 'cerrar' : 'cambiar' }}</button>
-                    <button ref="keepConfigButton" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="keepConfigChanges">Seguir editando</button>
+                    <button type="button" class="btn-app btn-app--sm btn-app--danger" @click="discardConfigChanges">{{ pendingConfig === CLOSE_CONFIG ? t.discardAndClose : t.discardAndSwitch }}</button>
+                    <button ref="keepConfigButton" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="keepConfigChanges"><span v-pre>[[#{plan.config.keep-editing}]]</span></button>
                 </div>
             </div>
-            <p v-if="configRecovered" class="notice mb-4" role="status">Recuperamos lo que habías escrito. Todavía no se guardó.</p>
+            <p v-if="configRecovered" class="notice mb-4" role="status"><span v-pre>[[#{plan.config.restored}]]</span></p>
             <section id="config-datos" role="tabpanel" aria-labelledby="tab-config-datos" v-show="activeConfigTab === 'datos'">
-                <h3 id="config-datos-heading" class="sr-only">Datos básicos</h3>
+                <h3 v-pre id="config-datos-heading" class="sr-only">[[#{plan.config.tab.details}]]</h3>
 
                 <form th:action="@{/plans/{id}(id=${plan.id})}" th:object="${planForm}" method="POST" class="space-y-4">
-                    <p th:if="${#fields.hasErrors('*')}" role="alert" class="notice notice--danger">No se guardaron los cambios. Corregí los datos marcados y volvé a guardar.</p>
+                    <p v-pre th:if="${#fields.hasErrors('*')}" role="alert" class="notice notice--danger">[[#{plan.config.invalid}]]</p>
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
 
                     <div>
-                        <label for="name" class="field-label">Nombre del plan</label>
+                        <label v-pre for="name" class="field-label">[[#{plan.name.label}]]</label>
                         <!-- El pattern pide al menos un carácter que no sea espacio, como el servidor. -->
                         <input type="text" th:field="*{name}" class="field" required maxlength="255"
-                            pattern=".*\S.*" title="El nombre no puede ser solo espacios"
+                            pattern=".*\S.*" th:title="#{plan.config.name.pattern}"
                             th:attr="aria-invalid=${#fields.hasErrors('name') ? 'true' : null},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}" />
-                        <p v-pre th:if="${#fields.hasErrors('name')}" id="name-error" class="mt-1 text-sm text-red-600" th:errors="*{name}">El nombre del plan es obligatorio</p>
+                        <p v-pre th:if="${#fields.hasErrors('name')}" id="name-error" class="mt-1 text-sm text-red-600" th:errors="*{name}"></p>
                     </div>
 
                     <div>
-                        <label for="description" class="field-label">Descripción</label>
+                        <label v-pre for="description" class="field-label">[[#{plan.config.description}]]</label>
                         <textarea v-pre th:field="*{description}" class="field" maxlength="2048"
                             th:attr="aria-invalid=${#fields.hasErrors('description') ? 'true' : null},aria-describedby=${#fields.hasErrors('description') ? 'description-error' : null}"
                             rows="3"></textarea>
-                        <p v-pre th:if="${#fields.hasErrors('description')}" id="description-error" class="mt-1 text-sm text-red-600" th:errors="*{description}">La descripción admite hasta 2048 caracteres</p>
+                        <p v-pre th:if="${#fields.hasErrors('description')}" id="description-error" class="mt-1 text-sm text-red-600" th:errors="*{description}"></p>
                     </div>
 
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="eventDate" class="field-label">Fecha</label>
+                            <label v-pre for="eventDate" class="field-label">[[#{plan.chip.date}]]</label>
                             <input type="date" th:field="*{eventDate}" class="field" required
                                 th:attr="aria-invalid=${#fields.hasErrors('eventDate') ? 'true' : null},aria-describedby=${#fields.hasErrors('eventDate') ? 'eventDate-error' : null}" />
-                            <p th:if="${#fields.hasErrors('eventDate')}" id="eventDate-error" class="mt-1 text-sm text-red-600">Elegí la fecha del plan.</p>
+                            <p th:if="${#fields.hasErrors('eventDate')}" id="eventDate-error" class="mt-1 text-sm text-red-600" v-pre>[[#{plan.config.day-required}]]</p>
                         </div>
                         <div>
-                            <label for="eventTime" class="field-label">Hora de inicio</label>
+                            <label v-pre for="eventTime" class="field-label">[[#{plan.chip.start-time}]]</label>
                             <input type="time" th:field="*{eventTime}" class="field" />
                         </div>
                     </div>
@@ -1013,12 +1014,12 @@
                          derivar el horario. El cierre de la jornada es el default fijo 23:00:
                          ya no se expone como campo editable. -->
                     <div>
-                        <label for="transportMode" class="field-label">Cómo se trasladan</label>
-                        <select th:field="*{transportMode}" class="field">
-                            <option value="WALK">A pie</option>
-                            <option value="BIKE">Bicicleta</option>
-                            <option value="BUS">Colectivo</option>
-                            <option value="CAR">Auto</option>
+                        <label v-pre for="transportMode" class="field-label">[[#{plan.config.transport}]]</label>
+                        <select v-pre th:field="*{transportMode}" class="field">
+                            <option value="WALK">[[#{plan-form.transport.walk}]]</option>
+                            <option value="BIKE">[[#{plan-form.transport.bike}]]</option>
+                            <option value="BUS">[[#{plan-form.transport.bus}]]</option>
+                            <option value="CAR">[[#{plan-form.transport.car}]]</option>
                         </select>
                     </div>
 
@@ -1027,9 +1028,9 @@
                          Publico. aria-hidden porque el estado real lo anuncia el checkbox. -->
                     <div class="visibility-row flex min-h-11 flex-wrap items-center gap-3">
                         <input class="switch" type="checkbox" role="switch" id="isPublic" th:field="*{isPublic}" />
-                        <label for="isPublic">Hacer público este plan</label>
-                        <span class="visibility-state--private badge-app" aria-hidden="true">Privado</span>
-                        <span class="visibility-state--public badge-app badge-app--ok" aria-hidden="true">Público</span>
+                        <label v-pre for="isPublic">[[#{plan.config.make-public}]]</label>
+                        <span v-pre class="visibility-state--private badge-app" aria-hidden="true">[[#{plan-form.visibility.private}]]</span>
+                        <span v-pre class="visibility-state--public badge-app badge-app--ok" aria-hidden="true">[[#{plan-form.visibility.public}]]</span>
                     </div>
 
                     <!-- Las paradas se editan por el REST del itinerario (agregar, quitar,
@@ -1037,51 +1038,51 @@
                          lleva los inputs hidden que las representaban. -->
 
                     <div class="flex justify-end">
-                        <button type="submit" class="btn-app w-full sm:w-auto" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar cambios</button>
+                        <button type="submit" class="btn-app w-full sm:w-auto" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg><span v-pre>[[#{plan.config.save}]]</span></button>
                     </div>
                 </form>
             </section>
 
             <section id="config-presupuesto" role="tabpanel" aria-labelledby="tab-config-presupuesto" v-show="activeConfigTab === 'presupuesto'">
-                <h3 id="config-presupuesto-heading" class="font-semibold">Presupuesto estimado</h3>
-                <p class="mb-3 mt-1 text-sm text-gray-600">ARS por persona, para todo el recorrido.</p>
+                <h3 v-pre id="config-presupuesto-heading" class="font-semibold">[[#{budget.estimated.title}]]</h3>
+                <p v-pre class="mb-3 mt-1 text-sm text-gray-600">[[#{plan.config.budget.help}]]</p>
                 <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}" class="space-y-4">
-                    <div th:if="${#fields.hasAnyErrors()}" role="alert" class="notice notice--danger">
-                        Revis&aacute; los importes: complet&aacute; ambos o dej&aacute; ambos vac&iacute;os, con hasta dos decimales. El m&aacute;ximo debe ser mayor o igual al m&iacute;nimo. La aclaraci&oacute;n admite hasta 500 caracteres.
+                    <div v-pre th:if="${#fields.hasAnyErrors()}" role="alert" class="notice notice--danger">
+                        [[#{plan.config.budget.invalid}]]
                     </div>
                     <div>
                         <div class="grid grid-cols-2 gap-3 max-[20rem]:grid-cols-1">
                             <div>
-                                <label for="budget-min" class="field-label">Desde</label>
+                                <label v-pre for="budget-min" class="field-label">[[#{plan.config.budget.from}]]</label>
                                 <input id="budget-min" type="number" th:field="*{minimum}" min="0" max="9999999999.99" step="0.01" class="field tabular-nums" aria-describedby="budget-help">
                             </div>
                             <div>
-                                <label for="budget-max" class="field-label">Hasta</label>
+                                <label v-pre for="budget-max" class="field-label">[[#{plan.config.budget.to}]]</label>
                                 <input id="budget-max" type="number" th:field="*{maximum}" min="0" max="9999999999.99" step="0.01" class="field tabular-nums" aria-describedby="budget-help">
                             </div>
                         </div>
-                        <p id="budget-help" class="mt-1 text-sm text-gray-600">Monto fijo: repet&iacute; el valor. Sin estimar: vaci&aacute; ambos.</p>
+                        <p v-pre id="budget-help" class="mt-1 text-sm text-gray-600">[[#{plan.config.budget.amounts-help}]]</p>
                     </div>
                     <div>
-                        <label for="budget-notes" class="field-label">Qu&eacute; incluye (opcional)</label>
-                        <textarea v-pre id="budget-notes" th:field="*{notes}" maxlength="500" rows="2" placeholder="Comida, entradas, transporte..." class="field"></textarea>
+                        <label v-pre for="budget-notes" class="field-label">[[#{plan.config.budget.notes}]]</label>
+                        <textarea v-pre id="budget-notes" th:field="*{notes}" maxlength="500" rows="2" th:placeholder="#{plan.config.budget.notes.placeholder}" class="field"></textarea>
                     </div>
                     <div class="flex justify-end">
-                        <button class="btn-app w-full sm:w-auto" type="submit" :disabled="saving">Guardar presupuesto</button>
+                        <button class="btn-app w-full sm:w-auto" type="submit" :disabled="saving"><span v-pre>[[#{plan.config.budget.save}]]</span></button>
                     </div>
                 </form>
             </section>
 
             <section id="config-roles" role="tabpanel" aria-labelledby="tab-config-roles" v-show="activeConfigTab === 'roles'">
-                <h3 id="config-roles-heading" class="sr-only">Roles y permisos</h3>
+                <h3 v-pre id="config-roles-heading" class="sr-only">[[#{plan.config.tab.roles}]]</h3>
                 <form th:if="${isPlanAdministrator}" th:action="@{/plans/{id}/settings(id=${plan.id})}" method="POST">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div th:replace="~{components/plan-permissions :: selectors(${plan.settings}, '')}"></div>
                     <div class="mt-4 flex justify-end">
-                        <button type="submit" class="btn-app w-full sm:w-auto" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Guardar permisos</button>
+                        <button type="submit" class="btn-app w-full sm:w-auto" :disabled="saving"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg><span v-pre>[[#{plan.config.permissions.save}]]</span></button>
                     </div>
                 </form>
-                <p th:unless="${isPlanAdministrator}" class="text-sm text-gray-600">Solo el dueño del plan puede cambiar estas capacidades.</p>
+                <p v-pre th:unless="${isPlanAdministrator}" class="text-sm text-gray-600">[[#{plan.config.permissions.owner-only}]]</p>
             </section>
         </div>
     </dialog>
@@ -1090,23 +1091,23 @@
     <dialog th:if="${canEditPlan}" id="banned-participants" ref="bannedDialog" class="plan-modal"
             aria-labelledby="banned-participants-title" tabindex="-1">
         <div class="modal-head">
-            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap">Miembros baneados
+            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap"><span v-pre>[[#{plan.banned.title}]]</span>
                 <span v-pre class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
             </h2>
-            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar miembros baneados"
+            <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.banned.close}"
                     data-close-dialog @click="bannedDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
         </div>
-        <p th:if="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}" class="text-sm text-gray-600">No hay usuarios baneados en este plan.</p>
-        <div th:unless="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}">
-            <p class="text-sm text-gray-600">Al quitar el baneo, la persona podrá volver a unirse. No recuperará su participación ni su rol anterior automáticamente.</p>
+        <p v-pre th:if="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}" class="text-sm text-gray-600">[[#{plan.banned.empty}]]</p>
+        <div v-pre th:unless="${bannedParticipants == null or #lists.isEmpty(bannedParticipants)}">
+            <p class="text-sm text-gray-600">[[#{plan.banned.help}]]</p>
             <ul class="mt-2 divide-y divide-gray-200">
                 <li th:each="participant : ${bannedParticipants}" th:with="displayName=${#strings.trim((participant.firstName == null ? '' : participant.firstName) + ' ' + (participant.lastName == null ? '' : participant.lastName))}" class="flex flex-wrap items-center justify-between gap-3 py-3">
                     <!-- El email del miembro baneado es interno; solo viaja en el campo oculto. -->
-                    <strong v-pre class="min-w-0 break-words font-medium" th:text="${#strings.isEmpty(displayName) ? 'Sin nombre' : displayName}">Nombre completo</strong>
+                    <strong v-pre class="min-w-0 break-words font-medium" th:text="${#strings.isEmpty(displayName)} ? #{plan.unnamed} : ${displayName}">Nombre completo</strong>
                     <form th:action="@{/plans/{id}/participants/unban(id=${plan.id})}" method="POST">
                         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                         <input type="hidden" name="participantEmail" th:value="${participant.email}" />
-                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral" th:aria-label="${'Quitar baneo a ' + (#strings.isEmpty(displayName) ? 'esta persona' : displayName)}">Quitar baneo</button>
+                        <button type="submit" class="btn-app btn-app--sm btn-app--neutral" th:with="thisPerson=#{plan.person.this}" th:aria-label="#{plan.banned.unban.aria(${#strings.isEmpty(displayName) ? thisPerson : displayName})}">[[#{plan.banned.unban}]]</button>
                     </form>
                 </li>
             </ul>
@@ -1131,7 +1132,7 @@
                         <span th:if="${canEditPlan}" v-if="saveStatus" :key="saveStatus" class="save-status" :class="{ 'saving-note': saving }">{{ saveStatus }}</span>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" aria-label="Cerrar" data-close-dialog @click="placeDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
+                <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.close}" data-close-dialog @click="placeDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
             </div>
             <!-- El aviso de la ficha del plan queda detrás del diálogo: acá se repite. -->
             <p v-if="requestError" class="notice notice--danger mb-4" role="alert"><error-text :text="requestError" :return-to="planUrl"></error-text></p>
@@ -1144,12 +1145,12 @@
                  editor), la misma condición que el resto de la edición del itinerario. Va antes que
                  los datos: en un teléfono es lo que se viene a hacer. -->
             <div th:if="${canEditPlan}" class="visit-editor" @focusout="onFieldLeft">
-                <h3 class="font-semibold">Editar la parada</h3>
-                <p class="mb-3 text-sm text-gray-600">Los cambios se guardan solos.</p>
+                <h3 v-pre class="font-semibold">[[#{plan.stop.edit}]]</h3>
+                <p v-pre class="mb-3 text-sm text-gray-600">[[#{plan.stop.autosave}]]</p>
                 <p class="sr-only" role="status">{{ saveAnnouncement }}</p>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label class="field-label" :for="'visit-date-' + selectedStop.item.entryId">Día</label>
+                        <label class="field-label" :for="'visit-date-' + selectedStop.item.entryId"><span v-pre>[[#{plan.stop.day}]]</span></label>
                         <input type="date" class="field" :id="'visit-date-' + selectedStop.item.entryId"
                             :min="planDate || null" data-field="visitDate"
                             :aria-invalid="failureOf('visitDate')?.invalid ? 'true' : null" :aria-describedby="'schedule-help' + (failureOf('visitDate') ? ' visit-date-error' : '')"
@@ -1158,7 +1159,7 @@
                         <save-failure class="mt-1 text-sm text-red-600" text-id="visit-date-error" :failure="failureOf('visitDate')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                     </div>
                     <div>
-                        <label class="field-label" :for="'visit-time-' + selectedStop.item.entryId">Hora</label>
+                        <label class="field-label" :for="'visit-time-' + selectedStop.item.entryId"><span v-pre>[[#{plan.stop.time}]]</span></label>
                         <input type="time" class="field" :id="'visit-time-' + selectedStop.item.entryId" data-field="visitTime"
                             :aria-invalid="failureOf('visitTime')?.invalid ? 'true' : null" :aria-describedby="'schedule-help' + (failureOf('visitTime') ? ' visit-time-error' : '')"
                             :value="fieldValue('visitTime')" @input="setDraft('visitTime', $event.target.value)"
@@ -1169,16 +1170,16 @@
                 <!-- El texto explica que fijar corre la cadena, y el botón devuelve la parada
                      al cálculo automático. -->
                 <div class="my-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-                    <p id="schedule-help" class="flex-[1_1_14rem] text-gray-600">Fijar el día o la hora recalcula las paradas siguientes.</p>
-                    <button v-if="selectedStop.item.timePinned" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="releaseSchedule(selectedStop.item)">Quitar horario fijo</button>
+                    <p v-pre id="schedule-help" class="flex-[1_1_14rem] text-gray-600">[[#{plan.stop.fix-help}]]</p>
+                    <button v-if="selectedStop.item.timePinned" type="button" class="btn-app btn-app--sm btn-app--neutral" @click="releaseSchedule(selectedStop.item)"><span v-pre>[[#{plan.stop.release}]]</span></button>
                     <p role="status" class="basis-full">{{ released?.stopKey === selectedStop.item.stopKey && !selectedStop.item.timePinned ? released.text : '' }}</p>
                     <save-failure class="basis-full text-red-600" text-id="schedule-error" :failure="failureOf('schedule')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                 </div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
-                        <label class="field-label" :for="'visit-duration-' + selectedStop.item.entryId">Duración (min)</label>
+                        <label class="field-label" :for="'visit-duration-' + selectedStop.item.entryId"><span v-pre>[[#{plan.stop.duration-minutes}]]</span></label>
                         <input type="number" min="5" max="1440" step="5" class="field" :id="'visit-duration-' + selectedStop.item.entryId"
-                            :value="fieldValue('durationMinutes')" placeholder="Según el lugar"
+                            :value="fieldValue('durationMinutes')" th:placeholder="#{plan.stop.duration-minutes.placeholder}"
                             data-field="durationMinutes" :aria-invalid="failureOf('durationMinutes')?.invalid ? 'true' : null" :aria-describedby="failureOf('durationMinutes') ? 'duration-error' : null"
                             @input="setDraft('durationMinutes', $event.target.value)"
                             @change="updateDuration">
@@ -1188,45 +1189,45 @@
                          por distancia y modo; el servidor aplica los minutos con piso de 1. -->
                     <template v-if="!selectedStop.isLast">
                         <div>
-                            <label class="field-label" :for="'travel-mode-' + selectedStop.item.entryId">Cómo van a la siguiente</label>
+                            <label class="field-label" :for="'travel-mode-' + selectedStop.item.entryId"><span v-pre>[[#{plan.stop.mode-to-next}]]</span></label>
                             <select class="field" :id="'travel-mode-' + selectedStop.item.entryId"
                                 data-field="transportModeToNext" :aria-invalid="failureOf('transportModeToNext')?.invalid ? 'true' : null" :aria-describedby="failureOf('transportModeToNext') ? 'travel-mode-error' : null"
                                 :value="fieldValue('transportModeToNext')"
                                 @change="setDraft('transportModeToNext', $event.target.value); updateEntry('transportModeToNext', $event.target.value)">
-                                <option value="">Según el plan ({{ defaultModeLabel }})</option>
-                                <option value="WALK">A pie</option>
-                                <option value="BIKE">Bicicleta</option>
-                                <option value="BUS">Colectivo</option>
-                                <option value="CAR">Auto</option>
+                                <option value="">{{ t.planDefaultMode(defaultModeLabel) }}</option>
+                                <option v-pre value="WALK">[[#{plan-form.transport.walk}]]</option>
+                                <option v-pre value="BIKE">[[#{plan-form.transport.bike}]]</option>
+                                <option v-pre value="BUS">[[#{plan-form.transport.bus}]]</option>
+                                <option v-pre value="CAR">[[#{plan-form.transport.car}]]</option>
                             </select>
                             <save-failure class="mt-1 text-sm text-red-600" text-id="travel-mode-error" :failure="failureOf('transportModeToNext')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                         </div>
                         <div>
-                            <label class="field-label" :for="'travel-minutes-' + selectedStop.item.entryId">Traslado a la siguiente (min)</label>
+                            <label class="field-label" :for="'travel-minutes-' + selectedStop.item.entryId"><span v-pre>[[#{plan.stop.minutes-to-next}]]</span></label>
                             <input type="number" min="1" class="field" :id="'travel-minutes-' + selectedStop.item.entryId"
                                 data-field="travelMinutesToNext" :aria-invalid="failureOf('travelMinutesToNext')?.invalid ? 'true' : null" :aria-describedby="failureOf('travelMinutesToNext') ? 'travel-minutes-error' : null"
-                                :value="fieldValue('travelMinutesToNext')" placeholder="Según el cálculo"
+                                :value="fieldValue('travelMinutesToNext')" th:placeholder="#{plan.stop.minutes-to-next.placeholder}"
                                 @input="setDraft('travelMinutesToNext', $event.target.value)"
                                 @change="updateEntry('travelMinutesToNext', $event.target.value)">
                             <save-failure class="mt-1 text-sm text-red-600" text-id="travel-minutes-error" :failure="failureOf('travelMinutesToNext')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                         </div>
                     </template>
                     <div class="sm:col-span-2">
-                        <label class="field-label" :for="'visit-note-' + selectedStop.item.entryId">Nota</label>
+                        <label class="field-label" :for="'visit-note-' + selectedStop.item.entryId"><span v-pre>[[#{plan.stop.note}]]</span></label>
                         <textarea class="field" rows="2" maxlength="255" :id="'visit-note-' + selectedStop.item.entryId"
                             data-field="description" :aria-invalid="failureOf('description')?.invalid ? 'true' : null" :aria-describedby="'visit-note-help' + (failureOf('description') ? ' visit-note-error' : '')"
-                            :value="fieldValue('description')" placeholder="Ej.: reservar mesa, llevar abrigo"
+                            :value="fieldValue('description')" th:placeholder="#{plan.stop.note.placeholder}"
                             @input="setDraft('description', $event.target.value)"
                             @change="updateEntry('description', $event.target.value)"></textarea>
-                        <p id="visit-note-help" class="mt-1 text-sm text-gray-600">Solo la leen quienes participan del plan.</p>
+                        <p v-pre id="visit-note-help" class="mt-1 text-sm text-gray-600">[[#{plan.stop.note.help}]]</p>
                         <save-failure class="mt-1 text-sm text-red-600" text-id="visit-note-error" :failure="failureOf('description')" :return-to="planUrl" @retry="retryFailure"></save-failure>
                     </div>
                 </div>
             </div>
             <dl class="place-facts">
                 <div class="place-fact">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>Dirección</dt>
-                    <dd>{{ selectedStop.item.address || 'Sin dirección' }}</dd>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>[[#{plan.stop.address}]]</dt>
+                    <dd>{{ selectedStop.item.address || t.noAddress }}</dd>
                 </div>
                 <!-- Cómo llegar: directions de Google Maps usando la DIRECCION del lugar
                      (la misma que se muestra arriba), no la coordenada: asi Google Maps abre
@@ -1234,38 +1235,38 @@
                      va a la coordenada. -->
                 <template v-if="directionsUrl(selectedStop.item)">
                     <div class="place-fact">
-                        <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>Cómo llegar</dt>
+                        <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>[[#{plan.stop.directions}]]</dt>
                         <dd><a class="link link--alone inline-block py-0.5"
                             :href="directionsUrl(selectedStop.item)"
-                            target="_blank" rel="noopener">Abrir en Google Maps</a></dd>
+                            target="_blank" rel="noopener"><span v-pre>[[#{plan.stop.open-maps}]]</span></a></dd>
                     </div>
                 </template>
                 <div class="place-fact place-fact--wide">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>Descripción del lugar</dt>
-                    <dd>{{ selectedStop.item.placeDescription || 'Sin descripción' }}</dd>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg>[[#{plan.stop.place-description}]]</dt>
+                    <dd>{{ selectedStop.item.placeDescription || t.noDescription }}</dd>
                 </div>
                 <div class="place-fact place-fact--wide">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg>Nota</dt>
-                    <dd>{{ selectedStop.item.description || 'Sin nota' }}</dd>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3" /><path d="M15 12H3" /><path d="M17 19H3" /></svg>[[#{plan.stop.note}]]</dt>
+                    <dd>{{ selectedStop.item.description || t.noNote }}</dd>
                 </div>
                 <!-- Main rearmó la ficha (bloques .place-fact con icono) y la feature
                      reemplazó la fecha/hora cruda por rango, duración y día legibles: se conserva
                      la estructura de main con los tres campos de la feature, sin duplicar la fecha
                      (el chip de categoría de arriba ya la cubre y el ISO vive en el editor). -->
                 <div class="place-fact">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>Horario de visita</dt>
-                    <dd>{{ selectedStop.timeRange || 'Sin horario' }}</dd>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>[[#{plan.stop.visit-time}]]</dt>
+                    <dd>{{ selectedStop.timeRange || t.noTime }}</dd>
                 </div>
                 <div class="place-fact">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></svg>Duración</dt>
-                    <dd>{{ selectedStop.durationLabel || 'Sin duración' }}</dd>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></svg>[[#{plan.stop.duration}]]</dt>
+                    <dd>{{ selectedStop.durationLabel || t.noDuration }}</dd>
                 </div>
                 <div class="place-fact">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M8 13h.01" /><path d="M12 13h.01" /><path d="M16 13h.01" /><path d="M8 17h.01" /><path d="M12 17h.01" /><path d="M16 17h.01" /></svg>Día</dt>
-                    <dd>{{ formatDate(selectedStop.item.visitDate) || 'Sin día' }}</dd>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M8 13h.01" /><path d="M12 13h.01" /><path d="M16 13h.01" /><path d="M8 17h.01" /><path d="M12 17h.01" /><path d="M16 17h.01" /></svg>[[#{plan.stop.day}]]</dt>
+                    <dd>{{ formatDate(selectedStop.item.visitDate) || t.noDay }}</dd>
                 </div>
                 <div class="place-fact">
-                    <dt><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5h10" /><path d="M11 12h10" /><path d="M11 19h10" /><path d="M4 4h1v5" /><path d="M4 9h2" /><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" /></svg>Posición en el itinerario</dt>
+                    <dt v-pre><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5h10" /><path d="M11 12h10" /><path d="M11 19h10" /><path d="M4 4h1v5" /><path d="M4 9h2" /><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" /></svg>[[#{plan.stop.position}]]</dt>
                     <dd>{{ selectedStop.position + 1 }}</dd>
                 </div>
             </dl>
@@ -1359,6 +1360,7 @@
     <link rel="modulepreload" th:href="@{/js/lib/read-more.js}">
     <link rel="modulepreload" th:href="@{/js/lib/save-failure.js}">
     <link rel="modulepreload" th:href="@{/js/texts/maps.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/plan.js}">
     <link rel="modulepreload" th:href="@{/js/texts/print.js}">
     <link rel="modulepreload" th:href="@{/js/texts/public-plan.js}">
     <link rel="modulepreload" th:href="@{/js/texts/share.js}">

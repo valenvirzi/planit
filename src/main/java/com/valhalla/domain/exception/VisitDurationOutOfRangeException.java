@@ -1,10 +1,12 @@
 package com.valhalla.domain.exception;
 
+import com.valhalla.language.Texts;
+
 public class VisitDurationOutOfRangeException extends IllegalArgumentException {
 
   private static final long serialVersionUID = 1L;
 
   public VisitDurationOutOfRangeException() {
-    super("La duración de una visita va de 5 minutos a 24 horas (1440 minutos).");
+    super(Texts.get("plan.error.duration-out-of-range"));
   }
 }

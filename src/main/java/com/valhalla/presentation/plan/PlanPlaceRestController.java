@@ -7,6 +7,7 @@ import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
+import com.valhalla.language.Texts;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.LocalDate;
@@ -122,7 +123,7 @@ public class PlanPlaceRestController {
   public ResponseEntity<Map<String, String>> notFound() {
     return ResponseEntity
       .status(HttpStatus.NOT_FOUND)
-      .body(Map.of("error", "No encontramos ese plan o esa parada. Recargá la página."));
+      .body(Map.of("error", Texts.get("plan.error.stop-not-found")));
   }
 
   /** Otra persona agregó o quitó paradas: la página carga el recorrido nuevo con este status. */
@@ -130,7 +131,7 @@ public class PlanPlaceRestController {
   public ResponseEntity<Map<String, String>> itineraryChanged() {
     return ResponseEntity
       .status(HttpStatus.CONFLICT)
-      .body(Map.of("error", "El recorrido cambió mientras tanto. Recargá la página."));
+      .body(Map.of("error", Texts.get("plan.error.itinerary-changed")));
   }
 
   /** El motivo es para quien edita: dice los límites, que el mensaje genérico no puede dar. */
@@ -163,7 +164,7 @@ public class PlanPlaceRestController {
     }
   )
   public ResponseEntity<Map<String, String>> invalid() {
-    return badRequest("No se pudo guardar el cambio. Revisá los datos.");
+    return badRequest(Texts.get("plan.error.change-invalid"));
   }
 
   private static ResponseEntity<Map<String, String>> badRequest(String message) {

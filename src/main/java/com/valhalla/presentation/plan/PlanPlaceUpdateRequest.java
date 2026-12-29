@@ -13,5 +13,5 @@ public record PlanPlaceUpdateRequest(
   Integer durationMinutes,
   String transportModeToNext,
   Integer travelMinutesToNext,
-  @Size(max = 255, message = "La nota de una parada admite hasta 255 caracteres") String description
+  @Size(max = 255, message = "{plan.error.note-too-long}") String description
 ) {}

@@ -15,7 +15,7 @@ public class PlanPlaceRequest {
 
   private UUID placeId;
 
-  @Size(max = 255, message = "La nota de una parada admite hasta 255 caracteres")
+  @Size(max = 255, message = "{plan.error.note-too-long}")
   private String description;
 
   private TransportMode transportModeToNext;

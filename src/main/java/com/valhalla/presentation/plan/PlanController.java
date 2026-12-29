@@ -20,6 +20,7 @@ import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
+import com.valhalla.language.Texts;
 import jakarta.validation.Valid;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -71,13 +72,6 @@ public class PlanController {
   private static final String ATTR_ITINERARY_SUMMARY = "itinerarySummary";
 
   private static final String ATTR_ERROR = "error";
-
-  static final String PLAN_CREATED = "Plan creado.";
-  private static final String CODE_UNKNOWN =
-    "No encontramos ningún plan con ese código. Revisalo y probá de nuevo.";
-  private static final String CODE_BANNED =
-    "No podés unirte: ese plan tiene un baneo activo para tu cuenta.";
-  private static final String PLAN_PAST = "Ese plan ya pasó, así que no podés sumarte.";
 
   // Defaults del planificador cuando el form no manda la ventana del dia ni el modo: los
   // mismos que asume un plan viejo sin esas columnas.
@@ -249,7 +243,10 @@ public class PlanController {
           ),
           authentication.getName()
         );
-        return confirmed(REDIRECT_PLAN_DETAIL + id + "#presupuesto", "Presupuesto guardado.");
+        return confirmed(
+          REDIRECT_PLAN_DETAIL + id + "#presupuesto",
+          Texts.get("plan.budget.saved")
+        );
       } catch (IllegalArgumentException exception) {
         errors.reject("budget.invalid", exception.getMessage());
       }
@@ -361,15 +358,18 @@ public class PlanController {
   private void addPublicMeta(Map<String, Object> model, Plan plan) {
     String creator = PlanFeedCards.authorName(plan);
     model.put("pageTitle", plan.getName());
-    model.put("ogTitle", creator.isBlank() ? plan.getName() : plan.getName() + " · por " + creator);
+    model.put(
+      "ogTitle",
+      creator.isBlank() ? plan.getName() : Texts.get("plan.preview.title", plan.getName(), creator)
+    );
     model.put("ogType", "website");
     model.put("ogUrl", "/plans/" + plan.getId() + PUBLIC_SUFFIX);
     String description = plan.getDescription() == null ? "" : plan.getDescription().trim();
     if (description.isBlank()) {
       description =
         creator.isBlank()
-          ? "Un plan para descubrir en PlanIt."
-          : "Plan de " + creator + " en PlanIt.";
+          ? Texts.get("plan.preview.description")
+          : Texts.get("plan.preview.description.by", creator);
     }
     // Los scrapers cortan la descripción igual: se recorta acá para que el texto visto sea el enviado.
     String ogDescription = description.length() <= 200
@@ -427,17 +427,14 @@ public class PlanController {
   public ModelAndView handlePlanPast(
     org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
   ) {
-    redirectAttributes.addFlashAttribute(ATTR_ERROR, PLAN_PAST);
+    redirectAttributes.addFlashAttribute(ATTR_ERROR, Texts.get("plan.error.past"));
     return new ModelAndView(REDIRECT_PLANS);
   }
 
   @PostMapping("/{id}/join-requests")
   public ModelAndView requestToJoin(@PathVariable UUID id, Authentication authentication) {
     planService.requestToJoin(id, authentication.getName());
-    return confirmed(
-      REDIRECT_PLANS,
-      "Solicitud enviada. Esperá la aprobación para acceder al plan."
-    );
+    return confirmed(REDIRECT_PLANS, Texts.get("plan.request.sent-wait"));
   }
 
   @PostMapping("/{id}/join-requests/{requestId}/respond")
@@ -448,7 +445,9 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.respondToJoinRequest(id, requestId, action, authentication.getName());
-    String message = "accept".equals(action) ? "Solicitud aceptada." : "Solicitud rechazada.";
+    String message = "accept".equals(action)
+      ? Texts.get("plan.request.accepted")
+      : Texts.get("plan.request.declined");
     return confirmed(REDIRECT_PLAN_DETAIL + id, message);
   }
 
@@ -476,7 +475,7 @@ public class PlanController {
       inviteByEmail,
       authentication.getName()
     );
-    return confirmed(REDIRECT_PLAN_DETAIL + id, "Permisos guardados.");
+    return confirmed(REDIRECT_PLAN_DETAIL + id, Texts.get("plan.permissions.saved"));
   }
 
   /**
@@ -518,10 +517,9 @@ public class PlanController {
 
   /** Volver a mandar el mismo puntaje no lo cambia: lo guardado es lo que ya estaba. */
   private static String ratingSaved(Integer previous, int score) {
-    String stars = score == 1 ? "1 estrella" : score + " estrellas";
     return previous == null || previous == score
-      ? "Guardamos tu calificación: " + stars + "."
-      : "Cambiaste tu calificación a " + stars + ".";
+      ? Texts.get("plan.rating.saved", score)
+      : Texts.get("plan.rating.changed", score);
   }
 
   /** En anonimo el principal es el String "anonymousUser", no un UserDetails. */
@@ -550,7 +548,7 @@ public class PlanController {
       return new ModelAndView(REDIRECT_EXPLORE);
     }
     Plan created = planService.createPlan(newPlan(planForm), authentication.getName());
-    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), PLAN_CREATED);
+    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), Texts.get("plan.created"));
   }
 
   /** El plan que pide el wizard, venga del formulario o de la página ({@link PlanRestController}). */
@@ -593,7 +591,7 @@ public class PlanController {
 
   static String messageOf(FieldError error) {
     return error.isBindingFailure()
-      ? "Hay un dato con un formato inválido"
+      ? Texts.get("plan.error.invalid-format")
       : error.getDefaultMessage();
   }
 
@@ -616,7 +614,7 @@ public class PlanController {
     PlanDateMove move = planService.updatePlan(id, toPlan(planForm), authentication.getName());
     return confirmed(
       REDIRECT_PLAN_DETAIL + id,
-      PlanDateMoveNotice.after("Cambios guardados.", move)
+      PlanDateMoveNotice.after(Texts.get("plan.saved"), move)
     );
   }
 
@@ -629,7 +627,7 @@ public class PlanController {
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
   public ModelAndView deletePlan(@PathVariable UUID id, Authentication authentication) {
     planService.deleteOwnedPlan(id, authentication.getName());
-    return confirmed(REDIRECT_PLANS, "Plan eliminado.");
+    return confirmed(REDIRECT_PLANS, Texts.get("plan.deleted"));
   }
 
   @PutMapping("/{id}/name")
@@ -650,7 +648,7 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.changeParticipantRole(id, participantEmail, role, authentication.getName());
-    return confirmed(REDIRECT_PLAN_DETAIL + id, "Rol actualizado.");
+    return confirmed(REDIRECT_PLAN_DETAIL + id, Texts.get("plan.role.updated"));
   }
 
   @PostMapping("/{id}/participants/remove")
@@ -663,7 +661,7 @@ public class PlanController {
     planService.removeParticipant(id, participantEmail, authentication.getName());
     redirectAttributes.addFlashAttribute(
       "participantSuccess",
-      "La persona fue expulsada del plan. Puede volver a unirse."
+      Texts.get("plan.participant.removed")
     );
     return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
   }
@@ -678,7 +676,7 @@ public class PlanController {
     planService.banParticipant(id, participantEmail, authentication.getName());
     redirectAttributes.addFlashAttribute(
       "participantSuccess",
-      "La persona fue baneada del plan y no podrá volver a unirse."
+      Texts.get("plan.participant.banned")
     );
     return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
   }
@@ -693,7 +691,7 @@ public class PlanController {
     planService.unbanParticipant(id, participantEmail, authentication.getName());
     redirectAttributes.addFlashAttribute(
       "participantSuccess",
-      "Se quitó el baneo. La persona puede volver a unirse al plan."
+      Texts.get("plan.participant.unbanned")
     );
     return new ModelAndView(REDIRECT_PLAN_DETAIL + id);
   }
@@ -745,14 +743,11 @@ public class PlanController {
         channel,
         authentication == null ? null : authentication.getName()
       );
-      redirectAttributes.addFlashAttribute(
-        "invitationSuccess",
-        "Invitación enviada. La persona podrá aceptarla o rechazarla en Mis planes."
-      );
+      redirectAttributes.addFlashAttribute("invitationSuccess", Texts.get("plan.invitation.sent"));
     } catch (org.springframework.mail.MailException exception) {
       redirectAttributes.addFlashAttribute(
         "invitationError",
-        "No se pudo enviar el email. Revisá la configuración SMTP o usá la invitación dentro de la app."
+        Texts.get("plan.error.invitation-email-failed")
       );
       rememberFailedInvitation(redirectAttributes, participantEmail, role, channel);
     } catch (IllegalArgumentException exception) {
@@ -780,7 +775,7 @@ public class PlanController {
     Authentication authentication
   ) {
     planService.cancelInvitation(id, invitationId, authentication.getName());
-    return confirmed(REDIRECT_PLAN_DETAIL + id, "Invitación cancelada.");
+    return confirmed(REDIRECT_PLAN_DETAIL + id, Texts.get("plan.invitation.cancelled"));
   }
 
   /**
@@ -795,7 +790,7 @@ public class PlanController {
   @PostMapping("/{id}/leave")
   public ModelAndView leavePlan(@PathVariable UUID id, Authentication authentication) {
     planService.leavePlan(id, authentication.getName());
-    return confirmed(REDIRECT_PLANS, "Saliste del plan.");
+    return confirmed(REDIRECT_PLANS, Texts.get("plan.left"));
   }
 
   @PostMapping("/{id}/invitations/{invitationId}/respond")
@@ -809,7 +804,7 @@ public class PlanController {
     planService.respondToInvitation(id, invitationId, accept, authentication.getName());
     redirectAttributes.addFlashAttribute(
       "invitationResponse",
-      accept ? "Invitación aceptada." : "Invitación rechazada."
+      accept ? Texts.get("plan.invitation.accepted") : Texts.get("plan.invitation.declined")
     );
     return new ModelAndView(REDIRECT_PLANS);
   }
@@ -829,19 +824,19 @@ public class PlanController {
       return joined(planService.joinPlan(shortCode, authentication.getName()), authentication);
     } catch (PlanBannedException ex) {
       if (typed) {
-        return rejectedCode(shortCode, CODE_BANNED, redirectAttributes);
+        return rejectedCode(shortCode, Texts.get("plan.error.code-banned"), redirectAttributes);
       }
       throw ex;
     } catch (PlanPastException ex) {
       if (typed) {
-        return rejectedCode(shortCode, PLAN_PAST, redirectAttributes);
+        return rejectedCode(shortCode, Texts.get("plan.error.past"), redirectAttributes);
       }
       throw ex;
     } catch (PlanNotFoundException ex) {
       if (typed) {
-        return rejectedCode(shortCode, CODE_UNKNOWN, redirectAttributes);
+        return rejectedCode(shortCode, Texts.get("plan.error.code-unknown"), redirectAttributes);
       }
-      redirectAttributes.addFlashAttribute(ATTR_ERROR, CODE_UNKNOWN);
+      redirectAttributes.addFlashAttribute(ATTR_ERROR, Texts.get("plan.error.code-unknown"));
       return new ModelAndView(REDIRECT_PLANS);
     }
   }
@@ -852,11 +847,11 @@ public class PlanController {
     boolean awaitingApproval =
       !plan.getIsPublic() && !plan.isAdministrator(email) && !plan.isParticipant(email);
     if (awaitingApproval) {
-      return confirmed(REDIRECT_PLANS, "Solicitud enviada.");
+      return confirmed(REDIRECT_PLANS, Texts.get("plan.request.sent"));
     }
     return confirmed(
       REDIRECT_PLAN_DETAIL + plan.getId(),
-      result.justJoined() ? "Te uniste al plan." : "Ya participás del plan."
+      result.justJoined() ? Texts.get("plan.joined") : Texts.get("plan.already-joined")
     );
   }
 
