@@ -291,7 +291,7 @@ public class AdminPlansE2E extends E2eBase {
     page.locator("form[action$='/participants/remove'] button").click();
     assertTrue(question.innerText().contains("¿Quitar a Grace Visitante del plan?"));
     assertTrue(question.innerText().contains("grace.visitante@unlam.edu.ar"));
-    submitAndWaitFor(page.locator("#confirm-dialog-accept"), "Participante eliminado del plan.");
+    submitAndWaitFor(page.locator("#confirm-dialog-accept"), "Se quitó a la persona del plan.");
     assertEquals(0, page.locator("form[action$='/participants/remove']").count());
     assertEquals("Nombre sin guardar", page.inputValue("#name"));
     assertEquals(List.of(), questions, "removing never asks about leaving the page");

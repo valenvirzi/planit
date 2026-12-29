@@ -208,7 +208,7 @@ public class PlanAdminControllerIntegrationTest {
     this.mockMvc.perform(get("/admin/plans/{id}", plan.getId()))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString(">Quién puede invitar dentro de la app</dt>")))
-      .andExpect(content().string(containsString(">Quién puede invitar por email</dt>")))
+      .andExpect(content().string(containsString(">Quién puede invitar por correo</dt>")))
       .andExpect(content().string(containsString(">Quién puede gestionar solicitudes</dt>")));
   }
 

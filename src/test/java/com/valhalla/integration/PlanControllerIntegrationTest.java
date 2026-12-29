@@ -3349,7 +3349,7 @@ public class PlanControllerIntegrationTest {
       .andExpect(
         org.springframework.test.web.servlet.result.MockMvcResultMatchers
           .content()
-          .string(containsString("Eliminar del plan a Test User"))
+          .string(containsString("Quitar del plan a Test User"))
       );
     this.mockMvc.perform(post(removePath).param("participantEmail", OTHER_EMAIL))
       .andExpect(status().isForbidden());
@@ -3396,9 +3396,9 @@ public class PlanControllerIntegrationTest {
         .getContentAsString();
     // El editor solo puede eliminar al participante común: ni al dueño, ni a sí mismo, ni a otro
     // editor. El aria-label ya no distingue por email, así que el conteo es la señal.
-    assertThat(occurrences(html, "Eliminar del plan a Test User"), is(1));
+    assertThat(occurrences(html, "Quitar del plan a Test User"), is(1));
     assertThat(occurrences(html, "Banear del plan a Test User"), is(1));
-    assertThat(html, containsString("Eliminar saca a la persona"));
+    assertThat(html, containsString("Quitar saca a la persona"));
     assertThat(
       html,
       containsString("name=\"participantEmail\" value=\"" + guest.getEmail() + "\"")
@@ -3424,13 +3424,13 @@ public class PlanControllerIntegrationTest {
     // Sin nadie a quien sacar, la aclaración de los botones tampoco va; el dueño sí los tiene.
     String withoutGuests =
       this.mockMvc.perform(get("/plans/" + planId)).andReturn().getResponse().getContentAsString();
-    assertThat(withoutGuests, not(containsString("Eliminar saca a la persona")));
+    assertThat(withoutGuests, not(containsString("Quitar saca a la persona")));
     String forTheOwner =
       this.mockMvc.perform(get("/plans/" + planId).with(user(OWNER_EMAIL)))
         .andReturn()
         .getResponse()
         .getContentAsString();
-    assertThat(forTheOwner, containsString("Eliminar saca a la persona"));
+    assertThat(forTheOwner, containsString("Quitar saca a la persona"));
   }
 
   @Test
@@ -3458,7 +3458,7 @@ public class PlanControllerIntegrationTest {
       .andExpect(
         org.springframework.test.web.servlet.result.MockMvcResultMatchers
           .content()
-          .string(not(containsString("Eliminar del plan")))
+          .string(not(containsString("Quitar del plan")))
       );
     assertThat(plan.isParticipant(OTHER_EMAIL), is(true));
   }

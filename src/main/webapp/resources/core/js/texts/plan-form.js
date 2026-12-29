@@ -49,7 +49,7 @@ export default texts({
     es: 'No se pudo leer el catálogo de lugares. Recargá la página.',
     en: 'Couldn’t load the places catalog. Reload the page.'
   },
-  pickerLoading: { es: 'Cargando el catálogo...', en: 'Loading catalog…' },
+  pickerLoading: { es: 'Cargando el catálogo…', en: 'Loading catalog…' },
   pickerMoveMap: {
     es: 'Mové el mapa para ver los lugares de esta zona.',
     en: 'Move the map to see places in this area.'

@@ -67,7 +67,7 @@ public class LandingControllerTest {
       .getModel()
       .get("heroItinerary");
     assertThat(stops, hasSize(3));
-    assertThat(stops.get(0).place(), is("Cafe Tortoni"));
+    assertThat(stops.get(0).place(), is("Café Tortoni"));
   }
 
   @Test
