@@ -61,24 +61,24 @@ export default texts({
   },
   addAgainLabel: {
     es: (name, numbers) => `Agregar ${name} otra vez: ya está en ${enParadas(numbers)}`,
-    en: (name, numbers) => `Add ${name} again: it’s already ${asStops(numbers)}`
+    en: (name, numbers) => `Add ${name} again: it’s already in the plan as ${asStops(numbers)}`
   },
   alreadyInDraft: {
     es: (numbers) => `Ya está en ${enParadas(numbers)} del plan que estás creando.`,
-    en: (numbers) => `It’s already ${asStops(numbers)} in the plan you’re creating.`
+    en: (numbers) => `It’s already in the plan you’re creating as ${asStops(numbers)}.`
   },
   repeatSummary: {
     es: (name, numbers, next) =>
       `${name} ya está en ${enParadas(numbers)}. Si lo agregás de nuevo, va a ser también la parada ${next}.`,
     en: (name, numbers, next) =>
-      `${name} is already ${asStops(numbers)}. If you add it again, it’ll also be stop ${next}.`
+      `${name} is already in the plan as ${asStops(numbers)}. If you add it again, it’ll also be stop ${next}.`
   },
   stopAdded: {
     es: (name, number) => `${name} se agregó al plan: es la parada ${number}.`,
     en: (name, number) => `${name} was added to the plan as stop ${number}.`
   },
 
-  noDate: { es: 'Sin fecha', en: 'No date' },
+  noDate: { es: 'Sin fecha', en: 'No date set' },
   sharePlanOf: {
     es: (name) => `Compartir ${name}`,
     en: (name) => `Share ${name}`
@@ -166,7 +166,7 @@ export default texts({
   },
   legModeFrom: {
     es: (name) => `Cómo van a la siguiente desde ${name}`,
-    en: (name) => `Leg to next stop from ${name}`
+    en: (name) => `How you get to the next stop from ${name}`
   },
   travelMinutesFrom: {
     es: (name) => `Traslado a la siguiente (min) desde ${name}`,
