@@ -12,9 +12,10 @@ import {
   legBetween,
   overlapNotes
 } from './plan-schedule.js';
+import t from '../texts/print.js';
 
 const scheduleLabel = (visitTime, minutes) => {
-  if (!visitTime) return 'Horario por definir';
+  if (!visitTime) return t.noSchedule;
   const [hour, minute] = visitTime.split(':').map(Number);
   const start = hour * 60 + minute;
   return formatClock(start) + ' – ' + formatClock(start + minutes);
@@ -60,7 +61,7 @@ const dayNode = (number, date, stops) =>
   el('section', { class: 'print-day' }, [
     el('p', {
       class: 'print-day-heading',
-      text: 'Día ' + number + (date ? ' · ' + date.slice(8, 10) + '/' + date.slice(5, 7) : '')
+      text: t.day(number, date)
     }),
     el('ol', { class: 'print-stops' }, stops)
   ]);
@@ -93,7 +94,7 @@ export function renderPrintSheet(stops, defaultMode, planDate) {
   sheet.querySelector('.print-sheet-footer').before(
     ...(days.length
       ? days.map((day, index) => dayNode(index + 1, day.date, day.stops))
-      : [el('p', { class: 'print-sheet-empty', text: 'Este plan todavía no tiene lugares.' })])
+      : [el('p', { class: 'print-sheet-empty', text: t.empty })])
   );
   markPrintOverlaps(stops, planDate);
 }

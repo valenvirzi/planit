@@ -10,9 +10,9 @@ import jakarta.validation.constraints.NotNull;
  */
 public class RatingRequest {
 
-  @NotNull(message = "Elegí una cantidad de estrellas")
-  @Min(value = 1, message = "La calificación mínima es 1 estrella")
-  @Max(value = 5, message = "La calificación máxima es 5 estrellas")
+  @NotNull(message = "{rating.score.required}")
+  @Min(value = 1, message = "{rating.score.min}")
+  @Max(value = 5, message = "{rating.score.max}")
   private Integer score;
 
   public RatingRequest() {}
