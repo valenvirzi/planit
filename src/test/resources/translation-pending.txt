@@ -1,5 +1,4 @@
 src/main/java/com/valhalla/domain/exception/VisitDurationOutOfRangeException.java
-src/main/java/com/valhalla/domain/notification/NotificationGroup.java
 src/main/java/com/valhalla/domain/plan/Plan.java
 src/main/java/com/valhalla/domain/plan/PlanBudget.java
 src/main/java/com/valhalla/domain/plan/PlanSettings.java
@@ -7,15 +6,12 @@ src/main/java/com/valhalla/domain/plan/SurpriseStyle.java
 src/main/java/com/valhalla/infrastructure/plan/PlanServiceImpl.java
 src/main/java/com/valhalla/infrastructure/rating/PlanRatingServiceImpl.java
 src/main/java/com/valhalla/presentation/bookmark/BookmarkCards.java
-src/main/java/com/valhalla/presentation/notification/NotificationTimes.java
 src/main/java/com/valhalla/presentation/place/EditPlaceRequest.java
 src/main/java/com/valhalla/presentation/place/PlaceAdminController.java
 src/main/java/com/valhalla/presentation/place/PlaceController.java
 src/main/java/com/valhalla/presentation/place/PlaceImportController.java
-src/main/java/com/valhalla/presentation/plan/CalendarController.java
 src/main/java/com/valhalla/presentation/plan/PlanAdminController.java
 src/main/java/com/valhalla/presentation/plan/PlanAgenda.java
-src/main/java/com/valhalla/presentation/plan/PlanCalendarEntry.java
 src/main/java/com/valhalla/presentation/plan/PlanController.java
 src/main/java/com/valhalla/presentation/plan/PlanDateMoveNotice.java
 src/main/java/com/valhalla/presentation/plan/PlanPlaceRequest.java
@@ -47,11 +43,9 @@ src/main/webapp/WEB-INF/templates/pages/admin/place-form.html
 src/main/webapp/WEB-INF/templates/pages/admin/place-import.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-detail.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-form.html
-src/main/webapp/WEB-INF/templates/pages/notifications/list.html
 src/main/webapp/WEB-INF/templates/pages/places/detail.html
 src/main/webapp/WEB-INF/templates/pages/places/list.html
 src/main/webapp/WEB-INF/templates/pages/plans/accept-invitation.html
-src/main/webapp/WEB-INF/templates/pages/plans/calendar.html
 src/main/webapp/WEB-INF/templates/pages/plans/detail.html
 src/main/webapp/WEB-INF/templates/pages/plans/list.html
 src/main/webapp/WEB-INF/templates/pages/plans/public-list.html
@@ -72,7 +66,6 @@ src/main/webapp/resources/core/js/lib/print-sheet.js
 src/main/webapp/resources/core/js/lib/private-share.js
 src/main/webapp/resources/core/js/lib/read-more.js
 src/main/webapp/resources/core/js/pages/for-you.js
-src/main/webapp/resources/core/js/pages/notifications.js
 src/main/webapp/resources/core/js/pages/place-form.js
 src/main/webapp/resources/core/js/pages/place-import.js
 src/main/webapp/resources/core/js/pages/places-list.js

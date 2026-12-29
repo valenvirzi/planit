@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Notificaciones - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{notifications.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -18,11 +18,11 @@
 
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div class="min-w-0">
-          <h1 id="notifications-title" class="text-2xl font-semibold text-gray-900">Notificaciones</h1>
+          <h1 id="notifications-title" class="text-2xl font-semibold text-gray-900">[[#{notifications.title}]]</h1>
           <!-- role="status": marcar o borrar cambia el número sin recargar, y así se anuncia. -->
           <p id="notifications-summary" role="status" class="mt-1 text-sm"
             th:classappend="${unreadNotificationCount > 0} ? 'font-medium text-primary' : 'text-gray-600'"
-            th:text="${unreadNotificationCount > 0} ? |${unreadNotificationCount} sin leer| : 'Todo al día'">2 sin leer</p>
+            th:text="${unreadNotificationCount > 0} ? #{notifications.summary.unread(${unreadNotificationCount})} : #{notifications.summary.all-read}">2 sin leer</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <!-- Los dos forms estan siempre y se esconden: marcar o borrar cambia cual corresponde
@@ -30,14 +30,14 @@
                Limpieza del historial: solo borra filas que el usuario ya leyo. -->
           <form th:hidden="${readNotificationCount == 0}" method="post"
             th:action="@{/notifications/delete-read}" data-in-place="delete-read"
-            data-confirm-title="¿Borrar las notificaciones leídas?"
-            data-confirm-message="Las que están sin leer quedan en la bandeja."
-            data-confirm-action="Borrar leídas" onsubmit="return false">
+            th:data-confirm-title="#{notifications.delete-read.confirm-title}"
+            th:data-confirm-message="#{notifications.delete-read.confirm-message}"
+            th:data-confirm-action="#{notifications.delete-read}" onsubmit="return false">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
             <input type="hidden" name="page" th:value="${page}">
             <button type="submit" id="btn-delete-read" data-testid="notifications-delete-read"
               class="btn-app btn-app--danger btn-app--sm">
-              Borrar leídas
+              [[#{notifications.delete-read}]]
             </button>
           </form>
           <!-- Vaciar el badge de una accion; el boton solo existe si hay pendientes. -->
@@ -46,7 +46,7 @@
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
             <button type="submit" id="btn-mark-all-read"
               class="btn-app btn-app--sm">
-              Marcar todas como leídas
+              [[#{notifications.mark-all-read}]]
             </button>
           </form>
         </div>
@@ -61,9 +61,9 @@
           th:attr="data-page=${page}">
         <div th:if="${notifications.isEmpty()}" id="notifications-empty" data-testid="notifications-empty"
           class="panel px-6 py-12 text-center">
-          <p class="font-medium text-gray-900">Todavía no tenés notificaciones.</p>
+          <p class="font-medium text-gray-900">[[#{notifications.empty.title}]]</p>
           <p class="mt-1 text-sm text-gray-600">
-            Acá aparecen novedades sobre tus seguidores, tus planes y los cambios de acceso.
+            [[#{notifications.empty.body}]]
           </p>
         </div>
 
@@ -80,7 +80,7 @@
             <!-- Avatar del actor: el mismo patron de la lista de seguidores del perfil (imagen si
                  tiene, inicial sobre --secondary si no). Decorativo: el nombre, debajo, es el link. -->
             <!-- Lo que decide la plataforma lo firma PlanIt, sin perfil al que ir. -->
-            <span th:if="${n.type.fromPlanIt}" aria-hidden="true"
+            <span th:if="${n.type.fromPlanIt}" aria-hidden="true" th:text="'P'"
               class="navbar-avatar flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary font-serif text-base font-bold text-black">P</span>
             <a th:unless="${n.type.fromPlanIt}" th:href="@{/profile/{id}(id=${n.actor.id})}" class="shrink-0" tabindex="-1"
               aria-hidden="true">
@@ -103,14 +103,14 @@
                   <th:block th:case="'NEW_FOLLOWER'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">te empezó a seguir</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.new-follower}]]</span>
                   </th:block>
                   <th:block th:case="'NEW_PARTICIPANT'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">se unió a tu plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.new-participant}]]</span>
                     <a th:if="${n.relatedPlanId != null}" th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                     <span th:unless="${n.relatedPlanId != null}" class="font-semibold text-gray-700"
@@ -119,8 +119,8 @@
                   <th:block th:case="'NEW_PLAN'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">publicó</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.new-plan}]]</span>
                     <!-- Solo se notifica el plan publicado: el landing publico siempre abre. -->
                     <a th:if="${n.relatedPlanId != null}"
                       th:href="@{/plans/{id}/public(id=${n.relatedPlanId})}"
@@ -131,8 +131,8 @@
                   <th:block th:case="'PLAN_INVITATION'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">te invitó al plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.plan-invitation}]]</span>
                     <!-- El invitado todavia no participa: /plans/{id} lo cortaria. La invitacion se
                          resuelve en /plans, que lista las pendientes con Aceptar/Rechazar; el ancla
                          cae en ese aside y no arriba de la pagina. -->
@@ -143,8 +143,8 @@
                   <th:block th:case="'JOIN_REQUESTED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">solicitó unirse a tu plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.join-requested}]]</span>
                     <!-- El destino es la seccion Solicitudes del plan, donde esta el Aceptar. -->
                     <a th:if="${n.relatedPlanId != null}"
                       th:href="@{/plans/{id}(id=${n.relatedPlanId})} + '#join-requests-heading'"
@@ -155,8 +155,8 @@
                   <th:block th:case="'JOIN_REQUEST_ACCEPTED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">aprobó tu solicitud para el plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.join-request-accepted}]]</span>
                     <!-- Ya participa: el plan se abre. -->
                     <a th:if="${n.relatedPlanId != null}" th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
@@ -166,8 +166,8 @@
                   <th:block th:case="'JOIN_REQUEST_REJECTED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">rechazó tu solicitud para el plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.join-request-rejected}]]</span>
                     <!-- Sin acceso al plan, pero el landing siempre muestra el resumen y permite
                          volver a solicitar: ahi queda la unica accion posible. -->
                     <a th:if="${n.relatedPlanId != null}"
@@ -179,22 +179,22 @@
                   <th:block th:case="'PARTICIPANT_REMOVED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">te expulsó del plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.participant-removed}]]</span>
                     <span class="font-semibold text-gray-700" th:text="${n.relatedPlanName}">Plan</span>
                   </th:block>
                   <th:block th:case="'PARTICIPANT_BANNED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">te bloqueó el acceso al plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.participant-banned}]]</span>
                     <span class="font-semibold text-gray-700" th:text="${n.relatedPlanName}">Plan</span>
                   </th:block>
                   <th:block th:case="'EDITOR_ROLE_GRANTED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">te asignó el rol de Editor en el plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.editor-granted}]]</span>
                     <a th:if="${n.relatedPlanId != null}" th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                     <span th:unless="${n.relatedPlanId != null}" class="font-semibold text-gray-700"
@@ -203,8 +203,8 @@
                   <th:block th:case="'EDITOR_ROLE_REVOKED'">
                     <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                       class="font-semibold text-gray-900 hover:underline"
-                      th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Nombre</a>
-                    <span class="text-gray-600">te quitó el rol de Editor del plan</span>
+                      th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Nombre</a>
+                    <span class="text-gray-600">[[#{notifications.item.editor-revoked}]]</span>
                     <a th:if="${n.relatedPlanId != null}" th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                     <span th:unless="${n.relatedPlanId != null}" class="font-semibold text-gray-700"
@@ -214,15 +214,15 @@
                        plan siempre se abre. El motivo le llega solo al dueño. -->
                   <th:block th:case="'PLAN_DEACTIVATED'">
                     <span class="font-semibold text-gray-900">PlanIt</span>
-                    <span class="text-gray-600">desactivó el plan</span>
+                    <span class="text-gray-600">[[#{notifications.item.plan-deactivated}]]</span>
                     <a th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                     <span th:if="${n.detail != null}" class="mt-1 block text-gray-600"
-                      th:text="|Motivo: ${n.detail}|">Motivo: usa fotos que no son tuyas</span>
+                      th:text="#{notifications.item.reason(${n.detail})}">Motivo: usa fotos que no son tuyas</span>
                   </th:block>
                   <th:block th:case="'PLAN_REACTIVATED'">
                     <span class="font-semibold text-gray-900">PlanIt</span>
-                    <span class="text-gray-600">volvió a activar el plan</span>
+                    <span class="text-gray-600">[[#{notifications.item.plan-reactivated}]]</span>
                     <a th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                       class="link font-semibold" th:text="${n.relatedPlanName}">Plan</a>
                   </th:block>
@@ -247,17 +247,17 @@
                 <input type="hidden" name="page" th:value="${page}">
                 <button type="submit"
                   class="btn-mark-read btn-app btn-app--neutral btn-app--sm">
-                  Marcar leída
+                  [[#{notifications.mark-read}]]
                 </button>
               </form>
               <form method="post" data-in-place="delete" class="ml-auto"
-                data-confirm-title="¿Eliminar esta notificación?" data-confirm-action="Eliminar"
+                th:data-confirm-title="#{notifications.delete.confirm-title}" th:data-confirm-action="#{notifications.delete}"
                 onsubmit="return false" th:action="@{/notifications/{id}/delete(id=${n.id})}">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <input type="hidden" name="page" th:value="${page}">
                 <button type="submit"
                   class="btn-delete-notification btn-app btn-app--quiet btn-app--sm btn-app--icon"
-                  th:attr="aria-label='Eliminar esta notificación', title='Eliminar esta notificación'">
+                  th:attr="aria-label=#{notifications.delete.label}, title=#{notifications.delete.label}">
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M3 6h18" />
@@ -274,7 +274,7 @@
           <!-- Un item por grupo repetible. Abrirlo marca todas sus filas como leidas;
                cada fila conserva su borrado individual. -->
           <li th:unless="${!group.grouped}" data-testid="notification-group"
-            th:with="size=${group.notifications.size()}, subject=${group.relatedPlanName == null ? '' : ' ' + group.relatedPlanName}, happened=${group.type.name() == 'NEW_FOLLOWER' ? 'te empezaron a seguir' : (group.type.name() == 'NEW_PARTICIPANT' ? 'se unieron a tu plan' : 'publicaron')}"
+            th:with="size=${group.notifications.size()}, subject=${group.relatedPlanName == null ? '' : ' ' + group.relatedPlanName}, happened=${group.type.name() == 'NEW_FOLLOWER'} ? #{notifications.group.new-follower} : (${group.type.name() == 'NEW_PARTICIPANT'} ? #{notifications.group.new-participant} : #{notifications.group.new-plan})"
             class="notification-row flex flex-wrap items-start gap-3 break-words rounded-xl border px-4 py-3.5 sm:flex-nowrap"
             th:classappend="${group.unreadCount > 0} ? 'notification-row--unread' : 'notification-row--read'">
             <span
@@ -309,7 +309,7 @@
                   <input type="hidden" name="page" th:value="${page}">
                   <input type="hidden" name="openGroup" th:value="${group.notifications[0].id}">
                   <input type="hidden" name="ids" th:each="n : ${group.notifications}" th:value="${n.id}">
-                  <noscript><button type="submit" class="btn-app btn-app--neutral btn-app--sm">Marcar leídas</button></noscript>
+                  <noscript><button type="submit" class="btn-app btn-app--neutral btn-app--sm">[[#{notifications.group.mark-read}]]</button></noscript>
                 </form>
                 <ul class="mt-2 divide-y divide-gray-200 border-t border-gray-200 pt-1">
                   <li th:each="n : ${group.notifications}" data-testid="notification-group-member"
@@ -330,13 +330,13 @@
                       <p class="text-sm leading-snug text-gray-800">
                         <a th:href="@{/profile/{id}(id=${n.actor.id})}"
                           class="font-semibold text-gray-900 hover:underline"
-                          th:text="${#strings.isEmpty(actorName)} ? 'Alguien' : ${actorName}">Ana</a>
+                          th:text="${#strings.isEmpty(actorName)} ? #{notifications.actor.someone} : ${actorName}">Ana</a>
                         <th:block th:switch="${n.type.name()}">
                           <th:block th:case="'NEW_FOLLOWER'">
-                            <span class="text-gray-600">te empezó a seguir</span>
+                            <span class="text-gray-600">[[#{notifications.item.new-follower}]]</span>
                           </th:block>
                           <th:block th:case="'NEW_PARTICIPANT'">
-                            <span class="text-gray-600">se unió a tu plan</span>
+                            <span class="text-gray-600">[[#{notifications.item.new-participant}]]</span>
                             <a th:if="${n.relatedPlanId != null}"
                               th:href="@{/plans/{id}(id=${n.relatedPlanId})}"
                               class="link font-semibold"
@@ -345,7 +345,7 @@
                               class="font-semibold text-gray-700" th:text="${n.relatedPlanName}">Plan</span>
                           </th:block>
                           <th:block th:case="'NEW_PLAN'">
-                            <span class="text-gray-600">publicó</span>
+                            <span class="text-gray-600">[[#{notifications.item.new-plan}]]</span>
                             <a th:if="${n.relatedPlanId != null}"
                               th:href="@{/plans/{id}/public(id=${n.relatedPlanId})}"
                               class="link font-semibold"
@@ -364,13 +364,13 @@
                     </div>
                     <div class="flex shrink-0 items-center gap-1 self-center max-[20rem]:ml-auto">
                       <form method="post" data-in-place="delete"
-                        data-confirm-title="¿Eliminar esta notificación?" data-confirm-action="Eliminar"
+                        th:data-confirm-title="#{notifications.delete.confirm-title}" th:data-confirm-action="#{notifications.delete}"
                         onsubmit="return false" th:action="@{/notifications/{id}/delete(id=${n.id})}">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                         <input type="hidden" name="page" th:value="${page}">
                         <button type="submit" data-testid="notification-group-member-delete"
                           class="btn-delete-notification btn-app btn-app--quiet btn-app--sm btn-app--icon"
-                          th:attr="aria-label='Eliminar esta notificación', title='Eliminar esta notificación'">
+                          th:attr="aria-label=#{notifications.delete.label}, title=#{notifications.delete.label}">
                           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M3 6h18" />
@@ -387,15 +387,15 @@
               </details>
             </div>
             <form method="post" th:action="@{/notifications/group/delete}" class="shrink-0 self-start"
-              data-in-place="delete" th:data-confirm-title="|¿Eliminar estas ${size} notificaciones?|"
+              data-in-place="delete" th:data-confirm-title="#{notifications.group.delete.confirm-title(${size})}"
               th:data-confirm-message="|${group.actorSummary} ${happened}${subject}.|"
-              data-confirm-action="Eliminar" onsubmit="return false">
+              th:data-confirm-action="#{notifications.delete}" onsubmit="return false">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
               <input type="hidden" name="page" th:value="${page}">
               <input type="hidden" name="ids" th:each="n : ${group.notifications}" th:value="${n.id}">
               <button type="submit" data-testid="notification-group-delete"
-                class="btn-app btn-app--quiet btn-app--sm btn-app--icon" title="Eliminar el grupo"
-                th:attr="aria-label=|Eliminar ${size} notificaciones: ${group.actorSummary} ${happened}${subject}|">
+                class="btn-app btn-app--quiet btn-app--sm btn-app--icon" th:title="#{notifications.group.delete.title}"
+                th:aria-label="#{notifications.group.delete.label(${size}, ${group.actorSummary}, ${happened}, ${subject})}">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 6h18" />
@@ -413,18 +413,18 @@
         <!-- Paginacion previa/siguiente; el numero de pagina viaja en la URL.
              Con JS el click no recarga la pagina: el script pide el fragmento y lo reemplaza. -->
         <nav th:if="${hasPrev or hasNext}" class="flex flex-wrap items-center justify-between gap-4 pt-5"
-          aria-label="Paginación de notificaciones">
+          th:aria-label="#{notifications.pagination.label}">
           <a th:if="${hasPrev}" id="notifications-prev" data-testid="notifications-prev"
             th:href="@{/notifications(page=${page - 1})}"
             class="btn-app btn-app--neutral">
-            Anteriores
+            [[#{notifications.pagination.previous}]]
           </a>
           <span id="notifications-page-label" class="text-sm text-gray-600"
-            th:text="'Página ' + ${page + 1} + ' de ' + ${totalPages}">Página 1 de 2</span>
+            th:text="#{notifications.pagination.page(${page + 1}, ${totalPages})}">Página 1 de 2</span>
           <a th:if="${hasNext}" id="notifications-next" data-testid="notifications-next"
             th:href="@{/notifications(page=${page + 1})}"
             class="btn-app btn-app--neutral">
-            Siguientes
+            [[#{notifications.pagination.next}]]
           </a>
         </nav>
         </div>
@@ -432,6 +432,7 @@
     </div>
 
     <div th:replace="~{components/confirm-dialog :: dialog}"></div>
+    <link rel="modulepreload" th:href="@{/js/texts/notifications.js}">
     <script type="module" th:src="@{/js/pages/notifications.js}"></script>
   </main>
 </body>

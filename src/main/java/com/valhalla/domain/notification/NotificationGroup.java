@@ -1,6 +1,7 @@
 package com.valhalla.domain.notification;
 
 import com.valhalla.domain.user.User;
+import com.valhalla.language.Texts;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ public final class NotificationGroup {
 
   private NotificationGroup(List<Notification> notifications) {
     if (notifications.isEmpty()) {
-      throw new IllegalArgumentException("Un grupo de notificaciones necesita al menos una fila");
+      throw new IllegalArgumentException("Notification group requires at least one notification");
     }
     this.notifications = List.copyOf(notifications);
     Notification first = this.notifications.getFirst();
@@ -91,23 +92,28 @@ public final class NotificationGroup {
         .toList();
     return switch (names.size()) {
       case 1 -> names.getFirst();
-      case 2 -> names.get(0) + " y " + names.get(1);
-      case 3 -> names.getFirst() + " y 2 más";
-      default -> names.get(0) + ", " + names.get(1) + " y " + (names.size() - 2) + " más";
+      case 2 -> Texts.get("notifications.actors.two", names.get(0), names.get(1));
+      case 3 -> Texts.get("notifications.actors.three", names.getFirst());
+      default -> Texts.get(
+        "notifications.actors.many",
+        names.get(0),
+        names.get(1),
+        names.size() - 2
+      );
     };
   }
 
   /** Primer nombre del actor, con apellido o "Alguien" como respaldo. */
   private static String displayName(User actor) {
     if (actor == null) {
-      return "Alguien";
+      return Texts.get("notifications.actor.someone");
     }
     String firstName = trimToNull(actor.getFirstName());
     if (firstName != null) {
       return firstName;
     }
     String lastName = trimToNull(actor.getLastName());
-    return lastName == null ? "Alguien" : lastName;
+    return lastName == null ? Texts.get("notifications.actor.someone") : lastName;
   }
 
   private static String trimToNull(String value) {

@@ -2,6 +2,7 @@ package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.language.Texts;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Comparator;
@@ -54,7 +55,7 @@ public record PlanCalendarEntry(Plan plan, LocalDate date, LocalTime time, int d
 
   /** "Día 2 de 3" en un plan de varios días, o {@code null} en el resto. */
   public String dayLabel() {
-    return days == 1 ? null : "Día " + day + " de " + days;
+    return days == 1 ? null : Texts.get("calendar.entry.day", day, days);
   }
 
   /** El primer día arranca a la hora del plan; los demás, con su primera parada. */

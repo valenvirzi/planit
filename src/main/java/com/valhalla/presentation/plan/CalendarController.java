@@ -3,13 +3,14 @@ package com.valhalla.presentation.plan;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.language.Languages;
+import com.valhalla.language.Texts;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -62,7 +63,9 @@ public class CalendarController {
     model.put("days", calendarDays(selected, today, entriesByDate));
     model.put(
       "monthLabel",
-      selected.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.forLanguageTag("es-AR")))
+      selected.format(
+        DateTimeFormatter.ofPattern(Texts.get("calendar.date.month"), Languages.current())
+      )
     );
     model.put("previousMonth", selected.minusMonths(1).toString());
     model.put("nextMonth", selected.plusMonths(1).toString());
@@ -148,13 +151,10 @@ public class CalendarController {
     /** Lo que hay ese día, dicho entero: en la celda los nombres se cortan. */
     public String summary() {
       if (entries.isEmpty()) {
-        return "sin planes";
+        return Texts.get("calendar.day.empty");
       }
-      return (
-        entries.size() +
-        (entries.size() == 1 ? " plan: " : " planes: ") +
-        entries.stream().map(CalendarDay::describe).collect(Collectors.joining(", "))
-      );
+      String list = entries.stream().map(CalendarDay::describe).collect(Collectors.joining(", "));
+      return Texts.get("calendar.day.summary", entries.size(), list);
     }
 
     private static String describe(PlanCalendarEntry entry) {
