@@ -11,6 +11,7 @@
  * card.
  */
 import { ApiError, fetchFragment } from '../lib/api.js';
+import t from '../texts/feed.js';
 
 const filtersToggle = document.querySelector('[data-filters-toggle]');
 const filters = document.querySelector('#feed-filters');
@@ -19,7 +20,6 @@ const status = document.querySelector('#feed-load-more-status');
 const error = document.querySelector('#feed-load-more-error');
 
 const partIn = (root, name) => root.querySelector(`[data-feed-part="${name}"]`);
-const plansLabel = (count) => (count === 1 ? '1 plan' : `${count} planes`);
 
 filtersToggle?.addEventListener('click', () => {
   const open = filtersToggle.getAttribute('aria-expanded') !== 'true';
@@ -54,7 +54,7 @@ async function applyFilters(select) {
   try {
     const next = new DOMParser().parseFromString(await fetchFragment(url, { signal }), 'text/html');
     // Sin el feed adentro no es el feed: "Siguiendo" con la sesion vencida contesta el login.
-    if (!partIn(next, 'results')) throw new Error('La respuesta no trae el feed.');
+    if (!partIn(next, 'results')) throw new Error('Response does not contain the feed.');
     // Tambien el que se pidio mientras llegaba esta lista.
     cancelLoadMore();
     const focused = document.activeElement;
@@ -64,7 +64,7 @@ async function applyFilters(select) {
     if (!focused.isConnected) select.focus();
     history.replaceState(null, '', url);
     const results = partIn(document, 'results');
-    status.textContent = `${plansLabel(Number(results.dataset.feedTotal))}.`;
+    status.textContent = t.plansCount(Number(results.dataset.feedTotal));
     // La lista es otra: quien habia bajado la ve desde arriba, como al buscar.
     if (results.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
   } catch (failure) {
@@ -72,7 +72,7 @@ async function applyFilters(select) {
     if (failure.name === 'AbortError') return;
     if (failure instanceof ApiError) {
       shown.removeAttribute('aria-busy');
-      window.planitToast('No se pudieron actualizar los planes. Probá de nuevo con “Buscar”.');
+      window.planitToast(t.filterFailed);
     } else window.location.assign(url);
   }
 }
@@ -82,7 +82,7 @@ filters.addEventListener('change', (event) => applyFilters(event.target));
 function setLoading(button, grid, value) {
   button.setAttribute('aria-disabled', String(value));
   button.style.pointerEvents = value ? 'none' : '';
-  button.textContent = value ? 'Cargando…' : 'Cargar más';
+  button.textContent = value ? t.loading : t.loadMore;
   grid.setAttribute('aria-busy', String(value));
 }
 
@@ -102,7 +102,7 @@ document.addEventListener('click', async (event) => {
   try {
     const html = await fetchFragment(button.dataset.loadMoreUrl, { signal: request.signal });
     const page = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-feed-page]');
-    if (!page) throw new Error('El feed no devolvió una página válida.');
+    if (!page) throw new Error('Feed did not return a valid page.');
 
     const cards = [...page.querySelectorAll('article')].map(card => document.importNode(card, true));
     grid.append(...cards);
@@ -117,11 +117,11 @@ document.addEventListener('click', async (event) => {
     // El foco pasa a la primera tarjeta nueva: el boton quedo despues de todas, o ya no esta.
     if (cards.length > 0) {
       cards[0].querySelector('a')?.focus();
-      status.textContent = `${plansLabel(cards.length)} más.`;
+      status.textContent = t.morePlansLoaded(cards.length);
     }
   } catch {
     if (request.signal.aborted) return;
-    error.textContent = 'No se pudieron cargar más planes. Probá de nuevo.';
+    error.textContent = t.loadMoreFailed;
     error.hidden = false;
   } finally {
     setLoading(button, grid, false);

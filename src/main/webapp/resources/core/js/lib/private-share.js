@@ -4,6 +4,7 @@
  * mientras el plan sea privado; el diálogo está en plans/detail.html.
  */
 import { ApiError, apiFetch } from './api.js';
+import t from '../texts/share.js';
 
 const { ref, nextTick } = Vue;
 
@@ -39,15 +40,14 @@ export function usePrivateShare({ startsPublic, publishUrl, onPublished }) {
         try {
             await apiFetch(publishUrl, { method: 'POST' });
         } catch (error) {
-            shareError.value = 'El plan sigue siendo privado. '
-                + (error instanceof ApiError ? error.message : 'Probá de nuevo.');
+            shareError.value = t.stillPrivate(error instanceof ApiError ? error.message : t.tryAgain);
             return;
         } finally {
             publishing.value = false;
         }
         planIsPublic.value = true;
         onPublished();
-        window.planitToast('El plan ahora es público.');
+        window.planitToast(t.nowPublic);
         if (!shareDialog.value.open) return;
         // Con la red lenta el permiso de aquel clic ya venció: queda un botón para compartir.
         if (navigator.userActivation?.isActive === false) {

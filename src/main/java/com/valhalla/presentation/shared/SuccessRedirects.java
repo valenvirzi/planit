@@ -1,5 +1,6 @@
 package com.valhalla.presentation.shared;
 
+import com.valhalla.language.Texts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.UUID;
@@ -14,10 +15,7 @@ public final class SuccessRedirects {
 
   /** La copia se llama igual que el original: el aviso dice de quien es y quien la ve. */
   public static ModelAndView planCloned(UUID copyId) {
-    return confirmed(
-      "redirect:/plans/" + copyId,
-      "Clonaste el plan. Esta copia es tuya y es privada hasta que la publiques."
-    );
+    return confirmed("redirect:/plans/" + copyId, Texts.get("my-plans.cloned"));
   }
 
   /**

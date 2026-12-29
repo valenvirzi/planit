@@ -24,8 +24,8 @@
     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}"
       th:value="${_csrf.token}" />
     <button type="submit" data-bookmark-toggle="true"
-      th:attr="data-plan-id=${planId}, data-bookmarked=${bookmarked}, aria-pressed=${bookmarked}, aria-label=|Guardar ${planName}|"
-      title="Guardados"
+      th:attr="data-plan-id=${planId}, data-bookmarked=${bookmarked}, aria-pressed=${bookmarked}, aria-label=#{feed.bookmark.aria(${planName})}"
+      th:title="#{feed.bookmark.title}"
       class="cover-action">
       <!-- Relleno: ya esta guardado. Los dos iconos viajan siempre para que el JS pueda
            intercambiarlos sin reconstruir el boton. -->
@@ -43,7 +43,7 @@
       <!-- Cifra global junto al icono. Con cero guardados no hay span: solo el icono. -->
       <span v-pre th:if="${bookmarkCount != null and bookmarkCount > 0}" data-bookmark-count="true"
         class="text-xs font-semibold tabular-nums" th:text="${bookmarkCount}">0</span>
-      <span v-pre class="sr-only" th:text="|Guardar ${planName}|">Guardar Finde en Palermo</span>
+      <span v-pre class="sr-only" th:text="#{feed.bookmark.aria(${planName})}">Guardar Finde en Palermo</span>
     </button>
   </form>
 </div>

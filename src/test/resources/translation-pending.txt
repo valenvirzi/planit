@@ -5,13 +5,11 @@ src/main/java/com/valhalla/domain/plan/PlanSettings.java
 src/main/java/com/valhalla/domain/plan/SurpriseStyle.java
 src/main/java/com/valhalla/infrastructure/plan/PlanServiceImpl.java
 src/main/java/com/valhalla/infrastructure/rating/PlanRatingServiceImpl.java
-src/main/java/com/valhalla/presentation/bookmark/BookmarkCards.java
 src/main/java/com/valhalla/presentation/place/EditPlaceRequest.java
 src/main/java/com/valhalla/presentation/place/PlaceAdminController.java
 src/main/java/com/valhalla/presentation/place/PlaceController.java
 src/main/java/com/valhalla/presentation/place/PlaceImportController.java
 src/main/java/com/valhalla/presentation/plan/PlanAdminController.java
-src/main/java/com/valhalla/presentation/plan/PlanAgenda.java
 src/main/java/com/valhalla/presentation/plan/PlanController.java
 src/main/java/com/valhalla/presentation/plan/PlanDateMoveNotice.java
 src/main/java/com/valhalla/presentation/plan/PlanPlaceRequest.java
@@ -24,10 +22,6 @@ src/main/java/com/valhalla/presentation/plan/RatingRequest.java
 src/main/java/com/valhalla/presentation/plan/SurprisePlanController.java
 src/main/java/com/valhalla/presentation/plan/SurprisePlanFactory.java
 src/main/java/com/valhalla/presentation/plan/SurpriseRequest.java
-src/main/java/com/valhalla/presentation/shared/SuccessRedirects.java
-src/main/webapp/WEB-INF/templates/components/bookmark-button.html
-src/main/webapp/WEB-INF/templates/components/feed-cards.html
-src/main/webapp/WEB-INF/templates/components/my-plan-cards.html
 src/main/webapp/WEB-INF/templates/components/plan-budget.html
 src/main/webapp/WEB-INF/templates/components/plan-permissions.html
 src/main/webapp/WEB-INF/templates/components/plan-places-picker.html
@@ -39,12 +33,8 @@ src/main/webapp/WEB-INF/templates/pages/admin/plan-detail.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-form.html
 src/main/webapp/WEB-INF/templates/pages/places/detail.html
 src/main/webapp/WEB-INF/templates/pages/places/list.html
-src/main/webapp/WEB-INF/templates/pages/plans/accept-invitation.html
 src/main/webapp/WEB-INF/templates/pages/plans/detail.html
-src/main/webapp/WEB-INF/templates/pages/plans/list.html
-src/main/webapp/WEB-INF/templates/pages/plans/public-list.html
 src/main/webapp/WEB-INF/templates/pages/plans/public.html
-src/main/webapp/WEB-INF/templates/pages/plans/request.html
 src/main/webapp/WEB-INF/templates/pages/plans/surprise.html
 src/main/webapp/resources/core/js/add-to-plan.js
 src/main/webapp/resources/core/js/lib/map-labels.js
@@ -53,9 +43,7 @@ src/main/webapp/resources/core/js/lib/opening-hours.js
 src/main/webapp/resources/core/js/lib/places-map.js
 src/main/webapp/resources/core/js/lib/plan-schedule.js
 src/main/webapp/resources/core/js/lib/print-sheet.js
-src/main/webapp/resources/core/js/lib/private-share.js
 src/main/webapp/resources/core/js/lib/read-more.js
-src/main/webapp/resources/core/js/pages/for-you.js
 src/main/webapp/resources/core/js/pages/place-form.js
 src/main/webapp/resources/core/js/pages/place-import.js
 src/main/webapp/resources/core/js/pages/places-list.js
@@ -63,5 +51,3 @@ src/main/webapp/resources/core/js/pages/plan-create.js
 src/main/webapp/resources/core/js/pages/plan-edit.js
 src/main/webapp/resources/core/js/pages/plan-places-picker.js
 src/main/webapp/resources/core/js/pages/plans-detail.js
-src/main/webapp/resources/core/js/pages/plans-list.js
-src/main/webapp/resources/core/js/share-plan.js

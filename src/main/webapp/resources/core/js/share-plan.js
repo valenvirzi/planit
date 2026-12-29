@@ -1,3 +1,5 @@
+import t from './texts/share.js';
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-share-plan]');
   if (!button) return;
@@ -56,7 +58,7 @@ async function copyLink(url, button) {
     await navigator.clipboard.writeText(url);
   } catch {
     if (!copyWithSelection(url)) {
-      window.planitToast(`No se pudo copiar el link. Copialo desde acá: ${url}`);
+      window.planitToast(t.copyFailed(url));
       return;
     }
   }
@@ -65,8 +67,8 @@ async function copyLink(url, button) {
   if (button.dataset.shareCopied) return;
   const original = [...button.childNodes];
   button.dataset.shareCopied = 'true';
-  button.textContent = 'Link copiado';
-  copyStatus.textContent = 'Link copiado';
+  button.textContent = t.linkCopied;
+  copyStatus.textContent = t.linkCopied;
   setTimeout(() => {
     button.replaceChildren(...original);
     copyStatus.textContent = '';
