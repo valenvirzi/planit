@@ -29,9 +29,11 @@ final class SpanishText {
   private static final Pattern WORD = Pattern.compile("\\p{L}{2,}");
   private static final Pattern ACCENTED = Pattern.compile("[áéíóúñü]");
   private static final Pattern COMMENT = Pattern.compile("(?s)/\\*.*?\\*/|(?m)^\\s*//.*$");
-  private static final Pattern LANGUAGE_KEY = Pattern.compile("\\b(es|en):");
-  private static final Pattern LITERAL = Pattern.compile(
-    "'((?:\\\\.|[^'\\\\\\n])*)'|\"((?:\\\\.|[^\"\\\\\\n])*)\"|`((?:\\\\.|[^`\\\\])*)`"
+  private static final Pattern SCRIPT_TOKEN = Pattern.compile(
+    "'((?:\\\\.|[^'\\\\\\n])*)'" +
+    "|\"((?:\\\\.|[^\"\\\\\\n])*)\"" +
+    "|`((?:\\\\.|[^`\\\\])*)`" +
+    "|\\b(es|en)\\s*:"
   );
   /** Una coma decimal: en inglés va un punto, y la coma separa miles de a tres. */
   private static final Pattern DECIMAL_COMMA = Pattern.compile(
@@ -63,8 +65,9 @@ final class SpanishText {
   /** @param stored todo el texto guardado en la base */
   SpanishText(List<String> stored) {
     Set<String> spanish = new TreeSet<>(words(COMMON_WORDS));
+    List<String> ignoredPhrases = new ArrayList<>(stored);
     try {
-      readProperties(spanish);
+      readProperties(spanish, ignoredPhrases);
       readScripts(spanish);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -73,7 +76,7 @@ final class SpanishText {
     spanishOnly.removeAll(english);
     // Lo más largo primero, para que un nombre corto no parta a uno que lo contiene.
     dataTexts =
-      stored
+      ignoredPhrases
         .stream()
         .map(SpanishText::oneLine)
         .filter(text -> text.length() >= 3)
@@ -126,54 +129,62 @@ final class SpanishText {
       .toList();
   }
 
-  private void readProperties(Set<String> spanish) throws IOException {
+  private void readProperties(Set<String> spanish, List<String> ignoredPhrases) throws IOException {
     try (Stream<Path> files = Files.list(PROPERTIES)) {
       for (Path file : files.toList()) {
         Properties texts = new Properties();
         try (var reader = Files.newBufferedReader(file)) {
           texts.load(reader);
         }
-        Set<String> language = file.getFileName().toString().endsWith("_es.properties")
-          ? spanish
-          : english;
-        texts.stringPropertyNames().forEach(key -> language.addAll(words(texts.getProperty(key))));
+        boolean isSpanish = file.getFileName().toString().endsWith("_es.properties");
+        Set<String> language = isSpanish ? spanish : english;
+        texts
+          .stringPropertyNames()
+          .forEach(key -> {
+            // Los patrones de fecha ("dd/MM") no son palabras; sin esto "dd" ensucia la lista.
+            if (key.contains(".date.")) {
+              return;
+            }
+            String value = texts.getProperty(key);
+            if (!isSpanish && key.startsWith("layout.language.")) {
+              return;
+            }
+            // Nombres y direcciones porteñas del respaldo de la portada: se ignoran como frase
+            // entera para no habilitar palabras sueltas como "el", "de" o "mayo".
+            if (!isSpanish && key.startsWith("landing.hero.example.")) {
+              ignoredPhrases.add(value);
+              return;
+            }
+            language.addAll(words(value));
+          });
       }
     }
   }
 
-  /** En los scripts cada texto va como {@code { es: ..., en: ... }}: lo que sigue a cada marca. */
+  /**
+   * En los scripts cada texto va como {@code { es: ..., en: ... }}: se escanean literales y claves
+   * en una sola pasada para no confundir {@code en:} dentro de un texto en español.
+   */
   private void readScripts(Set<String> spanish) throws IOException {
     try (Stream<Path> files = Files.list(SCRIPTS)) {
       for (Path file : files.toList()) {
         String code = COMMENT.matcher(Files.readString(file)).replaceAll("");
-        Matcher key = LANGUAGE_KEY.matcher(code);
+        Matcher token = SCRIPT_TOKEN.matcher(code);
         Set<String> language = null;
-        int start = 0;
-        while (key.find()) {
-          addLiterals(language, code.substring(start, key.start()));
-          language = "es".equals(key.group(1)) ? spanish : english;
-          start = key.end();
+        while (token.find()) {
+          if (token.group(4) != null) {
+            language = "es".equals(token.group(4)) ? spanish : english;
+          } else if (language != null) {
+            String literal = Stream
+              .of(token.group(1), token.group(2), token.group(3))
+              .filter(value -> value != null)
+              .findFirst()
+              .orElse("");
+            // Lo que va entre ${} son nombres del código, salvo que adentro haya otro texto.
+            language.addAll(words(literal.replaceAll("\\$\\{[^}'\"]*}", " ")));
+          }
         }
-        addLiterals(language, code.substring(start));
       }
     }
-  }
-
-  private static void addLiterals(Set<String> language, String segment) {
-    if (language == null) {
-      return;
-    }
-    LITERAL
-      .matcher(segment)
-      .results()
-      .map(match ->
-        Stream
-          .of(match.group(1), match.group(2), match.group(3))
-          .filter(literal -> literal != null)
-          .findFirst()
-          .orElse("")
-      )
-      // Lo que va entre ${} son nombres del código, salvo que adentro haya otro texto.
-      .forEach(literal -> language.addAll(words(literal.replaceAll("\\$\\{[^}'\"]*}", " "))));
   }
 }

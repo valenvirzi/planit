@@ -12,7 +12,7 @@ const LONG_DATE = new Intl.DateTimeFormat(locale, {
 export default texts({
   transportModes: {
     es: { WALK: 'A pie', BIKE: 'Bicicleta', BUS: 'Colectivo', CAR: 'Auto' },
-    en: { WALK: 'Walking', BIKE: 'Bike', BUS: 'Bus', CAR: 'Car' }
+    en: { WALK: 'Walk', BIKE: 'Bike', BUS: 'Bus', CAR: 'Car' }
   },
   legModes: {
     es: { WALK: 'a pie', BIKE: 'en bici', BUS: 'en colectivo', CAR: 'en auto' },

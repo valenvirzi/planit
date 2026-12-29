@@ -211,7 +211,9 @@ public class ResetDatabase {
       List<String> queries = new ArrayList<>();
       try (ResultSet column = statement.executeQuery(columns)) {
         while (column.next()) {
-          queries.add("SELECT DISTINCT " + column.getString(2) + " FROM " + column.getString(1));
+          queries.add(
+            "SELECT DISTINCT \"" + column.getString(2) + "\" FROM \"" + column.getString(1) + "\""
+          );
         }
       }
       List<String> texts = new ArrayList<>();

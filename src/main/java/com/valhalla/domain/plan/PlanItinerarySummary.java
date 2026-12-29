@@ -16,8 +16,8 @@ import java.util.List;
  * La distancia es la misma cuenta con rodeo del estimador; si a una parada le falta coordenada,
  * el tramo no aporta kilometros en vez de inventar una geometria nueva.
  *
- * <p>No toca persistencia ni Spring: el detalle y la vista publica la arman en el controller y
- * el template solo lee las etiquetas ya formateadas.
+ * <p>No toca persistencia: lee el idioma y los textos del pedido, y el template solo muestra las
+ * etiquetas ya formateadas.
  *
  * @param stopCount cantidad de paradas del itinerario
  * @param totalMinutes tiempo total del recorrido: visitas mas traslados, en minutos

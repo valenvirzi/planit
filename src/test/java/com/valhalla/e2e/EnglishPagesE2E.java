@@ -221,6 +221,7 @@ public class EnglishPagesE2E extends E2eBase {
   void anAdminReadsEveryPageInEnglish() {
     Scene scene = arrangeScene();
     ResetDatabase.seedPoi("Corner Diner", -34.6037, -58.3816, "amenity", "restaurant");
+    spanish = new SpanishText(ResetDatabase.storedTexts());
     String ada = userId(ADA);
     String place = placeId();
     asGuest();
