@@ -9,12 +9,12 @@
  */
 import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
+import t from '../texts/plan-form.js';
 
 const EVENT_ADD = 'plan-places:add';
 const EVENT_CHANGED = 'plan-places:changed';
-const STEP_NAMES = ['Datos del plan', 'Lugares', 'Privacidad y permisos'];
+const STEP_NAMES = [t.stepDetails, t.stepPlaces, t.stepPrivacy];
 const LAST_STEP = 3;
-const MSG_NO_PLACES = 'Agregá al menos un lugar desde el mapa antes de continuar.';
 const INPUT_CLASS = 'field field--sm';
 /* Iconos de la fila (Lucide, los mismos trazos que el edit) en vez de las flechas y la cruz
    Unicode, que cambian de dibujo segun la fuente. `el` solo crea HTML y un <svg> nace en su propio
@@ -87,7 +87,7 @@ function setupWizard(root) {
     bars.forEach((bar) => {
       bar.toggleAttribute('data-filled', Number(bar.dataset.progress) <= number);
     });
-    label.textContent = 'Paso ' + number + ' de ' + LAST_STEP + ': ' + STEP_NAMES[number - 1];
+    label.textContent = t.stepLabel(number, LAST_STEP, STEP_NAMES[number - 1]);
     prev.hidden = number === 1;
     next.hidden = number === LAST_STEP;
     submit.hidden = number !== LAST_STEP;
@@ -109,20 +109,19 @@ function setupWizard(root) {
     list.replaceChildren(...draft.map((item, index) => stopNode(item, index)));
     emptyHint.hidden = hasPlaces();
     countText.hidden = !hasPlaces();
-    countText.textContent =
-      draft.length + (draft.length === 1 ? ' parada' : ' paradas');
+    countText.textContent = t.stopCount(draft.length);
     submit.disabled = !hasPlaces();
     // El aviso de "falta un lugar" deja de ser cierto con la primera parada.
     if (hasPlaces()) hint.hidden = true;
   };
 
   /* El nombre dice sobre qué parada actúa; el tooltip, solo la acción. */
-  const iconButton = (action, place, paths, disabled, onClick, variant = 'btn-app--neutral') => {
+  const iconButton = (action, ariaLabel, paths, disabled, onClick, variant = 'btn-app--neutral') => {
     const button = el(
       'button',
       {
         type: 'button',
-        'aria-label': action + ' ' + place.name,
+        'aria-label': ariaLabel,
         title: action,
         class: 'btn-app btn-app--sm btn-app--icon ' + variant,
         disabled: disabled ? '' : null
@@ -158,7 +157,7 @@ function setupWizard(root) {
       type: 'text',
       name: prefix + 'description',
       maxlength: '255',
-      'aria-label': 'Nota (opcional) de ' + place.name,
+      'aria-label': t.noteAria(place.name),
       class: INPUT_CLASS,
       value: item.description
     });
@@ -169,7 +168,7 @@ function setupWizard(root) {
     const mode = el('select', {
       id: modeId,
       name: prefix + 'transportModeToNext',
-      'aria-label': 'Traslado a la siguiente desde ' + place.name,
+      'aria-label': t.transportToNextAria(place.name),
       class: INPUT_CLASS
     });
     mode.append(transportOptions.content.cloneNode(true));
@@ -183,8 +182,8 @@ function setupWizard(root) {
       type: 'number',
       min: '1',
       name: prefix + 'travelMinutesToNext',
-      placeholder: 'Automático',
-      'aria-label': 'Minutos de traslado desde ' + place.name,
+      placeholder: t.travelMinutesPlaceholder,
+      'aria-label': t.travelMinutesAria(place.name),
       class: INPUT_CLASS,
       value: item.travelMinutesToNext
     });
@@ -203,22 +202,33 @@ function setupWizard(root) {
           el('p', { class: 'break-words text-sm text-gray-600', text: details })
         ]),
         el('div', { class: 'ml-auto flex shrink-0 gap-2' }, [
-          iconButton('Subir', place, ICON_UP, index === 0, () => move(index, -1)),
-          iconButton('Bajar', place, ICON_DOWN, isLast, () => move(index, 1)),
-          iconButton('Quitar', place, ICON_CLOSE, false, () => remove(index), 'btn-app--danger')
+          iconButton(t.moveUp, t.moveUpPlace(place.name), ICON_UP, index === 0, () =>
+            move(index, -1)
+          ),
+          iconButton(t.moveDown, t.moveDownPlace(place.name), ICON_DOWN, isLast, () =>
+            move(index, 1)
+          ),
+          iconButton(
+            t.remove,
+            t.removePlace(place.name),
+            ICON_CLOSE,
+            false,
+            () => remove(index),
+            'btn-app--danger'
+          )
         ])
       ]),
       el('div', { class: 'mt-3' }, [
-        el('label', { for: noteId, class: 'field-label', text: 'Nota (opcional)' }),
+        el('label', { for: noteId, class: 'field-label', text: t.noteLabel }),
         description
       ]),
       el('div', { class: 'mt-3 grid gap-3 sm:grid-cols-2' }, [
         el('div', {}, [
-          el('label', { for: modeId, class: 'field-label', text: 'Traslado a la siguiente' }),
+          el('label', { for: modeId, class: 'field-label', text: t.transportToNextLabel }),
           mode
         ]),
         el('div', {}, [
-          el('label', { for: travelId, class: 'field-label', text: 'Minutos de traslado' }),
+          el('label', { for: travelId, class: 'field-label', text: t.travelMinutesLabel }),
           travel
         ])
       ])
@@ -242,7 +252,7 @@ function setupWizard(root) {
       if (!valid) return;
     }
     if (current === 2 && !hasPlaces()) {
-      showHint(MSG_NO_PLACES);
+      showHint(t.noPlaces);
       return;
     }
     showStep(current + 1);

@@ -91,18 +91,18 @@
       role="group" aria-labelledby="return-notice-text" tabindex="-1"
       class="notice mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 outline-none!">
       <p id="return-notice-text" class="text-base">
-        <th:block th:if="${pendingIntent == 'join'}">Ya entraste. ¿Te sumás a este plan?</th:block>
-        <th:block th:if="${pendingIntent == 'clone'}">Ya entraste. ¿Querés clonar este plan? La copia es tuya y la podés editar.</th:block>
+        <th:block th:if="${pendingIntent == 'join'}">[[#{public-plan.return.join}]]</th:block>
+        <th:block th:if="${pendingIntent == 'clone'}">[[#{public-plan.return.clone}]]</th:block>
       </p>
       <form th:if="${pendingIntent == 'join'}" method="post" th:action="@{/plans/join}" class="w-full sm:w-auto" data-submit-once>
         <input type="hidden" name="shortCode" th:value="${shortCode}">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <button type="submit" class="btn-app w-full">Unirme al plan</button>
+        <button type="submit" class="btn-app w-full">[[#{public-plan.action.join}]]</button>
       </form>
       <form th:if="${pendingIntent == 'clone'}" method="post" th:action="@{/plans/{id}/clone(id=${plan.id})}"
         class="w-full sm:w-auto">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-        <button type="submit" class="btn-app w-full">Clonar plan</button>
+        <button type="submit" class="btn-app w-full">[[#{public-plan.action.clone}]]</button>
       </form>
       <!-- autofocus no alcanza: la pagina arranca oculta hasta que estan los estilos
            (layouts/base) y lo que no se ve no toma el foco. Se insiste hasta que lo toma, o hasta
@@ -124,8 +124,8 @@
     <div th:if="${sessionClosed}" id="session-closed" role="group" aria-labelledby="session-closed-text"
       tabindex="-1" class="notice mb-5 outline-none!">
       <p id="session-closed-text">
-        Tu sesión se cerró y estás viendo este plan sin tu cuenta.
-        <a th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public'})}" class="link">Iniciá sesión</a>
+        [[#{public-plan.session-closed}]]
+        <a th:href="@{/auth/login(redirect=${'/plans/' + plan.id + '/public'})}" class="link">[[#{public-plan.session-closed.sign-in}]]</a>
       </p>
       <script type="module">
         const notice = document.getElementById('session-closed');
@@ -155,14 +155,14 @@
             th:if="${plan.eventDate != null and plan.eventTime != null}"> · </th:block><time
             th:if="${plan.eventTime != null}"
             th:text="${#temporals.format(plan.eventTime, 'HH:mm')}">11:00</time></p>
-        <p class="mt-2" th:if="${isPast}" data-plan-past><span class="badge-app">Ya pasó</span></p>
+        <p class="mt-2" th:if="${isPast}" data-plan-past><span class="badge-app">[[#{public-plan.past}]]</span></p>
         <!-- El resumen del itinerario es el mismo que el del detalle (mismo modelo,
              itinerarySummary); sin paradas todavia, ese dato no se dibuja. -->
         <p class="mt-1 text-gray-600 tabular-nums" th:if="${itinerarySummary.stopCount > 0}"
           th:text="${itinerarySummary.headline()}">5 paradas · 6 h 20 min · 12,4 km</p>
 
         <section class="mt-6" aria-labelledby="itinerary-heading">
-          <h2 id="itinerary-heading" class="text-xl font-semibold text-gray-900">Itinerario</h2>
+          <h2 id="itinerary-heading" class="text-xl font-semibold text-gray-900">[[#{public-plan.itinerary.title}]]</h2>
 
           <!-- Los dias, los horarios y los traslados salen de `printDays`, el mismo modelo que
                imprime la hoja; el resto de cada parada, de itineraryPlaces, por su numero. El dia se
@@ -170,7 +170,8 @@
           <th:block th:each="day : ${printDays}">
             <h3 class="text-base font-semibold text-gray-900" th:classappend="${day.number > 1 ? 'mt-8' : 'mt-4'}" data-plan-day
               th:if="${#lists.size(printDays) > 1 or (day.date != null and day.date != plan.eventDate)}"
-              th:text="${'Día ' + day.number + (day.date == null ? '' : ' · ' + #strings.unCapitalize(@planDates.day(day.date)))}">Día 1 · jueves 31 de diciembre</h3>
+              th:with="dayDate=${day.date == null ? null : (#locale.language == 'es' ? #strings.unCapitalize(@planDates.day(day.date)) : @planDates.day(day.date))}"
+              th:text="${dayDate == null} ? #{public-plan.day(${day.number})} : #{public-plan.day-with-date(${day.number}, ${dayDate})}">Día 1 · jueves 31 de diciembre</h3>
 
             <!-- La parada es la misma fila .place-card del landing y del detalle: orden, hora,
                  nombre y direccion. Es una lista de lectura, asi que no reacciona al cursor. -->
@@ -198,21 +199,21 @@
                          coordenada, y sin ninguna de las dos no hay link (Directions). -->
                     <a class="link link--alone mt-1 inline-block py-1 text-sm font-medium"
                       th:if="${directionsUrl != null}" th:href="${directionsUrl}"
-                      target="_blank" rel="noopener">Cómo llegar<span class="sr-only" th:text="${' a ' + stop.name}"></span></a>
+                      target="_blank" rel="noopener">[[#{public-plan.directions}]]<span class="sr-only"> [[#{public-plan.directions.to(${stop.name})}]]</span></a>
                   </div>
                 </div>
                 <!-- El viaje hasta la parada que sigue explica el hueco entre los dos horarios. -->
                 <p class="flex items-center gap-5 py-1.5 pl-[1.5625rem] text-sm tabular-nums text-gray-600" data-plan-leg
                   th:if="${entry.leg != null}">
                   <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
-                  <span><span class="sr-only">Hasta la próxima parada: </span><th:block th:text="${entry.leg}">10 min en colectivo</th:block></span>
+                  <span><span class="sr-only">[[#{public-plan.leg.to-next}]] </span><th:block th:text="${entry.leg}">10 min en colectivo</th:block></span>
                 </p>
               </li>
             </ol>
           </th:block>
 
           <p class="panel mt-3 p-6 text-center text-gray-600" th:if="${#lists.isEmpty(itineraryPlaces)}">
-            Este plan todavía no tiene lugares.
+            [[#{public-plan.itinerary.empty}]]
           </p>
         </section>
       </div>
@@ -223,14 +224,14 @@
              los controles de edicion. Con el dedo se mueve de a dos (map-gestures.js): uno solo
              desplaza la pagina, y el texto de abajo lo dice donde hay pantalla tactil. -->
         <div class="mt-8 lg:mt-0" th:if="${!#lists.isEmpty(itineraryPlaces)}">
-          <div id="plan-map" class="border border-gray-200" role="region" aria-label="Mapa del itinerario"></div>
-          <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">Usá dos dedos para mover el mapa.</p>
+          <div id="plan-map" class="border border-gray-200" role="region" th:aria-label="#{public-plan.map.label}"></div>
+          <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">[[#{public-plan.map.touch-hint}]]</p>
         </div>
 
         <!-- El resto, para quien ya vio el recorrido. La descripcion la escribe otra persona y no
              tiene tope: arriba podia empujar la primera parada fuera de la pantalla. -->
         <section class="mt-8 mb-6 lg:first:mt-0" aria-labelledby="about-heading">
-          <h2 id="about-heading" class="text-xl font-semibold text-gray-900">Sobre el plan</h2>
+          <h2 id="about-heading" class="text-xl font-semibold text-gray-900">[[#{public-plan.about.title}]]</h2>
 
           <p class="mt-3 max-w-prose whitespace-pre-line break-words text-gray-700" th:if="${!#strings.isEmpty(plan.description)}"
             th:text="${plan.description}"></p>
@@ -238,19 +239,18 @@
           <!-- Metadatos del plan: quien lo creo y cuanta gente va, incluida esa
                persona. Es el unico dato de participantes que sale al HTML: ni emails ni la lista. -->
           <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600">
-            <span th:if="${plan.active}" class="badge-app badge-app--info">Plan público</span>
+            <span th:if="${plan.active}" class="badge-app badge-app--info">[[#{public-plan.badge.public}]]</span>
             <!-- Solo quien es parte del plan llega hasta acá con el plan desactivado. -->
-            <span th:unless="${plan.active}" class="badge-app badge-app--warn">Desactivado por PlanIt</span>
+            <span th:unless="${plan.active}" class="badge-app badge-app--warn">[[#{public-plan.badge.deactivated}]]</span>
             <span class="min-w-0 break-words" th:if="${plan.administrator != null}"
-              th:with="author=${#strings.isEmpty(administratorName) ? 'Alguien' : administratorName}">
-              Creado por:
+              th:with="author=${#strings.isEmpty(administratorName)} ? #{public-plan.someone} : ${administratorName}">
+              [[#{public-plan.created-by}]]
               <!-- El autor del plan linkea a su perfil publico, si abre. -->
               <a th:if="${administratorId != null}" th:href="@{/profile/{id}(id=${administratorId})}" class="link link--alone inline-block max-w-full py-1 font-medium"
                 th:text="${author}"></a>
               <span th:unless="${administratorId != null}" class="font-medium text-gray-900" th:text="${author}"></span>
             </span>
-            <span
-              th:text="${participantCount == 1} ? '1 participante' : ${participantCount + ' participantes'}">4 participantes</span>
+            <span th:text="#{public-plan.participants(${participantCount})}">4 participantes</span>
           </p>
 
           <!-- Sin importes ni aclaracion, el presupuesto no se dibuja. -->
@@ -271,7 +271,7 @@
               class="btn-app btn-app--neutral"
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-              Compartir
+              [[#{public-plan.share}]]
             </button>
             <!-- Mismo boton que el detalle: el dialogo del navegador imprime o guarda PDF. -->
             <button
@@ -281,7 +281,7 @@
               class="btn-app btn-app--neutral print-hide"
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></svg>
-              Imprimir
+              [[#{public-plan.print}]]
             </button>
             <div th:if="${canBookmark}">
               <div th:replace="~{components/bookmark-button :: toggle(${plan.id}, ${plan.name}, ${isBookmarked}, ${currentPath}, 0)}"></div>
@@ -292,10 +292,11 @@
         <!-- Cierre para quien llego por el link y no tiene cuenta: donde esta y que cambia si
              crea una. Solo lo que es cierto: leer no la pide, sumarse si. -->
         <section class="mt-2 mb-6" th:if="${!isLogged}" data-guest-note aria-labelledby="guest-heading">
-          <h2 id="guest-heading" class="text-xl font-semibold text-gray-900">¿Qué es PlanIt?</h2>
-          <p class="mt-3 max-w-prose text-gray-700">Un sitio para armar salidas por Buenos Aires con lugares y horarios, y compartirlas con un link.</p>
-          <p id="account-note" class="mt-2 max-w-prose text-gray-700">Leer este plan no pide cuenta. <th:block th:text="${isPast ? 'Clonarlo' : 'Unirte, clonarlo'}">Unirte, clonarlo</th:block> o armar el tuyo sí, y es gratis.</p>
-          <a class="btn-link -ml-1 mt-1" th:href="@{/auth/register(redirect=${'/plans/' + plan.id + '/public'})}">Crear cuenta gratis</a>
+          <h2 id="guest-heading" class="text-xl font-semibold text-gray-900">[[#{public-plan.guest.title}]]</h2>
+          <p class="mt-3 max-w-prose text-gray-700">[[#{public-plan.guest.description}]]</p>
+          <p id="account-note" class="mt-2 max-w-prose text-gray-700"
+            th:text="${isPast} ? #{public-plan.guest.account-note.past} : #{public-plan.guest.account-note}">Leer este plan no pide cuenta. Unirte, clonarlo o armar el tuyo sí, y es gratis.</p>
+          <a class="btn-link -ml-1 mt-1" th:href="@{/auth/register(redirect=${'/plans/' + plan.id + '/public'})}">[[#{public-plan.guest.sign-up}]]</a>
         </section>
 
         <!-- Mismo par de acciones en todos los estados: con sesion son forms que ejecutan
@@ -323,7 +324,7 @@
                 <line x1="19" x2="19" y1="8" y2="14" />
                 <line x1="22" x2="16" y1="11" y2="11" />
               </svg>
-              Unirme al plan
+              [[#{public-plan.action.join}]]
             </button>
           </form>
 
@@ -335,7 +336,7 @@
                 <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                 <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
               </svg>
-              Clonar plan
+              [[#{public-plan.action.clone}]]
             </button>
           </form>
 
@@ -348,7 +349,7 @@
               <line x1="19" x2="19" y1="8" y2="14" />
               <line x1="22" x2="16" y1="11" y2="11" />
             </svg>
-            Unirme al plan
+            [[#{public-plan.action.join}]]
           </a>
 
           <a th:if="${!isLogged}"
@@ -358,10 +359,10 @@
               <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
               <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
             </svg>
-            Clonar plan
+            [[#{public-plan.action.clone}]]
           </a>
 
-          <p th:if="${isParticipant and !isPlanAdministrator}" class="flex shrink-0 items-center text-sm font-medium text-gray-700">Ya participás</p>
+          <p th:if="${isParticipant and !isPlanAdministrator}" class="flex shrink-0 items-center text-sm font-medium text-gray-700">[[#{public-plan.already-participant}]]</p>
 
           <a th:if="${isParticipant or isPlanAdministrator}" th:href="@{/plans/{id}(id=${plan.id})}"
             class="btn-app flex-1">
@@ -369,7 +370,7 @@
               <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            <th:block th:text="${isPlanAdministrator ? 'Ver mi plan' : 'Abrir el plan'}">Ver mi plan</th:block>
+            <th:block th:text="${isPlanAdministrator} ? #{public-plan.action.view-mine} : #{public-plan.action.open}">Ver mi plan</th:block>
           </a>
         </div>
       </div>
@@ -403,6 +404,8 @@
     <link rel="modulepreload" th:href="@{/js/lib/read-more.js}">
     <link rel="modulepreload" th:href="@{/js/lib/submit-once.js}">
     <link rel="modulepreload" th:href="@{/js/texts/maps.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/print.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/public-plan.js}">
     <link rel="modulepreload" th:href="@{/js/texts/share.js}">
     <script type="module" th:src="@{/js/pages/plans-public.js}"></script>
     <script type="module" th:src="@{/js/share-plan.js}"></script>

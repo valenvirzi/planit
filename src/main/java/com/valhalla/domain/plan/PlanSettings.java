@@ -1,5 +1,6 @@
 package com.valhalla.domain.plan;
 
+import com.valhalla.language.Texts;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -20,7 +21,7 @@ public class PlanSettings {
   public void setHandleRequests(PlanPermission handleRequests) {
     if (handleRequests == PlanPermission.PARTICIPANTS) {
       throw new IllegalArgumentException(
-        "Solo el dueño o los editores pueden gestionar solicitudes."
+        Texts.get("plan-form.permissions.handle-requests.invalid")
       );
     }
     this.handleRequests = Objects.requireNonNull(handleRequests);

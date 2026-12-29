@@ -6,6 +6,8 @@ import com.valhalla.domain.plan.PlanItinerarySummary;
 import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.language.Languages;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.place.CategoryLabels;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -29,23 +31,19 @@ import java.util.Objects;
  * sin las notas de las visitas; la del detalle, que abre quien participa del plan, las lleva.
  */
 public record PrintSheet(List<Day> days) {
-  /** Horario sin hora de inicio: la parada todavia no tiene lugar en el reloj. */
-  public static final String NO_SCHEDULE = "Horario por definir";
-
   private static final String OLD_SURPRISE_NOTE = "Costo estimado";
 
   private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
-  private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd/MM");
 
-  private static final Map<TransportMode, String> MODE_LABELS = Map.of(
+  private static final Map<TransportMode, String> MODE_KEYS = Map.of(
     TransportMode.WALK,
-    "a pie",
+    "print.leg.walk",
     TransportMode.BIKE,
-    "en bici",
+    "print.leg.bike",
     TransportMode.BUS,
-    "en colectivo",
+    "print.leg.bus",
     TransportMode.CAR,
-    "en auto"
+    "print.leg.car"
   );
 
   /**
@@ -58,8 +56,13 @@ public record PrintSheet(List<Day> days) {
   public record Day(int number, LocalDate date, List<Stop> stops) {
     /** Encabezado impreso, con el numero de jornada y la fecha corta cuando la hay. */
     public String label() {
-      String label = "Día " + this.number;
-      return this.date == null ? label : label + " · " + SHORT_DATE.format(this.date);
+      if (this.date == null) {
+        return Texts.get("print.day", this.number);
+      }
+      String formatted = DateTimeFormatter
+        .ofPattern(Texts.get("print.date.short"), Languages.current())
+        .format(this.date);
+      return Texts.get("print.day-with-date", this.number, formatted);
     }
   }
 
@@ -68,8 +71,8 @@ public record PrintSheet(List<Day> days) {
    *
    * @param number numero global de la parada, el mismo de los marcadores del mapa
    * @param name nombre del lugar
-   * @param category categoria traducida al espanol
-   * @param schedule rango horario ({@code 09:00 – 10:30}) o {@link #NO_SCHEDULE}
+   * @param category categoria traducida al idioma del pedido
+   * @param schedule rango horario ({@code 09:00 – 10:30}) o el texto de horario por definir
    * @param duration duracion de la visita ({@code 45m}, {@code 1h 30m})
    * @param address direccion del lugar, vacia si no tiene
    * @param note nota de la visita, vacia si no tiene o si la hoja va sin notas
@@ -147,7 +150,7 @@ public record PrintSheet(List<Day> days) {
 
   private static String schedule(LocalTime start, int duration) {
     if (start == null) {
-      return NO_SCHEDULE;
+      return Texts.get("print.no-schedule");
     }
     return CLOCK.format(start) + " – " + CLOCK.format(start.plusMinutes(duration));
   }
@@ -166,11 +169,8 @@ public record PrintSheet(List<Day> days) {
     TransportMode mode = entry.getTransportModeToNext() == null
       ? plan.getTransportMode()
       : entry.getTransportModeToNext();
-    return (
-      legMinutes(plan, entry, next) +
-      " min " +
-      MODE_LABELS.getOrDefault(mode, MODE_LABELS.get(TransportMode.WALK))
-    );
+    String key = MODE_KEYS.getOrDefault(mode, MODE_KEYS.get(TransportMode.WALK));
+    return Texts.get(key, legMinutes(plan, entry, next));
   }
 
   /** Minutos del tramo entre dos paradas seguidas, con los fijados a mano por delante. */

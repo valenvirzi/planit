@@ -24,13 +24,13 @@ import {
   orDash
 } from '../lib/map-picker.js';
 import { readableHours } from '../lib/opening-hours.js';
+import t from '../texts/plan-form.js';
 
 const { createApp, ref, computed, watch, nextTick, onMounted } = Vue;
 
 const ENDPOINT_PLACES = '/api/places';
 const EVENT_ADD = 'plan-places:add';
 const EVENT_CHANGED = 'plan-places:changed';
-const ERROR_LOAD = 'No se pudo leer el catálogo de lugares. Recargá la página.';
 
 const BUENOS_AIRES = [-34.6037, -58.3816];
 const CITY_ZOOM = 13;
@@ -101,15 +101,12 @@ createApp({
     );
 
     const statusText = computed(() => {
-      if (loading.value) return 'Cargando el catálogo...';
-      if (!area.value) return 'Mové el mapa para ver los lugares de esta zona.';
+      if (loading.value) return t.pickerLoading;
+      if (!area.value) return t.pickerMoveMap;
       if (results.value.length === 0) {
-        return matchingInArea.value.length > 0
-          ? 'Ya agregaste los lugares que coinciden.'
-          : 'No hay lugares disponibles en esta zona.';
+        return matchingInArea.value.length > 0 ? t.pickerAllAdded : t.pickerEmpty;
       }
-      return results.value.length + (results.value.length === 1 ? ' lugar' : ' lugares') +
-        ' en la zona';
+      return t.pickerCount(results.value.length);
     });
 
     const isChosen = (category) => chosen.value.includes(category);
@@ -162,7 +159,7 @@ createApp({
         places.value = await response.json();
       } catch (loadError) {
         console.error(loadError);
-        error.value = loadError.status === 401 ? loadError.message : ERROR_LOAD;
+        error.value = loadError.status === 401 ? loadError.message : t.pickerLoadError;
       } finally {
         loading.value = false;
       }

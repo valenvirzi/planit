@@ -10,6 +10,7 @@ import com.valhalla.domain.rating.RatedPlanView;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
+import com.valhalla.language.Texts;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,7 @@ public class PlanRatingServiceImpl implements PlanRatingService {
   @Transactional
   public PlanRating rate(UUID planId, String email, int score) {
     if (score < MIN_SCORE || score > MAX_SCORE) {
-      throw new IllegalArgumentException("La calificacion tiene que ser de 1 a 5 estrellas.");
+      throw new IllegalArgumentException(Texts.get("rating.score.range"));
     }
     Plan plan = planService.getSharedPlan(planId, email);
     if (!plan.getIsPublic()) {
