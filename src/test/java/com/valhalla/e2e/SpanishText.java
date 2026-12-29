@@ -38,6 +38,14 @@ final class SpanishText {
     "(?<![\\d.,])\\d+,\\d{1,2}(?![\\d,])"
   );
 
+  /**
+   * Las direcciones y los identificadores cambian en cada corrida y sus pedazos pueden formar una
+   * palabra ("59dd").
+   */
+  private static final Pattern IDENTIFIER = Pattern.compile(
+    "https?://\\S+|\\p{XDigit}{8}(?:-\\p{XDigit}{4}){3}-\\p{XDigit}{12}"
+  );
+
   private static final String COMMON_WORDS =
     "el la los las de del que para por con sin tu tus una un se su sus al lo le es está están este" +
     " esta ese esa más pero como cuando donde hay ya son fue ser todo todos nada nadie algo vos" +
@@ -79,7 +87,8 @@ final class SpanishText {
 
   /** Lo que delata español en {@code text}; vacío si no hay nada. */
   List<String> foundIn(String text) {
-    String own = withoutData(oneLine(text));
+    // Primero lo guardado: un texto de una persona puede traer una dirección adentro.
+    String own = IDENTIFIER.matcher(withoutData(oneLine(text))).replaceAll(" ");
     List<String> found = new ArrayList<>();
     Matcher word = WORD.matcher(own);
     while (word.find()) {
