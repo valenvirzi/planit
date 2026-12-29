@@ -5,6 +5,7 @@
  * back with `plan-error`, because this module has no error surface of its own.
  */
 import { apiFetch } from './lib/api.js';
+import t from './texts/places.js';
 
 const reportError = (message) => {
   document.dispatchEvent(new CustomEvent('plan-error', { detail: { message } }));
@@ -38,9 +39,7 @@ document.addEventListener('confirm-add-to-plan', async (event) => {
     await apiFetch(`/api/plans/${planId}/places?placeId=${placeId}`, { method: 'POST' });
     window.location.href = `/plans/${planId}`;
   } catch (error) {
-    console.error('Error agregando lugar al plan:', error);
-    reportError(error.status === 409
-      ? 'El lugar ya está en el plan.'
-      : 'No se pudo agregar el lugar al plan. Intentá de nuevo.');
+    console.error('Failed to add place to plan:', error);
+    reportError(error.status === 409 ? t.alreadyInPlan : t.addFailed);
   }
 });

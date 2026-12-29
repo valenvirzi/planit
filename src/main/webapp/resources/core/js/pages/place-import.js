@@ -24,6 +24,7 @@ import {
   revealBeside
 } from '../lib/map-picker.js';
 import { readableHours } from '../lib/opening-hours.js';
+import t from '../texts/places.js';
 
 const { cabaBounds: CABA = null, loadedAreas = [], maxPlaces = 0 } = window.PLACE_IMPORT_SEED || {};
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
@@ -31,18 +32,6 @@ const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 const ENDPOINT_STORED = '/admin/places/import/pois';
 const ENDPOINT_REFRESH = '/admin/places/import/refresh';
 const ENDPOINT_CREATE = '/admin/places/import/places';
-
-/* Dos errores distintos a proposito: "no se pudo leer lo guardado" y "Overpass no contesto"
-   piden cosas distintas del admin. */
-const ERROR_STORED = 'No se pudieron leer los puntos guardados. Recargá la página.';
-const ERROR_REFRESH =
-  'No se pudieron traer los puntos de OpenStreetMap. Probá de nuevo en unos segundos.';
-
-const ERROR_CREATE_ONE = 'No se pudo crear el lugar. Probá de nuevo.';
-const ERROR_CREATE_MANY = 'No se pudieron crear los lugares. Probá de nuevo.';
-const ERROR_MISSING = 'Este punto ya no está entre los cargados. Actualizá la zona.';
-
-const STATUS_REFRESHING = 'Consultando OpenStreetMap: puede tardar hasta 30 s...';
 
 /* Cada cuanto se recalcula el "hace X" de la ultima carga, sin recargar la pagina. */
 const CLOCK_TICK_MS = 30000;
@@ -52,11 +41,11 @@ const CLOCK_TICK_MS = 30000;
    cambiarla antes de guardar y el mapeo autoritativo sigue siendo
    PlaceCategory.fromOsm(key, value). */
 const QUERIES = [
-  { label: 'Restaurantes', key: 'amenity', value: 'restaurant', category: 'RESTAURANT' },
-  { label: 'Bares', key: 'amenity', value: 'bar', category: 'BAR' },
-  { label: 'Cafés', key: 'amenity', value: 'cafe', category: 'CAFE' },
-  { label: 'Tiendas', key: 'shop', value: 'clothes', category: 'SHOPPING' },
-  { label: 'Museos', key: 'amenity', value: 'museum', category: 'MUSEUM' }
+  { label: t.queryRestaurants, key: 'amenity', value: 'restaurant', category: 'RESTAURANT' },
+  { label: t.queryBars, key: 'amenity', value: 'bar', category: 'BAR' },
+  { label: t.queryCafes, key: 'amenity', value: 'cafe', category: 'CAFE' },
+  { label: t.queryShops, key: 'shop', value: 'clothes', category: 'SHOPPING' },
+  { label: t.queryMuseums, key: 'amenity', value: 'museum', category: 'MUSEUM' }
 ];
 
 const DEFAULT_ZONE = { center: [-34.6037, -58.3816], zoom: 13, query: QUERIES[0] };
@@ -89,23 +78,13 @@ const loadedZone = () => QUERIES
 /* La falta de conexión (0) y la sesión vencida (401) se explican solas; `failure` es para lo demás. */
 const messageFor = (error, failure) => ([0, 401].includes(error.status) ? error.message : failure);
 
-const plural = (count, one, many) => (count === 1 ? one : count + ' ' + many);
-const placesLabel = (count) => plural(count, '1 lugar', 'lugares');
-
 /* Que paso con cada punto pedido, en una frase por resultado. */
 const resultText = (count) => [
-  !count.CREATED ? 'No se creó ningún lugar.'
-    : (count.CREATED === 1 ? 'Se creó ' : 'Se crearon ') + placesLabel(count.CREATED) + '.',
-  count.EXISTING &&
-    plural(count.EXISTING, '1 ya estaba', 'ya estaban') + ' en el catálogo.',
-  count.INCOMPLETE && (count.INCOMPLETE === 1
-    ? 'A 1 punto le faltan datos: completalo en el formulario.'
-    : 'A ' + count.INCOMPLETE + ' puntos les faltan datos: completalos en el formulario.'),
-  count.MISSING && plural(count.MISSING, '1 punto ya no está', 'puntos ya no están') +
-    ' entre los cargados: actualizá la zona.',
-  count.FAILED && (count.FAILED === 1
-    ? '1 no se pudo crear y sigue elegido: probá de nuevo.'
-    : count.FAILED + ' no se pudieron crear y siguen elegidos: probá de nuevo.')
+  !count.CREATED ? t.resultCreatedNone : t.resultCreated(count.CREATED),
+  count.EXISTING && t.resultExisting(count.EXISTING),
+  count.INCOMPLETE && t.resultIncomplete(count.INCOMPLETE),
+  count.MISSING && t.resultMissing(count.MISSING),
+  count.FAILED && t.resultFailed(count.FAILED)
 ].filter(Boolean).join(' ');
 
 createApp({
@@ -209,12 +188,12 @@ createApp({
     /* "N de M" cuando el filtro recorta; el total solo cuando no hay filtro activo. Una lectura es
        tan corta que no reemplaza el conteo: solo la ingesta (30 s) se anuncia. */
     const statusText = computed(() => {
-      if (refreshing.value) return STATUS_REFRESHING;
-      if (!loaded.value) return loading.value ? 'Leyendo los puntos guardados...' : '';
+      if (refreshing.value) return t.statusRefreshing;
+      if (!loaded.value) return loading.value ? t.readingStored : '';
       if (note.value) return note.value;
       return filtered.value.length < pois.value.length
-        ? filtered.value.length + ' de ' + plural(pois.value.length, '1 punto', 'puntos')
-        : plural(pois.value.length, '1 punto encontrado', 'puntos encontrados');
+        ? t.filteredCount(filtered.value.length, pois.value.length)
+        : t.foundCount(pois.value.length);
     });
 
     /* Antigüedad legible de lo que hay en el mapa. Se calcula, no se guarda: el texto cambia
@@ -222,12 +201,12 @@ createApp({
     const loadedAgo = computed(() => {
       if (!fetchedAt.value) return '';
       const seconds = Math.max(0, Math.round((now.value - Date.parse(fetchedAt.value)) / 1000));
-      if (seconds < 60) return 'recién';
+      if (seconds < 60) return t.justNow;
       const minutes = Math.round(seconds / 60);
-      if (minutes < 60) return 'hace ' + minutes + ' min';
+      if (minutes < 60) return t.minutesAgo(minutes);
       const hours = Math.round(minutes / 60);
-      if (hours < 24) return 'hace ' + hours + ' h';
-      return 'hace ' + plural(Math.round(hours / 24), '1 día', 'días');
+      if (hours < 24) return t.hoursAgo(hours);
+      return t.daysAgo(Math.round(hours / 24));
     });
 
     /* Zona que nunca se cargo: hay que decirlo, porque "no hay puntos" y "no los pediste
@@ -237,9 +216,7 @@ createApp({
 
     /* El boton dice lo que va a hacer, no lo que esta pasando: el "en curso" va en el texto de
        estado. Asi el texto no parpadea en cada relectura de la base. */
-    const loadLabel = computed(() =>
-      zoneLoaded.value ? 'Actualizar puntos de esta zona' : 'Cargar puntos de esta zona'
-    );
+    const loadLabel = computed(() => (zoneLoaded.value ? t.refreshZone : t.loadZone));
 
     /* Identidad de la fila, la misma que guarda el backend en source_key: dos POIs homonimos en
        esquinas distintas son dos filas y el v-for no puede confundirlas. Un POI sin identidad de
@@ -358,9 +335,7 @@ createApp({
       const gone = chosen.value.filter((key) => !listed.has(key)).length;
       chosen.value = chosen.value.filter((key) => listed.has(key) && canCreate(listed.get(key)));
       if (!gone) return;
-      selectionNote.value = gone === 1
-        ? '1 punto elegido ya no está en la lista y salió de la selección.'
-        : gone + ' puntos elegidos ya no están en la lista y salieron de la selección.';
+      selectionNote.value = t.goneFromSelection(gone);
       /* En celular ya lo dice el aviso del mapa. */
       if (!isPhone()) announce(selectionNote.value);
     };
@@ -403,15 +378,15 @@ createApp({
     const createOne = async (poi) => {
       if (creating.value) return;
       const key = keyOf(poi);
-      const results = await createPlaces([key], key, ERROR_CREATE_ONE);
+      const results = await createPlaces([key], key, t.errorCreateOne);
       const outcome = results?.[0].outcome;
       if (outcome === 'MISSING' || outcome === 'FAILED') {
         createError.value = {
           from: key,
-          text: outcome === 'MISSING' ? ERROR_MISSING : ERROR_CREATE_ONE
+          text: outcome === 'MISSING' ? t.errorMissing : t.errorCreateOne
         };
       }
-      if (outcome === 'CREATED') announce('Se creó el lugar ' + poi.name + '.');
+      if (outcome === 'CREATED') announce(t.createdAnnouncement(poi.name));
       await nextTick();
       if (selectedKey.value === key) {
         /* El boton que se apreto ya no esta, o se deshabilito mientras tanto: el foco sigue en lo
@@ -425,7 +400,7 @@ createApp({
 
     const createChosen = async () => {
       if (creating.value) return;
-      const results = await createPlaces([...chosen.value], 'list', ERROR_CREATE_MANY);
+      const results = await createPlaces([...chosen.value], 'list', t.errorCreateMany);
       if (results) {
         const count = { CREATED: 0, EXISTING: 0, INCOMPLETE: 0, MISSING: 0, FAILED: 0 };
         results.forEach(({ outcome }) => {
@@ -442,14 +417,12 @@ createApp({
 
     /* En celular la lista queda en la otra pestaña: por que el mapa esta vacio se dice encima. */
     const mapStatus = computed(() => {
-      if (refreshing.value) return STATUS_REFRESHING;
-      if (area.value && !canLoad.value) return 'Esta zona está fuera de CABA.';
+      if (refreshing.value) return t.statusRefreshing;
+      if (area.value && !canLoad.value) return t.outsideCabaMap;
       if (error.value) return error.value;
-      if (neverLoaded.value) return 'Esta zona todavía no se cargó: hacelo desde Lista.';
+      if (neverLoaded.value) return t.neverLoadedMap;
       if (selectionNote.value) return selectionNote.value;
-      return loaded.value && !loading.value && !pois.value.length
-        ? 'No hay puntos de este tipo en la zona visible.'
-        : '';
+      return loaded.value && !loading.value && !pois.value.length ? t.emptyAreaMap : '';
     });
 
     /* Un solo camino para los dos endpoints: cambia la URL y el texto del error, no el contrato
@@ -484,9 +457,7 @@ createApp({
           ({ ...poi, savedPlaceId: poi.savedPlaceId || createdIds.get(keyOf(poi)) || null }));
         keepChosen();
         fetchedAt.value = data.fetchedAt || null;
-        note.value = isRefresh && data.refreshed === false
-          ? 'Esta zona se actualizó hace instantes: se usaron los puntos guardados.'
-          : '';
+        note.value = isRefresh && data.refreshed === false ? t.freshZoneNote : '';
         loaded.value = true;
       } catch (loadError) {
         if (current !== pending || loadError.name === 'AbortError') return;
@@ -502,11 +473,11 @@ createApp({
     };
 
     /* Lo guardado de la zona visible: al entrar y en cada movimiento del mapa. */
-    const readStored = () => requestPois(ENDPOINT_STORED, ERROR_STORED);
+    const readStored = () => requestPois(ENDPOINT_STORED, t.errorStored);
     /* El boton: Overpass + diff, y devuelve la misma lista ya actualizada. */
     const refreshZone = () => {
       refreshArea();
-      requestPois(ENDPOINT_REFRESH, ERROR_REFRESH);
+      requestPois(ENDPOINT_REFRESH, t.errorRefresh);
     };
 
     /* Mover el mapa ya no consulta Overpass: relee la base para la zona nueva. */
@@ -593,7 +564,7 @@ createApp({
       mapStatus,
       announcement,
       maxPlaces,
-      placesLabel,
+      t,
       chosen,
       selectable,
       allChosen,

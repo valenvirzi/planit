@@ -1,7 +1,7 @@
 <!DOCTYPE HTML>
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{layouts/base :: head('Importar del mapa - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{places.import.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -36,31 +36,24 @@
     <div id="place-import-app" v-cloak
       class="relative flex-1 min-h-0 min-w-0 md:flex md:flex-row-reverse overflow-hidden">
       <!-- El título principal, fuera de los dos paneles: en el celular se oculta el que no se mira. -->
-      <h1 class="sr-only left-0 top-0">Importar del mapa</h1>
+      <h1 v-pre class="sr-only left-0 top-0">[[#{places.import.title}]]</h1>
 
       <!-- Lo que pasa con los lugares se anuncia desde acá: el panel que no se ve no se lee. -->
       <p id="import-announcement" role="status" class="sr-only left-0 top-0">{{ announcement }}</p>
 
       <aside :class="{ 'max-md:invisible': tab !== 'list' }"
         class="absolute inset-x-0 top-0 bottom-12 md:static md:w-80 md:min-w-[20rem] md:shrink-0 md:min-h-0 overflow-y-auto overscroll-contain scroll-pt-32 bg-white md:border-l border-gray-200 p-4 flex flex-col gap-3 md:gap-4">
-        <p aria-hidden="true" class="text-2xl font-semibold text-gray-900">Importar del mapa</p>
+        <p v-pre aria-hidden="true" class="text-2xl font-semibold text-gray-900">[[#{places.import.title}]]</p>
         <!-- Plegada: las dos explicaciones dejaban el tipo de lugar y el boton de carga fuera
              de la vista. -->
-        <details class="text-sm text-gray-600">
-          <summary class="flex min-h-6 items-center justify-between gap-3 pr-1 font-medium text-gray-700">Cómo funciona</summary>
-          <p class="mt-2">
-            Elegí el tipo de lugar y cargá la zona que muestra el mapa: los puntos salen de
-            OpenStreetMap y quedan guardados. Elegí uno, en el mapa o en la lista, para ver sus datos
-            y crearlo. Para crear varios juntos, marcalos en la lista.
-          </p>
-          <p class="mt-2">
-            Cada consulta trae hasta 300 puntos de la zona visible y tarda unos 30 segundos. Lo ya
-            cargado aparece solo al mover el mapa o al volver a entrar.
-          </p>
+        <details v-pre class="text-sm text-gray-600">
+          <summary class="flex min-h-6 items-center justify-between gap-3 pr-1 font-medium text-gray-700">[[#{places.import.how-it-works}]]</summary>
+          <p class="mt-2">[[#{places.import.how-it-works.step1}]]</p>
+          <p class="mt-2">[[#{places.import.how-it-works.step2}]]</p>
         </details>
 
         <div>
-          <label for="import-tag" class="field-label">Tipo de lugar</label>
+          <label v-pre for="import-tag" class="field-label">[[#{places.import.place-type}]]</label>
           <select v-model="selected" id="import-tag"
             class="field">
             <option v-for="query in queries" :key="query.key + query.value" :value="query">
@@ -74,18 +67,18 @@
           {{ loadLabel }}
         </button>
         <p v-if="!canLoad && !loading" id="outside-caba" class="notice">
-          La zona visible está fuera de CABA: acercate a la ciudad para buscar.
+          <span v-pre>[[#{places.import.outside-caba}]]</span>
         </p>
         <!-- Frescura de lo que se está mirando: la lleva la cobertura de la zona, no cada punto. -->
         <p v-if="zoneLoaded" id="zone-freshness" role="status" class="text-sm text-gray-600">
-          Última carga de esta zona: {{ loadedAgo }}.
+          {{ t.lastLoaded(loadedAgo) }}
         </p>
 
         <!-- El buscador aparece recien cuando hay una lista que filtrar. -->
         <div v-if="pois.length">
-          <label for="poi-search" class="field-label">Filtrar por nombre</label>
+          <label v-pre for="poi-search" class="field-label">[[#{places.import.filter-name}]]</label>
           <input v-model="search" id="poi-search" type="search" autocomplete="off"
-            placeholder="Ej. parrilla"
+            th:placeholder="#{places.import.filter-placeholder}"
             class="field" />
         </div>
 
@@ -100,18 +93,18 @@
           <label v-if="selectable.length" class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-gray-700">
             <input type="checkbox" id="poi-select-all" class="checkbox" :checked="allChosen"
               :indeterminate.prop="!allChosen && someChosen" @change="toggleAll" />
-            {{ search.trim() ? 'Elegir los que coinciden' : 'Elegir todos' }} ({{ selectable.length }})
+            {{ search.trim() ? t.selectMatching(selectable.length) : t.selectAll(selectable.length) }}
           </label>
           <p v-if="hiddenChosen" id="poi-hidden-chosen" class="text-sm text-gray-600">
-            {{ hiddenChosen === 1 ? '1 elegido no coincide' : hiddenChosen + ' elegidos no coinciden' }} con el filtro.
+            {{ t.hiddenChosen(hiddenChosen) }}
           </p>
           <button v-if="chosen.length" id="poi-create-chosen" ref="createButton" type="button" @click="createChosen"
             :disabled="creating || chosen.length > maxPlaces"
             :aria-describedby="chosen.length > maxPlaces ? 'poi-too-many' : null" class="btn-app w-full">
-            {{ creating ? 'Creando…' : 'Crear ' + placesLabel(chosen.length) }}
+            {{ creating ? t.creating : t.createPlaces(chosen.length) }}
           </button>
           <p v-if="chosen.length > maxPlaces" id="poi-too-many" class="text-sm text-gray-600">
-            Podés crear hasta {{ maxPlaces }} lugares por vez.
+            {{ t.tooManyPlaces(maxPlaces) }}
           </p>
           <p v-if="selectionNote" id="poi-selection-note" class="notice">{{ selectionNote }}</p>
           <p v-if="createError?.from === 'list'" role="alert" class="notice notice--danger">{{ createError.text }}</p>
@@ -127,7 +120,7 @@
             <span class="flex w-10 shrink-0">
               <label v-if="canCreate(poi)" class="flex w-full cursor-pointer items-center justify-center">
                 <input v-model="chosen" type="checkbox" class="checkbox" :value="keyOf(poi)" @change="clearNotes"
-                  :aria-label="'Elegir ' + poi.name + (poi.address ? ', ' + poi.address : '')" />
+                  :aria-label="t.selectPoi(poi.name, poi.address)" />
               </label>
             </span>
             <a :href="formUrl(poi)" @click.prevent="selectPoi(poi)"
@@ -137,26 +130,25 @@
                 <!-- El punto que ya es un lugar del catalogo se avisa aca, sin abrir el panel. -->
                 <span v-if="poi.savedPlaceId" data-saved-badge
                   class="badge-app badge-app--ok">
-                  Guardado
+                  <span v-pre>[[#{places.import.badge.saved}]]</span>
                 </span>
-                <span v-else-if="needsForm(poi)" class="badge-app badge-app--warn">Faltan datos</span>
+                <span v-else-if="needsForm(poi)" class="badge-app badge-app--warn"><span v-pre>[[#{places.import.badge.incomplete}]]</span></span>
               </span>
-              <span class="block break-words text-sm text-gray-600">{{ poi.address || 'Sin dirección' }}</span>
+              <span class="block break-words text-sm text-gray-600">{{ poi.address || t.noAddress }}</span>
               <span v-if="poi.openingHours" class="block break-words text-sm text-gray-600">{{ readableHours(poi.openingHours) }}</span>
             </a>
           </li>
         </ul>
         <p v-if="neverLoaded" id="zone-never-loaded" class="text-sm text-gray-600">
-          Esta zona todavía no se cargó. Presioná «Cargar puntos de esta zona» para traer los puntos
-          de OpenStreetMap que hay acá.
+          <span v-pre>[[#{places.import.never-loaded}]]</span>
         </p>
         <p v-if="!loading && zoneLoaded && pois.length === 0 && !error" id="empty-area"
           class="text-sm text-gray-600">
-          No hay puntos de este tipo en la zona visible.
+          <span v-pre>[[#{places.import.empty-area}]]</span>
         </p>
         <p v-if="!loading && pois.length > 0 && filtered.length === 0 && search.trim()"
           class="text-sm text-gray-600">
-          Ningún punto coincide con «{{ search.trim() }}». Probá con otro nombre.
+          {{ t.noMatch(search.trim()) }}
         </p>
       </aside>
 
@@ -173,13 +165,13 @@
              zona que se estaba mirando. En mobile es un bottom sheet; desde md cuelga del borde
              derecho del mapa. El mapa se corre para que el punto quede en la parte libre. -->
         <div v-if="selectedPoi" id="poi-preview" ref="preview" role="region"
-          aria-label="Vista previa del punto seleccionado" @keydown.esc="closePreview"
+          th:aria-label="#{places.import.preview-label}" @keydown.esc="closePreview"
           class="absolute left-4 right-4 bottom-4 z-[1100] max-h-[60%] overflow-y-auto overscroll-contain rounded-lg border border-gray-200 bg-white p-4 shadow-lg md:left-auto md:right-4 md:top-4 md:bottom-auto md:max-h-[80%] md:w-full md:max-w-sm">
           <div class="flex items-start justify-between gap-x-3 max-[15rem]:flex-wrap-reverse max-[15rem]:justify-end">
             <h2 ref="previewTitle" tabindex="-1" class="min-w-0 break-words font-semibold max-[15rem]:w-full text-gray-900 outline-none!">{{ selectedPoi.name }}</h2>
             <button type="button" id="poi-preview-close" @click="closePreview"
               class="btn-app btn-app--quiet btn-app--sm -mr-2 -mt-1.5 shrink-0 pointer-coarse:-mt-2.5">
-              Cerrar
+              <span v-pre>[[#{places.import.close}]]</span>
             </button>
           </div>
 
@@ -193,32 +185,32 @@
 
           <dl class="mt-3 flex flex-col gap-1 text-sm text-gray-700">
             <div class="flex gap-x-2 max-[20rem]:flex-wrap">
-              <dt class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
-                Dirección
+              <dt v-pre class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
+                [[#{places.form.address}]]
               </dt>
               <dd id="poi-preview-address" class="min-w-0 break-words">{{ orDash(selectedPoi.address) }}</dd>
             </div>
             <div class="flex gap-x-2 max-[20rem]:flex-wrap">
-              <dt class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
-                Horarios
+              <dt v-pre class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
+                [[#{places.form.opening-hours}]]
               </dt>
               <dd id="poi-preview-hours" class="min-w-0 break-words">{{ orDash(readableHours(selectedPoi.openingHours)) }}</dd>
             </div>
             <div class="flex gap-x-2 max-[20rem]:flex-wrap">
-              <dt class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
-                Teléfono
+              <dt v-pre class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
+                [[#{places.form.phone}]]
               </dt>
               <dd id="poi-preview-phone" class="min-w-0 break-words">{{ orDash(selectedPoi.phone) }}</dd>
             </div>
             <div class="flex gap-x-2 max-[20rem]:flex-wrap">
-              <dt class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
-                Sitio web
+              <dt v-pre class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
+                [[#{places.form.website}]]
               </dt>
               <dd id="poi-preview-website" class="break-all">{{ orDash(selectedPoi.website) }}</dd>
             </div>
             <div class="flex gap-x-2 max-[20rem]:flex-wrap">
-              <dt class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
-                Coordenadas
+              <dt v-pre class="w-24 shrink-0 text-gray-600 max-[20rem]:w-full">
+                [[#{places.import.coordinates}]]
               </dt>
               <dd id="poi-preview-coordinates">{{ coordinatesOf(selectedPoi) }}</dd>
             </div>
@@ -226,40 +218,40 @@
 
           <!-- Un punto que ya es un lugar no se crea de nuevo: se linkea el que existe. -->
           <template v-if="selectedPoi.savedPlaceId">
-            <p id="poi-saved-note" class="mt-3 text-sm text-gray-700">
-              Ya está guardado en el catálogo.
+            <p v-pre id="poi-saved-note" class="mt-3 text-sm text-gray-700">
+              [[#{places.import.already-saved}]]
             </p>
             <a :href="savedUrl(selectedPoi)" id="poi-saved-link" class="btn-app mt-3 w-full">
-              Ver el lugar guardado
+              <span v-pre>[[#{places.form.view-saved}]]</span>
             </a>
           </template>
           <template v-else>
             <p v-if="createError?.from === keyOf(selectedPoi)" role="alert" class="notice notice--danger mt-3">{{ createError.text }}</p>
             <p v-if="needsForm(selectedPoi)" id="poi-needs-form" class="notice mt-3">
-              A este punto le faltan datos que pide el catálogo. Completalo en el formulario.
+              <span v-pre>[[#{places.import.needs-form}]]</span>
             </p>
             <button v-else type="button" id="poi-create" @click="createOne(selectedPoi)" :disabled="creating"
               class="btn-app mt-3 w-full">
-              {{ creating ? 'Creando…' : 'Crear lugar' }}
+              {{ creating ? t.creating : t.createPlace }}
             </button>
             <!-- Al reintentar, el error se va y este link sube hasta donde estaba el botón: mientras se
                  crea no recibe el segundo toque de un doble click. -->
             <a :href="formUrl(selectedPoi)" id="poi-edit" class="btn-app mt-2 w-full"
               :class="{ 'btn-app--neutral': !needsForm(selectedPoi), 'pointer-events-none opacity-60': creating }">
-              {{ needsForm(selectedPoi) ? 'Abrir el formulario' : 'Editar antes de crear' }}
+              {{ needsForm(selectedPoi) ? t.openForm : t.editBeforeCreating }}
             </a>
           </template>
         </div>
       </div>
 
       <!-- La barra de pestañas de /explore. Son dos vistas de lo mismo, siempre hay una. -->
-      <div role="group" aria-label="Qué ver"
+      <div role="group" th:aria-label="#{places.import.view-group}"
         class="absolute inset-x-0 bottom-0 flex h-12 items-center justify-center gap-2 border-t border-gray-200 bg-white max-[12rem]:gap-1 md:hidden">
         <button type="button" id="tab-list" class="pill max-[12rem]:px-2!" :aria-pressed="tab === 'list'" @click="tab = 'list'">
-          Lista<template v-if="pois.length">&nbsp;({{ filtered.length }})</template>
+          <span><span v-pre>[[#{places.import.tab-list}]]</span><template v-if="pois.length">&nbsp;({{ filtered.length }})</template></span>
         </button>
         <button type="button" id="tab-map" class="pill max-[12rem]:px-2!" :aria-pressed="tab === 'map'" @click="tab = 'map'">
-          Mapa
+          <span v-pre>[[#{places.import.tab-map}]]</span>
         </button>
       </div>
     </div>
@@ -282,6 +274,8 @@
     <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-picker.js}">
     <link rel="modulepreload" th:href="@{/js/lib/opening-hours.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/maps.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/places.js}">
     <script type="module" th:src="@{/js/pages/place-import.js}"></script>
   </main>
 

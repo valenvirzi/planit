@@ -38,7 +38,7 @@
       <!-- El mismo destino que en un plan y en /explore (Directions). -->
       <a th:if="${directionsUrl != null}" th:href="${directionsUrl}"
         target="_blank" rel="noopener"
-        class="link link--alone inline-block py-1 font-medium">Cómo llegar</a>
+        class="link link--alone inline-block py-1 font-medium">[[#{places.detail.directions}]]</a>
     </p>
 
     <!-- El proximo paso. Sumar a un plan sigue en /explore, con este lugar abierto y el selector de
@@ -46,7 +46,7 @@
     <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2" th:with="explorePlace=${'/explore?place=' + place.id}">
       <a th:href="${isLogged} ? @{${explorePlace}} : @{/auth/login(redirect=${explorePlace})}" class="btn-app">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M12 5v14" /></svg>
-        Sumar a un plan
+        [[#{places.detail.add-to-plan}]]
       </a>
       <!-- Compartir: reusa share-plan.js tal cual los planes, con la URL de esta
            ficha en data-share-url. El script la absolutiza contra el meta public-base-url. -->
@@ -55,9 +55,9 @@
         class="btn-app btn-app--neutral shrink-0">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
-        Compartir
+        [[#{places.detail.share}]]
       </button>
-      <a th:href="@{/explore}" class="btn-link">Ver más lugares</a>
+      <a th:href="@{/explore}" class="btn-link">[[#{places.detail.more-places}]]</a>
     </div>
 
     <!-- La foto del lugar, la misma que declara og:image (con la marca de agua del dataset
@@ -75,13 +75,13 @@
          se mueve de a dos (map-gestures.js): uno solo desplaza la pagina, y el texto lo dice donde
          hay pantalla tactil. -->
     <div class="mt-4" th:if="${place.latitude != null and place.longitude != null}">
-      <div id="place-map" class="border border-gray-200" role="region" th:attr="aria-label=${'Mapa de ' + place.name}"></div>
-      <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">Usá dos dedos para mover el mapa.</p>
+      <div id="place-map" class="border border-gray-200" role="region" th:aria-label="#{places.detail.map-label(${place.name})}"></div>
+      <p class="mt-2 hidden text-sm text-gray-600 pointer-coarse:block any-pointer-coarse:block">[[#{places.detail.map-touch-hint}]]</p>
     </div>
 
     <!-- Los planes PUBLICOS que incluyen el lugar, linkeados a su vista publica. -->
     <section class="mt-8">
-      <h2 class="text-lg font-semibold text-gray-900">Planes públicos que incluyen este lugar</h2>
+      <h2 class="text-lg font-semibold text-gray-900">[[#{places.detail.public-plans}]]</h2>
       <ul th:if="${!publicPlans.isEmpty()}" class="mt-3 grid gap-3 sm:grid-cols-2">
         <li th:each="plan : ${publicPlans}" class="flex min-w-0">
           <a th:href="@{/plans/{id}/public(id=${plan.id})}" class="place-card w-full min-w-0 flex-col items-start! gap-1! break-words">
@@ -93,7 +93,7 @@
         </li>
       </ul>
       <p class="panel mt-3 p-6 text-center text-sm text-gray-600"
-        th:if="${publicPlans.isEmpty()}">Todavía ningún plan público incluye este lugar.</p>
+        th:if="${publicPlans.isEmpty()}">[[#{places.detail.public-plans.empty}]]</p>
     </section>
 
     <!-- Leaflet va adentro de <main> como en public.html: el layout(base :: layout) solo
@@ -124,6 +124,7 @@
     <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">
     <link rel="modulepreload" th:href="@{/js/lib/places-map.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/maps.js}">
     <link rel="modulepreload" th:href="@{/js/texts/share.js}">
     <script type="module" th:src="@{/js/pages/place-detail.js}"></script>
     <script type="module" th:src="@{/js/share-plan.js}"></script>

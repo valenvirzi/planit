@@ -5,6 +5,7 @@
  * vuelta. `Vue` y `L` son globales de los scripts que la página carga antes.
  */
 import { createMap } from '../lib/map-picker.js';
+import t from '../texts/places.js';
 
 const { createApp, ref, reactive, watch, onMounted } = Vue;
 
@@ -14,17 +15,16 @@ const PLACE_ZOOM = 16;
 /* Mientras se escribe "-34.6", el "-3" del medio ya es un punto valido y lejano. */
 const TYPING_PAUSE_MS = 400;
 
-const NOT_A_NUMBER = 'Ingresá un número válido.';
 const COORDINATES = {
   latitude: {
     limit: 90,
-    missing: 'Escribí la latitud o marcá el punto en el mapa.',
-    range: 'La latitud va de -90 a 90.'
+    missing: t.latitudeMissing,
+    range: t.latitudeRange
   },
   longitude: {
     limit: 180,
-    missing: 'Escribí la longitud o marcá el punto en el mapa.',
-    range: 'La longitud va de -180 a 180.'
+    missing: t.longitudeMissing,
+    range: t.longitudeRange
   }
 };
 
@@ -34,7 +34,7 @@ const toNumber = (text) => Number(text.trim().replace(',', '.'));
 const problemOf = (key, text) => {
   if (text.trim() === '') return COORDINATES[key].missing;
   const value = toNumber(text);
-  if (!Number.isFinite(value)) return NOT_A_NUMBER;
+  if (!Number.isFinite(value)) return t.notANumber;
   return Math.abs(value) > COORDINATES[key].limit ? COORDINATES[key].range : '';
 };
 

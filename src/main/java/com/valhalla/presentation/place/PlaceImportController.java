@@ -7,6 +7,7 @@ import com.valhalla.domain.place.OverpassClient;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.place.ZonePois;
 import com.valhalla.infrastructure.place.PoiIngestService;
+import com.valhalla.language.Texts;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -76,12 +77,6 @@ public class PlaceImportController {
 
   /** Lo que trae una carga entera: elegir todo lo cargado tiene que entrar en un pedido. */
   private static final int MAX_PLACES = 300;
-
-  /** Estos tres los lee el admin: los muestra la vista tal cual. */
-  private static final String ERROR_NO_KEYS = "Elegí al menos un punto.";
-  private static final String ERROR_TOO_MANY =
-    "Podés crear hasta " + MAX_PLACES + " lugares por vez.";
-  private static final String ERROR_CREATE = "No se pudieron crear los lugares. Probá de nuevo.";
 
   private static final String PARAM_KEY = "key";
   private static final String FIELD_RESULTS = "results";
@@ -201,10 +196,10 @@ public class PlaceImportController {
   public ResponseEntity<Object> createPlaces(@RequestParam MultiValueMap<String, String> params) {
     List<String> keys = params.getOrDefault(PARAM_KEY, List.of());
     if (keys.isEmpty()) {
-      return badRequest(ERROR_NO_KEYS);
+      return badRequest(Texts.get("places.import.no-keys"));
     }
     if (keys.size() > MAX_PLACES) {
-      return badRequest(ERROR_TOO_MANY);
+      return badRequest(Texts.get("places.import.too-many", MAX_PLACES));
     }
     try {
       return ResponseEntity.ok(Map.of(FIELD_RESULTS, poiCatalog.createPlaces(keys)));
@@ -214,7 +209,7 @@ public class PlaceImportController {
       }
       return ResponseEntity
         .status(HttpStatus.INTERNAL_SERVER_ERROR)
-        .body(Map.of(ERROR_KEY, ERROR_CREATE));
+        .body(Map.of(ERROR_KEY, Texts.get("places.import.create-failed")));
     }
   }
 

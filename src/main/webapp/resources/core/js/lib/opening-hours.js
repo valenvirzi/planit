@@ -7,35 +7,39 @@
  * entero, porque media traducción diría un horario equivocado.
  */
 
-const DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-const DAY_NAMES = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
-const HOLIDAYS = 'PH';
+import { locale } from './language.js';
+import t from '../texts/maps.js';
 
-const DAY = '(?:Mo|Tu|We|Th|Fr|Sa|Su|PH)';
+/* Códigos de dos letras de OpenStreetMap (lunes a domingo) y feriados. */
+const DAYS = 'MoTuWeThFrSaSu'.match(/../g);
+const HOLIDAYS = 'PH';
+const LIST_FORMAT = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
+
+const DAY = `(?:${DAYS.join('|')}|${HOLIDAYS})`;
 const DAY_LIST = new RegExp('^' + DAY + '(?:-' + DAY + ')?(?:,' + DAY + '(?:-' + DAY + ')?)*$');
 /* Una coma separa días o franjas; después de una hora y antes de un día, separa reglas. */
 const RULE_COMMA = new RegExp('(\\d|off|closed),(?=' + DAY + '\\b)', 'g');
 const TIME_RANGE = /^(\d{1,2}):([0-5]\d)(?:-(\d{1,2}):([0-5]\d)|\+)$/;
 
-const listOf = (parts) =>
-  parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' y ' + parts.at(-1);
+const listOf = (parts) => LIST_FORMAT.format(parts);
 
 const dayRange = (text) => {
   const [from, to] = text.split('-').map((day) => DAYS.indexOf(day));
-  if (text === HOLIDAYS) return 'feriados';
+  if (text === HOLIDAYS) return [t.holidays];
   if (from < 0 || to < 0 || from === to) return null;
-  if (to === undefined) return DAY_NAMES[from];
+  if (to === undefined) return [t.days[from]];
   const length = ((to - from + DAYS.length) % DAYS.length) + 1;
-  if (length === DAYS.length) return 'todos los días';
-  return DAY_NAMES[from] + (length === 2 ? ' y ' : ' a ') + DAY_NAMES[to];
+  if (length === DAYS.length) return [t.everyDay];
+  /* Dos días seguidos se listan separados para que "vie, sáb y lun" no repita la conjunción. */
+  if (length === 2) return [t.days[from], t.days[to]];
+  return [t.range(t.days[from], t.days[to])];
 };
 
 const daysOf = (text) => {
   if (!DAY_LIST.test(text)) return null;
   const ranges = text.split(',').map(dayRange);
   if (ranges.includes(null)) return null;
-  /* "vie y sáb" adentro de una lista deja dos "y" seguidas: ahí van separados. */
-  return listOf(ranges.length > 1 ? ranges.flatMap((range) => range.split(' y ')) : ranges);
+  return listOf(ranges.flat());
 };
 
 /* La madrugada del día siguiente también se escribe 26:00. */
@@ -48,14 +52,14 @@ const timeRange = (text) => {
   if (!match) return null;
   const [from, to] = [Number(match[1]), Number(match[3])];
   if (from > 23 || to > 48) return null;
-  if (match[3] === undefined) return 'desde ' + clock(from, match[2]);
-  if (from === 0 && match[2] === '00' && to === 24 && match[4] === '00') return 'las 24 horas';
-  return clock(from, match[2]) + ' a ' + clock(to, match[4]);
+  if (match[3] === undefined) return t.fromTime(clock(from, match[2]));
+  if (from === 0 && match[2] === '00' && to === 24 && match[4] === '00') return t.allDay;
+  return t.range(clock(from, match[2]), clock(to, match[4]));
 };
 
 const hoursOf = (text) => {
-  if (text === 'off' || text === 'closed') return 'cerrado';
-  if (text === '24/7') return 'abierto las 24 horas';
+  if (text === 'off' || text === 'closed') return t.closed;
+  if (text === '24/7') return t.open24Hours;
   const ranges = text.split(',').map(timeRange);
   return ranges.includes(null) ? null : listOf(ranges);
 };
