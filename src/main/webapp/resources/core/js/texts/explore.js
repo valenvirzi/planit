@@ -166,7 +166,7 @@ export default texts({
   },
   legModeFrom: {
     es: (name) => `Cómo van a la siguiente desde ${name}`,
-    en: (name) => `How you get to the next stop from ${name}`
+    en: (name) => `Leg to next stop from ${name}`
   },
   travelMinutesFrom: {
     es: (name) => `Traslado a la siguiente (min) desde ${name}`,
