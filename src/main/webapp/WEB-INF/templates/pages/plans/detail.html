@@ -719,7 +719,7 @@
                         </div>
                         <!-- Cómo se llega a la siguiente y cuánto tarda, al lado de la línea que las
                              une. Los minutos calculados son una estimación y se dicen así. -->
-                        <p v-if="stop.leg" class="stop-leg"><span v-html="iconHtml(LEG_ICONS[stop.leg.mode], 16)"></span><span><span class="sr-only">{{ t.toNextStop }} </span>{{ stop.leg.estimated ? t.aboutLeg(stop.leg.label) : stop.leg.label }}</span></p>
+                        <p v-if="stop.leg" class="stop-leg"><span v-html="iconHtml(LEG_ICONS[stop.leg.mode], 16)"></span><span><span class="sr-only">{{ t.toNextStop + ' ' }}</span>{{ stop.leg.estimated ? t.aboutLeg(stop.leg.label) : stop.leg.label }}</span></p>
                     </li>
                 </ol>
             </div>
@@ -911,8 +911,7 @@
             <button ref="bannedTrigger" type="button" class="btn-app btn-app--sm btn-app--neutral"
                     aria-haspopup="dialog" aria-controls="banned-participants"
                     data-dialog="banned-participants" @click="openBanned">
-                <span v-pre>[[#{plan.banned.view}]]</span>
-                <span v-pre th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
+                <span v-pre>[[#{plan.banned.view}]]</span> <span v-pre th:if="${bannedParticipants != null and !#lists.isEmpty(bannedParticipants)}"
                       class="badge-app" th:text="${#lists.size(bannedParticipants)}">0</span>
             </button>
         </div>
@@ -1091,8 +1090,7 @@
     <dialog th:if="${canEditPlan}" id="banned-participants" ref="bannedDialog" class="plan-modal"
             aria-labelledby="banned-participants-title" tabindex="-1">
         <div class="modal-head">
-            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap"><span v-pre>[[#{plan.banned.title}]]</span>
-                <span v-pre class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
+            <h2 id="banned-participants-title" class="flex items-center gap-2 text-lg font-semibold max-[20rem]:flex-wrap"><span v-pre>[[#{plan.banned.title}]]</span> <span v-pre class="badge-app" th:text="${bannedParticipants == null ? 0 : #lists.size(bannedParticipants)}">0</span>
             </h2>
             <button type="button" class="btn-close btn-app btn-app--sm btn-app--icon btn-app--quiet" th:aria-label="#{plan.banned.close}"
                     data-close-dialog @click="bannedDialog.close()"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>

@@ -82,7 +82,7 @@ export default texts({
 
   unsavedOnClose: {
     es: 'Tenés cambios sin guardar en esta pestaña. Si cerrás, se pierden.',
-    en: 'You have unsaved changes on this tab. If you close it, they’ll be lost.'
+    en: 'You have unsaved changes on this tab. If you close the settings, they’ll be lost.'
   },
   unsavedOnSwitch: {
     es: 'Tenés cambios sin guardar en esta pestaña. Si pasás a otra, se pierden.',
