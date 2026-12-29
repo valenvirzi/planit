@@ -1,5 +1,7 @@
 package com.valhalla.presentation.shared;
 
+import com.valhalla.language.Texts;
+
 /**
  * Reglas de formato del avatar URL. Vive en presentation/compartido por
  * que el valor llega desde DOS forms (registro self-service y edicion de perfil) y la regla es
@@ -13,9 +15,10 @@ package com.valhalla.presentation.shared;
  */
 public final class AvatarUrlPolicy {
 
-  /** Mensaje canonico del reject en ambos controllers: un contrato, un texto. */
-  public static final String REJECT_MESSAGE =
-    "El avatar debe ser una URL segura (https://) o una imagen de la galería del sitio";
+  /** Mensaje canonico del rechazo: un contrato, un texto en el idioma del pedido. */
+  public static String rejectMessage() {
+    return Texts.get("profile.avatar.invalid");
+  }
 
   private static final String HTTPS_PREFIX = "https://";
   private static final String BUNDLED_PREFIX = "/images/avatars/";

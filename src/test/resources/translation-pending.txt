@@ -24,15 +24,9 @@ src/main/java/com/valhalla/presentation/plan/RatingRequest.java
 src/main/java/com/valhalla/presentation/plan/SurprisePlanController.java
 src/main/java/com/valhalla/presentation/plan/SurprisePlanFactory.java
 src/main/java/com/valhalla/presentation/plan/SurpriseRequest.java
-src/main/java/com/valhalla/presentation/profile/ChangePasswordForm.java
-src/main/java/com/valhalla/presentation/profile/ProfileController.java
-src/main/java/com/valhalla/presentation/profile/ProfileForm.java
-src/main/java/com/valhalla/presentation/shared/AvatarUrlPolicy.java
 src/main/java/com/valhalla/presentation/shared/SuccessRedirects.java
-src/main/webapp/WEB-INF/templates/components/avatar-picker.html
 src/main/webapp/WEB-INF/templates/components/bookmark-button.html
 src/main/webapp/WEB-INF/templates/components/feed-cards.html
-src/main/webapp/WEB-INF/templates/components/follow-button.html
 src/main/webapp/WEB-INF/templates/components/my-plan-cards.html
 src/main/webapp/WEB-INF/templates/components/plan-budget.html
 src/main/webapp/WEB-INF/templates/components/plan-permissions.html
@@ -52,10 +46,6 @@ src/main/webapp/WEB-INF/templates/pages/plans/public-list.html
 src/main/webapp/WEB-INF/templates/pages/plans/public.html
 src/main/webapp/WEB-INF/templates/pages/plans/request.html
 src/main/webapp/WEB-INF/templates/pages/plans/surprise.html
-src/main/webapp/WEB-INF/templates/pages/profile/change-password.html
-src/main/webapp/WEB-INF/templates/pages/profile/edit.html
-src/main/webapp/WEB-INF/templates/pages/profile/view.html
-src/main/webapp/WEB-INF/templates/pages/users/search.html
 src/main/webapp/resources/core/js/add-to-plan.js
 src/main/webapp/resources/core/js/lib/map-labels.js
 src/main/webapp/resources/core/js/lib/map-picker.js

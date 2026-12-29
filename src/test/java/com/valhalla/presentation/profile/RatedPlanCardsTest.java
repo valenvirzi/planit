@@ -7,9 +7,11 @@ import static org.hamcrest.Matchers.nullValue;
 
 import com.valhalla.domain.rating.RatedPlanView;
 import com.valhalla.domain.rating.RatingSummary;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 /**
  * Unit tests of {@link RatedPlanCards}: la fila de "Mis calificaciones" lleva el puntaje propio, el
@@ -53,9 +55,23 @@ public class RatedPlanCardsTest {
     );
 
     assertThat(row.get("accessible"), is(false));
-    assertThat(row.get("badge"), is(equalTo(RatedPlanCards.UNAVAILABLE_BADGE)));
+    assertThat(row.get("badge"), is(equalTo("No disponible")));
     assertThat(row.get("name"), is(equalTo("Bariloche")));
     assertThat(row.get("ratingAverage"), is(nullValue()));
     assertThat(row.get("ratingCount"), is(equalTo(0L)));
+  }
+
+  @Test
+  public void anInaccessiblePlanUsesEnglishBadgeWhenLocaleIsEnglish() {
+    LocaleContextHolder.setLocale(Locale.ENGLISH);
+    try {
+      Map<String, Object> row = RatedPlanCards.row(
+        new RatedPlanView(PLAN_ID, "Bariloche", 2, false, false),
+        new RatingSummary(PLAN_ID, null, 0L)
+      );
+      assertThat(row.get("badge"), is(equalTo("Not available")));
+    } finally {
+      LocaleContextHolder.resetLocaleContext();
+    }
   }
 }
