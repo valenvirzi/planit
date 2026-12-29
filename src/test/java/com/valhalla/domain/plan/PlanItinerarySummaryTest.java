@@ -12,7 +12,9 @@ import com.valhalla.domain.planplace.PlanPlace;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 /**
  * Tests del resumen del itinerario: paradas, tiempo total (visitas mas traslados) y
@@ -193,6 +195,20 @@ public class PlanItinerarySummaryTest {
     assertThat(summary.totalMinutes(), is(equalTo(120)));
     assertThat(summary.distanceKm(), is(nullValue()));
     assertThat(summary.headline(), is(equalTo("2 paradas · 2 h")));
+  }
+
+  @Test
+  public void enInglesCambianLasPalabrasYElSeparadorDecimal() {
+    LocaleContextHolder.setLocale(Locale.ENGLISH);
+    try {
+      assertThat(
+        new PlanItinerarySummary(5, 380, 12.36).headline(),
+        is(equalTo("5 stops · 6 h 20 min · 12.4 km"))
+      );
+      assertThat(new PlanItinerarySummary(1, 45, null).headline(), is(equalTo("1 stop · 45 min")));
+    } finally {
+      LocaleContextHolder.resetLocaleContext();
+    }
   }
 
   private static Plan plan(TransportMode mode) {

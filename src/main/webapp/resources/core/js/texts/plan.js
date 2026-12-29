@@ -62,6 +62,7 @@ export default texts({
   saved: { es: 'Guardado', en: 'Saved' },
   changeNotSaved: { es: 'Falta guardar un cambio', en: 'A change still needs saving' },
   retry: { es: 'Reintentar', en: 'Try again' },
+  fix: { es: 'Corregir', en: 'Fix' },
   tryAgain: { es: 'Probá de nuevo.', en: 'Try again.' },
   signIn: { es: 'Iniciar sesión', en: 'Sign in' },
   renameFailed: { es: 'No se pudo cambiar el nombre.', en: 'Couldn’t change the name.' },

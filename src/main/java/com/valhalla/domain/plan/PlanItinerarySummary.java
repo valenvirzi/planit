@@ -2,8 +2,9 @@ package com.valhalla.domain.plan;
 
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.planplace.PlanPlace;
+import com.valhalla.language.Languages;
+import com.valhalla.language.Texts;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Resumen de lectura del itinerario: cuantas paradas tiene el plan, cuánto tiempo total
@@ -94,23 +95,23 @@ public record PlanItinerarySummary(int stopCount, int totalMinutes, Double dista
   }
 
   /**
-   * Distancia total ya formateada con coma decimal, {@code "12,4 km"}; vacia cuando no se pudo
-   * estimar, para que el chip la omita en vez de mostrar un cero falso.
+   * Distancia total con un decimal, {@code "12,4 km"} ({@code "12.4 km"} en inglés); vacia cuando no
+   * se pudo estimar, para que el chip la omita en vez de mostrar un cero falso.
    */
   public String distanceLabel() {
     if (distanceKm == null) {
       return "";
     }
-    return String.format(Locale.forLanguageTag("es"), "%.1f", distanceKm) + " km";
+    return String.format(Languages.current(), "%.1f", distanceKm) + " km";
   }
 
   /**
-   * Linea completa del chip, en espanol y con separador de punto medio: {@code "5 paradas ·
-   * 6 h 20 min · 12,4 km"}. El tramo de kilometros desaparece cuando no hay distancia estimable.
+   * Linea completa del chip, en el idioma del pedido y con separador de punto medio: {@code "5
+   * paradas · 6 h 20 min · 12,4 km"}. El tramo de kilometros desaparece cuando no hay distancia
+   * estimable.
    */
   public String headline() {
-    StringBuilder label = new StringBuilder();
-    label.append(stopCount).append(stopCount == 1 ? " parada" : " paradas");
+    StringBuilder label = new StringBuilder(Texts.get("plan.summary.stops", stopCount));
     label.append(" · ").append(durationLabel());
     if (distanceKm != null) {
       label.append(" · ").append(distanceLabel());

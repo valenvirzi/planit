@@ -3,6 +3,7 @@
  * siempre se inserta como texto.
  */
 import { SIGN_IN_AGAIN, signInUrl } from './api.js';
+import t from '../texts/plan.js';
 
 const { h } = Vue;
 
@@ -38,10 +39,10 @@ export const SaveFailure = {
         }, label);
         return h('div', { class: 'save-failure' }, [
             h('p', { id: this.textId, role: 'alert' }, failure.retrying
-                ? 'Guardando…'
+                ? t.saving
                 : [h(ErrorText, { text: failure.text, returnTo: this.returnTo })]),
-            failure.retry ? button('Reintentar', 'retry') : null,
-            this.fixable && failure.invalid ? button('Corregir', 'fix') : null
+            failure.retry ? button(t.retry, 'retry') : null,
+            this.fixable && failure.invalid ? button(t.fix, 'fix') : null
         ]);
     }
 };

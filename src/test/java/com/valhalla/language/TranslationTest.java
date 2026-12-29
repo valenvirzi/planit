@@ -30,7 +30,6 @@ public class TranslationTest {
   private static final Path TEMPLATES = Path.of("src/main/webapp/WEB-INF/templates");
   private static final Path SCRIPTS = Path.of("src/main/webapp/resources/core/js");
   private static final Path JAVA = Path.of("src/main/java");
-  private static final Path PENDING = Path.of("src/test/resources/translation-pending.txt");
 
   /** Las bibliotecas, y los textos de los scripts, que son justo donde van los dos idiomas. */
   private static final Pattern NOT_OURS = Pattern.compile(
@@ -155,12 +154,8 @@ public class TranslationTest {
     assertThat(problems, is(empty()));
   }
 
-  /**
-   * Un archivo que no está en la lista de pendientes no tiene textos escritos en el medio; uno que ya
-   * no tiene ninguno sale de la lista. Al terminar la traducción se borran la lista y esta excepción.
-   */
   @Test
-  public void onlyThePendingFilesStillCarryTheirOwnTexts() throws IOException {
+  public void noFileWritesItsOwnTexts() throws IOException {
     Map<String, List<String>> found = new TreeMap<>();
     for (Path file : filesIn(TEMPLATES, ".html")) {
       note(found, file, templateTexts(Files.readString(file)));
@@ -171,18 +166,7 @@ public class TranslationTest {
     for (Path file : filesIn(JAVA, ".java")) {
       note(found, file, literalTexts(withoutLogs(Files.readString(file))));
     }
-    Set<String> pending = new TreeSet<>(Files.readAllLines(PENDING));
-
-    List<String> untranslated = found
-      .entrySet()
-      .stream()
-      .filter(entry -> !pending.contains(entry.getKey()))
-      .map(entry -> entry.getKey() + " " + entry.getValue())
-      .toList();
-    assertThat("textos escritos en el medio del código", untranslated, is(empty()));
-
-    pending.removeAll(found.keySet());
-    assertThat("ya traducidos: sacalos de " + PENDING, pending, is(empty()));
+    assertThat("textos escritos en el medio del código", found.entrySet(), is(empty()));
   }
 
   private static void note(Map<String, List<String>> found, Path file, List<String> texts) {
