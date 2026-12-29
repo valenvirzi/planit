@@ -11,11 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
@@ -169,7 +169,7 @@ public class ForYouPaginationIntegrationTest {
   /** En las tarjetas un plan pasó cuando terminó su último día, y uno sin fecha no pasa. */
   @Test
   public void lasTarjetasMarcanSoloLosPlanesQueYaPasaron() throws Exception {
-    LocalDate today = PlanDiscovery.today(Clock.systemUTC());
+    LocalDate today = City.ORIGINAL.today(Clock.systemUTC());
     givenPlan(FIRST, today.minusDays(1));
     givenPlan(SECOND, today);
     Plan running = givenPlan(THIRD, today.minusDays(1));

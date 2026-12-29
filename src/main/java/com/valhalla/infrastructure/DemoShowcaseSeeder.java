@@ -186,7 +186,7 @@ public class DemoShowcaseSeeder implements ApplicationListener<ContextRefreshedE
       demo,
       true
     );
-    // El tope tiene que cubrir el costo estimado del propio recorrido (PlaceCostEstimator
+    // El tope tiene que cubrir el costo estimado del propio recorrido (CityPrices
     // lo suma en el detalle): estas seis paradas dan ARS 40.750 por persona, asi que un tope de
     // 20.000 abria la demo con un "te pasas por ARS 17.000" en rojo.
     plan.setBudget(

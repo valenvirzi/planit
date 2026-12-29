@@ -19,6 +19,7 @@ are in `docs/adr/`.
 | Term | Definition |
 |------|------------|
 | **Plan** | An outing: a list of places with a schedule, owned by a User, public or private. |
+| **City** | One of a fixed list. A Place is in one; a Plan has one, and takes its map, currency and "today" from it. |
 | **Public plan** | Anyone with the link can open it, without an account. |
 | **Private plan** | Only its owner and participants can open it. |
 | **Inactive plan** | Taken out of circulation by an admin. Only its owner and participants still open it. |
@@ -26,7 +27,7 @@ are in `docs/adr/`.
 | **Stop** (`PlanPlace`) | A Place inside a Plan, with its order, date and time. |
 | **Pinned time** | A stop's time fixed by hand instead of derived from the order. |
 | **Leg** | The trip between a stop and the next one, with its transport mode and minutes. |
-| **Plan budget** | Optional estimated range per person, in ARS, for the whole Plan. Zero is free; empty is not estimated. |
+| **Plan budget** | Optional estimated range per person, in the currency of the Plan’s city, for the whole Plan. Zero is free; empty is not estimated. |
 | **Short Code** | Eight-character code to join a Plan. |
 | **Plan invitation** | A User's pending offer to another to join a Plan, as Participant or Editor. |
 | **Join request** | A User's pending request to join a private Plan. |

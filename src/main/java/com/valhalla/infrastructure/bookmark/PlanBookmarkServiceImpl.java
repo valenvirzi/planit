@@ -148,6 +148,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       plan.getEventDate(),
       plan.getEventTime(),
       plan.getLastDay(),
+      plan.getCity(),
       plan.getPlanPlaces().size(),
       plan
         .getPlanPlaces()
@@ -172,6 +173,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
       header.getEventDate(),
       header.getEventTime(),
       bookmark.getLastDay(),
+      header.getCity(),
       header.getPlaceCount(),
       bookmark.getPlaces().stream().map(PlanBookmarkPlace::getPlaceCategory).toList(),
       activeAuthorId(header),
@@ -214,6 +216,7 @@ public class PlanBookmarkServiceImpl implements PlanBookmarkService {
     Plan copy = new Plan();
     copy.setName(header.getName());
     copy.setDescription(header.getDescription());
+    copy.setCity(header.getCity());
     copy.setEventDate(header.getEventDate());
     copy.setEventTime(header.getEventTime());
     // La copia nace privada: publicarla es decision del nuevo dueno (misma regla que al clonar).

@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.follow.FollowService;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
@@ -273,6 +274,7 @@ public class ForYouControllerTest {
             "bookmarked",
             "bookmarkCount",
             "byPlanIt",
+            "city",
             "lastDay"
           )
         )
@@ -361,7 +363,7 @@ public class ForYouControllerTest {
   @Test
   public void U19_forYou_pasaLosParametrosAlDescubrimientoYDevuelveElListadoFiltrado() {
     // given: solo el primero matchea texto, categoria y fecha a la vez
-    LocalDate today = PlanDiscovery.today(Clock.systemUTC());
+    LocalDate today = City.ORIGINAL.today(Clock.systemUTC());
     Plan match = plan(MUSEUM_PLAN_ID, "Noche de museo", "Museo y bar", today.plusDays(3));
     addPlace(match, PlaceCategory.BAR);
     Plan wrongCategory = plan(OTHER_PLAN_ID, "Museo sin bar", "Museo", today.plusDays(3));
@@ -461,7 +463,7 @@ public class ForYouControllerTest {
   @Test
   public void U11_forYou_scopeFollowingPideLosPlanesDeLosSeguidosYMantieneFiltrosYOrden() {
     // given: el usuario de la sesion sigue a dos autores
-    LocalDate today = PlanDiscovery.today(Clock.systemUTC());
+    LocalDate today = City.ORIGINAL.today(Clock.systemUTC());
     UUID viewerId = VIEWER_ID;
     Plan match = plan(MUSEUM_PLAN_ID, "Noche de museo", "Museo y bar", today.plusDays(3));
     addPlace(match, PlaceCategory.BAR);

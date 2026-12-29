@@ -25,11 +25,11 @@
         </li>
         <!-- El mismo importe y las mismas palabras que la vista pública (plan-budget :: estimate). -->
         <li th:if="${plan.budget != null and plan.budget.estimated}"
-            th:with="budget=${plan.budget}, sep=${#locale.language == 'es' ? 'POINT' : 'COMMA'}, minAmt=${#numbers.formatDecimal(budget.minimum, 1, sep, 0, 'DEFAULT')}, maxAmt=${#numbers.formatDecimal(budget.maximum, 1, sep, 0, 'DEFAULT')}, perPerson=${budget.range} ? #{budget.range(${minAmt}, ${maxAmt})} : #{budget.amount(${minAmt})}">
+            th:with="budget=${plan.budget}, sep=${#locale.language == 'es' ? 'POINT' : 'COMMA'}, minAmt=${#numbers.formatDecimal(budget.minimum, 1, sep, 0, 'DEFAULT')}, maxAmt=${#numbers.formatDecimal(budget.maximum, 1, sep, 0, 'DEFAULT')}, perPerson=${budget.range} ? #{budget.range(${plan.city.currency}, ${minAmt}, ${maxAmt})} : #{budget.amount(${plan.city.currency}, ${minAmt})}">
           <span class="print-meta-label">[[#{print.meta.budget}]]</span>
-          <span class="print-meta-value"><th:block th:text="${perPerson}">$10.000 a $25.000</th:block> [[#{budget.per-person}]]<th:block
+          <span class="print-meta-value"><th:block th:text="${perPerson}">ARS 10.000 a 25.000</th:block> [[#{budget.per-person}]]<th:block
               th:if="${budget.people != null and budget.people > 1}"
-              th:with="minTot=${#numbers.formatDecimal(budget.minimum * budget.people, 1, sep, 0, 'DEFAULT')}, maxTot=${#numbers.formatDecimal(budget.maximum * budget.people, 1, sep, 0, 'DEFAULT')}, totalAmt=${budget.range} ? #{budget.range(${minTot}, ${maxTot})} : #{budget.amount(${minTot})}"> · [[#{budget.for-people(${budget.people}, ${totalAmt})}]]</th:block></span>
+              th:with="minTot=${#numbers.formatDecimal(budget.minimum * budget.people, 1, sep, 0, 'DEFAULT')}, maxTot=${#numbers.formatDecimal(budget.maximum * budget.people, 1, sep, 0, 'DEFAULT')}, totalAmt=${budget.range} ? #{budget.range(${plan.city.currency}, ${minTot}, ${maxTot})} : #{budget.amount(${plan.city.currency}, ${minTot})}"> · [[#{budget.for-people(${budget.people}, ${totalAmt})}]]</th:block></span>
         </li>
         <li th:if="${!#strings.isEmpty(administratorName)}">
           <span class="print-meta-label">[[#{print.meta.created-by}]]</span>

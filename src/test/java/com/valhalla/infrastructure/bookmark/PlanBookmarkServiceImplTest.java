@@ -20,6 +20,7 @@ import com.valhalla.domain.bookmark.PlanBookmarkPlace;
 import com.valhalla.domain.bookmark.PlanBookmarkRepository;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.UserNotFoundException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
@@ -336,6 +337,7 @@ public class PlanBookmarkServiceImplTest {
   public void T_MARK_016_cloneBookmark_deUnPlanBorradoReconstruyeElSnapshot() {
     Plan source = publicPlan(PLAN_ID, "Plan borrado");
     source.setDescription("Se conserva en la copia");
+    source.setCity(City.MADRID);
     source.setEventDate(LocalDate.of(2026, 11, 7));
     source.setEventTime(LocalTime.of(18, 30));
     PlanBookmark bookmark = snapshot(source, user(USER_ID, EMAIL));
@@ -351,6 +353,7 @@ public class PlanBookmarkServiceImplTest {
 
     assertThat(copy.getName(), is("Plan borrado"));
     assertThat(copy.getDescription(), is("Se conserva en la copia"));
+    assertThat(copy.getCity(), is(City.MADRID));
     assertThat(copy.getEventDate(), is(LocalDate.of(2026, 11, 7)));
     assertThat(copy.getEventTime(), is(LocalTime.of(18, 30)));
     assertThat(copy.getIsPublic(), is(false));

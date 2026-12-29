@@ -170,14 +170,14 @@ public class PrintSheetIntegrationTest {
     givenBudget(planId, new PlanBudget(new BigDecimal("10000"), new BigDecimal("25000"), "", 4));
     assertThat(
       budgetLines(planId),
-      everyItem(is("$10.000 a $25.000 por persona · para 4 personas: $40.000 a $100.000"))
+      everyItem(is("ARS 10.000 a 25.000 por persona · para 4 personas: ARS 40.000 a 100.000"))
     );
 
     givenBudget(planId, new PlanBudget(new BigDecimal("10000"), new BigDecimal("10000"), "", 1));
-    assertThat(budgetLines(planId), everyItem(is("$10.000 por persona")));
+    assertThat(budgetLines(planId), everyItem(is("ARS 10.000 por persona")));
 
     givenBudget(planId, new PlanBudget(BigDecimal.ZERO, BigDecimal.ZERO, "", 3));
-    assertThat(budgetLines(planId), everyItem(is("$0 por persona · para 3 personas: $0")));
+    assertThat(budgetLines(planId), everyItem(is("ARS 0 por persona · para 3 personas: ARS 0")));
   }
 
   @Test

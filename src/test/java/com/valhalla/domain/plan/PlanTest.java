@@ -10,8 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import java.lang.reflect.Field;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -401,24 +403,25 @@ public class PlanTest {
   @Test
   public void isPastRespetaHoyLosPlanesSinFechaYLosDeVariosDias() {
     LocalDate today = LocalDate.of(2026, 12, 25);
+    Clock noon = Clock.fixed(today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
 
     Plan undated = new Plan();
-    assertThat(undated.isPast(today), is(false));
+    assertThat(undated.isPast(noon), is(false));
 
     Plan todayPlan = new Plan();
     todayPlan.setEventDate(today);
-    assertThat(todayPlan.isPast(today), is(false));
+    assertThat(todayPlan.isPast(noon), is(false));
 
     Plan yesterdayPlan = new Plan();
     yesterdayPlan.setEventDate(today.minusDays(1));
-    assertThat(yesterdayPlan.isPast(today), is(true));
+    assertThat(yesterdayPlan.isPast(noon), is(true));
 
     Plan multiDayRunning = new Plan();
     multiDayRunning.setEventDate(today.minusDays(2));
     PlanPlace lastStop = new PlanPlace();
     lastStop.setVisitDate(today);
     multiDayRunning.addPlanPlace(lastStop);
-    assertThat(multiDayRunning.isPast(today), is(false));
+    assertThat(multiDayRunning.isPast(noon), is(false));
   }
 
   @Test

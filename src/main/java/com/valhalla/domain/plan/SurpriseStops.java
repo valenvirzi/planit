@@ -1,8 +1,9 @@
 package com.valhalla.domain.plan;
 
+import com.valhalla.domain.place.City;
+import com.valhalla.domain.place.CityPrices;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
-import com.valhalla.domain.place.PlaceCostEstimator;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,14 +21,17 @@ import java.util.Map;
 public final class SurpriseStops {
 
   public static final int MAX_STOPS = 3;
-  /** Lo que se reserva para los traslados al elegir la primera parada de cada categoria. */
-  private static final BigDecimal TRAVEL_RESERVE = BigDecimal.valueOf(1500L * (MAX_STOPS - 1));
+  /** Los viajes en colectivo que se reservan al elegir la primera parada de cada categoria. */
+  private static final BigDecimal RESERVED_RIDES = BigDecimal.valueOf(2L * (MAX_STOPS - 1));
 
   private SurpriseStops() {}
 
-  /** Los lugares del catalogo que van con el estilo. */
-  public static List<Place> candidates(SurpriseStyle style, List<Place> places) {
-    return places.stream().filter(place -> style.includes(place.getCategory())).toList();
+  /** Los lugares de la ciudad que van con el estilo. */
+  public static List<Place> candidates(SurpriseStyle style, City city, List<Place> places) {
+    return places
+      .stream()
+      .filter(place -> place.getCity() == city && style.includes(place.getCategory()))
+      .toList();
   }
 
   /**
@@ -35,23 +39,24 @@ public final class SurpriseStops {
    * devuelve alguno; si no entra ninguno, la lista vuelve vacia.
    *
    * @param budget tope por persona, o {@code null} si el plan no tiene
+   * @param prices los precios de la ciudad del plan
    */
-  public static List<Place> pick(List<Place> candidates, BigDecimal budget) {
+  public static List<Place> pick(List<Place> candidates, BigDecimal budget, CityPrices prices) {
     List<Place> shuffled = new ArrayList<>(candidates);
     Collections.shuffle(shuffled);
     List<Place> selected = new ArrayList<>();
     BigDecimal total = BigDecimal.ZERO;
     for (List<Place> sameCategory : byCategory(shuffled)) {
       Place picked = selected.size() < MAX_STOPS
-        ? pickAffordable(sameCategory, total, budget)
+        ? pickAffordable(sameCategory, total, budget, prices)
         : null;
       if (picked != null) {
         selected.add(picked);
-        total = total.add(PlaceCostEstimator.estimate(picked));
+        total = costWith(picked, total, prices);
       }
     }
     for (Place place : shuffled) {
-      BigDecimal next = total.add(PlaceCostEstimator.estimate(place));
+      BigDecimal next = costWith(place, total, prices);
       if (selected.size() < MAX_STOPS && !selected.contains(place) && fits(next, budget)) {
         selected.add(place);
         total = next;
@@ -72,22 +77,28 @@ public final class SurpriseStops {
   }
 
   /** El primero que deja margen para los traslados o, si ninguno lo deja, el mas barato que entra. */
-  private static Place pickAffordable(List<Place> pool, BigDecimal total, BigDecimal budget) {
+  private static Place pickAffordable(
+    List<Place> pool,
+    BigDecimal total,
+    BigDecimal budget,
+    CityPrices prices
+  ) {
+    BigDecimal reserve = prices.of(TransportMode.BUS).multiply(RESERVED_RIDES);
     return pool
       .stream()
-      .filter(place -> fits(costWith(place, total).add(TRAVEL_RESERVE), budget))
+      .filter(place -> fits(costWith(place, total, prices).add(reserve), budget))
       .findFirst()
       .or(() ->
         pool
           .stream()
-          .filter(place -> fits(costWith(place, total), budget))
-          .min(Comparator.comparing(PlaceCostEstimator::estimate))
+          .filter(place -> fits(costWith(place, total, prices), budget))
+          .min(Comparator.comparing(place -> prices.of(place.getCategory())))
       )
       .orElse(null);
   }
 
-  private static BigDecimal costWith(Place place, BigDecimal total) {
-    return total.add(PlaceCostEstimator.estimate(place));
+  private static BigDecimal costWith(Place place, BigDecimal total, CityPrices prices) {
+    return total.add(prices.of(place.getCategory()));
   }
 
   private static boolean fits(BigDecimal cost, BigDecimal budget) {

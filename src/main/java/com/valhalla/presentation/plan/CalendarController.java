@@ -1,7 +1,7 @@
 package com.valhalla.presentation.plan;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.language.Languages;
 import com.valhalla.language.Texts;
@@ -39,7 +39,7 @@ public class CalendarController {
     @RequestParam(required = false) String month,
     @RequestParam(name = "date", required = false) String requestedDay
   ) {
-    LocalDate today = PlanDiscovery.today(this.clock);
+    LocalDate today = City.ORIGINAL.today(this.clock);
     YearMonth selected = resolveMonth(month, today);
     String email = authentication.getName();
     List<Plan> plans = Stream

@@ -124,8 +124,8 @@ export default texts({
   placeAdded: { es: (name) => `Se agregó «${name}».`, en: (name) => `Added “${name}”.` },
   overBudget: {
     es: (amount, maximum) =>
-      `El itinerario queda $${amount} sobre tu presupuesto de $${maximum}.`,
-    en: (amount, maximum) => `The itinerary is $${amount} over your budget of $${maximum}.`
+      `El itinerario queda ${amount} sobre tu presupuesto de ${maximum}.`,
+    en: (amount, maximum) => `The itinerary is ${amount} over your budget of ${maximum}.`
   },
   addFailed: { es: 'No se pudo agregar el lugar.', en: 'Couldn’t add the place.' },
   popupStop: {

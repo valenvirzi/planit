@@ -1,9 +1,9 @@
 package com.valhalla.presentation.place;
 
 import com.valhalla.domain.exception.UserNotFoundException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceService;
-import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.UserService;
 import com.valhalla.language.Texts;
@@ -67,7 +67,7 @@ public class PlaceController {
     Map<String, Object> model = new ModelMap();
     model.put("defaultPlanSettings", new com.valhalla.domain.plan.PlanSettings());
     // El selector de fecha del plan no acepta días ya pasados.
-    model.put("today", PlanDiscovery.today(clock).toString());
+    model.put("today", City.ORIGINAL.today(clock).toString());
     model.put("ogTitle", Texts.get("places.explore.og-title"));
     model.put("ogDescription", Texts.get("places.explore.og-description"));
     model.put("ogUrl", "/explore");

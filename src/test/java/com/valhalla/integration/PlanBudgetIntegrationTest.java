@@ -8,6 +8,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.PlanRepository;
@@ -97,10 +98,23 @@ public class PlanBudgetIntegrationTest {
     mvc
       .perform(get("/plans/{id}/public", id))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString("$1.000 a $2.000</strong> por persona")))
+      .andExpect(content().string(containsString("ARS 1.000 a 2.000</strong> por persona")))
       .andExpect(content().string(not(containsString("Tu presupuesto"))))
       .andExpect(content().string(containsString("Food and tickets")));
+    // Los importes son de la ciudad del plan, y su copia sigue en la misma.
+    Plan inRome = plans.findById(id).orElseThrow();
+    inRome.setCity(City.ROME);
+    plans.save(inRome);
+    mvc
+      .perform(get("/plans/{id}/public", id))
+      .andExpect(content().string(containsString("EUR 1.000 a 2.000</strong> por persona")));
+    mvc
+      .perform(get("/plans/{id}", id).with(user("owner@budget.test")))
+      .andExpect(content().string(containsString("EUR por persona, para todo el recorrido.")))
+      .andExpect(content().string(containsString("\"RESTAURANT\":22")))
+      .andExpect(content().string(containsString("\"BUS\":2")));
     Plan copy = service.clonePlan(id, "member@budget.test");
+    assertEquals(City.ROME, copy.getCity());
     assertEquals("Food and tickets", copy.getBudget().getNotes());
   }
 
@@ -123,8 +137,8 @@ public class PlanBudgetIntegrationTest {
         4
       )
     );
-    assertTrue(surprise.contains("$10.000 a $25.000</strong> por persona"));
-    assertTrue(surprise.contains("Para 4 personas: $40.000 a $100.000"));
+    assertTrue(surprise.contains("ARS 10.000 a 25.000</strong> por persona"));
+    assertTrue(surprise.contains("Para 4 personas: ARS 40.000 a 100.000"));
     assertFalse(surprise.contains("Sorprendeme:"));
     assertFalse(surprise.contains("Plan sorpresa"));
 

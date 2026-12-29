@@ -4,9 +4,6 @@ import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.UserSearchText;
 import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -24,22 +21,7 @@ public final class PlanDiscovery {
   /** Email del usuario sistema dueno de los planes que se crean desde el admin. */
   public static final String PLANIT_EMAIL = "app@planit.com";
 
-  private static final ZoneId BUENOS_AIRES = ZoneId.of("America/Argentina/Buenos_Aires");
-
   private PlanDiscovery() {}
-
-  /**
-   * El día de hoy donde ocurren los planes. La JVM corre en UTC, que a las nueve de la noche de
-   * Buenos Aires ya está en mañana: con ese día, el plan de esta noche figuraría como pasado.
-   */
-  public static LocalDate today(Clock clock) {
-    return dayOf(clock.instant());
-  }
-
-  /** El día en que cae un instante donde ocurren los planes. */
-  public static LocalDate dayOf(Instant instant) {
-    return LocalDate.ofInstant(instant, BUENOS_AIRES);
-  }
 
   /**
    * Regla de producto: en "Populares" se destaca a lo sumo un plan de PlanIt, el mejor ubicado
@@ -117,17 +99,17 @@ public final class PlanDiscovery {
 
   /**
    * Copia filtrada y ordenada de {@code plans}: texto, categoria y ventana de fecha se
-   * combinan con AND antes de aplicar el orden. {@code today} entra por parametro para no depender
-   * del reloj.
+   * combinan con AND antes de aplicar el orden. Si un plan ya paso lo decide el dia de hoy en su
+   * ciudad.
    */
   public static List<Plan> discover(
     List<Plan> plans,
     Map<UUID, RatingSummary> summaries,
     Map<UUID, Long> participantCounts,
     PlanDiscoveryQuery query,
-    LocalDate today
+    Clock clock
   ) {
-    List<Plan> filtered = filter(plans, query, today);
+    List<Plan> filtered = filter(plans, query, clock);
     return switch (query.sort()) {
       case DATE -> filtered.stream().sorted(eventDateOrder()).toList();
       case NAME -> filtered.stream().sorted(nameOrder()).toList();
@@ -136,12 +118,12 @@ public final class PlanDiscovery {
   }
 
   /** Filtra sin ordenar, para delegar el ranking popular a persistencia antes de paginar. */
-  public static List<Plan> filter(List<Plan> plans, PlanDiscoveryQuery query, LocalDate today) {
+  public static List<Plan> filter(List<Plan> plans, PlanDiscoveryQuery query, Clock clock) {
     return plans
       .stream()
       .filter(plan -> matchesText(plan, query.text()))
       .filter(plan -> matchesCategory(plan, query.category()))
-      .filter(plan -> matchesWhen(plan, query.when(), today))
+      .filter(plan -> matchesWhen(plan, query.when(), clock))
       .toList();
   }
 
@@ -185,11 +167,11 @@ public final class PlanDiscovery {
     );
   }
 
-  private static boolean matchesWhen(Plan plan, PlanDiscoveryQuery.When when, LocalDate today) {
+  private static boolean matchesWhen(Plan plan, PlanDiscoveryQuery.When when, Clock clock) {
     return switch (when) {
       case ALL -> true;
-      case UPCOMING -> plan.getEventDate() != null && !plan.isPast(today);
-      case PAST -> plan.isPast(today);
+      case UPCOMING -> plan.getEventDate() != null && !plan.isPast(clock);
+      case PAST -> plan.isPast(clock);
     };
   }
 

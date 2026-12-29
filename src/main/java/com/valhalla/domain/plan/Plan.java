@@ -1,5 +1,6 @@
 package com.valhalla.domain.plan;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.language.Texts;
@@ -19,6 +20,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.UuidGenerator;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -40,8 +43,9 @@ import org.springframework.format.annotation.DateTimeFormat;
   )
 )
 // Once columnas tras sumar `active`: la entidad mapea la tabla completa, igual que
-// PlanPlace, y bajar de 10 exigiria partir el plan en dos entidades.
-@SuppressWarnings("PMD.TooManyFields")
+// PlanPlace, y bajar de 10 exigiria partir el plan en dos entidades. La complejidad es la suma de sus
+// getters y setters: ningun metodo pasa de 5.
+@SuppressWarnings({ "PMD.TooManyFields", "PMD.CyclomaticComplexity" })
 public class Plan {
 
   /** Lo que entra en la columna del motivo. */
@@ -59,6 +63,15 @@ public class Plan {
   // en ambos dialectos.
   @Column(length = 2048)
   private String description;
+
+  /**
+   * De la ciudad salen el mapa, la moneda y el día de hoy del plan. Las paradas pueden ser de otra:
+   * una excursión de un día no cambia de ciudad el plan.
+   */
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  @ColumnDefault(City.ORIGINAL_COLUMN_DEFAULT)
+  private City city = City.ORIGINAL;
 
   @Embedded
   private PlanSchedule schedule = new PlanSchedule();
@@ -270,12 +283,20 @@ public class Plan {
   }
 
   /**
-   * El plan ya pasó cuando terminó su último día: el del plan o el de su última parada, si el
-   * recorrido lleva varios. Sin ninguna fecha no pasó.
+   * El plan ya pasó cuando terminó su último día en su ciudad: el del plan o el de su última parada,
+   * si el recorrido lleva varios. Sin ninguna fecha no pasó.
    */
-  public boolean isPast(LocalDate today) {
+  public boolean isPast(Clock clock) {
     LocalDate lastDay = getLastDay();
-    return lastDay != null && lastDay.isBefore(today);
+    return lastDay != null && lastDay.isBefore(city.today(clock));
+  }
+
+  public City getCity() {
+    return city;
+  }
+
+  public void setCity(City city) {
+    this.city = city;
   }
 
   /** El día en que termina, o {@code null} si no tiene ninguna fecha. */

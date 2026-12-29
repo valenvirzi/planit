@@ -1,7 +1,7 @@
 package com.valhalla.presentation.plan;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.language.Languages;
 import com.valhalla.language.Texts;
 import java.time.Clock;
@@ -29,7 +29,7 @@ public class PlanDates {
 
   /** "Lunes 4 de enero", o "Lunes 4 de enero de 2027" fuera del año corriente; "Monday, January 4". */
   public String day(LocalDate date) {
-    boolean thisYear = date.getYear() == PlanDiscovery.today(this.clock).getYear();
+    boolean thisYear = date.getYear() == City.ORIGINAL.today(this.clock).getYear();
     Locale language = Languages.current();
     String pattern = Texts.get(thisYear ? "common.date.day" : "common.date.day-year");
     String label = DateTimeFormatter.ofPattern(pattern, language).format(date);
@@ -38,12 +38,12 @@ public class PlanDates {
 
   /** Si el plan ya pasó, contando hasta el final de su último día. */
   public boolean isPast(Plan plan) {
-    return plan.isPast(PlanDiscovery.today(this.clock));
+    return plan.isPast(this.clock);
   }
 
   /** Lo mismo para una tarjeta, que lleva el último día del plan como texto ISO o {@code null}. */
-  public boolean hasPassed(String lastDay) {
-    return (lastDay != null && LocalDate.parse(lastDay).isBefore(PlanDiscovery.today(this.clock)));
+  public boolean hasPassed(String lastDay, City city) {
+    return lastDay != null && LocalDate.parse(lastDay).isBefore(city.today(this.clock));
   }
 
   /** Las tarjetas llevan la fecha como texto ISO: comparten el modelo con la API. */

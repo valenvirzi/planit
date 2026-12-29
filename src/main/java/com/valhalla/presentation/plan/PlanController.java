@@ -7,8 +7,8 @@ import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.PlanPastException;
+import com.valhalla.domain.place.CityPrices;
 import com.valhalla.domain.place.Place;
-import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDateMove;
 import com.valhalla.domain.plan.PlanItinerarySummary;
@@ -212,12 +212,9 @@ public class PlanController {
     model.put("planTransportMode", plan.getTransportMode().name());
     model.put("planAutoSchedule", plan.getSettings().getAutoSchedule());
     // Precios por categoría y datos para recalcular/mostrar costo en vivo.
-    Map<String, Object> estimatedPrices = new java.util.LinkedHashMap<>();
-    PlaceCostEstimator
-      .pricesByCategory()
-      .forEach((key, value) -> estimatedPrices.put(key, value.stripTrailingZeros().toPlainString())
-      );
-    model.put("estimatedPrices", estimatedPrices);
+    CityPrices prices = plan.getCity().getPrices();
+    model.put("estimatedPrices", prices.byCategory());
+    model.put("travelCosts", prices.byTransport());
     model.put("allPlaces", java.util.Collections.emptyList());
     model.put("budgetPeople", plan.getBudget().getPeople());
     addBookmarkFlags(model, plan, userEmail);

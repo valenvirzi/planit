@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.nullValue;
 
 import com.valhalla.domain.bookmark.BookmarkEntry;
 import com.valhalla.domain.bookmark.BookmarkStatus;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.PlaceCategory;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -71,6 +72,7 @@ public class BookmarkCardsTest {
     assertThat(card.get("description"), is(equalTo("Una escapada")));
     assertThat(card.get("eventDate"), is(equalTo("2026-12-31")));
     assertThat(card.get("lastDay"), is(equalTo("2027-01-01")));
+    assertThat(card.get("city"), is(City.PARIS));
     assertThat(card.get("placeCount"), is(equalTo(3)));
     assertThat(card.get("administratorId"), is(equalTo(ADMIN_ID)));
     assertThat(card.get("administratorName"), is(equalTo("Ada Lovelace")));
@@ -88,6 +90,7 @@ public class BookmarkCardsTest {
         null,
         null,
         null,
+        City.ORIGINAL,
         3,
         List.of(),
         ADMIN_ID,
@@ -129,6 +132,7 @@ public class BookmarkCardsTest {
       LocalDate.of(2026, 12, 31),
       LocalTime.of(9, 0),
       LocalDate.of(2027, 1, 1),
+      City.PARIS,
       3,
       List.of(PlaceCategory.BAR, PlaceCategory.BAR, PlaceCategory.PARK),
       ADMIN_ID,

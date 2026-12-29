@@ -13,6 +13,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
@@ -138,9 +139,7 @@ public class SurprisePlanControllerTest {
       ids.add(draft.getPlanPlaces().get(i).getPlace().getId());
       total =
         total.add(
-          com.valhalla.domain.place.PlaceCostEstimator.estimate(
-            draft.getPlanPlaces().get(i).getPlace()
-          )
+          City.ORIGINAL.getPrices().of(draft.getPlanPlaces().get(i).getPlace().getCategory())
         );
     }
     assertThat(ids.size(), is(draft.getPlanPlaces().size()));
@@ -174,9 +173,7 @@ public class SurprisePlanControllerTest {
       ids.add(draft.getPlanPlaces().get(i).getPlace().getId());
       total =
         total.add(
-          com.valhalla.domain.place.PlaceCostEstimator.estimate(
-            draft.getPlanPlaces().get(i).getPlace()
-          )
+          City.ORIGINAL.getPrices().of(draft.getPlanPlaces().get(i).getPlace().getCategory())
         );
     }
     assertThat(ids.size(), is(3));

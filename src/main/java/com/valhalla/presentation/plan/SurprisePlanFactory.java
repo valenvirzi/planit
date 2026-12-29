@@ -1,7 +1,7 @@
 package com.valhalla.presentation.plan;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
-import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanBudget;
 import com.valhalla.domain.plan.SurpriseStops;
@@ -49,34 +49,36 @@ final class SurprisePlanFactory {
    * PlanService}, que resuelve los lugares y deriva el horario.
    *
    * @param form respuestas del formulario
+   * @param city ciudad del plan, de donde salen los lugares y los precios
    * @param places catálogo completo de lugares
    * @return plan privado con las paradas elegidas
    * @throws IllegalArgumentException si no hay lugares o el presupuesto no alcanza para el mínimo
    */
-  static Plan build(SurpriseRequest form, List<Place> places) {
+  static Plan build(SurpriseRequest form, City city, List<Place> places) {
     SurpriseStyle style = SurpriseStyle.of(form.getStyle());
-    List<Place> candidates = SurpriseStops.candidates(style, places);
+    List<Place> candidates = SurpriseStops.candidates(style, city, places);
     if (candidates.isEmpty()) {
       throw new IllegalArgumentException(Texts.get("surprise.error.no-places"));
     }
     BigDecimal minimum = candidates
       .stream()
-      .map(PlaceCostEstimator::estimate)
+      .map(place -> city.getPrices().of(place.getCategory()))
       .min(Comparator.naturalOrder())
-      .orElse(PlaceCostEstimator.DEFAULT_PRICE);
+      .orElse(BigDecimal.ZERO);
     BigDecimal budget = form.getBudget();
     if (budget.compareTo(minimum) < 0) {
       throw new IllegalArgumentException(
         Texts.get(
           "surprise.error.budget-too-low",
-          formatAmount(budget),
+          formatAmount(city, budget),
           style.getLabel(),
-          formatAmount(minimum)
+          formatAmount(city, minimum)
         )
       );
     }
 
     Plan plan = new Plan();
+    plan.setCity(city);
     plan.setName(Texts.get(TITLE_KEYS.get(style)));
     plan.setDescription(style.getDescription());
     plan.setEventDate(form.getDate());
@@ -87,7 +89,7 @@ final class SurprisePlanFactory {
     plan.setBudget(new PlanBudget(budget, budget, null, form.getPeople()));
     plan.setSurpriseStyle(style);
     int order = 1;
-    for (Place place : SurpriseStops.pick(candidates, budget)) {
+    for (Place place : SurpriseStops.pick(candidates, budget, city.getPrices())) {
       PlanPlace stop = new PlanPlace();
       stop.setPlace(place);
       stop.setSortOrder(order);
@@ -97,7 +99,7 @@ final class SurprisePlanFactory {
     return plan;
   }
 
-  private static String formatAmount(BigDecimal amount) {
-    return amount.stripTrailingZeros().toPlainString();
+  private static String formatAmount(City city, BigDecimal amount) {
+    return city.getCurrency() + " " + amount.stripTrailingZeros().toPlainString();
   }
 }

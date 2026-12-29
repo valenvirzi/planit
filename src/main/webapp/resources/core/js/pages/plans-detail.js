@@ -67,6 +67,7 @@ const eventTime = seed.eventTime || '';
 const dayEndTime = seed.dayEndTime || '';
 const transportMode = seed.transportMode || '';
 const autoScheduleOn = seed.autoSchedule !== false;
+const currency = seed.currency || '';
 const estimatedPrices = seed.estimatedPrices || {};
 const budgetEstimated = seed.budgetEstimated === true;
 const budgetMaximum = seed.budgetMaximum == null ? null : Number(seed.budgetMaximum);
@@ -75,11 +76,9 @@ const budgetMaximum = seed.budgetMaximum == null ? null : Number(seed.budgetMaxi
 const budgetPeople = Number(seed.budgetPeople) || null;
 const canReorderStops = seed.editable === true;
 
-// Costo por persona de cada tramo de traslado, el espejo de PlaceCostEstimator:
-// a pie y en bici no se gasta; colectivo y auto, si. El modo viaja como string en el seed y
-// en las entradas de la API.
-const TRAVEL_COSTS = { WALK: 0, BIKE: 0, BUS: 750, CAR: 2000 };
-const travelCostOf = (mode) => TRAVEL_COSTS[mode] || 0;
+// Costo por persona de un tramo, según el modo, en la ciudad del plan.
+const travelCosts = seed.travelCosts || {};
+const travelCostOf = (mode) => Number(travelCosts[mode]) || 0;
 
 // El ícono de cada modo en el tramo entre dos paradas.
 const LEG_ICONS = { WALK: 'footprints', BIKE: 'bike', BUS: 'bus', CAR: 'car' };
@@ -90,7 +89,7 @@ const parsePlace = (p) => {
     const target = p.place ? p.place : p;
     const category = target.category || 'DEFAULT';
     const estimatedCost = Number(
-        p.estimatedCost ?? target.estimatedCost ?? estimatedPrices[category] ?? estimatedPrices.DEFAULT ?? 2500
+        p.estimatedCost ?? target.estimatedCost ?? estimatedPrices[category] ?? 0
     );
     return {
         entryId: p.entryId || null,
@@ -124,15 +123,16 @@ const parsePlace = (p) => {
 };
 
 /** Los importes van sin centavos: son una estimación. */
-const money = (value) => Number(value || 0).toLocaleString(locale, { maximumFractionDigits: 0 });
+const amount = (value) => Number(value || 0).toLocaleString(locale, { maximumFractionDigits: 0 });
+const money = (value) => currency + ' ' + amount(value);
 
-/* Precio visible al usuario: los lugares gratuitos lo dicen y el resto viaja con el
-   simbolo. Cuando se indico gente, multiplica: "$12.000 × 2"; lo gratis, no. El buscador de
+/* Precio visible al usuario: los lugares gratuitos lo dicen y el resto viaja con la
+   moneda. Cuando se indico gente, multiplica: "ARS 12.000 × 2"; lo gratis, no. El buscador de
    lugares y las paradas del itinerario usan la misma etiqueta. */
 const costLabel = (value) => {
     const cost = Number(value) || 0;
     if (cost === 0) return t.free;
-    return '$' + money(cost) + (budgetPeople > 1 ? ' × ' + budgetPeople : '');
+    return money(cost) + (budgetPeople > 1 ? ' × ' + budgetPeople : '');
 };
 
 const hasCoordinates = (place) => place.latitude != null && place.longitude != null;
@@ -865,17 +865,17 @@ createApp({
                 return;
             }
             line.hidden = false;
-            // Con todo gratis, "$0 por persona · total $0" es decir tres veces lo mismo.
+            // Con todo gratis, "ARS 0 por persona · total ARS 0" es decir tres veces lo mismo.
             const free = estimatedTotal.value === 0;
             document.getElementById('itinerary-estimate-free').hidden = !free;
             document.getElementById('itinerary-estimate-amount').hidden = free;
-            cost.textContent = money(estimatedTotal.value);
+            cost.textContent = amount(estimatedTotal.value);
             // El multiplicador de personas solo viaja si el server lo renderizo (gente > 1).
             const peopleTotal = document.getElementById('itinerary-estimated-total');
-            if (peopleTotal) peopleTotal.textContent = money(estimatedTotal.value * (budgetPeople || 1));
-            const amount = overBudgetAmount.value;
-            if (over) over.hidden = !(amount > 0);
-            if (overAmount) overAmount.textContent = money(amount);
+            if (peopleTotal) peopleTotal.textContent = amount(estimatedTotal.value * (budgetPeople || 1));
+            const excess = overBudgetAmount.value;
+            if (over) over.hidden = !(excess > 0);
+            if (overAmount) overAmount.textContent = amount(excess);
         };
 
         // Lo que vale en un tramo sin modo propio, dicho en la opción que lo deja así.

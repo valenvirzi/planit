@@ -95,7 +95,7 @@ public class PlanAddPlaceE2E extends E2eBase {
         .replaceFirst("Agregar\\s+", "");
       results.first().tap();
       assertThat(notice).containsText("Se agregó «" + name + "».");
-      assertThat(notice).containsText("sobre tu presupuesto de $2.");
+      assertThat(notice).containsText("sobre tu presupuesto de ARS 2.");
       assertThat(notice).isInViewport();
       assertThat(page.locator("#add-live")).hasText(notice.innerText());
       awaitIdle();
