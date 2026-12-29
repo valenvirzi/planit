@@ -210,7 +210,7 @@ export default texts({
       visitDate: 'No se guardó el día.',
       visitTime: 'No se guardó la hora.',
       durationMinutes: 'No se guardó la duración.',
-      transportModeToNext: 'No se guardó cómo van a la siguiente.',
+      transportModeToNext: 'No se guardó cómo van a la próxima parada.',
       travelMinutesToNext: 'No se guardó el traslado.',
       description: 'No se guardó la nota.',
       schedule: 'No se quitó el horario fijo.',
