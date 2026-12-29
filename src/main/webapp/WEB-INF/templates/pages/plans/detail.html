@@ -1044,7 +1044,7 @@
 
             <section id="config-presupuesto" role="tabpanel" aria-labelledby="tab-config-presupuesto" v-show="activeConfigTab === 'presupuesto'">
                 <h3 v-pre id="config-presupuesto-heading" class="font-semibold">[[#{budget.estimated.title}]]</h3>
-                <p v-pre class="mb-3 mt-1 text-sm text-gray-600">[[#{plan.config.budget.help}]]</p>
+                <p v-pre class="mb-3 mt-1 text-sm text-gray-600">[[#{plan.config.budget.help(${plan.city.currency})}]]</p>
                 <form th:action="@{/plans/{id}/budget(id=${plan.id})}" method="post" th:object="${budgetForm}" class="space-y-4">
                     <div v-pre th:if="${#fields.hasAnyErrors()}" role="alert" class="notice notice--danger">
                         [[#{plan.config.budget.invalid}]]
@@ -1332,7 +1332,9 @@
         dayEndTime: /*[[${planDayEndTime}]]*/ '',
         transportMode: /*[[${planTransportMode}]]*/ '',
         autoSchedule: /*[[${planAutoSchedule}]]*/ true,
+        currency: /*[[${plan.city.currency}]]*/ '',
         estimatedPrices: /*[[${estimatedPrices}]]*/ {},
+        travelCosts: /*[[${travelCosts}]]*/ {},
         budgetEstimated: /*[[${plan.budget != null ? plan.budget.estimated : false}]]*/ false,
         budgetMaximum: /*[[${plan.budget != null ? plan.budget.maximum : null}]]*/ null,
         // Cuantas personas se estimaron (null si no se indico): el JS multiplica los

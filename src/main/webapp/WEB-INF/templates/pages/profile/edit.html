@@ -114,9 +114,9 @@
               <p class="mt-1 text-sm text-gray-600" th:text="${bookmark.description}"></p>
 
               <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
-                <p th:if="${bookmark.eventDate != null or @planDates.hasPassed(bookmark.lastDay)}">
+                <p th:if="${bookmark.eventDate != null or @planDates.hasPassed(bookmark.lastDay, bookmark.city)}">
                   <th:block th:if="${bookmark.eventDate != null}" th:text="${@planDates.day(bookmark.eventDate)}">Domingo 15 de noviembre</th:block>
-                  <span th:if="${@planDates.hasPassed(bookmark.lastDay)}" class="badge-app" data-plan-past>[[#{profile.plan.past}]]</span>
+                  <span th:if="${@planDates.hasPassed(bookmark.lastDay, bookmark.city)}" class="badge-app" data-plan-past>[[#{profile.plan.past}]]</span>
                 </p>
                 <p th:text="#{profile.plan.places(${bookmark.placeCount})}">0 lugares en el itinerario</p>
                 <!-- Mismo fix del feed: "Por {autor}" en una sola linea,

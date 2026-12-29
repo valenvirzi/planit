@@ -1,11 +1,15 @@
 package com.valhalla.domain.bookmark;
 
+import com.valhalla.domain.place.City;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Encabezado congelado del plan al momento de guardarlo.
@@ -29,6 +33,11 @@ public class PlanBookmarkHeader {
 
   @Column(name = "event_time")
   private LocalTime eventTime;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  @ColumnDefault(City.ORIGINAL_COLUMN_DEFAULT)
+  private City city = City.ORIGINAL;
 
   @Column(name = "place_count", nullable = false)
   private int placeCount;
@@ -69,6 +78,14 @@ public class PlanBookmarkHeader {
 
   public void setEventTime(LocalTime eventTime) {
     this.eventTime = eventTime;
+  }
+
+  public City getCity() {
+    return city;
+  }
+
+  public void setCity(City city) {
+    this.city = city;
   }
 
   public int getPlaceCount() {

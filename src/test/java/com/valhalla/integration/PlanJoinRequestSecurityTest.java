@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanRepository;
@@ -237,9 +238,7 @@ public class PlanJoinRequestSecurityTest {
 
     submitRequest();
 
-    String today = com.valhalla.domain.plan.PlanDiscovery
-      .today(java.time.Clock.systemUTC())
-      .toString();
+    String today = City.ORIGINAL.today(java.time.Clock.systemUTC()).toString();
     myPlans(REQUESTER)
       .andExpect(content().string(containsString("Solicitudes enviadas")))
       .andExpect(content().string(containsString("Peña &lt;b&gt;</a>")))

@@ -123,7 +123,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
 
   /** Vale para quien se quiere sumar: quien ya es parte conserva el plan aunque haya pasado. */
   private void requireNotPast(Plan plan) {
-    if (plan.isPast(PlanDiscovery.today(clock))) {
+    if (plan.isPast(clock)) {
       throw new PlanPastException();
     }
   }
@@ -231,7 +231,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return new SentJoinRequest(
       plan.getId(),
       plan.getName(),
-      Optional.ofNullable(request.getRequestedAt()).map(PlanDiscovery::dayOf).orElse(null)
+      Optional.ofNullable(request.getRequestedAt()).map(plan.getCity()::dayOf).orElse(null)
     );
   }
 
@@ -1015,6 +1015,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         source.getBudget().getPeople()
       )
     );
+    copy.setCity(source.getCity());
     copy.setSurpriseStyle(source.getSurpriseStyle());
     copy.setEventDate(source.getEventDate());
     copy.setEventTime(source.getEventTime());

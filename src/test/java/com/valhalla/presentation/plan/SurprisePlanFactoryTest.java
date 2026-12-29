@@ -2,7 +2,9 @@ package com.valhalla.presentation.plan;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
@@ -14,6 +16,31 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class SurprisePlanFactoryTest {
+
+  /** Con 50 no alcanza en pesos y sobra en euros. */
+  @Test
+  void build_usaLosLugaresYLosPreciosDeLaCiudad() {
+    SurpriseRequest form = new SurpriseRequest();
+    form.setBudget(new BigDecimal("50"));
+    form.setDate(LocalDate.of(2026, 12, 20));
+    form.setStyle("gastronomia");
+    form.setPeople(2);
+    Place roman = place("Trattoria", PlaceCategory.RESTAURANT);
+    roman.setCity(City.ROME);
+    List<Place> places = List.of(place("Parrilla", PlaceCategory.RESTAURANT), roman);
+
+    Plan plan = SurprisePlanFactory.build(form, City.ROME, places);
+
+    assertThat(plan.getCity(), is(City.ROME));
+    assertThat(plan.getPlanPlaces().size(), is(1));
+    assertThat(plan.getPlanPlaces().get(0).getPlace(), is(roman));
+    IllegalArgumentException tooLow = assertThrows(
+      IllegalArgumentException.class,
+      () -> SurprisePlanFactory.build(form, City.BUENOS_AIRES, places)
+    );
+    assertThat(tooLow.getMessage(), containsString("Con ARS 50 no te alcanza"));
+    assertThat(tooLow.getMessage(), containsString("ARS 12000"));
+  }
 
   @Test
   void build_conPresupuestoMinimoYAireLibreCubreRamasDeSeleccion() {
@@ -28,7 +55,7 @@ class SurprisePlanFactoryTest {
     places.add(place("Parque", PlaceCategory.PARK));
     places.add(place("Otro", PlaceCategory.OTHER));
 
-    Plan plan = SurprisePlanFactory.build(form, places);
+    Plan plan = SurprisePlanFactory.build(form, City.BUENOS_AIRES, places);
 
     assertThat(plan.getPlanPlaces().isEmpty(), is(false));
     assertThat(plan.getBudget().isEstimated(), is(true));
@@ -45,7 +72,7 @@ class SurprisePlanFactoryTest {
     form.setStyle("gastronomia");
     form.setPeople(2);
 
-    Plan plan = SurprisePlanFactory.build(form, placesGastro());
+    Plan plan = SurprisePlanFactory.build(form, City.BUENOS_AIRES, placesGastro());
 
     assertThat(plan.getPlanPlaces().size(), greaterThanOrEqualTo(1));
     assertThat(plan.getBudget().getPeople(), is(2));
@@ -59,12 +86,12 @@ class SurprisePlanFactoryTest {
     form.setStyle("mixto");
     form.setPeople(1);
 
-    Plan plan = SurprisePlanFactory.build(form, placesAll());
+    Plan plan = SurprisePlanFactory.build(form, City.BUENOS_AIRES, placesAll());
 
     assertThat(plan.getPlanPlaces().size(), greaterThanOrEqualTo(1));
     java.math.BigDecimal total = java.math.BigDecimal.ZERO;
     for (com.valhalla.domain.planplace.PlanPlace pp : plan.getPlanPlaces()) {
-      total = total.add(com.valhalla.domain.place.PlaceCostEstimator.estimate(pp.getPlace()));
+      total = total.add(City.BUENOS_AIRES.getPrices().of(pp.getPlace().getCategory()));
     }
     assertThat(total.compareTo(new BigDecimal("50000")) <= 0, is(true));
   }
@@ -82,7 +109,7 @@ class SurprisePlanFactoryTest {
       place("R2", PlaceCategory.RESTAURANT)
     );
 
-    Plan plan = SurprisePlanFactory.build(form, places);
+    Plan plan = SurprisePlanFactory.build(form, City.BUENOS_AIRES, places);
 
     assertThat(plan.getPlanPlaces().size(), is(2));
   }

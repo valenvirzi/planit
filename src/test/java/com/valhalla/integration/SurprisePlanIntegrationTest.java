@@ -98,7 +98,7 @@ class SurprisePlanIntegrationTest {
     assertThat(detail, not(containsString("Sorprendeme:")));
     assertSurpriseOptions(detail);
     String shared = html("/plans/" + id + "/public", OWNER);
-    assertThat(shared, containsString("$20.000</strong> por persona"));
+    assertThat(shared, containsString("ARS 20.000</strong> por persona"));
     assertThat(shared, not(containsString("Sorprendeme:")));
     assertThat(html("/plans", OWNER), not(containsString("Sorprendeme:")));
     assertThat(html("/api/plans/" + id + "/places", OWNER), not(containsString("Sorprendeme:")));
@@ -117,7 +117,7 @@ class SurprisePlanIntegrationTest {
     assertThat(
       "el total del grupo tiene las dos puntas del rango",
       detail.replaceAll("<[^>]+>", ""),
-      containsString("para 3 personas: $30.000 a $45.000")
+      containsString("para 3 personas: ARS 30.000 a 45.000")
     );
     assertThat(html("/plans/" + id + "/public", OWNER), containsString("Traer abrigo"));
     assertThat(storedNotes(id), is("Traer abrigo"));

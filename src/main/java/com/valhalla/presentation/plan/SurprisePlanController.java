@@ -2,9 +2,9 @@ package com.valhalla.presentation.plan;
 
 import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
-import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.SurprisePlanService;
 import com.valhalla.language.Texts;
@@ -35,7 +35,9 @@ public class SurprisePlanController {
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/plans/";
   private static final String FORM_ATTR = "surpriseForm";
   private static final String TODAY_ATTR = "today";
+  private static final String CURRENCY_ATTR = "currency";
   private static final String NOTICE_ATTR = "surpriseNotice";
+  private static final City CITY = City.ORIGINAL;
   private static final String ITINERARY = "#itinerary-heading";
 
   private final PlanService planService;
@@ -59,11 +61,12 @@ public class SurprisePlanController {
   @GetMapping("/surprise")
   public ModelAndView surpriseForm() {
     SurpriseRequest form = new SurpriseRequest();
-    LocalDate today = PlanDiscovery.today(clock);
+    LocalDate today = CITY.today(clock);
     form.setDate(today.plusDays(7));
     form.setStyle("mixto");
     ModelAndView view = new ModelAndView(VIEW_SURPRISE, Map.of(FORM_ATTR, form));
     view.addObject(TODAY_ATTR, today.toString());
+    view.addObject(CURRENCY_ATTR, CITY.getCurrency());
     return view;
   }
 
@@ -73,15 +76,15 @@ public class SurprisePlanController {
     BindingResult bindingResult,
     Authentication authentication
   ) {
-    // "Hoy" es el de Buenos Aires, el mismo que ofrece el campo: @FutureOrPresent usa el del servidor.
-    if (form.getDate() != null && form.getDate().isBefore(PlanDiscovery.today(clock))) {
+    // "Hoy" es el de la ciudad, el mismo que ofrece el campo: @FutureOrPresent usa el del servidor.
+    if (form.getDate() != null && form.getDate().isBefore(CITY.today(clock))) {
       bindingResult.rejectValue("date", "date", Texts.get("surprise.date.past"));
     }
     if (bindingResult.hasErrors()) {
       return surpriseView(form, bindingResult);
     }
     try {
-      Plan draft = SurprisePlanFactory.build(form, placeRepository.findAll());
+      Plan draft = SurprisePlanFactory.build(form, CITY, placeRepository.findAll());
       Plan created = planService.createPlan(draft, authentication.getName());
       return new ModelAndView(REDIRECT_PLAN_DETAIL + created.getId());
     } catch (IllegalArgumentException e) {
@@ -134,7 +137,8 @@ public class SurprisePlanController {
       org.springframework.validation.BindingResult.MODEL_KEY_PREFIX + FORM_ATTR,
       bindingResult
     );
-    view.addObject(TODAY_ATTR, PlanDiscovery.today(clock).toString());
+    view.addObject(TODAY_ATTR, CITY.today(clock).toString());
+    view.addObject(CURRENCY_ATTR, CITY.getCurrency());
     return view;
   }
 }

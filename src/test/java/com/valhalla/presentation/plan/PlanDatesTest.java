@@ -4,6 +4,8 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.is;
 
+import com.valhalla.domain.place.City;
+import com.valhalla.domain.plan.Plan;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -59,10 +61,28 @@ public class PlanDatesTest {
     Instant lateNight = LocalDate.of(2026, 12, 25).atTime(23, 30).atZone(BUENOS_AIRES).toInstant();
     PlanDates dates = new PlanDates(Clock.fixed(lateNight, ZoneOffset.UTC));
 
-    assertThat(dates.hasPassed("2026-12-24"), is(true));
-    assertThat(dates.hasPassed("2026-12-25"), is(false));
-    assertThat(dates.hasPassed("2026-12-26"), is(false));
-    assertThat("sin fecha", dates.hasPassed(null), is(false));
+    assertThat(dates.hasPassed("2026-12-24", City.BUENOS_AIRES), is(true));
+    assertThat(dates.hasPassed("2026-12-25", City.BUENOS_AIRES), is(false));
+    assertThat(dates.hasPassed("2026-12-26", City.BUENOS_AIRES), is(false));
+    assertThat("sin fecha", dates.hasPassed(null, City.BUENOS_AIRES), is(false));
+  }
+
+  /** Lunes a las 20 en Nueva York: el plan de ese lunes sigue allá y en Tokio ya terminó. */
+  @Test
+  public void eachPlanEndsWithTheDayOfItsCity() {
+    PlanDates dates = new PlanDates(
+      Clock.fixed(Instant.parse("2026-12-29T01:00:00Z"), ZoneOffset.UTC)
+    );
+    Plan plan = new Plan();
+    plan.setEventDate(LocalDate.of(2026, 12, 28));
+
+    plan.setCity(City.NEW_YORK);
+    assertThat(dates.isPast(plan), is(false));
+    assertThat(dates.hasPassed("2026-12-28", City.NEW_YORK), is(false));
+
+    plan.setCity(City.TOKYO);
+    assertThat(dates.isPast(plan), is(true));
+    assertThat(dates.hasPassed("2026-12-28", City.TOKYO), is(true));
   }
 
   private static PlanDates datesOn(LocalDate today) {

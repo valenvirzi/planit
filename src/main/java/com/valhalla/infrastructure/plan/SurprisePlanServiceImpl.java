@@ -80,10 +80,10 @@ public class SurprisePlanServiceImpl implements SurprisePlanService {
       .map(stop -> stop.getPlace().getId())
       .collect(Collectors.toSet());
     List<Place> others = SurpriseStops
-      .candidates(plan.getSurpriseStyle(), placeRepository.findAll())
+      .candidates(plan.getSurpriseStyle(), plan.getCity(), placeRepository.findAll())
       .stream()
       .filter(place -> !current.contains(place.getId()))
       .toList();
-    return SurpriseStops.pick(others, plan.getBudget().getMaximum());
+    return SurpriseStops.pick(others, plan.getBudget().getMaximum(), plan.getCity().getPrices());
   }
 }

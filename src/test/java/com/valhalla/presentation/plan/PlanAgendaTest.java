@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +18,10 @@ import org.junit.jupiter.api.Test;
 class PlanAgendaTest {
 
   private static final LocalDate TODAY = LocalDate.of(2026, 12, 25);
+  private static final Clock NOON = Clock.fixed(
+    TODAY.atTime(12, 0).toInstant(ZoneOffset.UTC),
+    ZoneOffset.UTC
+  );
 
   @Test
   void loProximoVaPorFechaYHoraSinImportarDeQuienEs() {
@@ -93,7 +99,7 @@ class PlanAgendaTest {
   }
 
   private static PlanAgenda agenda(List<Plan> own, List<Plan> participating) {
-    return PlanAgenda.of(own, participating, plan -> plan.isPast(TODAY));
+    return PlanAgenda.of(own, participating, plan -> plan.isPast(NOON));
   }
 
   private static List<String> names(List<PlanAgenda.Card> cards) {

@@ -82,9 +82,9 @@
                   Descripcion
                 </p>
                 <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
-                  <p th:if="${plan.eventDate != null or @planDates.hasPassed(plan.lastDay)}">
+                  <p th:if="${plan.eventDate != null or @planDates.hasPassed(plan.lastDay, plan.city)}">
                     <th:block th:if="${plan.eventDate != null}" th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</th:block>
-                    <span th:if="${@planDates.hasPassed(plan.lastDay)}" class="badge-app" data-plan-past>[[#{profile.plan.past}]]</span>
+                    <span th:if="${@planDates.hasPassed(plan.lastDay, plan.city)}" class="badge-app" data-plan-past>[[#{profile.plan.past}]]</span>
                   </p>
                   <p th:text="#{profile.plan.places(${plan.placeCount})}">0 lugares en el itinerario</p>
                   <p th:if="${plan.ratingAverage != null}" class="rating-line flex items-center gap-1.5">

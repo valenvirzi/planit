@@ -11,7 +11,6 @@ import com.valhalla.domain.rating.PlanRatingService;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.UserService;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -199,11 +198,10 @@ public class ForYouController {
       : planService.getPublicPlans();
     List<Plan> candidates = source.stream().filter(plan -> !ownedBy(plan, currentEmail)).toList();
 
-    LocalDate today = PlanDiscovery.today(this.clock);
-    List<Plan> filtered = PlanDiscovery.filter(candidates, query, today);
+    List<Plan> filtered = PlanDiscovery.filter(candidates, query, this.clock);
     List<Plan> ranked = query.sort() == PlanDiscoveryQuery.Sort.POPULAR
       ? rankPopularIds(filtered)
-      : PlanDiscovery.discover(filtered, Map.of(), Map.of(), query, today);
+      : PlanDiscovery.discover(filtered, Map.of(), Map.of(), query, this.clock);
     List<Plan> open = ranked.stream().filter(plan -> !plan.isBanned(currentEmail)).toList();
     // Se destaca despues de sacar los baneados: el destacado es uno que la persona puede abrir.
     List<Plan> discovered = query.sort() == PlanDiscoveryQuery.Sort.POPULAR

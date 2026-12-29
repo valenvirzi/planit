@@ -10,6 +10,7 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
@@ -38,6 +39,11 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   private PlaceCategory category;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 30)
+  @ColumnDefault(City.ORIGINAL_COLUMN_DEFAULT)
+  private City city = City.ORIGINAL;
 
   // Duracion tipica de la visita, en minutos. El planificador la usa cuando la parada del
   // itinerario no define una duracion propia.
@@ -100,6 +106,14 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
 
   public void setCategory(PlaceCategory category) {
     this.category = category;
+  }
+
+  public City getCity() {
+    return city;
+  }
+
+  public void setCity(City city) {
+    this.city = city;
   }
 
   public Integer getDefaultDurationMinutes() {

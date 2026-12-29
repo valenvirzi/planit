@@ -4,9 +4,9 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDateMove;
-import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanPermission;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.PlanSettings;
@@ -472,7 +472,7 @@ public class PlanAdminController {
     model.put(ATTR_IS_EDIT, false);
     model.put(ATTR_TRANSPORT_LABELS, transportLabels());
     model.put(ATTR_DEFAULT_SETTINGS, new PlanSettings());
-    model.put(ATTR_TODAY, PlanDiscovery.today(this.clock));
+    model.put(ATTR_TODAY, City.ORIGINAL.today(this.clock));
     model.put(ATTR_ERROR, error);
     return model;
   }

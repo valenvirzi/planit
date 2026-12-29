@@ -11,12 +11,15 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.sameInstance;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.RatingSummary;
 import com.valhalla.domain.user.User;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,10 @@ public class PlanDiscoveryTest {
 
   private static final double EPSILON = 0.005;
   private static final LocalDate TODAY = LocalDate.of(2026, 5, 10);
+  private static final Clock CLOCK = Clock.fixed(
+    TODAY.atTime(12, 0).atZone(City.ORIGINAL.getZone()).toInstant(),
+    ZoneOffset.UTC
+  );
 
   @Test
   public void U01_popularityScore_sinCalificacionesDevuelveElPrior() {
@@ -732,7 +739,7 @@ public class PlanDiscoveryTest {
     PlanDiscoveryQuery query,
     Map<UUID, RatingSummary> summaries
   ) {
-    return PlanDiscovery.discover(plans, summaries, Map.of(), query, TODAY);
+    return PlanDiscovery.discover(plans, summaries, Map.of(), query, CLOCK);
   }
 
   private Plan plan(int number, String name, LocalDate eventDate) {

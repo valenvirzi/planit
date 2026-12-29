@@ -85,6 +85,7 @@ public class PlanBookmark {
     bookmark.header.setDescription(plan.getDescription());
     bookmark.header.setEventDate(plan.getEventDate());
     bookmark.header.setEventTime(plan.getEventTime());
+    bookmark.header.setCity(plan.getCity());
     bookmark.header.setPlaceCount(plan.getPlanPlaces().size());
     User author = plan.getAdministrator();
     if (author != null) {

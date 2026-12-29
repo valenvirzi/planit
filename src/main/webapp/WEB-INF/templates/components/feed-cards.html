@@ -60,9 +60,9 @@
                 <div class="mt-auto space-y-1 pt-3 text-xs text-gray-600">
                   <!-- La fecha en palabras y con el dia de la semana, igual que en la vista
                        publica del plan. -->
-                  <p th:if="${plan.eventDate != null or @planDates.hasPassed(plan.lastDay)}">
+                  <p th:if="${plan.eventDate != null or @planDates.hasPassed(plan.lastDay, plan.city)}">
                     <th:block th:if="${plan.eventDate != null}" th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</th:block>
-                    <span th:if="${@planDates.hasPassed(plan.lastDay)}" class="badge-app" data-plan-past>[[#{feed.card.past}]]</span>
+                    <span th:if="${@planDates.hasPassed(plan.lastDay, plan.city)}" class="badge-app" data-plan-past>[[#{feed.card.past}]]</span>
                   </p>
                   <p th:text="#{feed.card.places(${plan.placeCount})}">0 lugares en el itinerario</p>
                   <!-- "Por {autor}" en una sola linea. El <p> es fila:

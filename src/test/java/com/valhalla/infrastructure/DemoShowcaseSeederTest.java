@@ -21,13 +21,14 @@ import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.follow.Follow;
 import com.valhalla.domain.follow.FollowRepository;
 import com.valhalla.domain.notification.NotificationService;
+import com.valhalla.domain.place.CityPrices;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
-import com.valhalla.domain.place.PlaceCostEstimator;
 import com.valhalla.domain.place.PlaceRepository;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.PlanService;
+import com.valhalla.domain.plan.TransportMode;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.rating.PlanRating;
 import com.valhalla.domain.rating.PlanRatingRepository;
@@ -240,10 +241,7 @@ public class DemoShowcaseSeederTest {
 
     // then: el tope del plan publico cubre lo que cuesta su propio itinerario
     Plan weekend = savedPlan(MARKER);
-    BigDecimal weekendCost = PlaceCostEstimator.tripCost(
-      weekend.getPlanPlaces(),
-      weekend.getTransportMode()
-    );
+    BigDecimal weekendCost = tripCost(weekend);
     assertThat(
       "el presupuesto del weekend cubre su costo estimado (" + weekendCost + ")",
       weekendCost.compareTo(weekend.getBudget().getMaximum()) <= 0,
@@ -252,11 +250,7 @@ public class DemoShowcaseSeederTest {
 
     // then: el plan compartido tiene al menos un lugar pago, o el costo estimado da cero
     Plan shared = savedPlan(SHARED);
-    assertThat(
-      "el plan compartido no estima ARS 0",
-      PlaceCostEstimator.tripCost(shared.getPlanPlaces(), shared.getTransportMode()).signum() > 0,
-      is(true)
-    );
+    assertThat("el plan compartido no estima ARS 0", tripCost(shared).signum() > 0, is(true));
   }
 
   /**
@@ -446,5 +440,20 @@ public class DemoShowcaseSeederTest {
     user.setId(UUID.randomUUID());
     user.setEmail(email);
     return user;
+  }
+
+  /** Lo que suma la página del plan: cada lugar y cada tramo hasta el siguiente. */
+  private static BigDecimal tripCost(Plan plan) {
+    CityPrices prices = plan.getCity().getPrices();
+    BigDecimal total = BigDecimal.ZERO;
+    List<PlanPlace> stops = plan.getPlanPlaces();
+    for (int i = 0; i < stops.size(); i++) {
+      total = total.add(prices.of(stops.get(i).getPlace().getCategory()));
+      if (i + 1 < stops.size()) {
+        TransportMode leg = stops.get(i).getTransportModeToNext();
+        total = total.add(prices.of(leg == null ? plan.getTransportMode() : leg));
+      }
+    }
+    return total;
   }
 }

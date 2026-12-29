@@ -10,3 +10,6 @@
   edited it.
 - OpenStreetMap is queried only when an admin asks for it. Moving the map reads what is already saved.
 - The user calendar is read-only and shows only plans you own or joined, never pending invitations.
+- A plan has one city, but its stops can be in another: a day trip does not change the plan's city, and
+  its prices stay in that city's currency. Nothing is converted.
+- Whether a plan has passed depends on the day in its city, not on where the person looking at it is.
