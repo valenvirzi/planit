@@ -1,3 +1,5 @@
+import t from '../texts/public-plan.js';
+
 /**
  * "Ver más" para un texto que se corta a unas líneas: el botón aparece solo si el texto no entra.
  * El contenedor trae un `p` y un `button hidden` con aria-expanded; `collapsedClass` es la que corta.
@@ -11,7 +13,7 @@ export function initReadMore(container, collapsedClass) {
     function show() {
         text.classList.toggle(collapsedClass, !expanded);
         button.setAttribute('aria-expanded', String(expanded));
-        button.textContent = expanded ? 'Ver menos' : 'Ver más';
+        button.textContent = expanded ? t.showLess : t.showMore;
     }
 
     function measure() {

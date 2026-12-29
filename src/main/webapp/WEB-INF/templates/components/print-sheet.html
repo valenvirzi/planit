@@ -8,42 +8,42 @@
        lib/print-sheet.js reescribe los días con este mismo markup cuando cambia el recorrido. -->
   <div th:fragment="sheet" class="print-sheet" data-print-sheet>
     <header class="print-sheet-head">
-      <p class="print-sheet-kicker">Itinerario</p>
+      <p class="print-sheet-kicker">[[#{print.kicker}]]</p>
       <p class="print-sheet-title" th:text="${plan.name}">Plan</p>
       <ul class="print-sheet-meta">
-        <li th:if="${plan.eventDate != null}">
-          <span class="print-meta-label">Fecha</span>
-          <span class="print-meta-value" th:text="${#temporals.format(plan.eventDate, 'dd/MM/yyyy')}">12/11/2026</span>
+        <li th:if="${plan.eventDate != null}" th:with="datePattern=#{print.date.full}">
+          <span class="print-meta-label">[[#{print.meta.date}]]</span>
+          <span class="print-meta-value" th:text="${#temporals.format(plan.eventDate, datePattern)}">12/11/2026</span>
         </li>
         <li th:if="${plan.eventTime != null}">
-          <span class="print-meta-label">Hora de inicio</span>
+          <span class="print-meta-label">[[#{print.meta.start-time}]]</span>
           <span class="print-meta-value" th:text="${#temporals.format(plan.eventTime, 'HH:mm')}">09:00</span>
         </li>
         <li>
-          <span class="print-meta-label">Visibilidad</span>
-          <span class="print-meta-value" data-plan-visibility th:text="${plan.isPublic} ? 'Público' : 'Privado'">Privado</span>
+          <span class="print-meta-label">[[#{print.meta.visibility}]]</span>
+          <span class="print-meta-value" data-plan-visibility th:text="${plan.isPublic} ? #{print.visibility.public} : #{print.visibility.private}">Privado</span>
         </li>
         <!-- El mismo importe y las mismas palabras que la vista pública (plan-budget :: estimate). -->
-        <li th:if="${plan.budget != null and plan.budget.estimated}" th:with="budget=${plan.budget}">
-          <span class="print-meta-label">Presupuesto estimado</span>
-          <span class="print-meta-value"><th:block
-              th:text="${'$' + #numbers.formatDecimal(budget.minimum, 1, 'POINT', 0, 'COMMA') + (budget.range ? ' a $' + #numbers.formatDecimal(budget.maximum, 1, 'POINT', 0, 'COMMA') : '')}">$10.000 a $25.000</th:block> por persona<th:block
+        <li th:if="${plan.budget != null and plan.budget.estimated}"
+            th:with="budget=${plan.budget}, sep=${#locale.language == 'es' ? 'POINT' : 'COMMA'}, minAmt=${#numbers.formatDecimal(budget.minimum, 1, sep, 0, 'DEFAULT')}, maxAmt=${#numbers.formatDecimal(budget.maximum, 1, sep, 0, 'DEFAULT')}, perPerson=${budget.range} ? #{budget.range(${minAmt}, ${maxAmt})} : #{budget.amount(${minAmt})}">
+          <span class="print-meta-label">[[#{print.meta.budget}]]</span>
+          <span class="print-meta-value"><th:block th:text="${perPerson}">$10.000 a $25.000</th:block> [[#{budget.per-person}]]<th:block
               th:if="${budget.people != null and budget.people > 1}"
-              th:text="${' · para ' + budget.people + ' personas: $' + #numbers.formatDecimal(budget.minimum * budget.people, 1, 'POINT', 0, 'COMMA') + (budget.range ? ' a $' + #numbers.formatDecimal(budget.maximum * budget.people, 1, 'POINT', 0, 'COMMA') : '')}"> · para 4 personas: $40.000 a $100.000</th:block></span>
+              th:with="minTot=${#numbers.formatDecimal(budget.minimum * budget.people, 1, sep, 0, 'DEFAULT')}, maxTot=${#numbers.formatDecimal(budget.maximum * budget.people, 1, sep, 0, 'DEFAULT')}, totalAmt=${budget.range} ? #{budget.range(${minTot}, ${maxTot})} : #{budget.amount(${minTot})}"> · [[#{budget.for-people(${budget.people}, ${totalAmt})}]]</th:block></span>
         </li>
         <li th:if="${!#strings.isEmpty(administratorName)}">
-          <span class="print-meta-label">Creado por</span>
+          <span class="print-meta-label">[[#{print.meta.created-by}]]</span>
           <span class="print-meta-value" th:text="${administratorName}">Grace Hopper</span>
         </li>
         <li th:if="${!#strings.isEmpty(printShortCode)}">
-          <span class="print-meta-label">Código</span>
+          <span class="print-meta-label">[[#{print.meta.code}]]</span>
           <span class="print-meta-value" th:text="${printShortCode}">PRNT1234</span>
         </li>
       </ul>
     </header>
 
     <p class="print-sheet-empty" th:if="${#lists.isEmpty(printDays)}">
-      Este plan todavía no tiene lugares.
+      [[#{print.empty}]]
     </p>
 
     <section class="print-day" th:each="day : ${printDays}">
@@ -77,7 +77,7 @@
       <p class="print-sheet-url"
         th:text="${@siteOrigin.absolute('/plans/' + plan.id + '/public')}">https://planit.local/plans/id/public</p>
       <p class="print-sheet-code" th:if="${!#strings.isEmpty(printShortCode)}"
-        th:text="${'Código ' + printShortCode}">Código PRNT1234</p>
+        th:text="#{print.footer.code(${printShortCode})}">Código PRNT1234</p>
     </footer>
   </div>
 </body>

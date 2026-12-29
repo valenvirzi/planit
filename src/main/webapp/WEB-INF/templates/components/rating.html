@@ -6,7 +6,7 @@
      Indicador de solo lectura del promedio: dos capas superpuestas de estrellas (los contornos de
      base y las llenas, clipadas al ancho promedio/5 con overflow hidden), sin JS ni glifo de
      media estrella. El promedio llega ya redondeado a 1 decimal (PlanFeedCards.roundOneDecimal) y
-     se escribe con coma, como el resto de los decimales; el ancho en CSS lleva punto.
+     se escribe con coma en español y con punto en inglés; el ancho en CSS lleva punto.
      Si average es null no renderiza nada: el caller decide si muestra su propio fallback
      ("Todavía sin calificaciones"). showText agrega al lado el texto "avg · N calificaciones".
 
@@ -33,11 +33,11 @@
      fragment no aplica: existe una copia del mismo markup como template de Vue, espejo de
      :: indicator con los mismos estilos de base.html. Si cambia aca, cambia alla. -->
 <span class="inline-flex items-center gap-2 max-[20rem]:flex-wrap" th:if="${average != null}"
-  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
+  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, #locale.language == 'es' ? 'COMMA' : 'POINT')}"
   th:fragment="indicator(average, count, starSize, textSize, showText)">
 
   <span class="relative inline-block select-none leading-none" role="img"
-    th:attr="aria-label='Puntuación ' + ${averageText} + ' de 5, con ' + ${count} + (${count == 1} ? ' calificación' : ' calificaciones')">
+    th:aria-label="#{rating.indicator.label(${averageText}, ${count})}">
     <span class="rating-stars-base" th:classappend="${starSize}" aria-hidden="true"><th:block
       th:each="s : ${#numbers.sequence(1, 5)}"
       th:insert="~{components/stars :: star}"></th:block></span>
@@ -51,29 +51,27 @@
     <span class="whitespace-nowrap max-[20rem]:whitespace-normal" th:classappend="${textSize}">
       <strong class="text-gray-700" th:text="${averageText}">4,5</strong>
       <span aria-hidden="true">·</span>
-      <span th:text="${count}">12</span>
-      <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>
+      <span th:text="#{rating.count(${count})}">12 calificaciones</span>
     </span>
   </th:block>
 </span>
 
 <!-- Promedio rotulado, para cuando al lado esta el puntaje propio con sus cinco estrellas. -->
 <p class="flex flex-wrap items-center gap-x-1.5 text-xs" th:if="${average != null}"
-  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
+  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, #locale.language == 'es' ? 'COMMA' : 'POINT')}"
   th:fragment="average(average, count)">
-  <span class="text-gray-600">Promedio del plan</span>
+  <span class="text-gray-600">[[#{rating.average.plan}]]</span>
   <span class="whitespace-nowrap max-[20rem]:whitespace-normal text-gray-700">
     <span class="rating-star-single mr-0.5 text-base leading-none" aria-hidden="true"
       th:insert="~{components/stars :: star}"></span>
     <strong th:text="${averageText}">4,5</strong>
     <span aria-hidden="true">·</span>
-    <span th:text="${count}">12</span>
-    <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>
+    <span th:text="#{rating.count(${count})}">12 calificaciones</span>
   </span>
 </p>
 
 <div class="rating-row flex flex-col items-start gap-2"
-  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, 'COMMA')}"
+  th:with="averageText=${#numbers.formatDecimal(average, 1, 1, #locale.language == 'es' ? 'COMMA' : 'POINT')}"
   th:fragment="widget(planId, myRating, average, count, isLogged, currentPath, saved)">
 
   <!-- Con sesion: form de radios. autocomplete="off": al recargar mandan las estrellas que
@@ -82,14 +80,14 @@
     th:action="@{/plans/{id}/ratings(id=${planId})}" method="post" autocomplete="off">
     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-    <span id="my-rating-label" class="text-sm text-gray-600">Tu calificación</span>
+    <span id="my-rating-label" class="text-sm text-gray-600">[[#{rating.yours}]]</span>
     <!-- DOM en el mismo orden que se ve (1..5): flecha derecha suma una estrella y el lector
          de pantalla cuenta "3 de 5" sobre la tercera. El relleno hasta la estrella hover o
          elegida lo resuelve el CSS de base.html. -->
     <span class="rating-widget-stars inline-flex select-none text-2xl leading-none"
       role="radiogroup" aria-labelledby="my-rating-label">
       <label th:each="star : ${#numbers.sequence(1, 5)}"
-        th:with="starLabel=${star == 1} ? '1 estrella' : |${star} estrellas|"
+        th:with="starLabel=#{rating.star(${star})}"
         class="rating-star-option cursor-pointer" th:title="${starLabel}">
         <input type="radio" name="score" th:value="${star}" class="sr-only"
           th:attr="aria-label=${starLabel}" th:checked="${myRating != null and myRating == star}">
@@ -100,7 +98,7 @@
 
     <!-- El script de abajo lo esconde hasta que hay una eleccion sin enviar. Los margenes
          negativos compensan que es mas alto que las estrellas: la fila no crece al aparecer. -->
-    <button type="submit" data-rating-submit class="btn-app btn-app--sm -my-1.5 pointer-coarse:-my-2.5">Calificar</button>
+    <button type="submit" data-rating-submit class="btn-app btn-app--sm -my-1.5 pointer-coarse:-my-2.5">[[#{rating.submit}]]</button>
   </form>
 
   <!-- La pagina vuelve a cargar despues de votar, con este id de ancla: el navegador baja hasta aca y
@@ -116,7 +114,7 @@
   <a th:unless="${isLogged}" class="rating-widget-anon cursor-pointer"
     th:href="${#strings.isEmpty(currentPath)} ? @{/auth/login} : @{/auth/login(redirect=${currentPath})}">
     <span class="relative inline-block select-none text-2xl leading-none" role="img"
-      th:attr="aria-label=${average != null} ? 'Puntuación ' + ${averageText} + ' de 5, con ' + ${count} + (${count == 1} ? ' calificación' : ' calificaciones') + '. Iniciá sesión para calificar' : 'Todavía sin calificaciones. Iniciá sesión para calificar'">
+      th:aria-label="${average != null} ? #{rating.anon.label(${averageText}, ${count})} : #{rating.anon.empty}">
       <span class="rating-stars-base" aria-hidden="true"><th:block
         th:each="s : ${#numbers.sequence(1, 5)}"
         th:insert="~{components/stars :: star}"></th:block></span>
@@ -155,16 +153,15 @@
   </script>
 
   <p class="flex flex-wrap items-center gap-x-1.5 text-sm" th:if="${average != null}" data-rating-average>
-    <span class="text-gray-600">Promedio</span>
+    <span class="text-gray-600">[[#{rating.average}]]</span>
     <span class="whitespace-nowrap max-[20rem]:whitespace-normal text-gray-700">
       <span class="rating-star-single mr-0.5 text-base leading-none" aria-hidden="true"
         th:insert="~{components/stars :: star}"></span>
       <strong th:text="${averageText}">4,5</strong>
       <span aria-hidden="true">·</span>
-      <span th:text="${count}">12</span>
-      <span th:text="${count == 1} ? 'calificación' : 'calificaciones'">calificaciones</span>
+      <span th:text="#{rating.count(${count})}">12 calificaciones</span>
     </span>
   </p>
-  <p class="text-sm text-gray-600" th:if="${average == null}">Todavía sin calificaciones</p>
+  <p class="text-sm text-gray-600" th:if="${average == null}">[[#{rating.empty}]]</p>
 </div>
 
