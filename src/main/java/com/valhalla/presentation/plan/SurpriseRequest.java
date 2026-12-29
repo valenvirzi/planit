@@ -10,16 +10,16 @@ import org.springframework.format.annotation.DateTimeFormat;
 /** Formulario del botón "Sorprendeme" del feed. */
 public class SurpriseRequest {
 
-  @NotNull(message = "El presupuesto es obligatorio")
-  @DecimalMin(value = "0.00", message = "El presupuesto no puede ser negativo")
+  @NotNull(message = "{surprise.budget.required}")
+  @DecimalMin(value = "0.00", message = "{surprise.budget.negative}")
   private BigDecimal budget;
 
-  @NotNull(message = "La fecha es obligatoria")
+  @NotNull(message = "{surprise.date.required}")
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   private LocalDate date;
 
-  @NotNull(message = "Indicá para cuántas personas es el plan")
-  @Min(value = 1, message = "Debe ser al menos 1 persona")
+  @NotNull(message = "{surprise.people.required}")
+  @Min(value = 1, message = "{surprise.people.min}")
   private Integer people;
 
   private String style;

@@ -1,6 +1,7 @@
 package com.valhalla.domain.plan;
 
 import com.valhalla.domain.place.PlaceCategory;
+import com.valhalla.language.Texts;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -8,7 +9,7 @@ import java.util.regex.Pattern;
 /** Estilo elegido en "Sorprendeme": de que categorias salen las paradas. */
 public enum SurpriseStyle {
   GASTRONOMIA(
-    "gastronomía",
+    "surprise.style.label.gastronomia",
     List.of(
       PlaceCategory.RESTAURANT,
       PlaceCategory.CAFE,
@@ -16,9 +17,15 @@ public enum SurpriseStyle {
       PlaceCategory.NIGHTLIFE
     )
   ),
-  CULTURA("cultura", List.of(PlaceCategory.MUSEUM, PlaceCategory.CULTURE, PlaceCategory.SHOPPING)),
-  AIRE_LIBRE("aire libre", List.of(PlaceCategory.PARK, PlaceCategory.OTHER, PlaceCategory.SPORT)),
-  MIXTO("mixto", List.of(PlaceCategory.values()));
+  CULTURA(
+    "surprise.style.label.cultura",
+    List.of(PlaceCategory.MUSEUM, PlaceCategory.CULTURE, PlaceCategory.SHOPPING)
+  ),
+  AIRE_LIBRE(
+    "surprise.style.label.aire-libre",
+    List.of(PlaceCategory.PARK, PlaceCategory.OTHER, PlaceCategory.SPORT)
+  ),
+  MIXTO("surprise.style.label.mixto", List.of(PlaceCategory.values()));
 
   /**
    * Los planes sorpresa anteriores a la columna {@code surprise_style} guardaban el estilo en las
@@ -30,11 +37,11 @@ public enum SurpriseStyle {
     "presupuesto \\$\\d+(\\.\\d{1,2})? por persona"
   );
 
-  private final String label;
+  private final String labelKey;
   private final List<PlaceCategory> categories;
 
-  SurpriseStyle(String label, List<PlaceCategory> categories) {
-    this.label = label;
+  SurpriseStyle(String labelKey, List<PlaceCategory> categories) {
+    this.labelKey = labelKey;
     this.categories = categories;
   }
 
@@ -55,12 +62,12 @@ public enum SurpriseStyle {
   }
 
   public String getLabel() {
-    return label;
+    return Texts.get(labelKey);
   }
 
   /** La descripcion con la que nace un plan de este estilo. */
   public String getDescription() {
-    return "Plan sorpresa · " + label;
+    return Texts.get("surprise.plan-description", getLabel());
   }
 
   public boolean includes(PlaceCategory category) {

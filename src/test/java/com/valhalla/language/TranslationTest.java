@@ -38,7 +38,7 @@ public class TranslationTest {
   );
   /** Español que no es un texto de la interfaz: datos de ejemplo, consultas, errores del código. */
   private static final Pattern NOT_THE_INTERFACE = Pattern.compile(
-    "(Seeder|/Folded|/JpaUserRepository|/SecurityPages|/PlanOgImageService)\\.java$"
+    "(Seeder|/Folded|/JpaUserRepository|/SecurityPages|/PlanOgImageService|/SurpriseStyle)\\.java$"
   );
 
   private static final Pattern KEY_IN_TEMPLATE = Pattern.compile("#\\{([a-z][\\w.-]*)[(}]");

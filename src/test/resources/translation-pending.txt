@@ -2,7 +2,6 @@ src/main/java/com/valhalla/domain/exception/VisitDurationOutOfRangeException.jav
 src/main/java/com/valhalla/domain/plan/Plan.java
 src/main/java/com/valhalla/domain/plan/PlanBudget.java
 src/main/java/com/valhalla/domain/plan/PlanSettings.java
-src/main/java/com/valhalla/domain/plan/SurpriseStyle.java
 src/main/java/com/valhalla/infrastructure/plan/PlanServiceImpl.java
 src/main/java/com/valhalla/infrastructure/rating/PlanRatingServiceImpl.java
 src/main/java/com/valhalla/presentation/place/EditPlaceRequest.java
@@ -19,9 +18,6 @@ src/main/java/com/valhalla/presentation/plan/PlanRequest.java
 src/main/java/com/valhalla/presentation/plan/PlanRestController.java
 src/main/java/com/valhalla/presentation/plan/PrintSheet.java
 src/main/java/com/valhalla/presentation/plan/RatingRequest.java
-src/main/java/com/valhalla/presentation/plan/SurprisePlanController.java
-src/main/java/com/valhalla/presentation/plan/SurprisePlanFactory.java
-src/main/java/com/valhalla/presentation/plan/SurpriseRequest.java
 src/main/webapp/WEB-INF/templates/components/plan-budget.html
 src/main/webapp/WEB-INF/templates/components/plan-permissions.html
 src/main/webapp/WEB-INF/templates/components/plan-places-picker.html
@@ -35,7 +31,6 @@ src/main/webapp/WEB-INF/templates/pages/places/detail.html
 src/main/webapp/WEB-INF/templates/pages/places/list.html
 src/main/webapp/WEB-INF/templates/pages/plans/detail.html
 src/main/webapp/WEB-INF/templates/pages/plans/public.html
-src/main/webapp/WEB-INF/templates/pages/plans/surprise.html
 src/main/webapp/resources/core/js/add-to-plan.js
 src/main/webapp/resources/core/js/lib/map-labels.js
 src/main/webapp/resources/core/js/lib/map-picker.js
