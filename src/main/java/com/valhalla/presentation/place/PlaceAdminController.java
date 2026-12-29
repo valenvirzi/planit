@@ -8,6 +8,7 @@ import com.valhalla.domain.place.BoundingBox;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.AdminList;
 import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
@@ -51,10 +52,6 @@ public class PlaceAdminController {
   private static final String ATTR_CATEGORIES = "categories";
   private static final String ATTR_SAVED_PLACE_ID = "savedPlaceId";
   private static final String ATTR_ERROR = "error";
-  private static final String ERROR_INVALID_DATA =
-    "Revisá los datos del lugar: hay campos vacíos o inválidos.";
-  private static final String ERROR_PLACE_IN_USE =
-    "El lugar está en un plan y no se puede eliminar.";
 
   private final PlaceService placeService;
 
@@ -132,7 +129,7 @@ public class PlaceAdminController {
       return renderFormWithError(placeForm, false);
     }
     placeService.create(placeForm);
-    return confirmed(afterSaving(importView), "Lugar creado.");
+    return confirmed(afterSaving(importView), Texts.get("places.admin.created"));
   }
 
   @GetMapping("/{id}/edit")
@@ -170,17 +167,17 @@ public class PlaceAdminController {
       return renderFormWithError(placeForm, true, id);
     }
     placeService.update(id, placeForm);
-    return confirmed(afterSaving(importView), "Lugar actualizado.");
+    return confirmed(afterSaving(importView), Texts.get("places.admin.updated"));
   }
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
   public ModelAndView deletePlace(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
     try {
       placeService.delete(id);
-      redirectAttributes.addFlashAttribute("successToast", "Lugar eliminado.");
+      redirectAttributes.addFlashAttribute("successToast", Texts.get("places.admin.deleted"));
     } catch (PlaceInUseException exception) {
       // No se borra nada y el motivo viaja al listado por flash attribute.
-      redirectAttributes.addFlashAttribute(ATTR_ERROR, ERROR_PLACE_IN_USE);
+      redirectAttributes.addFlashAttribute(ATTR_ERROR, Texts.get("places.admin.in-use"));
     }
     return new ModelAndView(ListReturn.to(REDIRECT_PLACES));
   }
@@ -271,7 +268,7 @@ public class PlaceAdminController {
     if (id != null) {
       model.put(ATTR_PLACE_ID, id);
     }
-    model.put(ATTR_ERROR, ERROR_INVALID_DATA);
+    model.put(ATTR_ERROR, Texts.get("places.admin.invalid"));
     return new ModelAndView(VIEW_PLACE_FORM, model);
   }
 }

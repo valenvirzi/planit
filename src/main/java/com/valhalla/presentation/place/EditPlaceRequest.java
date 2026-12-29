@@ -9,10 +9,10 @@ import jakarta.validation.constraints.NotNull;
 
 public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields=10; es el espejo del form del ABM, un getter/setter por campo y sin comportamiento.
 
-  @NotBlank(message = "El nombre es obligatorio")
+  @NotBlank(message = "{places.form.name.required}")
   private String name;
 
-  @NotNull(message = "La categoría es obligatoria")
+  @NotNull(message = "{places.form.category.required}")
   private PlaceCategory category;
 
   private String description;
@@ -29,14 +29,14 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
 
   // Obligatorias: sin un punto posible el lugar no entra al mapa y los traslados del plan se
   // calculan con un tiempo fijo.
-  @NotNull(message = "Escribí la latitud o marcá el punto en el mapa.")
-  @DecimalMin(value = "-90", message = "La latitud va de -90 a 90.")
-  @DecimalMax(value = "90", message = "La latitud va de -90 a 90.")
+  @NotNull(message = "{places.form.latitude.required}")
+  @DecimalMin(value = "-90", message = "{places.form.latitude.range}")
+  @DecimalMax(value = "90", message = "{places.form.latitude.range}")
   private Double latitude;
 
-  @NotNull(message = "Escribí la longitud o marcá el punto en el mapa.")
-  @DecimalMin(value = "-180", message = "La longitud va de -180 a 180.")
-  @DecimalMax(value = "180", message = "La longitud va de -180 a 180.")
+  @NotNull(message = "{places.form.longitude.required}")
+  @DecimalMin(value = "-180", message = "{places.form.longitude.range}")
+  @DecimalMax(value = "180", message = "{places.form.longitude.range}")
   private Double longitude;
 
   // Identidad del POI de origen cuando el alta viene del importador; null en un alta manual.
@@ -45,7 +45,7 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
   // Duracion tipica de la visita, en minutos. Vacio (null) = "segun categoria": es lo que el
   // planificador resuelve con PlanScheduleCalculator cuando la parada no trae duracion propia.
   // El piso de 5 minutos repite el min="5" del input; no hay techo, el form usa step="5".
-  @Min(value = 5, message = "La duración debe ser de al menos 5 minutos")
+  @Min(value = 5, message = "{places.form.duration.min}")
   private Integer defaultDurationMinutes;
 
   public EditPlaceRequest() {}

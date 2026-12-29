@@ -6,6 +6,7 @@ import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.security.Principal;
 import java.time.Clock;
@@ -41,8 +42,6 @@ public class PlaceController {
     "\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}"
   );
   private static final String VIEW_ERROR = "pages/error";
-  private static final String NOT_FOUND_TITLE = "No encontramos este lugar";
-  private static final String NOT_FOUND = "El lugar ya no existe o el link está incompleto.";
   private static final String ATTR_IS_LOGGED = "isLogged";
 
   private final PlaceService placeService;
@@ -69,8 +68,8 @@ public class PlaceController {
     model.put("defaultPlanSettings", new com.valhalla.domain.plan.PlanSettings());
     // El selector de fecha del plan no acepta días ya pasados.
     model.put("today", PlanDiscovery.today(clock).toString());
-    model.put("ogTitle", "Explorar lugares en Buenos Aires");
-    model.put("ogDescription", "Descubrí lugares y armá tu plan perfecto con PlanIt.");
+    model.put("ogTitle", Texts.get("places.explore.og-title"));
+    model.put("ogDescription", Texts.get("places.explore.og-description"));
     model.put("ogUrl", "/explore");
     // Sesión para el picker del panel de detalle: /api/plans devuelve [] tanto en
     // anónimo como en un usuario sin planes, así que por el fetch solo el frontend no sabe
@@ -134,7 +133,7 @@ public class PlaceController {
     model.put("ogUrl", "/places/" + place.getId());
     String description = Optional.ofNullable(place.getDescription()).orElse("").trim();
     if (description.isBlank()) {
-      description = place.getName() + " es un lugar para descubrir en PlanIt.";
+      description = Texts.get("places.detail.og-description", place.getName());
     }
     String ogDescription = description.length() <= 200
       ? description
@@ -178,7 +177,12 @@ public class PlaceController {
   private static ModelAndView notFound() {
     return new ModelAndView(
       VIEW_ERROR,
-      Map.of("errorTitle", NOT_FOUND_TITLE, "error", NOT_FOUND),
+      Map.of(
+        "errorTitle",
+        Texts.get("places.not-found.title"),
+        "error",
+        Texts.get("places.not-found.message")
+      ),
       HttpStatus.NOT_FOUND
     );
   }

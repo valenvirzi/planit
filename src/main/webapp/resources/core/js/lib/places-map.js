@@ -12,6 +12,7 @@
 import { el } from './dom.js';
 import './map-keyboard.js';
 import './map-labels.js';
+import t from '../texts/maps.js';
 
 /* Dónde terminan los botones de zoom, desde el borde izquierdo del mapa: con el dedo miden 44px y
    no 30 (brand.css, `pointer: coarse`). */
@@ -86,12 +87,12 @@ export const directionsUrl = (place) => {
 export const directionsLink = (place, props = {}) => {
   const href = directionsUrl(place);
   return href
-    ? el('a', { href, target: '_blank', rel: 'noopener', text: 'Cómo llegar', ...props })
+    ? el('a', { href, target: '_blank', rel: 'noopener', text: t.directions, ...props })
     : null;
 };
 
 /** El nombre del pin de una parada, igual en el detalle, la vista pública y el borrador. */
-export const stopName = (number, place) => 'Parada ' + number + ': ' + place.name;
+export const stopName = (number, place) => t.stopName(number, place.name);
 
 /**
  * A marker at the place's coordinates, carrying `options.badge` as its icon, NOT added to
@@ -108,7 +109,7 @@ export const stopName = (number, place) => 'Parada ' + number + ': ' + place.nam
  */
 export const buildMarker = (place, options) => {
   const { name, badge, className = 'custom-div-icon', size = 30, shift = 0, popupAnchor, focusable = true } = options;
-  if (!name) throw new Error('buildMarker() necesita el nombre del pin');
+  if (!name) throw new Error('buildMarker() requires a marker name');
   const icon = L.divIcon({
     className,
     html: badge,

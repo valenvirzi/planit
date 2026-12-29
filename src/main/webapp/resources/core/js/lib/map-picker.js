@@ -11,6 +11,7 @@ import { categoryColor } from './category-colors.js';
 import { el } from './dom.js';
 import './map-keyboard.js';
 import './map-labels.js';
+import t from '../texts/maps.js';
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION =
@@ -131,7 +132,7 @@ const zoomInto = (map, cell) => {
 };
 
 const groupMarker = (map, cell) => {
-  const label = cell.length + ' puntos: acercar el mapa';
+  const label = t.groupLabel(cell.length);
   return L.marker(groupCenter(map, cell), {
     icon: L.divIcon({
       className: 'poi-group',
