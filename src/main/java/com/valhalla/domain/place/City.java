@@ -9,7 +9,6 @@ import java.time.ZoneId;
  * Las ciudades donde se usa PlanIt. De la ciudad salen el día de hoy, la moneda, los precios
  * estimados y la zona del mapa.
  */
-@SuppressWarnings("PMD.NonSerializableClass") // Un enum se serializa por su nombre, sin sus campos.
 public enum City {
   BUENOS_AIRES(
     "America/Argentina/Buenos_Aires",
@@ -109,9 +108,10 @@ public enum City {
   public static final String ORIGINAL_COLUMN_DEFAULT = "'BUENOS_AIRES'";
 
   private final ZoneId zone;
-  private final CityPrices prices;
-  private final GeoPoint center;
-  private final BoundingBox area;
+  // transient: un enum se serializa por su nombre, nunca con sus campos.
+  private final transient CityPrices prices;
+  private final transient GeoPoint center;
+  private final transient BoundingBox area;
 
   City(String zone, CityPrices prices, GeoPoint center, BoundingBox area) {
     this.zone = ZoneId.of(zone);
