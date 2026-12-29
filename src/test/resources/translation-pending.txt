@@ -7,8 +7,6 @@ src/main/java/com/valhalla/presentation/plan/PlanPlaceRequest.java
 src/main/java/com/valhalla/presentation/plan/PlanPlaceRestController.java
 src/main/java/com/valhalla/presentation/plan/PlanPlaceUpdateRequest.java
 src/main/java/com/valhalla/presentation/plan/PlanRestController.java
-src/main/webapp/WEB-INF/templates/pages/places/list.html
 src/main/webapp/WEB-INF/templates/pages/plans/detail.html
 src/main/webapp/resources/core/js/lib/plan-schedule.js
-src/main/webapp/resources/core/js/pages/places-list.js
 src/main/webapp/resources/core/js/pages/plans-detail.js

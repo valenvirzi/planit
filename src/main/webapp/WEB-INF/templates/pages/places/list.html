@@ -2,7 +2,7 @@
 <html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
   xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
-<head th:replace="~{layouts/base :: head('Explorar lugares - PlanIt')}"></head>
+<head th:replace="~{layouts/base :: head(#{explore.page-title})}"></head>
 
 <body th:replace="~{layouts/base :: layout(~{::main})}">
 
@@ -218,8 +218,8 @@
          compila: acá van solo clases de brand.css. -->
     <noscript>
       <div class="notice">
-        <h1>Explorar lugares</h1>
-        <p>El mapa necesita JavaScript. <a th:href="@{/for-you}" class="link link--alone">Ver planes públicos</a></p>
+        <h1>[[#{explore.title}]]</h1>
+        <p>[[#{explore.noscript.message}]] <a th:href="@{/for-you}" class="link link--alone">[[#{explore.noscript.public-plans}]]</a></p>
       </div>
     </noscript>
 
@@ -238,14 +238,14 @@
          usuario sin planes y el frontend no podría distinguirlos. -->
     <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-today=${today}"
       class="group relative flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
-      <h1 class="sr-only left-0 top-0">Explorar lugares</h1>
+      <h1 v-pre class="sr-only left-0 top-0">[[#{explore.title}]]</h1>
       <!-- Error surface for the whole view: the 5 request paths below and the add-to-plan
            module all report here instead of opening a browser alert box. role="alert"
            announces it to a screen reader. -->
       <div v-if="error" role="alert"
         class="notice notice--danger explore-error fixed left-1/2 top-4 z-[2500] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-2">
         <span class="min-w-0 flex-1 py-1.5">{{ error }}</span>
-        <button type="button" @click="error = ''" aria-label="Cerrar el aviso"
+        <button type="button" @click="error = ''" th:aria-label="#{explore.notice.close}"
           class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-black/10">
           <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round">
@@ -262,10 +262,10 @@
       <aside
         class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-places:checked]:visible group-has-[#tab-places:checked]:pointer-events-auto group-has-[#tab-places:checked]:translate-y-0 group-has-[#tab-places:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute md:static inset-x-0 bottom-12 z-[1040] md:z-auto w-full md:w-80 md:min-w-[20rem] max-h-[60dvh] md:max-h-none min-h-0 overflow-y-auto overscroll-contain bg-white border-t md:border-t-0 md:border-l border-gray-200 p-3 md:p-4 flex flex-col gap-3 md:gap-4">
         <div class="flex shrink-0 items-center justify-between">
-          <h2 ref="placesTitle" tabindex="-1" class="text-2xl font-semibold text-gray-900 outline-none!">Lugares</h2>
+          <h2 ref="placesTitle" tabindex="-1" class="text-2xl font-semibold text-gray-900 outline-none!"><span v-pre>[[#{explore.places.title}]]</span></h2>
           <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile,
                donde el panel es una pestaña. En desktop no existe la barra de tabs. -->
-          <label for="tab-none" title="Cerrar el panel"
+          <label for="tab-none" th:title="#{explore.panel.close}"
             class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 md:hidden">
             <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round">
@@ -276,15 +276,15 @@
 
         <!-- Filters -->
         <div class="grid shrink-0 gap-2 min-[22.5rem]:grid-cols-2 md:grid-cols-1! md:gap-3">
-          <select v-model="selectedCategory" @change="applyFilters" aria-label="Categoría"
+          <select v-model="selectedCategory" @change="applyFilters" th:aria-label="#{explore.filter.category}"
             class="field field--sm">
-            <option value="">Todas las categorías</option>
+            <option v-pre value="">[[#{explore.filter.all-categories}]]</option>
             <option v-for="cat in categories" :key="cat" :value="cat">
               {{ categoryLabel(cat) }}
             </option>
           </select>
-          <input ref="searchInput" v-model="searchQuery" @input="applyFilters" type="text" placeholder="Buscar lugar, dirección o categoría"
-            aria-label="Buscar lugares por nombre, dirección o categoría"
+          <input ref="searchInput" v-model="searchQuery" @input="applyFilters" type="text" th:placeholder="#{explore.filter.search.placeholder}"
+            th:aria-label="#{explore.filter.search.label}"
             class="field field--sm" />
         </div>
 
@@ -292,10 +292,10 @@
         <!-- El conteo y "Limpiar filtros" comparten renglón; el botón aparece solo cuando
              hay algún filtro activo, igual que en el feed. -->
         <div class="flex shrink-0 items-center justify-between gap-3">
-          <p role="status" class="text-sm text-gray-600"><template v-if="placesStatus === 'ready'">{{ filteredPlaces.length }} {{ filteredPlaces.length === 1 ? 'lugar' : 'lugares' }}</template></p>
+          <p role="status" class="text-sm text-gray-600"><template v-if="placesStatus === 'ready'">{{ t.places(filteredPlaces.length) }}</template></p>
           <button v-if="hasActiveFilters" type="button" @click="clearFilters"
             class="btn-app btn-app--neutral btn-app--sm">
-            Limpiar filtros
+            <span v-pre>[[#{explore.filter.clear}]]</span>
           </button>
         </div>
 
@@ -310,9 +310,9 @@
                 <span class="place-category-label text-xs font-semibold" :style="{ '--category-color': categoryColor(place.category) }">{{ categoryLabel(place.category)
                   }}</span>
                 <p class="text-sm text-gray-600 line-clamp-2">{{ place.address }}</p>
-                <button type="button" @click="selectPlace(place, $event)" :aria-label="'Ver detalle de ' + place.name"
+                <button type="button" @click="selectPlace(place, $event)" :aria-label="t.viewDetailOf(place.name)"
                   class="mt-1 self-start cursor-pointer text-sm font-medium text-gray-600 after:absolute after:inset-0">
-                  Ver detalle &rarr;
+                  {{ t.viewDetail }} &rarr;
                 </button>
               </div>
               <img :src="place.imageUrl || '/images/place-placeholder.svg'" :alt="place.name"
@@ -322,7 +322,7 @@
             <button v-if="showCreatePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
               :data-place-category="place.category" :data-place-latitude="place.latitude"
               :data-place-longitude="place.longitude"
-              :aria-label="'Agregar ' + place.name + (stopsOf(place).length ? ' otra vez: ya está en ' + stopsLabel(place) : ' al plan')"
+              :aria-label="stopsOf(place).length ? t.addAgainLabel(place.name, stopsOf(place)) : t.addToPlanLabel(place.name)"
               class="btn-app absolute bottom-2 right-2 z-10 rounded-full! shadow-md ring-2 ring-white"
               :class="stopsOf(place).length ? 'btn-app--neutral gap-1! px-3! tabular-nums' : 'btn-app--icon'">
               <!-- Ya está en el borrador: tilde y número de parada, el mismo del mapa y la lista. -->
@@ -341,18 +341,18 @@
         </div>
 
         <!-- Cargando, sin catálogo, sin coincidencias y error son cuatro cosas distintas. -->
-        <p v-if="placesStatus === 'loading'" role="status" class="text-sm text-gray-600">Cargando lugares…</p>
+        <p v-if="placesStatus === 'loading'" role="status" class="text-sm text-gray-600">{{ t.loadingPlaces }}</p>
         <p v-else-if="placesStatus === 'failed'" class="notice notice--danger">
-          No se pudieron cargar los lugares. Recargá la página.</p>
-        <p v-else-if="places.length === 0" class="text-sm text-gray-600">Todavía no hay lugares en el catálogo.</p>
+          {{ t.placesFailed }}</p>
+        <p v-else-if="places.length === 0" class="text-sm text-gray-600">{{ t.noPlaces }}</p>
         <p v-else-if="filteredPlaces.length === 0" class="text-sm text-gray-600">
-          Ningún lugar coincide con los filtros. Probá con otro nombre, dirección o categoría.</p>
+          <span v-pre>[[#{explore.places.no-match}]]</span></p>
 
         <!-- Armando un plan se agregan varios lugares seguidos: la vuelta queda siempre a la
              vista, con la cuenta de lo que se lleva. -->
         <div v-if="showCreatePlan" class="back-to-plan md:hidden">
           <button type="button" @click="backToPlan" class="btn-app w-full tabular-nums">
-            Volver al plan{{ draftPlaces.length ? ' (' + stopsTotal + ')' : '' }}</button>
+            {{ t.backToPlan(draftPlaces.length) }}</button>
         </div>
       </aside>
 
@@ -366,14 +366,14 @@
         <!-- El detalle es una card superpuesta centrada sobre el mapa (margenes a los
              costados, esquinas redondeadas, cuerpo scrolleable y acción fija abajo); entre md y xl
              reemplaza al panel Planes a la izquierda para dejar mapa útil; desde xl va a la derecha. -->
-        <aside v-if="selectedPlace" id="place-details-aside" role="complementary" :aria-label="'Detalle de ' + selectedPlace.name"
+        <aside v-if="selectedPlace" id="place-details-aside" role="complementary" :aria-label="t.detailOf(selectedPlace.name)"
           class="absolute left-4 right-4 top-1/2 z-[1100] max-h-[75dvh] -translate-y-1/2 rounded-2xl shadow-xl md:left-0 md:right-auto md:top-0 md:bottom-0 md:z-[1050] md:max-h-none md:translate-y-0 md:rounded-none xl:left-auto xl:right-0 xl:z-[1000] flex w-auto md:w-80 max-w-full flex-col overflow-hidden bg-white"
           :style="{ borderLeft: '5px solid ' + categoryColor(selectedPlace.category) }">
           <div class="relative shrink-0">
             <img :src="selectedPlace.imageUrl || '/images/place-placeholder.svg'" :alt="selectedPlace.name"
               @error="onImageError"
               class="h-24 w-full bg-gray-100 object-cover md:h-48" />
-            <button type="button" @click="closeDetails" aria-label="Cerrar el detalle"
+            <button type="button" @click="closeDetails" th:aria-label="#{explore.place.close-detail}"
               class="cover-action absolute right-3 top-3">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -403,14 +403,14 @@
               <div v-if="selectedPlace.openingHours" class="flex gap-2">
                 <span class="mt-0.5 shrink-0 text-gray-600" v-html="lucideIcon('Clock')"></span>
                 <div>
-                  <dt class="sr-only">Horarios</dt>
+                  <dt v-pre class="sr-only">[[#{explore.place.hours}]]</dt>
                   <dd class="whitespace-pre-line">{{ readableHours(selectedPlace.openingHours) }}</dd>
                 </div>
               </div>
               <div v-if="selectedPlace.phone" class="flex items-center gap-2">
                 <span class="shrink-0 text-gray-600" v-html="lucideIcon('Phone')"></span>
                 <div>
-                  <dt class="sr-only">Teléfono</dt>
+                  <dt v-pre class="sr-only">[[#{explore.place.phone}]]</dt>
                   <dd>
                     <a :href="telHref(selectedPlace.phone)"
                       class="link link--alone inline-block py-1">
@@ -423,7 +423,7 @@
               <div v-if="websiteHref(selectedPlace.website)" class="flex items-center gap-2">
                 <span class="shrink-0 text-gray-600" v-html="lucideIcon('Globe')"></span>
                 <div class="min-w-0">
-                  <dt class="sr-only">Sitio web</dt>
+                  <dt v-pre class="sr-only">[[#{explore.place.website}]]</dt>
                   <dd>
                     <a :href="websiteHref(selectedPlace.website)" target="_blank"
                       rel="noopener noreferrer"
@@ -441,11 +441,11 @@
               <div v-if="directionsUrl(selectedPlace)" class="flex items-center gap-2">
                 <span class="shrink-0 text-gray-600" v-html="lucideIcon('Navigation')"></span>
                 <div class="min-w-0">
-                  <dt class="sr-only">Cómo llegar</dt>
+                  <dt v-pre class="sr-only">[[#{explore.place.directions}]]</dt>
                   <dd>
                     <a :href="directionsUrl(selectedPlace)"
                       target="_blank" rel="noopener noreferrer"
-                      class="link link--alone inline-block py-1">Cómo llegar</a>
+                      class="link link--alone inline-block py-1"><span v-pre>[[#{explore.place.directions}]]</span></a>
                   </dd>
                 </div>
               </div>
@@ -458,43 +458,43 @@
                  planes publicos que lo incluyen. Fuera del <dl> para que aparezca
                  aunque el lugar no tenga horarios, telefono, web ni coordenadas. -->
             <a :href="'/places/' + selectedPlace.id"
-              class="link link--alone self-start py-1 text-sm font-medium">Ver ficha</a>
+              class="link link--alone self-start py-1 text-sm font-medium">{{ t.viewPage }}</a>
           </div>
           <!-- Picker de plan inline en el panel de detalle: select + boton, sin
                modal. Queda fijo al pie del panel para que no se corte en celular. -->
           <div v-if="isLogged" class="flex shrink-0 flex-col gap-2 border-t border-gray-100 bg-white px-5 py-3">
               <template v-if="showCreatePlan">
-                <p v-if="stopsOf(selectedPlace).length" class="notice notice--ok">Ya está en {{ stopsLabel(selectedPlace) }} del plan que estás creando.</p>
-                <p v-else class="text-sm text-gray-600">Se agregará al plan que estás creando.</p>
+                <p v-if="stopsOf(selectedPlace).length" class="notice notice--ok">{{ t.alreadyInDraft(stopsOf(selectedPlace)) }}</p>
+                <p v-else class="text-sm text-gray-600"><span v-pre>[[#{explore.picker.new-plan-note}]]</span></p>
                 <button type="button" @click="addToDraft(selectedPlace)"
                   class="btn-app btn-app--sm" :class="{ 'btn-app--neutral': stopsOf(selectedPlace).length }">
-                  {{ stopsOf(selectedPlace).length ? 'Agregar otra vez' : 'Agregar al plan' }}
+                  {{ stopsOf(selectedPlace).length ? t.addAgain : t.addToPlan }}
                 </button>
               </template>
               <template v-else-if="availablePlans.length">
-                <label for="plan-picker" class="field-label mb-0!">Plan</label>
+                <label v-pre for="plan-picker" class="field-label mb-0!">[[#{explore.picker.plan}]]</label>
                 <select id="plan-picker" v-model="planPickId" :disabled="planBusy"
                   class="field field--sm w-auto!">
                   <option v-for="plan in availablePlans" :key="plan.id" :value="plan.id"
                     :disabled="planContainsPlace(plan)">
-                    {{ planContainsPlace(plan) ? plan.name + ' (ya contiene el lugar)' : plan.name }}
+                    {{ planContainsPlace(plan) ? t.alreadyHasPlace(plan.name) : plan.name }}
                   </option>
                 </select>
                 <button type="button" @click="addSelectedToPlan" :disabled="planBusy || !planPickId"
-                  aria-label="Agregar al plan"
+                  th:aria-label="#{explore.picker.add}"
                   class="btn-app btn-app--sm">
-                  <span v-if="!planBusy">Agregar al plan</span>
-                  <span v-else>Agregando…</span>
+                  <span v-if="!planBusy">{{ t.addToPlan }}</span>
+                  <span v-else>{{ t.adding }}</span>
                 </button>
               </template>
               <template v-else>
-                <p class="text-sm text-gray-600">Todavía no tenés planes. Creá uno para agregar este lugar.</p>
+                <p v-pre class="text-sm text-gray-600">[[#{explore.picker.no-plans}]]</p>
                 <!-- "Crear un plan", no "Crear plan": este texto vive dentro del panel de
                      detalle y un has-text('Crear plan') genérico lo matchearía junto al
                      botón del sidebar y el submit del wizard (strict mode en los e2e). -->
                 <button type="button" ref="createFromDetailButton" @click="openCreatePlan"
                   class="btn-app btn-app--sm">
-                  Crear un plan
+                  <span v-pre>[[#{explore.picker.create-plan}]]</span>
                 </button>
               </template>
               <p v-if="planMessage && !showCreatePlan" role="status"
@@ -503,13 +503,13 @@
         </aside>
 
         <!-- Plans discovery: en mobile se despliega desde la tab Planes; en desktop es sidebar. -->
-        <aside v-if="!showCreatePlan" id="plans-aside" role="complementary" aria-label="Planes"
+        <aside v-if="!showCreatePlan" id="plans-aside" role="complementary" th:aria-label="#{explore.plans.title}"
           :inert="plansCovered ? '' : null"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] max-h-[35dvh] md:max-h-none flex w-auto md:w-80 max-w-full flex-col gap-4 overflow-y-auto overscroll-contain bg-white p-5 shadow-xl">
           <div class="flex shrink-0 items-center justify-between">
-            <h2 class="text-xl font-semibold text-gray-900">Planes</h2>
+            <h2 v-pre class="text-xl font-semibold text-gray-900">[[#{explore.plans.title}]]</h2>
             <!-- Cierra el desplegable (tilda tab-none del grupo de pestañas); solo en mobile. -->
-            <label for="tab-none" title="Cerrar el panel"
+            <label for="tab-none" th:title="#{explore.panel.close}"
               class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 md:hidden">
               <svg class="h-5 w-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -517,19 +517,19 @@
               </svg>
             </label>
           </div>
-          <input v-model="plansQuery" type="search" placeholder="Buscar planes públicos"
-            aria-label="Buscar planes públicos"
+          <input v-model="plansQuery" type="search" th:placeholder="#{explore.plans.search}"
+            th:aria-label="#{explore.plans.search}"
             class="field field--sm" />
           <!-- Sin sesión el "+" no abre el wizard: manda al login y vuelve
                con la creación abierta (mismo patrón que el CTA anónimo de la vista pública, T_PVP_007).
                Con sesión sigue abriendo la creación. th:if es server-side (guide-js R3). -->
-          <a th:if="${!isLogged}" th:href="@{/auth/login(redirect='/explore?create')}"
+          <a v-pre th:if="${!isLogged}" th:href="@{/auth/login(redirect='/explore?create')}"
             class="btn-app btn-app--sm">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
-            Crear plan
+            [[#{explore.wizard.create}]]
           </a>
           <button th:if="${isLogged}" type="button" ref="createPlanButton" @click="openCreatePlan"
             class="btn-app btn-app--sm">
@@ -537,9 +537,9 @@
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
-            Crear plan
+            <span v-pre>[[#{explore.wizard.create}]]</span>
           </button>
-          <h3 class="text-base font-semibold text-gray-900">Próximos planes públicos</h3>
+          <h3 v-pre class="text-base font-semibold text-gray-900">[[#{explore.plans.upcoming}]]</h3>
           <ul class="flex flex-col gap-3">
             <li v-for="plan in filteredPlans" :key="plan.id" class="relative">
               <!-- Toggle de Guardados del sidebar. Vue renderiza las cards, asi que el
@@ -553,7 +553,7 @@
                      montado por Vue comparte igual que los server-rendered. -->
                 <button type="button" data-share-plan
                   :data-share-url="'/plans/' + plan.id + '/public'"
-                  :aria-label="'Compartir ' + plan.name" title="Compartir plan"
+                  :aria-label="t.sharePlanOf(plan.name)" th:title="#{explore.plans.share}"
                   class="cover-action">
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>
                 </button>
@@ -562,7 +562,7 @@
                   :disabled="plan.bookmarking === true"
                   :aria-busy="plan.bookmarking ? 'true' : 'false'"
                   :aria-pressed="plan.bookmarked ? 'true' : 'false'"
-                  :aria-label="'Guardar ' + plan.name" title="Guardados"
+                  :aria-label="t.savePlanOf(plan.name)" th:title="#{explore.plans.saved}"
                   class="cover-action"
                   data-bookmark-toggle="true" :data-bookmarked="plan.bookmarked ? 'true' : 'false'">
                   <svg v-if="plan.bookmarked" data-bookmark-icon="filled" class="h-4 w-4"
@@ -584,14 +584,14 @@
                      se partia en dos lineas dentro del sidebar de 320px. Sin sesion hay un solo
                      boton y el titulo recupera ese ancho. -->
                 <h4 :class="isLogged ? 'pr-20' : 'pr-10'" class="max-[20rem]:pt-10 max-[20rem]:pr-0! line-clamp-2 break-words text-base font-medium text-gray-900">{{ plan.name }}</h4>
-                <p class="text-xs text-gray-600">{{ plan.eventDay || 'Sin fecha' }} &middot; {{ plan.placeCount }} {{ plan.placeCount === 1 ? 'lugar' : 'lugares' }}</p>
+                <p class="text-xs text-gray-600">{{ plan.eventDay || t.noDate }} &middot; {{ t.places(plan.placeCount) }}</p>
                 <!-- Indicador read-only del agregado: la version Vue
                      del fragment components/rating :: indicator, con los mismos estilos de
                      base.html. Solo lectura: el voto vive en la vista del plan. Sin
                      calificaciones no se muestra, igual que en /for-you. -->
                 <p v-if="plan.ratingAverage != null" class="rating-line mt-1 flex max-[20rem]:flex-wrap items-center gap-1.5">
                   <span class="relative inline-block select-none leading-none" role="img"
-                    :aria-label="'Puntuación ' + plan.ratingAverage.toFixed(1).replace('.', ',') + ' de 5, con ' + plan.ratingCount + (plan.ratingCount === 1 ? ' calificación' : ' calificaciones')">
+                    :aria-label="t.ratingLabel(plan.ratingAverage, plan.ratingCount)">
                     <span class="rating-stars-base text-base" aria-hidden="true">
                       <svg v-for="s in 5" :key="s" xmlns="http://www.w3.org/2000/svg" class="star-glyph" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.868 2.884c-.321-.772-1.415-.772-1.736 0l-1.83 4.401-4.753.381c-.833.067-1.171 1.107-.536 1.651l3.62 3.102-1.106 4.637c-.194.813.691 1.456 1.405 1.02L10 15.591l4.069 2.485c.713.436 1.598-.207 1.404-1.02l-1.106-4.637 3.62-3.102c.635-.544.297-1.584-.536-1.65l-4.752-.382-1.831-4.401Z"/></svg>
                     </span>
@@ -601,22 +601,21 @@
                     </span>
                   </span>
                   <span class="text-xs whitespace-nowrap">
-                    <strong class="text-gray-700">{{ plan.ratingAverage.toFixed(1).replace('.', ',') }}</strong> <span aria-hidden="true">&middot;</span>
-                    {{ plan.ratingCount }}
-                    {{ plan.ratingCount === 1 ? 'calificación' : 'calificaciones' }}
+                    <strong class="text-gray-700">{{ t.average(plan.ratingAverage) }}</strong> <span aria-hidden="true">&middot;</span>
+                    {{ t.ratings(plan.ratingCount) }}
                   </span>
                 </p>
                 <p class="mt-1 text-sm text-gray-600 line-clamp-2">{{ plan.description }}</p>
               </a>
             </li>
           </ul>
-          <p v-if="plansStatus === 'loading'" role="status" class="text-sm text-gray-600">Cargando planes…</p>
+          <p v-if="plansStatus === 'loading'" role="status" class="text-sm text-gray-600"><span v-pre>[[#{explore.plans.loading}]]</span></p>
           <p v-else-if="plansStatus === 'failed'" role="alert" class="notice notice--danger">
-            No se pudieron cargar los planes públicos. Recargá la página.</p>
+            <span v-pre>[[#{explore.plans.failed}]]</span></p>
           <p v-else-if="publicPlans.length === 0" class="text-sm text-gray-600">
-            Todavía no hay planes públicos próximos.</p>
+            <span v-pre>[[#{explore.plans.empty}]]</span></p>
           <p v-else-if="filteredPlans.length === 0" class="text-sm text-gray-600">
-            Ningún plan coincide con la búsqueda. Probá con otro nombre.</p>
+            <span v-pre>[[#{explore.plans.no-match}]]</span></p>
         </aside>
 
         <!-- Create plan: replaces the Planes aside in place, leaving the map interactive -->
@@ -624,9 +623,9 @@
           :inert="plansCovered ? '' : null"
           class="invisible pointer-events-none translate-y-4 opacity-0 transition-[opacity,transform] duration-200 group-has-[#tab-plans:checked]:visible group-has-[#tab-plans:checked]:pointer-events-auto group-has-[#tab-plans:checked]:translate-y-0 group-has-[#tab-plans:checked]:opacity-100 md:visible md:pointer-events-auto md:translate-y-0 md:opacity-100 absolute inset-x-0 bottom-12 md:top-0 md:right-auto md:bottom-0 z-[1040] wizard-sheet flex w-auto md:w-80 max-w-full flex-col overflow-y-auto md:overflow-hidden bg-white p-5 shadow-xl">
           <div class="flex items-center justify-between gap-2">
-            <h2 id="create-plan-title" class="text-xl font-semibold text-gray-900">Crear plan</h2>
-            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums max-[15rem]:hidden!">{{ stopsTotal }}</span>
-            <button type="button" @click="requestCloseCreatePlan" :disabled="creatingPlan" aria-label="Cerrar el formulario"
+            <h2 v-pre id="create-plan-title" class="text-xl font-semibold text-gray-900">[[#{explore.wizard.create}]]</h2>
+            <span v-if="draftPlaces.length" id="draft-count" class="badge-app badge-app--info ml-auto tabular-nums max-[15rem]:hidden!">{{ t.stops(draftPlaces.length) }}</span>
+            <button type="button" @click="requestCloseCreatePlan" :disabled="creatingPlan" th:aria-label="#{explore.wizard.close}"
               class="btn-app btn-app--quiet btn-app--icon btn-app--sm shrink-0">
               <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round">
@@ -635,15 +634,14 @@
             </button>
           </div>
             <div class="mb-4 mt-2" aria-live="polite">
-              <p class="mb-2 text-sm text-gray-600">Paso {{ planStep }} de 3:
-                {{ planStep === 1 ? 'Datos del plan' : planStep === 2 ? 'Lugares' : 'Privacidad y permisos' }}</p>
+              <p class="mb-2 text-sm text-gray-600">{{ t.step(planStep) }}</p>
               <div class="flex gap-2">
                 <span class="plan-step-bar" :class="{ 'is-done': planStep >= 1 }"></span>
                 <span class="plan-step-bar" :class="{ 'is-done': planStep >= 2 }"></span>
                 <span class="plan-step-bar" :class="{ 'is-done': planStep >= 3 }"></span>
               </div>
             </div>
-            <p v-if="draftError" class="notice notice--danger mb-4" role="alert">No se creó el plan. {{ draftError }}. Lo que cargaste sigue acá.</p>
+            <p v-if="draftError" class="notice notice--danger mb-4" role="alert">{{ t.draftRejected(draftError) }}</p>
             <div v-if="draftNotes.length" id="draft-notes" class="notice mb-4 flex flex-col gap-1">
               <p v-for="note in draftNotes" :key="note">{{ note }}</p>
             </div>
@@ -662,19 +660,18 @@
                        que se apretó desaparece y el foco caía al body. Ahora pasa al paso nuevo.
                        Sin anillo propio: es un destino de lectura, no un control. -->
                   <!-- Step 1 -->
-                  <div role="group" aria-label="Datos del plan" tabindex="-1"
+                  <div role="group" th:aria-label="#{explore.wizard.details}" tabindex="-1"
                     class="w-1/3 shrink-0 overflow-y-auto px-1 outline-none!" :inert="planStep !== 1 ? '' : null">
                     <div>
-                      <label for="plan-name" class="field-label">Nombre del
-                        plan</label>
+                      <label v-pre for="plan-name" class="field-label">[[#{explore.wizard.name}]]</label>
                       <input type="text" id="plan-name" name="name" required ref="planNameInput"
-                        maxlength="255" pattern=".*\S.*" title="El nombre no puede ser solo espacios"
-                        placeholder="Ej: Salida por Buenos Aires"
+                        maxlength="255" pattern=".*\S.*" th:title="#{explore.wizard.name.title}"
+                        th:placeholder="#{explore.wizard.name.placeholder}"
                         class="field" />
                     </div>
                     <div class="mt-4">
-                      <label for="plan-description"
-                        class="field-label">Descripción</label>
+                      <label v-pre for="plan-description"
+                        class="field-label">[[#{explore.wizard.description}]]</label>
                       <textarea id="plan-description" name="description" rows="4" maxlength="2048"
                         class="field max-md:h-18"></textarea>
                     </div>
@@ -682,49 +679,46 @@
                          se ve entero. -->
                     <div class="mt-4 flex flex-wrap gap-x-3 gap-y-4 md:flex-col">
                       <div class="min-w-0 flex-[1_1_8.5rem] md:flex-none">
-                        <label for="plan-date" class="field-label">Fecha</label>
+                        <label v-pre for="plan-date" class="field-label">[[#{explore.wizard.date}]]</label>
                         <input type="date" id="plan-date" name="eventDate" required v-model="planDate"
                           th:attr="min=${today}"
                           class="field" />
                       </div>
                       <div class="min-w-0 flex-[1_1_8.5rem] md:flex-none">
-                        <label for="plan-start-time" class="field-label">Hora
-                          de inicio</label>
+                        <label v-pre for="plan-start-time" class="field-label">[[#{explore.wizard.start-time}]]</label>
                         <input type="time" id="plan-start-time" name="eventTime" step="300"
                           v-model="planStartTime"
                           class="field" />
                       </div>
                     </div>
                     <div class="mt-4">
-                      <label for="plan-transport"
-                        class="field-label">Cómo se trasladan</label>
+                      <label v-pre for="plan-transport"
+                        class="field-label">[[#{explore.wizard.transport}]]</label>
                       <select id="plan-transport" name="transportMode" v-model="planTransportMode"
                         class="field">
-                        <option value="WALK">A pie</option>
-                        <option value="BIKE">Bicicleta</option>
-                        <option value="BUS">Colectivo</option>
-                        <option value="CAR">Auto</option>
+                        <option v-pre value="WALK">[[#{explore.wizard.transport.walk}]]</option>
+                        <option v-pre value="BIKE">[[#{explore.wizard.transport.bike}]]</option>
+                        <option v-pre value="BUS">[[#{explore.wizard.transport.bus}]]</option>
+                        <option v-pre value="CAR">[[#{explore.wizard.transport.car}]]</option>
                       </select>
                     </div>
 
                   </div>
 
                   <!-- Step 2 -->
-                  <div role="group" aria-label="Lugares" tabindex="-1"
+                  <div role="group" th:aria-label="#{explore.places.title}" tabindex="-1"
                     class="flex w-1/3 shrink-0 flex-col gap-3 overflow-y-auto px-1 outline-none!"
                     :inert="planStep !== 2 ? '' : null">
                     <p v-if="draftPlaces.length === 0" class="notice">
-                      <span class="max-md:hidden">Agregá lugares con el botón + del panel Lugares.</span>
-                      <span class="md:hidden">Todavía no hay lugares en el plan.</span>
-                      El horario de cada parada se
-                      calcula solo a partir de la fecha, la hora de inicio y el modo de traslado.</p>
+                      <span v-pre class="max-md:hidden">[[#{explore.wizard.add-hint}]]</span>
+                      <span v-pre class="md:hidden">[[#{explore.wizard.no-places}]]</span> <span v-pre>[[#{explore.wizard.schedule-hint}]]</span></p>
                     <button type="button" @click="goToPlaces" class="btn-app shrink-0 md:hidden!"
                       :class="{ 'btn-app--neutral': draftPlaces.length }">
                       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M5 12h14" />
                         <path d="M12 5v14" />
                       </svg>
-                      Agregar lugares
+                      <span v-pre>[[#{explore.wizard.add-places}]]</span>
                     </button>
 
                     <div v-for="group in dayGroups" :key="group.dayIndex" class="flex flex-col gap-2">
@@ -741,7 +735,7 @@
                             <div class="flex items-start gap-2 max-[20rem]:flex-wrap">
                               <span class="stop-number">{{ stop.order }}</span>
                               <span class="min-w-0 flex-1 break-words py-1.5 text-sm font-medium text-gray-900 max-[20rem]:order-1 max-[20rem]:basis-full">{{ stop.item.place.name }}</span>
-                              <button type="button" @click="removeDraft(stop.index)" :aria-label="'Quitar ' + stop.item.place.name"
+                              <button type="button" @click="removeDraft(stop.index)" :aria-label="t.removeStop(stop.item.place.name)"
                                 class="btn-app btn-app--quiet btn-app--icon btn-app--sm -mr-1 -mt-0.5 shrink-0 max-[20rem]:ml-auto pointer-coarse:-mt-1.5 pointer-coarse:-mr-2">
                                 <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -754,14 +748,14 @@
                                 {{ categoryLabel(stop.item.place.category) }} · <span class="whitespace-nowrap">{{ stop.timeRange }}</span> · <span class="whitespace-nowrap">{{ stop.duration }}</span></p>
                               <div class="-mr-1 ml-auto flex shrink-0">
                                 <button type="button" @click="moveDraft(stop.index, -1, $event)" :disabled="stop.index === 0"
-                                  :aria-label="'Subir ' + stop.item.place.name" class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
+                                  :aria-label="t.moveUp(stop.item.place.name)" class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
                                   <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 19V5M5 12l7-7 7 7" />
                                   </svg>
                                 </button>
                                 <button type="button" @click="moveDraft(stop.index, 1, $event)"
-                                  :disabled="stop.index === draftPlaces.length - 1" :aria-label="'Bajar ' + stop.item.place.name"
+                                  :disabled="stop.index === draftPlaces.length - 1" :aria-label="t.moveDown(stop.item.place.name)"
                                   class="btn-app btn-app--quiet btn-app--icon btn-app--sm">
                                   <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -771,8 +765,8 @@
                               </div>
                             </div>
                             <input type="text" v-model="stop.item.description"
-                              :name="'places[' + stop.index + '].description'" placeholder="Nota (opcional)" maxlength="255"
-                              :aria-label="'Nota de ' + stop.item.place.name"
+                              :name="'places[' + stop.index + '].description'" th:placeholder="#{explore.wizard.note}" maxlength="255"
+                              :aria-label="t.noteOf(stop.item.place.name)"
                               class="field field--sm mt-2" />
                           </div>
                           <!-- El tramo es UNA linea: selector de modo + input de minutos,
@@ -781,9 +775,9 @@
                           <div v-if="stop.leg" class="ml-7 mt-2 flex items-center gap-2 max-[20rem]:ml-2 max-[20rem]:flex-wrap border-l-2 border-dashed border-gray-300 py-1 pl-4">
                             <select v-model="stop.item.transportModeToNext"
                               :name="'places[' + stop.index + '].transportModeToNext'"
-                              :aria-label="'Cómo van a la siguiente desde ' + stop.item.place.name"
+                              :aria-label="t.legModeFrom(stop.item.place.name)"
                               class="field field--sm w-auto! min-w-0 max-w-full">
-                              <option value="">Según el plan</option>
+                              <option v-pre value="">[[#{explore.wizard.leg.default}]]</option>
                               <option v-for="(label, mode) in transportLabels" :key="mode" :value="mode">{{ label }}</option>
                             </select>
                             <!-- Minutos del tramo a mano: vacío = calculado por
@@ -792,7 +786,7 @@
                             <input type="number" min="1" v-model="stop.item.travelMinutesToNext"
                               :name="'places[' + stop.index + '].travelMinutesToNext'"
                               :placeholder="stop.leg.minutes + ' min'"
-                              :aria-label="'Traslado a la siguiente (min) desde ' + stop.item.place.name"
+                              :aria-label="t.travelMinutesFrom(stop.item.place.name)"
                               class="field field--sm w-24!" />
                           </div>
                         </li>
@@ -800,27 +794,27 @@
                     </div>
 
                     <p v-if="draftPlaces.length > 0" class="text-xs tabular-nums text-gray-600">
-                      {{ stopsTotal }} ·
-                      <template v-if="dayCount > 0">{{ dayCount }} {{ dayCount === 1 ? 'día' : 'días' }} ·</template>
-                      {{ totalDuration }} en lugares</p>
+                      {{ t.stops(draftPlaces.length) }} ·
+                      <template v-if="dayCount > 0">{{ t.days(dayCount) }} ·</template>
+                      {{ t.timeAtPlaces(totalDuration) }}</p>
                   </div>
-                  <div role="group" aria-label="Privacidad y permisos" tabindex="-1"
+                  <div role="group" th:aria-label="#{explore.wizard.privacy}" tabindex="-1"
                     class="w-1/3 shrink-0 overflow-y-auto px-1 outline-none!" :inert="planStep !== 3 || creatingPlan ? '' : null">
-                    <h3 class="text-base font-semibold text-gray-900">Privacidad y permisos</h3>
+                    <h3 v-pre class="text-base font-semibold text-gray-900">[[#{explore.wizard.privacy}]]</h3>
                     <!-- El mismo control que la configuración del plan. -->
                     <div class="visibility-row mt-2 flex min-h-11 flex-wrap items-center gap-x-2">
                       <input type="checkbox" role="switch" id="plan-public" name="isPublic" value="true"
                         class="switch" aria-describedby="visibility-help" />
                       <input type="hidden" name="_isPublic" value="on" />
-                      <label for="plan-public" class="cursor-pointer py-1 text-sm font-medium text-gray-700">Hacer público este plan</label>
-                      <span class="visibility-state--private badge-app" aria-hidden="true">Privado</span>
-                      <span class="visibility-state--public badge-app badge-app--ok" aria-hidden="true">Público</span>
+                      <label for="plan-public" class="cursor-pointer py-1 text-sm font-medium text-gray-700"><span v-pre>[[#{explore.wizard.public}]]</span></label>
+                      <span v-pre class="visibility-state--private badge-app" aria-hidden="true">[[#{explore.wizard.private-badge}]]</span>
+                      <span v-pre class="visibility-state--public badge-app badge-app--ok" aria-hidden="true">[[#{explore.wizard.public-badge}]]</span>
                     </div>
                     <p id="visibility-help" class="mt-2 text-sm text-gray-600" th:insert="~{components/plan-permissions :: visibilityHelp}"></p>
                     <!-- Cerrado: los permisos nacen con sus valores por defecto. restoreDraftStops lo
                          abre si el servidor rechaza algo de adentro. -->
                     <details @toggle="onAdvancedToggle" class="mt-4 border-t border-gray-200 pt-2">
-                      <summary class="-mx-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 pl-1 pr-3 text-sm font-medium text-gray-700">Permisos avanzados</summary>
+                      <summary class="-mx-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 pl-1 pr-3 text-sm font-medium text-gray-700"><span v-pre>[[#{explore.wizard.advanced}]]</span></summary>
                       <div class="mt-2" th:with="visibilityExplained=${true}">
                         <div th:replace="~{components/plan-permissions :: selectors(${defaultPlanSettings}, 'settings.')}"></div>
                       </div>
@@ -837,33 +831,33 @@
 
               <p v-if="createFailure" id="create-failure" role="alert" class="notice notice--danger mt-4">
                 <error-text :text="createFailure.text" :return-to="CREATE_PATH"></error-text>
-                <a v-if="createFailure.url" class="link" :href="createFailure.url">Abrir el plan</a>
+                <a v-if="createFailure.url" class="link" :href="createFailure.url">{{ t.openPlan }}</a>
               </p>
 
               <div class="mt-4 flex flex-wrap justify-end gap-2">
                 <template v-if="planStep === 1">
                   <button type="button" @click="requestCloseCreatePlan"
                     class="btn-app btn-app--neutral">
-                    Cancelar
+                    <span v-pre>[[#{common.cancel}]]</span>
                   </button>
                   <button type="button" @click="nextPlanStep"
                     class="btn-app">
-                    Siguiente
+                    {{ t.next }}
                   </button>
                 </template>
                 <template v-else>
                   <button type="button" @click="previousPlanStep" :disabled="creatingPlan"
                     class="btn-app btn-app--neutral">
-                    Atrás
+                    <span v-pre>[[#{explore.wizard.back}]]</span>
                   </button>
-                  <button v-if="planStep === 2" type="button" @click="nextPlanStep" :disabled="draftPlaces.length === 0" class="btn-app">Siguiente</button>
+                  <button v-if="planStep === 2" type="button" @click="nextPlanStep" :disabled="draftPlaces.length === 0" class="btn-app">{{ t.next }}</button>
                   <button v-if="planStep === 3" type="submit" :disabled="draftPlaces.length === 0 || creatingPlan"
                     class="btn-app">
                     <svg v-if="!creatingPlan && !createFailure?.retry" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M5 12h14" />
                       <path d="M12 5v14" />
                     </svg>
-                    {{ creatingPlan ? 'Creando…' : createFailure?.retry ? 'Probar de nuevo' : 'Crear plan' }}
+                    {{ creatingPlan ? t.creating : createFailure?.retry ? t.retry : t.createPlan }}
                   </button>
                 </template>
               </div>
@@ -879,20 +873,19 @@
           <!-- Tercer estado del grupo: tildado = ninguna tab activa y ambos paneles ocultos.
                Las cruzes de cada panel apuntan aca, porque un radio no se puede destildar con
                su propio label pero si cambiarse por otro del mismo grupo. -->
-          <input type="radio" name="explore-tab" id="tab-none" class="sr-only" aria-label="Solo el mapa" />
+          <input type="radio" name="explore-tab" id="tab-none" class="sr-only" th:aria-label="#{explore.map-only}" />
           <label for="tab-places"
             class="flex flex-1 cursor-pointer items-center justify-center border-r border-gray-200 text-sm font-medium">
             <input type="radio" name="explore-tab" id="tab-places" class="sr-only" />
             <span class="explore-tab">
-              Lugares
+              <span v-pre>[[#{explore.places.title}]]</span>
             </span>
           </label>
           <label for="tab-plans"
             class="flex flex-1 cursor-pointer items-center justify-center text-sm font-medium">
             <input type="radio" name="explore-tab" id="tab-plans" class="sr-only" />
             <span class="explore-tab">
-              Planes
-              <span v-if="draftPlaces.length" class="badge-app badge-app--info ml-1.5 tabular-nums">{{ draftPlaces.length }}<span class="sr-only">{{ draftPlaces.length === 1 ? ' parada' : ' paradas' }}</span></span>
+              <span v-pre>[[#{explore.plans.title}]]</span> <span v-if="draftPlaces.length" class="badge-app badge-app--info ml-1.5 tabular-nums">{{ draftPlaces.length }}<span class="sr-only">{{ ' ' + t.stopWord(draftPlaces.length) }}</span></span>
             </span>
           </label>
         </div>
@@ -902,22 +895,22 @@
            pierde nada, y Escape hace lo mismo que ella (nativo del <dialog>). -->
       <dialog ref="discardDialog" id="discard-draft-dialog" class="plan-modal plan-modal--narrow" role="alertdialog"
         aria-labelledby="discard-draft-title" aria-describedby="discard-draft-summary">
-        <h2 id="discard-draft-title" class="text-lg font-semibold">¿Descartar este plan?</h2>
+        <h2 id="discard-draft-title" class="text-lg font-semibold"><span v-pre>[[#{explore.discard.title}]]</span></h2>
         <p id="discard-draft-summary" class="mt-2 text-gray-700">{{ discardSummary }}</p>
         <div class="mt-6 flex flex-wrap justify-end gap-2">
-          <button type="button" @click="discardDraft" class="btn-app btn-app--danger">Descartar</button>
-          <button type="button" @click="discardDialog.close()" autofocus class="btn-app">Seguir armando</button>
+          <button type="button" @click="discardDraft" class="btn-app btn-app--danger">{{ t.discard }}</button>
+          <button type="button" @click="discardDialog.close()" autofocus class="btn-app"><span v-pre>[[#{explore.discard.keep}]]</span></button>
         </div>
       </dialog>
 
       <!-- El mismo lugar puede ir dos veces (salir y volver), pero nunca por un toque de más. -->
       <dialog ref="repeatDialog" id="repeat-place-dialog" class="plan-modal plan-modal--narrow" role="alertdialog"
         aria-labelledby="repeat-place-title" aria-describedby="repeat-place-summary">
-        <h2 id="repeat-place-title" class="text-lg font-semibold">¿Agregar este lugar otra vez?</h2>
-        <p id="repeat-place-summary" class="mt-2 break-words text-gray-700"><template v-if="repeatPlace">{{ repeatPlace.name }} ya está en {{ stopsLabel(repeatPlace) }}. Si lo agregás de nuevo, va a ser también la parada {{ draftPlaces.length + 1 }}.</template></p>
+        <h2 id="repeat-place-title" class="text-lg font-semibold"><span v-pre>[[#{explore.repeat.title}]]</span></h2>
+        <p id="repeat-place-summary" class="mt-2 break-words text-gray-700"><template v-if="repeatPlace">{{ t.repeatSummary(repeatPlace.name, stopsOf(repeatPlace), draftPlaces.length + 1) }}</template></p>
         <div class="mt-6 flex flex-wrap justify-end gap-2">
-          <button type="button" @click="repeatStop" class="btn-app btn-app--neutral">Agregar otra vez</button>
-          <button type="button" @click="repeatDialog.close()" autofocus class="btn-app">Dejarlo como está</button>
+          <button type="button" @click="repeatStop" class="btn-app btn-app--neutral">{{ t.addAgain }}</button>
+          <button type="button" @click="repeatDialog.close()" autofocus class="btn-app"><span v-pre>[[#{explore.repeat.keep}]]</span></button>
         </div>
       </dialog>
     </div>
@@ -930,6 +923,7 @@
     <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">
     <link rel="modulepreload" th:href="@{/js/lib/category-labels.js}">
     <link rel="modulepreload" th:href="@{/js/texts/categories.js}">
+    <link rel="modulepreload" th:href="@{/js/texts/explore.js}">
     <link rel="modulepreload" th:href="@{/js/lib/dom.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-keyboard.js}">
     <link rel="modulepreload" th:href="@{/js/lib/map-labels.js}">

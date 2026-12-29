@@ -34,10 +34,10 @@ public class PlaceDetailViewTest {
     // sin dialogo. El gate es la sesión (isLogged), no la cantidad de planes: logueado
     // sin planes ofrece crear el primero con el wizard de la página.
     assertThat(html, containsString("id=\"plan-picker\""));
-    assertThat(html, containsString("aria-label=\"Agregar al plan\""));
+    assertThat(html, containsString("th:aria-label=\"#{explore.picker.add}\""));
     assertThat(html, containsString("v-if=\"isLogged\""));
     assertThat(html, containsString("data-is-logged=${isLogged}"));
-    assertThat(html, containsString("Crear un plan"));
+    assertThat(html, containsString("#{explore.picker.create-plan}"));
     // Con el wizard abierto el mismo bloque agrega al plan en proceso.
     assertThat(html, containsString("v-if=\"showCreatePlan\""));
     assertThat(html, containsString("@click=\"addToDraft(selectedPlace)\""));
