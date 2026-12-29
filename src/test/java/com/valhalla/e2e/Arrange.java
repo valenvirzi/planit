@@ -130,6 +130,18 @@ final class Arrange {
   }
 
   /**
+   * Posts any other form of the app, with the fields given as name and value pairs. {@code
+   * formPage} is a page of the current session and {@code expectedPath} a regex.
+   */
+  void post(String formPage, String action, String expectedPath, String... fields) {
+    FormData form = FormData.create();
+    for (int index = 0; index < fields.length; index += 2) {
+      form.set(fields[index], fields[index + 1]);
+    }
+    submit(formPage, action, form, expectedPath);
+  }
+
+  /**
    * Posts a form with the CSRF token of the page that carries it and returns the path it redirects
    * to. A rejected form answers 200 or redirects elsewhere: failing here, with the reason, is what
    * keeps a broken arrange from surfacing later as a baffling assertion.

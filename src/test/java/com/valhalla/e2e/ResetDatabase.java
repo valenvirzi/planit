@@ -7,6 +7,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /** Resets the database to a known state using JDBC directly (no external tools). */
@@ -194,6 +196,75 @@ public class ResetDatabase {
     } catch (SQLException e) {
       throw new IllegalStateException("Could not read the invitation: " + e.getMessage(), e);
     }
+  }
+
+  /** Todo el texto guardado: lo que escribió una persona o vino con el catálogo. */
+  public static List<String> storedTexts() {
+    requireE2eDatabase();
+    String columns =
+      "SELECT table_name, column_name FROM information_schema.columns" +
+      " WHERE table_schema = 'public' AND data_type IN ('character varying', 'text')";
+    try (
+      Connection connection = openConnection();
+      Statement statement = connection.createStatement()
+    ) {
+      List<String> queries = new ArrayList<>();
+      try (ResultSet column = statement.executeQuery(columns)) {
+        while (column.next()) {
+          queries.add("SELECT DISTINCT " + column.getString(2) + " FROM " + column.getString(1));
+        }
+      }
+      List<String> texts = new ArrayList<>();
+      for (String query : queries) {
+        try (ResultSet values = statement.executeQuery(query)) {
+          while (values.next()) {
+            if (values.getString(1) != null) texts.add(values.getString(1));
+          }
+        }
+      }
+      return texts;
+    } catch (SQLException e) {
+      throw new IllegalStateException("Could not read the stored texts: " + e.getMessage(), e);
+    }
+  }
+
+  /** El primer valor de una consulta, con sus {@code ?} puestos en orden. */
+  public static String value(String sql, String... params) {
+    requireE2eDatabase();
+    try (
+      Connection connection = openConnection();
+      PreparedStatement statement = prepare(connection, sql, params);
+      ResultSet found = statement.executeQuery()
+    ) {
+      if (!found.next()) throw new IllegalStateException("No row for: " + sql);
+      return found.getString(1);
+    } catch (SQLException e) {
+      throw new IllegalStateException("Could not read: " + e.getMessage(), e);
+    }
+  }
+
+  /** Para dejar un estado que la app no permite armar, como un plan que ya pasó. */
+  public static void update(String sql, String... params) {
+    requireE2eDatabase();
+    try (
+      Connection connection = openConnection();
+      PreparedStatement statement = prepare(connection, sql, params)
+    ) {
+      if (statement.executeUpdate() == 0) {
+        throw new IllegalStateException("No row changed by: " + sql);
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException("Could not update: " + e.getMessage(), e);
+    }
+  }
+
+  private static PreparedStatement prepare(Connection connection, String sql, String... params)
+    throws SQLException {
+    PreparedStatement statement = connection.prepareStatement(sql);
+    for (int index = 0; index < params.length; index++) {
+      statement.setString(index + 1, params[index]);
+    }
+    return statement;
   }
 
   /**
