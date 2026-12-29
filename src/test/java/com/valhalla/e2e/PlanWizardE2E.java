@@ -546,7 +546,7 @@ public class PlanWizardE2E extends E2eBase {
     page.unroute("**/api/places");
     page.route("**/api/places", Route::abort);
     page.reload();
-    page.getByLabel("Cerrar aviso").click();
+    page.locator(".explore-error").getByLabel("Cerrar aviso").click();
     assertThat(notice).hasText("No se pudieron cargar los lugares. Recargá la página.");
     page.setViewportSize(1280, 800);
     assertThat(notice).isHidden();
