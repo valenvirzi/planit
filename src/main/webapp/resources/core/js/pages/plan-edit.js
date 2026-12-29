@@ -9,6 +9,7 @@
  * tipeado, y todo sigue sin guardar.
  */
 import { el } from '../lib/dom.js';
+import t from '../texts/plan-form.js';
 
 const page = document.getElementById('plan-edit');
 const notice = document.getElementById('plan-edit-unsaved');
@@ -105,7 +106,7 @@ const showUnsaved = (withNotice) => {
   shown = ids;
   notice.hidden = dirtyForms.length === 0;
   notice.replaceChildren(
-    el('p', { class: 'font-semibold', text: 'Todavía hay cambios sin guardar en:' }),
+    el('p', { class: 'font-semibold', text: t.unsavedIntro }),
     el('ul', { class: 'mt-1 flex flex-wrap gap-x-4' }, dirtyForms.map((form) =>
       el('li', { class: 'min-w-0' }, el('a', {
         class: 'link inline-flex min-h-11 items-center break-words',

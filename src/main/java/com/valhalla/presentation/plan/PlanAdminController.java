@@ -15,6 +15,7 @@ import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.planplace.PlanPlaceService;
 import com.valhalla.domain.planplace.PlanPlaceUpdate;
 import com.valhalla.domain.user.User;
+import com.valhalla.language.Texts;
 import com.valhalla.presentation.shared.AdminList;
 import com.valhalla.presentation.shared.ListReturn;
 import jakarta.validation.Valid;
@@ -83,34 +84,6 @@ public class PlanAdminController {
   private static final String ATTR_REJECTED_STOP = "rejectedStop";
   private static final String ATTR_STOP_ERROR = "stopError";
   private static final String ATTR_INVITATION_ERROR = "invitationError";
-  private static final String ERROR_INVALID_DATA =
-    "Revisá los datos del plan: hay campos vacíos o inválidos.";
-
-  /** Etiquetas en castellano de los modos de traslado (los mismos que el alta del usuario). */
-  private static final Map<TransportMode, String> TRANSPORT_LABELS = new EnumMap<>(
-    Map.of(
-      TransportMode.WALK,
-      "A pie",
-      TransportMode.BIKE,
-      "Bicicleta",
-      TransportMode.BUS,
-      "Colectivo",
-      TransportMode.CAR,
-      "Auto"
-    )
-  );
-
-  /** Los mismos textos que los selectores de components/plan-permissions.html. */
-  private static final Map<PlanPermission, String> PERMISSION_LABELS = new EnumMap<>(
-    Map.of(
-      PlanPermission.OWNER,
-      "Solo dueño",
-      PlanPermission.EDITORS,
-      "Dueño y editores",
-      PlanPermission.PARTICIPANTS,
-      "Todos los participantes"
-    )
-  );
 
   private final PlanService planService;
   private final PlanPlaceService planPlaceService;
@@ -191,7 +164,7 @@ public class PlanAdminController {
     draft.getSettings().setInviteByEmail(settings.getInviteByEmail());
     draft.getSettings().setAutoSchedule(autoSchedule);
     Plan created = planService.createAdminPlan(draft);
-    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), "Plan creado.");
+    return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), Texts.get("plan-form.admin.created"));
   }
 
   @GetMapping("/{id}/edit")
@@ -225,7 +198,10 @@ public class PlanAdminController {
       return renderFormWithError(planForm, true, exception.getMessage(), id);
     }
     PlanDateMove move = planService.updateAnyPlan(id, changes, authentication.getName());
-    return confirmed(editOf(id), PlanDateMoveNotice.after("Plan actualizado.", move));
+    return confirmed(
+      editOf(id),
+      PlanDateMoveNotice.after(Texts.get("plan-form.admin.updated"), move)
+    );
   }
 
   /** Alterna el estado y vuelve al listado con el resultado como toast. */
@@ -243,14 +219,14 @@ public class PlanAdminController {
     }
     return confirmed(
       ListReturn.to(REDIRECT_PLANS),
-      active ? "Plan activado." : "Plan desactivado."
+      Texts.get(active ? "plan-form.admin.activated" : "plan-form.admin.deactivated")
     );
   }
 
   @RequestMapping(value = "/{id}/delete", method = { RequestMethod.POST, RequestMethod.DELETE })
   public ModelAndView deletePlan(@PathVariable UUID id) {
     planService.deleteAnyPlan(id);
-    return confirmed(ListReturn.to(REDIRECT_PLANS), "Plan eliminado.");
+    return confirmed(ListReturn.to(REDIRECT_PLANS), Texts.get("plan-form.admin.deleted"));
   }
 
   /** Solo lectura: el detalle no tiene formularios, la edicion vive en el edit. */
@@ -261,8 +237,8 @@ public class PlanAdminController {
     // getAnyPlan calienta participantes, editores y lugares dentro de su transaccion.
     model.put(ATTR_PLAN, plan);
     model.put("legMinutes", legMinutes(plan));
-    model.put(ATTR_TRANSPORT_LABELS, TRANSPORT_LABELS);
-    model.put(ATTR_PERMISSION_LABELS, PERMISSION_LABELS);
+    model.put(ATTR_TRANSPORT_LABELS, transportLabels());
+    model.put(ATTR_PERMISSION_LABELS, permissionLabels());
     return new ModelAndView(VIEW_PLAN_DETAIL, model);
   }
 
@@ -273,7 +249,7 @@ public class PlanAdminController {
     @RequestParam String role
   ) {
     planService.changeParticipantRoleAny(id, participantEmail, role);
-    return confirmed(editOf(id), "Rol actualizado.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.role-updated"));
   }
 
   @PostMapping("/{id}/participants/remove")
@@ -283,7 +259,7 @@ public class PlanAdminController {
     Authentication authentication
   ) {
     planService.removeParticipantAny(id, participantEmail, authentication.getName());
-    return confirmed(editOf(id), "Participante eliminado del plan.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.participant-removed"));
   }
 
   /**
@@ -299,7 +275,7 @@ public class PlanAdminController {
   ) {
     try {
       planService.inviteParticipantAny(id, participantEmail, role);
-      return confirmed(editOf(id), "Invitación enviada.");
+      return confirmed(editOf(id), Texts.get("plan-form.admin.invitation-sent"));
     } catch (IllegalArgumentException exception) {
       redirectAttributes.addFlashAttribute(ATTR_INVITATION_ERROR, exception.getMessage());
       redirectAttributes.addFlashAttribute("invitedEmail", participantEmail);
@@ -318,7 +294,7 @@ public class PlanAdminController {
     @RequestParam(defaultValue = "false") boolean autoSchedule
   ) {
     planService.updateAnySettings(id, handleRequests, inviteInternal, inviteByEmail, autoSchedule);
-    return confirmed(editOf(id), "Configuración guardada.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.settings-saved"));
   }
 
   @RequestMapping(
@@ -328,7 +304,7 @@ public class PlanAdminController {
   public ModelAndView removePlace(@PathVariable UUID id, @PathVariable UUID placeId) {
     Plan plan = planService.getAnyPlan(id);
     planPlaceService.removePlaceFromPlan(id, placeId, ownerEmail(plan));
-    return confirmed(editOf(id), "Lugar quitado del plan.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.place-removed"));
   }
 
   /** Alta de lugar desde el mapa del edit (el picker postea el id del catalogo). */
@@ -336,7 +312,7 @@ public class PlanAdminController {
   public ModelAndView addPlace(@PathVariable UUID id, @RequestParam UUID placeId) {
     Plan plan = planService.getAnyPlan(id);
     planPlaceService.addPlaceToPlan(id, placeId, ownerEmail(plan));
-    return confirmed(editOf(id), "Lugar agregado al plan.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.place-added"));
   }
 
   @PostMapping("/{id}/places/{placeId}/move-up")
@@ -381,7 +357,7 @@ public class PlanAdminController {
       redirectAttributes.addFlashAttribute(ATTR_STOP_ERROR, exception.getMessage());
       return new ModelAndView(editOf(id));
     }
-    return confirmed(editOf(id), "Parada actualizada.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.stop-updated"));
   }
 
   /**
@@ -400,9 +376,9 @@ public class PlanAdminController {
     if (index >= 0 && target >= 0 && target < entryIds.size()) {
       Collections.swap(entryIds, index, target);
       planPlaceService.reorderPlaces(id, entryIds, ownerEmail(plan));
-      return confirmed(editOf(id), "Orden actualizado.");
+      return confirmed(editOf(id), Texts.get("plan-form.admin.order-updated"));
     }
-    return confirmed(editOf(id), "La parada ya está en el extremo.");
+    return confirmed(editOf(id), Texts.get("plan-form.admin.stop-at-edge"));
   }
 
   /** La edición del plan, que sigue sabiendo a qué parte del listado volver. */
@@ -448,7 +424,26 @@ public class PlanAdminController {
       .filter(fieldError -> !fieldError.isBindingFailure())
       .findFirst()
       .map(FieldError::getDefaultMessage)
-      .orElse(ERROR_INVALID_DATA);
+      .orElseGet(() -> Texts.get("plan-form.admin.invalid"));
+  }
+
+  /** Etiquetas de los modos de traslado en el idioma del pedido. */
+  private static Map<TransportMode, String> transportLabels() {
+    Map<TransportMode, String> labels = new EnumMap<>(TransportMode.class);
+    labels.put(TransportMode.WALK, Texts.get("plan-form.transport.walk"));
+    labels.put(TransportMode.BIKE, Texts.get("plan-form.transport.bike"));
+    labels.put(TransportMode.BUS, Texts.get("plan-form.transport.bus"));
+    labels.put(TransportMode.CAR, Texts.get("plan-form.transport.car"));
+    return labels;
+  }
+
+  /** Los mismos textos que los selectores de components/plan-permissions.html. */
+  private static Map<PlanPermission, String> permissionLabels() {
+    Map<PlanPermission, String> labels = new EnumMap<>(PlanPermission.class);
+    labels.put(PlanPermission.OWNER, Texts.get("plan-form.permissions.owner"));
+    labels.put(PlanPermission.EDITORS, Texts.get("plan-form.permissions.editors"));
+    labels.put(PlanPermission.PARTICIPANTS, Texts.get("plan-form.permissions.participants"));
+    return labels;
   }
 
   /** El dueño también participa, igual que en la vista pública. */
@@ -475,7 +470,7 @@ public class PlanAdminController {
     Map<String, Object> model = new ModelMap();
     model.put(ATTR_PLAN_FORM, form);
     model.put(ATTR_IS_EDIT, false);
-    model.put(ATTR_TRANSPORT_LABELS, TRANSPORT_LABELS);
+    model.put(ATTR_TRANSPORT_LABELS, transportLabels());
     model.put(ATTR_DEFAULT_SETTINGS, new PlanSettings());
     model.put(ATTR_TODAY, PlanDiscovery.today(this.clock));
     model.put(ATTR_ERROR, error);
@@ -486,7 +481,7 @@ public class PlanAdminController {
     Map<String, Object> model = new ModelMap();
     model.put(ATTR_PLAN_FORM, form);
     model.put(ATTR_IS_EDIT, true);
-    model.put(ATTR_TRANSPORT_LABELS, TRANSPORT_LABELS);
+    model.put(ATTR_TRANSPORT_LABELS, transportLabels());
     model.put(ATTR_PLAN_ID, plan.getId());
     // Las secciones de participantes, lugares y settings leen el plan directo.
     model.put(ATTR_PLAN, plan);

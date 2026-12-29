@@ -21,6 +21,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.config.ValidationConfig;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
@@ -1209,7 +1210,7 @@ public class PlanControllerTest {
   // --- helpers ---
 
   private static LocalValidatorFactoryBean localValidator() {
-    LocalValidatorFactoryBean factoryBean = new LocalValidatorFactoryBean();
+    LocalValidatorFactoryBean factoryBean = new ValidationConfig().validator();
     factoryBean.afterPropertiesSet();
     return factoryBean;
   }
