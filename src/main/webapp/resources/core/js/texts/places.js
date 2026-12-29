@@ -51,11 +51,11 @@ export default texts({
   },
 
   statusRefreshing: {
-    es: 'Consultando OpenStreetMap: puede tardar hasta 30 s...',
+    es: 'Consultando OpenStreetMap: puede tardar hasta 30 s…',
     en: 'Querying OpenStreetMap: this may take up to 30 s…'
   },
   readingStored: {
-    es: 'Leyendo los puntos guardados...',
+    es: 'Leyendo los puntos guardados…',
     en: 'Loading saved spots…'
   },
 

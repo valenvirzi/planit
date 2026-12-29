@@ -183,7 +183,7 @@ public class PlanCreateFromPageTest {
     assertThat(unknownMode.get("field").asText(), is(equalTo("transportMode")));
     assertThat(
       unknownMode.get("message").asText(),
-      is(equalTo("Hay un dato con un formato inválido"))
+      is(equalTo("Hay un dato con un formato inválido."))
     );
     assertThat(plansOf(this.ownerId), is(empty()));
   }

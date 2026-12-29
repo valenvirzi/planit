@@ -429,7 +429,7 @@ public class PlanWizardE2E extends E2eBase {
     plans.clickCreate();
 
     assertThat(page.locator("#explore-app:not([v-cloak]) #plans-aside [role='alert']"))
-      .containsText("formato inválido");
+      .containsText("formato inválido. Lo que cargaste");
     assertThat(wizard()).containsText("Paso 3 de 3");
     assertThat(invite).isVisible();
     assertThat(invite).isFocused();
@@ -546,7 +546,7 @@ public class PlanWizardE2E extends E2eBase {
     page.unroute("**/api/places");
     page.route("**/api/places", Route::abort);
     page.reload();
-    page.getByLabel("Cerrar el aviso").click();
+    page.locator(".explore-error").getByLabel("Cerrar aviso").click();
     assertThat(notice).hasText("No se pudieron cargar los lugares. Recargá la página.");
     page.setViewportSize(1280, 800);
     assertThat(notice).isHidden();
@@ -588,7 +588,8 @@ public class PlanWizardE2E extends E2eBase {
       assertThat(stop.locator("input[type='text']")).hasAccessibleName("Nota de " + place);
     }
     Locator leg = wizard().locator("li").first();
-    assertThat(leg.locator("select")).hasAccessibleName("Cómo van a la siguiente desde " + written);
+    assertThat(leg.locator("select"))
+      .hasAccessibleName("Cómo van de " + written + " a la próxima parada");
     assertThat(leg.locator("input[type='number']"))
       .hasAccessibleName("Traslado a la siguiente (min) desde " + written);
   }

@@ -68,7 +68,7 @@ public class UsersPage extends WebPage {
   public void waitForDeactivated(String email) {
     this.page.locator("tbody tr")
       .filter(new Locator.FilterOptions().setHasText(email))
-      .locator("span:has-text('Inactivo')")
+      .locator("span:has-text('Desactivado')")
       .waitFor();
   }
 }

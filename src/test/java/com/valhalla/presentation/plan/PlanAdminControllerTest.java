@@ -444,7 +444,7 @@ public class PlanAdminControllerTest {
 
     verify(planServiceMock).removeParticipantAny(PLAN_ID, "guest@test.com", APP_EMAIL);
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID + "/edit")));
-    assertThat(toast(), is(equalTo("Participante eliminado del plan.")));
+    assertThat(toast(), is(equalTo("Se quitó a la persona del plan.")));
   }
 
   @Test

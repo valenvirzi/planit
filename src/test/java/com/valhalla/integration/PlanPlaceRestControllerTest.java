@@ -363,7 +363,7 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
     // Un dato invalido conserva su motivo aunque la parada ya no este.
     putEntry(id, "{\"description\":\"" + "n".repeat(256) + "\"}")
       .andExpect(status().isBadRequest())
-      .andExpect(jsonValue("/error", "La nota de una parada admite hasta 255 caracteres"));
+      .andExpect(jsonValue("/error", "La nota de una parada admite hasta 255 caracteres."));
   }
 
   private org.springframework.test.web.servlet.ResultActions reorder(java.util.List<UUID> ids)
@@ -386,7 +386,7 @@ class PlanPlaceRestControllerTest extends PlanPlaceWebFixture {
       .andExpect(jsonValue("/description", longest));
     putEntry(id, "{\"description\":\"" + longest + "n\"}")
       .andExpect(status().isBadRequest())
-      .andExpect(jsonValue("/error", "La nota de una parada admite hasta 255 caracteres"));
+      .andExpect(jsonValue("/error", "La nota de una parada admite hasta 255 caracteres."));
     putEntry(id, "{\"durationMinutes\":45}").andExpect(status().isOk());
     assertEquals(longest, entries.findById(id).orElseThrow().getDescription());
 

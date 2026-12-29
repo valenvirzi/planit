@@ -104,7 +104,7 @@ public class PlanPermissionsViewTest {
 
   private void assertPermissionLabels(String html) {
     assertThat(html, containsString(">Quién puede invitar dentro de la app</label>"));
-    assertThat(html, containsString(">Quién puede invitar por email</label>"));
+    assertThat(html, containsString(">Quién puede invitar por correo</label>"));
     assertThat(html, containsString(">Quién puede gestionar solicitudes</label>"));
     assertThat("una sola vez", html.split(VISIBILITY_HELP, -1).length - 1, is(1));
   }

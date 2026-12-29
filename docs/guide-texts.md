@@ -76,7 +76,7 @@ happened and what to do, without *please* or *sorry*. English buttons start with
 | Salir del plan | Leave the plan |
 | Banear, quitar el baneo | Ban, unban |
 | Público, privado | Public, private |
-| Desactivado, activo | Deactivated, active |
+| Desactivado, activado | Deactivated, active |
 | Clonar | Clone |
 | Guardar un plan, Guardados | Save, Saved |
 | Calificación, calificar | Rating, rate |

@@ -114,7 +114,7 @@ public class PlanBanE2E extends E2eBase {
     Locator remove = page.locator("form[action$='/participants/remove'] button");
     Locator question = page.locator("#confirm-dialog");
     remove.tap();
-    assertThat(question).containsText("¿Eliminar a Visitante Celular del plan?");
+    assertThat(question).containsText("¿Quitar a Visitante Celular del plan?");
     assertThat(question).containsText("Puede volver a unirse");
     page.locator("#confirm-dialog-cancel").tap();
     assertThat(question).isHidden();

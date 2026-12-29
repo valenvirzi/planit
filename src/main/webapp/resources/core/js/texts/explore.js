@@ -10,6 +10,9 @@ const enParadas = (numbers) =>
   `${numbers.length === 1 ? 'la parada' : 'las paradas'} ${list(numbers)}`;
 const asStops = (numbers) => `${numbers.length === 1 ? 'stop' : 'stops'} ${list(numbers)}`;
 
+/* El motivo llega del servidor, a veces con punto final y a veces sin él. */
+const sentence = (text) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
 export default texts({
   loadingPlaces: { es: 'Cargando lugares…', en: 'Loading places…' },
   placesFailed: {
@@ -165,7 +168,7 @@ export default texts({
     en: (name) => `Note for ${name}`
   },
   legModeFrom: {
-    es: (name) => `Cómo van a la siguiente desde ${name}`,
+    es: (name) => `Cómo van de ${name} a la próxima parada`,
     en: (name) => `How you get to the next stop from ${name}`
   },
   travelMinutesFrom: {
@@ -207,8 +210,8 @@ export default texts({
   },
 
   draftRejected: {
-    es: (reason) => `No se creó el plan. ${reason}. Lo que cargaste sigue acá.`,
-    en: (reason) => `The plan wasn’t created. ${reason}. What you entered is still here.`
+    es: (reason) => `No se creó el plan. ${sentence(reason)} Lo que cargaste sigue acá.`,
+    en: (reason) => `The plan wasn’t created. ${sentence(reason)} What you entered is still here.`
   },
   expiredDraftKept: {
     es: (signIn) => `No se creó el plan: tu sesión venció. ${signIn} y seguí: lo que cargaste te espera.`,
