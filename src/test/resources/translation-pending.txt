@@ -21,13 +21,11 @@ src/main/webapp/WEB-INF/templates/components/print-sheet.html
 src/main/webapp/WEB-INF/templates/components/rating.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-detail.html
 src/main/webapp/WEB-INF/templates/pages/admin/plan-form.html
-src/main/webapp/WEB-INF/templates/pages/places/list.html
 src/main/webapp/WEB-INF/templates/pages/plans/detail.html
 src/main/webapp/WEB-INF/templates/pages/plans/public.html
 src/main/webapp/resources/core/js/lib/plan-schedule.js
 src/main/webapp/resources/core/js/lib/print-sheet.js
 src/main/webapp/resources/core/js/lib/read-more.js
-src/main/webapp/resources/core/js/pages/places-list.js
 src/main/webapp/resources/core/js/pages/plan-create.js
 src/main/webapp/resources/core/js/pages/plan-edit.js
 src/main/webapp/resources/core/js/pages/plan-places-picker.js
