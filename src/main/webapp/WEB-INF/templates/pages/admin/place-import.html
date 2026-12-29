@@ -248,7 +248,7 @@
       <div role="group" th:aria-label="#{places.import.view-group}"
         class="absolute inset-x-0 bottom-0 flex h-12 items-center justify-center gap-2 border-t border-gray-200 bg-white max-[12rem]:gap-1 md:hidden">
         <button type="button" id="tab-list" class="pill max-[12rem]:px-2!" :aria-pressed="tab === 'list'" @click="tab = 'list'">
-          <span v-pre>[[#{places.import.tab-list}]]</span><template v-if="pois.length">&nbsp;({{ filtered.length }})</template>
+          <span><span v-pre>[[#{places.import.tab-list}]]</span><template v-if="pois.length">&nbsp;({{ filtered.length }})</template></span>
         </button>
         <button type="button" id="tab-map" class="pill max-[12rem]:px-2!" :aria-pressed="tab === 'map'" @click="tab = 'map'">
           <span v-pre>[[#{places.import.tab-map}]]</span>
