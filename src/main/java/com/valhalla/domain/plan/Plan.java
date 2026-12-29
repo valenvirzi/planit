@@ -2,6 +2,7 @@ package com.valhalla.domain.plan;
 
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
+import com.valhalla.language.Texts;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -240,7 +241,7 @@ public class Plan {
     String clean = reason == null ? "" : reason.strip().replaceAll("\\s+", " ");
     if (clean.length() > DEACTIVATION_REASON_MAX) {
       throw new IllegalArgumentException(
-        "El motivo puede tener hasta " + DEACTIVATION_REASON_MAX + " caracteres."
+        Texts.get("plan.error.deactivation-reason-too-long", DEACTIVATION_REASON_MAX)
       );
     }
     return clean.isEmpty() ? null : clean;

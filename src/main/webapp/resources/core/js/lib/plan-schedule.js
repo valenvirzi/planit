@@ -6,6 +6,7 @@
  * El cálculo es aritmética de reloj sobre minutos del día más un índice de jornada, nunca sobre
  * objetos `Date`: un `Date` mete zona horaria y horario de verano en una cuenta que no los tiene.
  */
+import t from '../texts/plan.js';
 
 export const CATEGORY_MINUTES = {
   RESTAURANT: 90,
@@ -22,30 +23,18 @@ export const CATEGORY_MINUTES = {
 
 export const TRANSPORT_SPEEDS = { WALK: 4.5, BIKE: 14, BUS: 16, CAR: 22 };
 
-export const TRANSPORT_LABELS = {
-  WALK: 'A pie',
-  BIKE: 'Bicicleta',
-  BUS: 'Colectivo',
-  CAR: 'Auto'
-};
+export const TRANSPORT_LABELS = t.transportModes;
 
 /** El modo dicho en un tramo: `55 min en colectivo`. */
-export const LEG_MODE_LABELS = {
-  WALK: 'a pie',
-  BIKE: 'en bici',
-  BUS: 'en colectivo',
-  CAR: 'en auto'
-};
+export const LEG_MODE_LABELS = t.legModes;
 
 /** Límites de la duración que se puede cargar en una parada; los exige el servidor. */
 export const MIN_VISIT_MINUTES = 5;
 export const MAX_VISIT_MINUTES = 1440;
 
-/** `dd/mm/yyyy` de una fecha ISO `YYYY-MM-DD`; vacío si no hay fecha. */
+/** La fecha ISO `YYYY-MM-DD` como la escribe el idioma de la página; vacío si no hay fecha. */
 export function formatDate(isoDate) {
-  if (!isoDate) return '';
-  const [year, month, day] = isoDate.split('-');
-  return day + '/' + month + '/' + year;
+  return isoDate ? t.date(isoDate) : '';
 }
 
 const DEFAULT_DURATION_MINUTES = 60;
@@ -129,7 +118,7 @@ export function legBetween(stop, next, defaultMode) {
     : DEFAULT_MODE;
   return {
     mode,
-    label: travelMinutes(stop, next, mode) + ' min ' + LEG_MODE_LABELS[mode],
+    label: t.legLabels[mode](travelMinutes(stop, next, mode)),
     estimated: stop.travelMinutesToNext == null
   };
 }
@@ -242,9 +231,7 @@ export function scheduleConflicts(stops, planDate) {
  */
 export function overlapNotes(stops, planDate) {
   return scheduleConflicts(stops, planDate).map((conflict) =>
-    conflict && conflict.after !== null
-      ? 'Empieza antes de que termine la parada ' + (conflict.after + 1)
-      : ''
+    conflict && conflict.after !== null ? t.startsBeforeStopEnds(conflict.after + 1) : ''
   );
 }
 
@@ -265,8 +252,8 @@ export function formatDuration(minutes) {
   return rest === 0 ? hours + ' h' : hours + ' h ' + rest + ' min';
 }
 
-/** Kilómetros con un decimal y coma, `12,4 km`. */
-export const formatKm = (km) => km.toFixed(1).replace('.', ',') + ' km';
+/** Kilómetros con un decimal: `12,4 km`, en inglés `12.4 km`. */
+export const formatKm = (km) => t.km(km);
 
 /**
  * Resumen del recorrido en una línea, `5 paradas · 6 h 20 min · 12,4 km`. Espeja
@@ -285,7 +272,7 @@ export function itineraryHeadline(stops, defaultMode) {
     if (legKm !== null) distanceKm = (distanceKm ?? 0) + legKm;
   });
   return [
-    stops.length + (stops.length === 1 ? ' parada' : ' paradas'),
+    t.stops(stops.length),
     formatDuration(minutes),
     ...(distanceKm === null ? [] : [formatKm(distanceKm)])
   ].join(' · ');

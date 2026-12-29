@@ -24,6 +24,7 @@ import com.valhalla.domain.rating.PlanRatingRepository;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserRepository;
 import com.valhalla.domain.user.UserSearchText;
+import com.valhalla.language.Texts;
 import java.time.Clock;
 import java.time.LocalTime;
 import java.util.Collection;
@@ -148,7 +149,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     Plan plan = planRepository.findById(id).orElseThrow(PlanNotFoundException::new);
     requireRequestManager(plan, userEmail);
     if (!"accept".equals(action) && !"reject".equals(action)) {
-      throw new IllegalArgumentException("Respuesta de solicitud inválida.");
+      throw new IllegalArgumentException(Texts.get("plan.error.request-response"));
     }
     boolean accepted = "accept".equals(action);
     PlanJoinRequest request = plan
@@ -203,7 +204,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         return new PendingJoinRequest(
           request.getId(),
           user.getId(),
-          name.isEmpty() ? "Ver perfil" : name
+          name.isEmpty() ? Texts.get("plan.requests.view-profile") : name
         );
       })
       .toList();
@@ -606,7 +607,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     validateInvitationRole(role);
     // A quien se invitara, el plan no le abriría.
     if (!plan.getActive()) {
-      throw new IllegalArgumentException("No se envió la invitación: el plan está desactivado.");
+      throw new IllegalArgumentException(Texts.get("plan.error.invitation-deactivated"));
     }
     User participant = findInvitationRecipient(participantEmail);
     validateInvitationRecipient(plan, participant.getEmail());
@@ -624,7 +625,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
 
   private void validateInvitationChannel(Plan plan, String channel, String role, String userEmail) {
     if (!INTERNAL_CHANNEL.equals(channel) && !EMAIL_CHANNEL.equals(channel)) {
-      throw new IllegalArgumentException("Canal de invitación inválido.");
+      throw new IllegalArgumentException(Texts.get("plan.error.invitation-channel"));
     }
     boolean allowed = INTERNAL_CHANNEL.equals(channel)
       ? plan.canInviteInternal(userEmail)
@@ -636,27 +637,27 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
 
   private void validateInvitationRole(String role) {
     if (!PARTICIPANT_ROLE.equals(role) && !EDITOR_ROLE.equals(role)) {
-      throw new IllegalArgumentException("Rol de participante inválido.");
+      throw new IllegalArgumentException(Texts.get("plan.error.participant-role"));
     }
   }
 
   private User findInvitationRecipient(String participantEmail) {
     if (participantEmail == null || participantEmail.isBlank()) {
-      throw new IllegalArgumentException("Ingresá un correo electrónico.");
+      throw new IllegalArgumentException(Texts.get("plan.error.invitation-email-required"));
     }
     return userRepository
       .findByEmail(participantEmail.trim())
       .orElseThrow(() ->
-        new IllegalArgumentException("No hay una persona registrada con ese correo.")
+        new IllegalArgumentException(Texts.get("plan.error.invitation-unknown-email"))
       );
   }
 
   private void validateInvitationRecipient(Plan plan, String email) {
     if (plan.isBanned(email)) {
-      throw new IllegalArgumentException("Esta persona está baneada del plan.");
+      throw new IllegalArgumentException(Texts.get("plan.error.invitation-banned"));
     }
     if (plan.isAdministrator(email) || plan.isParticipant(email)) {
-      throw new IllegalArgumentException("Esta persona ya forma parte del plan.");
+      throw new IllegalArgumentException(Texts.get("plan.error.invitation-member"));
     }
     if (
       plan
@@ -664,7 +665,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
         .stream()
         .anyMatch(invitation -> email.equals(invitation.getRecipient().getEmail()))
     ) {
-      throw new IllegalArgumentException("Esta persona ya tiene una invitación pendiente.");
+      throw new IllegalArgumentException(Texts.get("plan.error.invitation-pending"));
     }
   }
 
@@ -733,7 +734,7 @@ public class PlanServiceImpl implements PlanService { // NOPMD — intentional: 
     return new SentInvitation(
       invitation.getId(),
       recipient.getId(),
-      name.isEmpty() ? "Sin nombre" : name,
+      name.isEmpty() ? Texts.get("plan.unnamed") : name,
       invitation.getRole(),
       canCancel
     );

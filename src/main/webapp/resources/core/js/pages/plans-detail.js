@@ -9,6 +9,7 @@
 import { ApiError, apiFetch, signInUrl } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
+import { locale } from '../lib/language.js';
 import { initBudgetDescription } from '../lib/plan-budget.js';
 import { el } from '../lib/dom.js';
 import { keepDrafts, takeDrafts } from '../lib/kept-drafts.js';
@@ -44,6 +45,11 @@ import { markPrintOverlaps, renderPrintSheet } from '../lib/print-sheet.js';
 import { usePrivateShare } from '../lib/private-share.js';
 import { initReadMore } from '../lib/read-more.js';
 import { ErrorText, SaveFailure } from '../lib/save-failure.js';
+import layoutTexts from '../texts/layout.js';
+import mapTexts from '../texts/maps.js';
+import t from '../texts/plan.js';
+import printTexts from '../texts/print.js';
+import publicPlanTexts from '../texts/public-plan.js';
 
 const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 const seed = window.PLAN_DETAIL_SEED || {};
@@ -103,7 +109,7 @@ const parsePlace = (p) => {
         estimatedCost,
         placeDescription: p.placeDescription ?? target.description,
         id: target.id || p.placeId,
-        name: target.name || 'Sin nombre',
+        name: target.name || t.unnamed,
         category,
         // La direccion viaja en el modelo para armar el "Como llegar" de la ficha,
         // el popup y la lista del itinerario (el link usa el texto, para
@@ -118,14 +124,14 @@ const parsePlace = (p) => {
 };
 
 /** Los importes van sin centavos: son una estimación. */
-const money = (value) => Number(value || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+const money = (value) => Number(value || 0).toLocaleString(locale, { maximumFractionDigits: 0 });
 
-/* Precio visible al usuario: los lugares gratuitos dicen "Gratis" y el resto viaja con el
+/* Precio visible al usuario: los lugares gratuitos lo dicen y el resto viaja con el
    simbolo. Cuando se indico gente, multiplica: "$12.000 × 2"; lo gratis, no. El buscador de
    lugares y las paradas del itinerario usan la misma etiqueta. */
 const costLabel = (value) => {
     const cost = Number(value) || 0;
-    if (cost === 0) return 'Gratis';
+    if (cost === 0) return t.free;
     return '$' + money(cost) + (budgetPeople > 1 ? ' × ' + budgetPeople : '');
 };
 
@@ -194,7 +200,7 @@ createApp({
            cada Guardar manda solo lo suyo y recarga la página. `pendingConfig` es la pestaña a la
            que se quiere ir, o CLOSE_CONFIG. */
         const CONFIG_TABS = ['datos', 'presupuesto', 'roles'];
-        const CLOSE_CONFIG = 'cerrar';
+        const CLOSE_CONFIG = 'close';
         const activeConfigTab = ref('datos');
         const pendingConfig = ref(null);
         const keepConfigButton = ref(null);
@@ -305,7 +311,7 @@ createApp({
             publishUrl: seed.publishUrl || '',
             onPublished: () => {
                 // La ficha y la hoja impresa.
-                document.querySelectorAll('[data-plan-visibility]').forEach((label) => { label.textContent = 'Público'; });
+                document.querySelectorAll('[data-plan-visibility]').forEach((label) => { label.textContent = t.public; });
                 const visibility = configDialog.value.querySelector('[name="isPublic"]');
                 visibility.defaultChecked = true;
                 visibility.checked = true;
@@ -369,7 +375,7 @@ createApp({
                 }
                 // Si mientras tanto se escribió otro nombre, el campo sigue abierto con ese.
                 if (renaming.value && nameDraft.value.trim() === name) await cancelRename();
-            }, 'No se pudo cambiar el nombre.');
+            }, t.renameFailed);
         };
 
         /* En celular la ficha queda varias pantallas arriba del recorrido, que es donde se hace
@@ -431,27 +437,26 @@ createApp({
                 .filter(({ matches }) => matches)
                 .sort((a, b) => b.byName - a.byName
                     || (a.km ?? Infinity) - (b.km ?? Infinity)
-                    || a.place.name.localeCompare(b.place.name, 'es'));
+                    || a.place.name.localeCompare(b.place.name, locale));
         });
         const shownPlaces = computed(() => matchingPlaces.value.slice(0, SHOWN_PLACES)
             .map(({ place, km }) => ({
                 place,
-                distance: km === null ? '' : km < 0.1 ? 'menos de 0,1 km' : formatKm(km)
+                distance: km === null ? '' : km < 0.1 ? t.underHundredMeters : formatKm(km)
             })));
 
         const catalogLoading = ref(true);
         const catalogError = ref('');
         /** Lo que dice el buscador de su lista: por qué está vacía o cuántos hay y en qué orden. */
         const pickerStatus = computed(() => {
-            if (catalogLoading.value) return 'Cargando lugares…';
+            if (catalogLoading.value) return t.loadingPlaces;
             if (catalogError.value) return catalogError.value;
-            if (availablePlaces.value.length === 0) return 'No queda ningún lugar para agregar: ya están todos en el plan.';
+            if (availablePlaces.value.length === 0) return t.allPlacesAdded;
             const total = matchingPlaces.value.length;
             const query = placeQuery.value.trim();
-            if (total === 0) return 'Ningún lugar coincide con «' + query + '».';
+            if (total === 0) return t.noPlaceMatches(query);
             const measured = shownPlaces.value.some(({ distance }) => distance);
-            return total + (total === 1 ? ' lugar' : ' lugares')
-                + (measured && total > 1 ? ', con la distancia desde la última parada' : '') + '.';
+            return measured && total > 1 ? t.placeMatchesWithDistance(total) : t.placeMatches(total);
         });
 
         /* Lo que pasó al agregar se dice donde se agregó: `entryId` en null lo muestra el buscador
@@ -538,14 +543,14 @@ createApp({
                 const stop = canReorderStops ? planPlaces.value.find((item) => item.entryId === entryId) : null;
                 if (!stop) {
                     if (field !== 'description') return '';
-                    return lostNote(canReorderStops ? name + ' ya no está' : 'Ya no podés editar este plan', value);
+                    return ' ' + (canReorderStops ? t.lostNoteOfGoneStop(name, value) : t.lostNoteWithoutAccess(value));
                 }
                 drafts.value[draftKey(stop, field)] = value;
                 if (unsavedFields(stop).includes(field)) {
                     failures.value[draftKey(stop, field)] = {
                         stopKey: stop.stopKey,
                         what: field,
-                        text: NOT_SAVED[field] + ' Recuperamos lo que habías escrito.',
+                        text: t.restored(t.notSaved[field]),
                         retry: () => updateEntry(field, value, stop),
                         retrying: false
                     };
@@ -587,7 +592,7 @@ createApp({
             try { entries = await itineraryRequest(); } catch (error) {
                 requestError.value = error.status === 401
                     ? error.message
-                    : 'El cambio se guardó, pero no se pudo actualizar el horario. Recargá la página.';
+                    : t.scheduleNotRefreshed;
                 return;
             }
             if (Array.isArray(entries)) await applyItinerary(entries);
@@ -599,7 +604,7 @@ createApp({
             try { entries = await itineraryRequest(); } catch (error) {
                 requestError.value = error.status === 401
                     ? error.message
-                    : 'El recorrido cambió mientras tanto y no pudimos cargar la versión nueva. Recargá la página.';
+                    : t.reloadFailed;
                 return;
             }
             await applyItinerary(entries, true);
@@ -614,7 +619,7 @@ createApp({
             const changed = rejected || gone.length > 0 || entries.length !== known.size;
             const lostNotes = gone
                 .filter((stop) => unsavedFields(stop).includes('description'))
-                .map((stop) => lostNote(stop.name + ' ya no está', drafts.value[draftKey(stop, 'description')]))
+                .map((stop) => ' ' + t.lostNoteOfGoneStop(stop.name, drafts.value[draftKey(stop, 'description')]))
                 .join('');
             gone.forEach((stop) => {
                 dropDrafts(stop);
@@ -634,7 +639,7 @@ createApp({
            un cambio que sí se guardó ya sabe a dónde devolverlo. */
         const itineraryNoticeBox = ref(null);
         const tellItineraryChanged = async (rejected, lostNotes) => {
-            itineraryNotice.value = 'El recorrido cambió mientras tanto. Ya cargamos la versión nueva.' + lostNotes;
+            itineraryNotice.value = t.itineraryChanged + lostNotes;
             await nextTick();
             if (placeDialog.value.open) {
                 if (selectedStop.value) return;
@@ -645,9 +650,6 @@ createApp({
             }
             itineraryNoticeBox.value.scrollIntoView({ block: 'nearest' });
         };
-
-        /** `dd/mm` para el encabezado del día, igual que el creador. */
-        const shortDate = (isoDate) => isoDate.slice(8, 10) + '/' + isoDate.slice(5, 7);
 
         /** Minutos del día de un `HH:mm`; `null` cuando el valor no es una hora. */
         const clockMinutes = (value) => {
@@ -741,9 +743,8 @@ createApp({
         const conflictText = (conflict, items) => {
             if (!conflict) return '';
             return conflict.after === null
-                ? 'Cae antes de la fecha del plan, el ' + formatDate(planDate.value) + '.'
-                : 'Empieza antes de que termine la parada ' + (conflict.after + 1)
-                    + ', ' + items[conflict.after].name + '.';
+                ? t.beforePlanDate(formatDate(planDate.value))
+                : t.overlapsStop(conflict.after + 1, items[conflict.after].name);
         };
 
         /* Las paradas del reacomodo: el item del preview cuando lo hay (horas derivadas
@@ -794,7 +795,7 @@ createApp({
                         // arrastre quedaba trabado a mitad de camino.
                         key: 'day-' + groups.length,
                         date,
-                        label: 'Día ' + (groups.length + 1) + (date ? ' · ' + shortDate(date) : ''),
+                        label: printTexts.day(groups.length + 1, date),
                         stops: []
                     };
                     groups.push(group);
@@ -809,7 +810,7 @@ createApp({
         const conflictAnnouncement = ref('');
         const conflictSummary = computed(() => displayStops.value
             .filter((stop) => stop.conflict)
-            .map((stop) => 'Parada ' + (stop.position + 1) + ', ' + stop.item.name + ': ' + stop.conflict)
+            .map((stop) => t.stopWarning(stop.position + 1, stop.item.name, stop.conflict))
             .join(' '));
         watch(() => (draggingIndex.value === null ? conflictSummary.value : null), (summary) => {
             if (summary !== null) conflictAnnouncement.value = placeDialog.value?.open ? '' : summary;
@@ -820,8 +821,7 @@ createApp({
             selectedStop.value.conflict,
             ...displayStops.value
                 .filter((stop) => stop.collidesWith === selectedStop.value.position)
-                .map((stop) => 'La parada ' + (stop.position + 1) + ', ' + stop.item.name
-                    + ', empieza antes de que termine esta.')
+                .map((stop) => t.stopStartsBeforeThisEnds(stop.position + 1, stop.item.name))
         ].filter(Boolean) : []));
 
         const dayCount = computed(() => dayGroups.value.length);
@@ -881,7 +881,7 @@ createApp({
         // Lo que vale en un tramo sin modo propio, dicho en la opción que lo deja así.
         const defaultModeLabel = LEG_MODE_LABELS[transportMode] || LEG_MODE_LABELS.WALK;
 
-        const getCategoryLabel = (category) => category ? categoryLabel(category) : 'Lugar';
+        const getCategoryLabel = (category) => category ? categoryLabel(category) : t.place;
 
         /** El token de la categoría como variable CSS, para el ícono de los chips. */
         const categoryStyle = (category) => ({ '--category-color': categoryColor(category) });
@@ -916,7 +916,9 @@ createApp({
                 el('strong', { text: place.name }),
                 el('br'),
                 el('small', {
-                    text: (stopNumber ? 'Parada ' + stopNumber + ' · ' : '') + getCategoryLabel(place.category)
+                    text: stopNumber
+                        ? t.popupStop(stopNumber, getCategoryLabel(place.category))
+                        : getCategoryLabel(place.category)
                 }),
                 // Como llegar desde el propio popup del mapa: usa la direccion de texto (no
                 // la coordenada, que abriria un punto suelto), con el nombre delante para
@@ -965,7 +967,7 @@ createApp({
             if (!addPlaceOpen.value) return;
             availablePlaces.value.filter(hasCoordinates).forEach((place) => {
                 const button = el('button', {
-                    type: 'button', class: 'pin-add btn-app btn-app--sm mt-2 w-full', text: 'Agregar al plan'
+                    type: 'button', class: 'pin-add btn-app btn-app--sm mt-2 w-full', text: t.addToPlan
                 });
                 button.disabled = saving.value;
                 button.addEventListener('click', () => addPlace(place, { fromMap: true }));
@@ -1040,7 +1042,7 @@ createApp({
                 if (stale() || !placeDialog.value.open) return;
                 requestError.value = error.status === 401
                     ? error.message
-                    : 'No se pudo consultar si hubo cambios: ves lo último que cargó la página.';
+                    : t.checkFailed;
                 return;
             }
             if (!stale()) await applyItinerary(entries);
@@ -1101,8 +1103,6 @@ createApp({
                 delete failures.value[draftKey(item, what)];
             });
         };
-        /** Una nota que ya no tiene dónde guardarse, para que se pueda copiar. */
-        const lostNote = (reason, note) => ' ' + reason + ' y la nota que escribiste no se guardó: «' + note + '».';
         // El último valor confirmado de cada campo: los intermedios que no llegaron a salir (al
         // teclear una hora hay uno por dígito) no viajan.
         const confirmed = {};
@@ -1111,17 +1111,6 @@ createApp({
            'schedule', 'order' o 'remove'. Se lee en la parada y, si es un campo, también al lado de
            él. `retry` falta cuando repetir lo mismo daría el mismo rechazo. */
         const failures = ref({});
-        const NOT_SAVED = {
-            visitDate: 'No se guardó el día.',
-            visitTime: 'No se guardó la hora.',
-            durationMinutes: 'No se guardó la duración.',
-            transportModeToNext: 'No se guardó cómo van a la siguiente.',
-            travelMinutesToNext: 'No se guardó el traslado.',
-            description: 'No se guardó la nota.',
-            schedule: 'No se quitó el horario fijo.',
-            order: 'No se guardó el nuevo orden.',
-            remove: 'No se quitó la parada.'
-        };
         /* Un orden o una baja que no salió dejó todo como estaba: su aviso dura hasta el próximo
            cambio. El de un campo sigue mientras haya algo escrito sin guardar. */
         const dropOldFailures = () => Object.entries(failures.value).forEach(([key, { what, retrying }]) => {
@@ -1132,7 +1121,7 @@ createApp({
         const isRefusal = ({ status }) => status >= 400 && status < 500;
         const setFailure = async (item, what, error, retry) => {
             const key = draftKey(item, what);
-            const text = NOT_SAVED[what] + ' ' + (error instanceof ApiError ? error.message : 'Probá de nuevo.');
+            const text = t.notSaved[what] + ' ' + (error instanceof ApiError ? error.message : t.tryAgain);
             failures.value[key] = {
                 stopKey: item.stopKey,
                 what,
@@ -1144,7 +1133,7 @@ createApp({
             await nextTick();
             if (document.querySelector('dialog[open]') || isInView(rowOf(item))) return;
             window.planitToast(text, toastAction(error, isRefusal(error) ? null : {
-                label: 'Reintentar',
+                label: t.retry,
                 run: () => { if (failures.value[key]) retryFailure(failures.value[key]); }
             }));
         };
@@ -1158,7 +1147,7 @@ createApp({
         };
         /** Lo que ofrece un aviso flotante: con la sesión vencida, entrar; si no, `action`. */
         const toastAction = (error, action = null) => (error.status === 401
-            ? { label: 'Iniciar sesión', run: () => { keepForSignIn(); window.location.assign(signInUrl(planUrl)); } }
+            ? { label: t.signIn, run: () => { keepForSignIn(); window.location.assign(signInUrl(planUrl)); } }
             : action);
         /** Si se fue lo que tenía el foco. */
         const focusWasLost = () => [document.body, placeDialog.value].includes(document.activeElement);
@@ -1184,11 +1173,11 @@ createApp({
            guarda en cada dígito, y no tiene que repetirlo con cada tecla. */
         const justSaved = ref(null);
         const saveStatus = computed(() => {
-            if (saving.value) return 'Guardando…';
+            if (saving.value) return t.saving;
             const item = selectedStop.value?.item;
             if (!item) return '';
-            if (failuresOf(item).length > 0) return 'Falta guardar un cambio';
-            return justSaved.value === item.stopKey && unsavedFields(item).length === 0 ? 'Guardado' : '';
+            if (failuresOf(item).length > 0) return t.changeNotSaved;
+            return justSaved.value === item.stopKey && unsavedFields(item).length === 0 ? t.saved : '';
         });
         const saveAnnouncement = ref('');
         let announcing = 0;
@@ -1196,7 +1185,7 @@ createApp({
             window.clearTimeout(announcing);
             saveAnnouncement.value = '';
             // Un cambio que falló ya lo dice su aviso.
-            if (saving.value || status === 'Guardado') {
+            if (saving.value || status === t.saved) {
                 announcing = window.setTimeout(() => { saveAnnouncement.value = status; }, 1000);
             }
         });
@@ -1293,9 +1282,9 @@ createApp({
                 const { timeRange } = describeStop(item);
                 released.value = {
                     stopKey,
-                    text: 'Quitaste el horario fijo.' + (timeRange
-                        ? ' Ahora va el ' + formatDate(item.visitDate) + ', ' + timeRange + '.'
-                        : '')
+                    text: timeRange
+                        ? t.fixedTimeRemovedNow(formatDate(item.visitDate), timeRange)
+                        : t.fixedTimeRemoved
                 };
             }, '', (_, error) => setFailure(stop, 'schedule', error, () => releaseSchedule(stop)));
             await nextTick();
@@ -1318,7 +1307,7 @@ createApp({
             failures.value[draftKey(item, 'durationMinutes')] = {
                 stopKey: item.stopKey,
                 what: 'durationMinutes',
-                text: 'No se guardó la duración: cargá minutos enteros, de 5 a 1440 (24 horas).',
+                text: t.badDuration,
                 invalid: true
             };
         };
@@ -1342,13 +1331,13 @@ createApp({
                 syncEstimatedCost();
                 const over = overBudgetAmount.value;
                 addNotice.value = {
-                    text: 'Se agregó «' + place.name + '».' + (over > 0
-                        ? ' El itinerario queda $' + money(over) + ' sobre tu presupuesto de $' + money(budgetMaximum) + '.'
-                        : ''),
+                    text: over > 0
+                        ? t.placeAdded(place.name) + ' ' + t.overBudget(money(over), money(budgetMaximum))
+                        : t.placeAdded(place.name),
                     kind: over > 0 ? 'notice--warn' : '',
                     entryId: fromMap ? entry.id : null
                 };
-            }, 'No se pudo agregar el lugar.', (message, error) => {
+            }, t.addFailed, (message, error) => {
                 // El aviso flotante se ve sin salir del mapa, y el globo del pin sigue abierto.
                 if (fromMap) window.planitToast(message, toastAction(error));
                 else addNotice.value = { text: message, kind: 'notice--danger', entryId: null };
@@ -1435,10 +1424,10 @@ createApp({
         const offerUndo = (item, index, takeFocus, failure = null) => {
             const undoButton = window.planitToast(
                 failure
-                    ? 'No se pudo volver a poner ' + item.name + '. ' + failure.message
-                    : 'Quitaste ' + item.name + '.',
+                    ? t.restoreFailed(item.name, failure.message)
+                    : t.removed(item.name),
                 toastAction(failure || {}, {
-                    label: failure ? 'Reintentar' : 'Deshacer',
+                    label: failure ? t.retry : layoutTexts.undo,
                     run: () => undoRemoval(item, index),
                     onClose: () => focusStop((planPlaces.value[index] || planPlaces.value.at(-1))?.entryId)
                 })
@@ -1449,7 +1438,7 @@ createApp({
         const undoRemoval = (item, index) => {
             save(async () => {
                 if (copiesOf(item).some((copy) => !twinsOf(item).has(copy))) {
-                    requestNotice.value = item.name + ' ya está en el recorrido.';
+                    requestNotice.value = t.alreadyInItinerary(item.name);
                     return;
                 }
                 const position = positionOfRemoved(item);
@@ -1469,7 +1458,7 @@ createApp({
                 await refreshSchedule();
                 syncEstimatedCost();
                 if (document.activeElement === document.body) await focusStop(item.entryId);
-            }, 'Probá de nuevo.', (message, { status }) => offerUndo(item, index, true, { message, status }));
+            }, t.tryAgain, (message, { status }) => offerUndo(item, index, true, { message, status }));
         };
 
         /* Ranura de inserción bajo el puntero: la primera fila cuyo
@@ -1578,8 +1567,8 @@ createApp({
             const from = draggingIndex.value;
             if (from === null) return;
             const item = planPlaces.value[from];
-            dragAnnouncement.value = 'Parada ' + (item ? item.name : '')
-                + ', posición ' + (hoverSlot.value + 1) + ' de ' + planPlaces.value.length + '.' + hint;
+            const position = t.dragPosition(item ? item.name : '', hoverSlot.value + 1, planPlaces.value.length);
+            dragAnnouncement.value = hint ? position + ' ' + hint : position;
         };
 
         /** Baja la parada levantada donde estaba. */
@@ -1587,7 +1576,7 @@ createApp({
             keyboardDrag = false;
             draggingIndex.value = null;
             hoverSlot.value = null;
-            dragAnnouncement.value = 'Reorden cancelado.';
+            dragAnnouncement.value = t.dragCancelled;
         };
 
         /* Al soltar por teclado el foco vuelve a la manija de la fila movida: sin
@@ -1619,7 +1608,7 @@ createApp({
                 if (wasKeyboard) await refocusHandle(movedEntryId);
                 return;
             }
-            dragAnnouncement.value = 'Parada soltada en la posición ' + (to + 1) + '.';
+            dragAnnouncement.value = t.dropped(to + 1);
             if (wasKeyboard) {
                 await commitReorder(from, to);
                 // Mientras se guardaba la manija estuvo deshabilitada y soltó el foco. Si la
@@ -1642,7 +1631,7 @@ createApp({
                     keyboardDrag = true;
                     draggingIndex.value = index;
                     hoverSlot.value = index;
-                    announcePosition(' Usá las flechas para moverla y Enter para soltar.');
+                    announcePosition(t.dragHint);
                     refocusHandle(planPlaces.value[index].entryId);
                 } else {
                     finishDrag();
@@ -1823,7 +1812,7 @@ createApp({
             } catch (error) {
                 catalogError.value = error instanceof ApiError && error.status === 401
                     ? error.message
-                    : 'No se pudo cargar el listado de lugares.';
+                    : t.catalogFailed;
             } finally {
                 catalogLoading.value = false;
             }
@@ -1867,7 +1856,7 @@ createApp({
             getCategoryLabel, costLabel, iconHtml, categoryIconHtml, showPlace, updateEntry,
             formatDate, onPlaceClosed, setDraft, fieldValue, updateDuration, onFieldLeft, releaseSchedule, released,
             saveStatus, saveAnnouncement, failureOf, failuresOf, retryFailure, planUrl, itineraryEnd, moreBelow, addPlace,
-            removePlace, onHandleDown, onHandleKeydown
+            removePlace, onHandleDown, onHandleKeydown, t, mapTexts, printTexts, publicPlanTexts
         };
     }
 }).component('ErrorText', ErrorText).component('SaveFailure', SaveFailure).mount('#plan-app');

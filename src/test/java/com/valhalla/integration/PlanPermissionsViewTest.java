@@ -93,7 +93,7 @@ public class PlanPermissionsViewTest {
     assertPermissionLabels(html);
     assertThat(
       html,
-      containsString("<label for=\"eventTime\" class=\"field-label\">Hora de inicio</label>")
+      containsString("<label v-pre for=\"eventTime\" class=\"field-label\">Hora de inicio</label>")
     );
   }
 
