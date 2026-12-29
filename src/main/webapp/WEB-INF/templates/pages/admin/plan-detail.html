@@ -33,7 +33,7 @@
           <div>
             <dt class="text-gray-600">[[#{plan-form.field.date}]]</dt>
             <dd class="text-gray-900"
-              th:text="${plan.eventDate != null ? @planDates.day(plan.eventDate) : '—'}">date</dd>
+              th:text="${plan.eventDate != null ? #temporals.format(plan.eventDate, #messages.msg('plan-form.detail.date.day'), #locale) : '—'}">date</dd>
           </div>
           <div>
             <dt class="text-gray-600">[[#{plan-form.field.start-time}]]</dt>
@@ -145,7 +145,7 @@
               <div>
                 <dt class="text-gray-600">[[#{plan-form.stop.visit-date}]]</dt>
                 <dd class="text-gray-900"
-                  th:text="${entry.visitDate != null ? @planDates.day(entry.visitDate) : '—'}">date</dd>
+                  th:text="${entry.visitDate != null ? #temporals.format(entry.visitDate, #messages.msg('plan-form.detail.date.day'), #locale) : '—'}">date</dd>
               </div>
               <div>
                 <dt class="text-gray-600">[[#{plan-form.stop.visit-time}]]</dt>
