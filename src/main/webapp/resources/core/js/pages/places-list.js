@@ -5,10 +5,11 @@
  * `Vue`, `L` and `lucide` are globals from the vendored classic scripts, which the browser
  * runs before this module: modules are deferred, so all three exist when this file runs.
  */
-import { apiFetch } from '../lib/api.js';
+import { apiFetch, SIGN_IN_AGAIN } from '../lib/api.js';
 import { categoryColor } from '../lib/category-colors.js';
 import { categoryLabel } from '../lib/category-labels.js';
 import { el } from '../lib/dom.js';
+import { locale } from '../lib/language.js';
 import { normalizeName } from '../lib/map-picker.js';
 import { readableHours } from '../lib/opening-hours.js';
 import { forgetPlanDraft, loadPlanDraft, newDraftId, savePlanDraft } from '../lib/plan-draft.js';
@@ -29,13 +30,13 @@ import {
   stopName
 } from '../lib/places-map.js';
 import { ErrorText } from '../lib/save-failure.js';
+import t from '../texts/explore.js';
+import layoutTexts from '../texts/layout.js';
+import placeTexts from '../texts/places.js';
 
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
 const PLACEHOLDER_IMAGE = '/images/place-placeholder.svg';
-
-/** El mismo texto que el detalle y la vista pública para una parada sin horario. */
-const NO_SCHEDULE = 'Horario por definir';
 
 /** Dos toques seguidos sobre el mismo lugar son uno solo. */
 const DOUBLE_TAP_MS = 700;
@@ -160,10 +161,10 @@ createApp({
     /* Lo que el mapa no puede mostrar solo. En celular es lo único a la vista: la lista, que dice lo
        mismo, está en su pestaña. */
     const mapNotice = computed(() => {
-      if (placesStatus.value === 'loading') return 'Cargando lugares…';
-      if (placesStatus.value === 'failed') return 'No se pudieron cargar los lugares. Recargá la página.';
-      if (!places.value.length) return 'Todavía no hay lugares en el catálogo.';
-      return filteredPlaces.value.length ? '' : 'Ningún lugar coincide con los filtros.';
+      if (placesStatus.value === 'loading') return t.loadingPlaces;
+      if (placesStatus.value === 'failed') return t.placesFailed;
+      if (!places.value.length) return t.noPlaces;
+      return filteredPlaces.value.length ? '' : t.noMatches;
     });
 
     /* Un icono de Lucide listo para v-html. La librería dibuja con stroke="currentColor", así
@@ -288,7 +289,7 @@ createApp({
         return;
       }
       if (!place) {
-        setError('No encontramos ese lugar. Puede que ya no esté en PlanIt.');
+        setError(t.placeNotFound);
         return;
       }
       openDetails(place, markersByPlaceId.get(place.id)?.getElement());
@@ -413,7 +414,7 @@ createApp({
       for (let index = 0; fields['places[' + index + '].placeId']; index++) {
         const sent = (name) => fields['places[' + index + '].' + name] || '';
         stops.push({
-          place: { id: sent('placeId'), name: 'Lugar' },
+          place: { id: sent('placeId'), name: t.unnamedPlace },
           description: sent('description'),
           transportModeToNext: sent('transportModeToNext'),
           travelMinutesToNext: sent('travelMinutesToNext')
@@ -435,8 +436,8 @@ createApp({
       const past = kept.fields.eventDate && kept.fields.eventDate < today;
       attempt = kept.attempt;
       await openDraft({ ...kept, step: past ? 1 : kept.step });
-      draftNotes.value = ['Recuperamos el plan que estabas armando.'];
-      if (past) draftNotes.value.push('La fecha que habías elegido ya pasó: elegí otra.');
+      draftNotes.value = [t.draftRecovered];
+      if (past) draftNotes.value.push(t.pastDate);
       pageShown().then(announceNotes);
       if (coveredByLinkedPlace()) return;
       if (past) pageShown().then(() => planForm.value?.elements.eventDate.focus({ preventScroll: true }));
@@ -453,8 +454,7 @@ createApp({
         .map(item => ({ ...item, place: catalog.get(item.place.id) }));
       if (!gone.length) return;
       const names = [...new Set(gone.map(({ place }) => place.name))];
-      const note = 'Sacamos ' + new Intl.ListFormat('es').format(names) +
-        (names.length === 1 ? ': ya no está disponible.' : ': ya no están disponibles.');
+      const note = t.removedPlaces(names);
       if (planStep.value === 3 && !draftPlaces.value.length) planStep.value = 2;
       draftNotes.value.push(note);
       announceNotes();
@@ -478,15 +478,10 @@ createApp({
     /* Lo que se pierde al cerrar, dicho en palabras; vacío si el borrador está como se abrió. */
     const draftSummary = () => {
       const count = draftPlaces.value.length;
-      const losses = [];
-      if (planData() !== initialPlanData) losses.push('los datos que cargaste');
-      if (count) losses.push(stopsTotal.value);
-      if (draftPlaces.value.some(item => item.description.trim())) {
-        losses.push(count === 1 ? 'su nota' : 'sus notas');
-      }
-      return losses.length
-        ? 'Vas a perder ' + new Intl.ListFormat('es').format(losses) + '.'
-        : '';
+      const changedData = planData() !== initialPlanData;
+      if (!changedData && !count) return '';
+      const withNotes = draftPlaces.value.some(item => item.description.trim());
+      return t.discardSummary(changedData, count, withNotes);
     };
 
     /* La X, Cancelar y Escape pasan por acá. El <dialog> devuelve solo el foco adonde estaba
@@ -603,12 +598,12 @@ createApp({
         await apiFetch('/api/plans/' + plan.id + '/places?placeId=' + selectedPlace.value.id,
           { method: 'POST' });
         await loadPlanOptions();
-        planMessage.value = 'Agregado a ' + plan.name + '.';
+        planMessage.value = t.addedTo(plan.name);
       } catch (error) {
         planError.value = true;
         planMessage.value = error.status === 409
-          ? 'El lugar ya está en el plan.'
-          : failure(error, 'No se pudo agregar el lugar al plan. Intentá de nuevo.');
+          ? placeTexts.alreadyInPlan
+          : failure(error, placeTexts.addFailed);
       } finally {
         planBusy.value = false;
       }
@@ -633,8 +628,8 @@ createApp({
         });
         if (response.status !== 204) throw new Error('Unexpected status ' + response.status);
         if (removing) {
-          window.planitToast('Plan quitado de Guardados.', {
-            label: 'Deshacer',
+          window.planitToast(layoutTexts.bookmarkRemoved, {
+            label: layoutTexts.undo,
             run: () => { if (!plan.bookmarked) toggleBookmark(plan); },
             onClose: () => trigger?.focus?.()
           });
@@ -642,8 +637,8 @@ createApp({
       } catch (error) {
         plan.bookmarked = previous;
         setError(error.status === 404
-          ? 'No se pudo guardar: el plan ya no está disponible.'
-          : failure(error, 'No se pudo actualizar Guardados. Intentá de nuevo.'));
+          ? layoutTexts.bookmarkGone
+          : failure(error, layoutTexts.bookmarkFailed));
         if (error.status === 401) {
           window.setTimeout(() => window.location.assign('/auth/login'), 1200);
         }
@@ -682,9 +677,6 @@ createApp({
       if (persisted && showCreatePlan.value && (planCreated || draftKept)) window.location.reload();
     });
 
-    const stopsTotal = computed(() =>
-      draftPlaces.value.length + (draftPlaces.value.length === 1 ? ' parada' : ' paradas'));
-
     /* En qué paradas del borrador está cada lugar: puede ser más de una. */
     const stopNumbers = computed(() => {
       const numbers = new Map();
@@ -696,13 +688,6 @@ createApp({
 
     const stopsOf = (place) => stopNumbers.value.get(place.id) || [];
 
-    /** "la parada 2" o "las paradas 2 y 5". */
-    const stopsLabel = (place) => {
-      const stops = stopsOf(place);
-      return (stops.length === 1 ? 'la parada ' : 'las paradas ') +
-        new Intl.ListFormat('es').format(stops.map(String));
-    };
-
     // The same place may be added repeatedly, so rows are keyed by their own counter.
     const pushStop = (place) => {
       draftPlaces.value.push({
@@ -712,7 +697,7 @@ createApp({
         transportModeToNext: '',
         travelMinutesToNext: ''
       });
-      draftStatus.value = place.name + ' se agregó al plan: es la parada ' + draftPlaces.value.length + '.';
+      draftStatus.value = t.stopAdded(place.name, draftPlaces.value.length);
     };
 
     /* El "+" de las tarjetas (listener add-to-plan) y el detalle con el wizard abierto agregan
@@ -788,8 +773,6 @@ createApp({
       };
     }));
 
-    const shortDate = (isoDate) => isoDate.slice(8, 10) + '/' + isoDate.slice(5, 7);
-
     /* Las paradas agrupadas por la jornada que les tocó; sin horario van todas juntas. El último
        tramo de cada día se omite: cruza a la jornada siguiente, no es un traslado del
        itinerario. */
@@ -804,7 +787,7 @@ createApp({
         if (!group || group.dayIndex !== dayIndex) {
           group = {
             dayIndex,
-            label: slot ? 'Día ' + (dayIndex + 1) + ' · ' + shortDate(slot.date) : '',
+            label: slot ? t.dayLabel(dayIndex + 1, slot.date) : '',
             stops: []
           };
           groups.push(group);
@@ -816,7 +799,7 @@ createApp({
           order: index + 1,
           timeRange: slot
             ? formatClock(slot.startMinutes) + ' – ' + formatClock(slot.endMinutes)
-            : NO_SCHEDULE,
+            : t.noSchedule,
           duration: formatDuration(minutes),
           leg: next && dayOf(next) === dayIndex ? { minutes: legMinutes } : null
         });
@@ -872,18 +855,14 @@ createApp({
       console.error(cause);
       if (cause.status === 401) {
         createFailure.value = {
-          text: 'No se creó el plan: tu sesión venció. Iniciá sesión de nuevo' +
-            (draftKept ? ' y seguí: lo que cargaste te espera.' : '.')
+          text: draftKept ? t.expiredDraftKept(SIGN_IN_AGAIN) : t.expiredDraftLost(SIGN_IN_AGAIN)
         };
         return;
       }
-      const why = cause.status === 0
-        ? ': no hay conexión'
-        : cause.name === 'TimeoutError' ? ': la respuesta no llega' : '';
-      createFailure.value = {
-        text: 'No pudimos crear el plan' + why + '. Lo que cargaste sigue acá.',
-        retry: true
-      };
+      const text = cause.status === 0
+        ? t.createOffline
+        : cause.name === 'TimeoutError' ? t.createTimeout : t.createFailed;
+      createFailure.value = { text, retry: true };
     };
 
     /* El servidor contestó que hay algo para corregir: no se creó nada. */
@@ -929,7 +908,7 @@ createApp({
       creatingPlan.value = false;
       if (answer?.url) {
         createFailure.value = {
-          text: 'El plan ya se había creado en el intento anterior, sin lo que cambiaste después.',
+          text: t.alreadyCreated,
           url: answer.url
         };
       } else if (answer) {
@@ -975,7 +954,7 @@ createApp({
       el('br'),
       el('a', {
         href: '/places/' + place.id,
-        text: 'Ver ficha',
+        text: t.viewPage,
         class: 'link link--alone inline-block py-1 font-medium'
       })
     ]);
@@ -1030,11 +1009,11 @@ createApp({
     const draftPopupContent = ({ item, slot, minutes, legMinutes }, index) => el('div', {}, [
       el('strong', { text: (index + 1) + '. ' + item.place.name }),
       el('br'),
-      slot ? 'Llegada ' + formatClock(slot.startMinutes) : NO_SCHEDULE,
+      slot ? t.arrival(formatClock(slot.startMinutes)) : t.noSchedule,
       el('br'),
-      'Permanencia ' + formatDuration(minutes),
+      t.stay(formatDuration(minutes)),
       legMinutes === null ? null : el('br'),
-      legMinutes === null ? null : 'Traslado ' + legMinutes + ' min'
+      legMinutes === null ? null : t.travel(legMinutes)
     ]);
 
     const drawDraftOverlay = () => {
@@ -1102,11 +1081,11 @@ createApp({
         placesStatus.value = 'ready';
       } catch (error) {
         placesStatus.value = 'failed';
-        setError(failure(error, 'No se pudieron cargar los lugares. Recargá la página.'));
+        setError(failure(error, t.placesFailed));
       }
       const cats = new Set(places.value.map(p => p.category));
       categories.value = Array.from(cats).sort((a, b) =>
-        categoryLabel(a).localeCompare(categoryLabel(b), 'es'));
+        categoryLabel(a).localeCompare(categoryLabel(b), locale));
     };
 
     // Feed real de /explore: planes públicos próximos desde la API. Un fallo deja la
@@ -1198,6 +1177,7 @@ createApp({
     });
 
     return {
+      t,
       isLogged,
       places,
       placesStatus,
@@ -1263,9 +1243,7 @@ createApp({
       dayGroups,
       dayCount,
       totalDuration,
-      stopsTotal,
       stopsOf,
-      stopsLabel,
       draftStatus,
       plansCovered,
       repeatDialog,
