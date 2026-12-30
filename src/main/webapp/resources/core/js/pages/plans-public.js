@@ -16,7 +16,7 @@ import { MAP_FRAME, MAP_POPUP, buildMarker, directionsLink, stopName } from '../
 import { markPrintOverlaps } from '../lib/print-sheet.js';
 import { submitOnce } from '../lib/submit-once.js';
 
-const { stops = [], planDate = null } = window.PUBLIC_PLAN_SEED || {};
+const { stops = [], cityCenter = {}, planDate = null } = window.PUBLIC_PLAN_SEED || {};
 
 /** El trazo del recorrido usa el azul de la marca, leido del token como los de categoria. */
 const routeColor = () =>
@@ -84,9 +84,9 @@ function renderMap() {
   if (bounds.length > 0) {
     map.fitBounds(bounds, MAP_FRAME);
   } else {
-    // Ningun lugar trae coordenadas: el mapa queda en un default y la lista de abajo
+    // Ningun lugar trae coordenadas: el mapa queda en la ciudad del plan y la lista de abajo
     // sigue siendo la fuente de verdad del itinerario.
-    map.setView([-34.59, -58.40], 12);
+    map.setView([cityCenter.latitude, cityCenter.longitude], 12);
   }
 }
 

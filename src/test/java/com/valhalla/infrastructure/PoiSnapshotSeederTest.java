@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.OsmPoi;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PoiZone;
@@ -148,7 +149,7 @@ public class PoiSnapshotSeederTest {
 
     // then: la zona es la de la grilla de la app, y cada categoria trae puntos
     assertThat(snapshot.zone(), is(ZONE));
-    assertThat(PoiIngestService.zoneOf(snapshot.zone()), is(ZONE));
+    assertThat(PoiIngestService.zoneOf(City.BUENOS_AIRES, snapshot.zone()), is(ZONE));
     assertThat(snapshot.categories(), hasSize(EXPECTED.size()));
     for (PoiSnapshotSeeder.Category category : snapshot.categories()) {
       assertThat(category.pois(), is(not(List.of())));

@@ -584,7 +584,7 @@
                 <p id="place-search-status" class="mt-2 text-sm text-gray-600" role="status"><error-text :text="pickerStatus" :return-to="planUrl"></error-text></p>
                 <button v-if="catalogError" type="button" class="btn-app btn-app--sm btn-app--neutral mt-2" @click="loadCatalog">{{ t.retry }}</button>
                 <ul ref="placeResults" class="mt-2 space-y-2">
-                    <li v-for="{ place, distance } in shownPlaces" :key="place.id">
+                    <li v-for="{ place, distance, elsewhere } in shownPlaces" :key="place.id">
                         <button type="button" class="choice-row place-result" :disabled="saving" @click="addPlace(place)">
                             <span class="place-result__image">
                                 <img v-if="place.imageUrl" :src="place.imageUrl" alt="" loading="lazy" @error="place.imageUrl = ''">
@@ -592,7 +592,7 @@
                             </span>
                             <span class="place-result__text">
                                 <span class="place-result__name"><span v-pre class="sr-only">[[#{plan.places.add.prefix}]] </span>{{ place.name }}</span>
-                                <span class="place-result__meta">{{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }}{{ distance ? t.away(distance) : '' }}</span>
+                                <span class="place-result__meta">{{ getCategoryLabel(place.category) }} · {{ costLabel(place.estimatedCost) }}{{ distance ? t.away(distance) : '' }}{{ elsewhere ? ' · ' + elsewhere : '' }}</span>
                                 <span v-if="place.address" class="place-result__meta place-result__meta--address">{{ place.address }}</span>
                             </span>
                             <span class="link" v-html="iconHtml('plus', 18)"></span>
@@ -1337,6 +1337,9 @@
         transportMode: /*[[${planTransportMode}]]*/ '',
         autoSchedule: /*[[${planAutoSchedule}]]*/ true,
         currency: /*[[${plan.city.currency}]]*/ '',
+        city: /*[[${plan.city}]]*/ '',
+        cityCenter: /*[[${plan.city.center}]]*/ {},
+        cityNames: /*[[${@cityLabels.all()}]]*/ {},
         estimatedPrices: /*[[${estimatedPrices}]]*/ {},
         travelCosts: /*[[${travelCosts}]]*/ {},
         budgetEstimated: /*[[${plan.budget != null ? plan.budget.estimated : false}]]*/ false,

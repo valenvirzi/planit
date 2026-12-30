@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.valhalla.domain.place.OverpassClient;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.infrastructure.place.PoiIngestService;
+import com.valhalla.presentation.city.CityLabels;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ public class PlaceImportControllerTest {
       mock(PoiIngestService.class),
       mock(PlaceService.class),
       poiCatalog,
+      new CityLabels(),
       15
     );
     LinkedMultiValueMap<String, String> params = new LinkedMultiValueMap<>();

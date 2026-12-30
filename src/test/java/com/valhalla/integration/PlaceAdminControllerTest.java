@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
@@ -91,6 +92,7 @@ public class PlaceAdminControllerTest {
     this.mockMvc =
       MockMvcBuilders
         .webAppContextSetup(this.wac)
+        .defaultRequest(Visiting.buenosAires())
         .apply(springSecurity())
         .addFilter(new HiddenHttpMethodFilter())
         .build();
@@ -750,6 +752,29 @@ public class PlaceAdminControllerTest {
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("se muestra una imagen genérica")))
       .andExpect(content().string(not(containsString("/images/place-placeholder.svg"))));
+  }
+
+  /** El form ofrece la ciudad de quien carga, o la del punto importado, y guarda la elegida. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldKeepTheChosenCity() throws Exception {
+    this.mockMvc.perform(get("/admin/places/new"))
+      .andExpect(content().string(containsString("data-city=\"BUENOS_AIRES\"")));
+    this.mockMvc.perform(get("/admin/places/new").param("city", "rome"))
+      .andExpect(content().string(containsString("data-city=\"ROME\"")));
+
+    this.mockMvc.perform(savedFrom("/admin/places", "").param("city", "ROME"));
+    Place saved = placeByName("Desde el mapa");
+    assertThat(saved.getCity(), is(City.ROME));
+    this.mockMvc.perform(get("/admin/places/" + saved.getId() + "/edit"))
+      .andExpect(content().string(containsString("data-city=\"ROME\"")));
+
+    this.mockMvc.perform(
+        savedFrom("/admin/places/" + saved.getId(), "")
+          .param("_method", "PUT")
+          .param("city", "PARIS")
+      );
+    assertThat(placeByName("Desde el mapa").getCity(), is(City.PARIS));
   }
 
   /** El form abierto desde el importador vuelve a la zona que se miraba, se guarde o se cancele. */

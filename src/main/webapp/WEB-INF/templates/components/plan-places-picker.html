@@ -8,10 +8,11 @@
   los que el plan ya tiene.
   planId != null: edicion. "Agregar al plan" postea el form oculto a /admin/plans/{id}/places/add.
   planId == null: alta. El wizard recibe el lugar elegido por evento (no hay form).
+  city: donde se abre el mapa. En el alta sigue a la que se elige en el paso 1.
   excludedIds: ids separados por coma de los lugares ya en el plan (vacio en el alta).
 -->
-<div th:fragment="picker(planId, excludedIds)" id="plan-places-picker" v-cloak class="flex flex-col gap-3"
-  th:attr="data-mode=${planId != null ? 'edit' : 'create'}, data-excluded=${excludedIds}">
+<div th:fragment="picker(planId, city, excludedIds)" id="plan-places-picker" v-cloak class="flex flex-col gap-3"
+  th:attr="data-mode=${planId != null ? 'edit' : 'create'}, data-excluded=${excludedIds}, data-latitude=${city.center.latitude}, data-longitude=${city.center.longitude}">
 
   <p v-pre class="text-sm text-gray-600">
     [[#{plan-form.picker.intro}]]

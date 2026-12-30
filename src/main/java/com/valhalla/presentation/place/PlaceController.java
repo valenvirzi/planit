@@ -11,6 +11,7 @@ import com.valhalla.presentation.city.CityLabels;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.security.Principal;
 import java.time.Clock;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -77,9 +78,9 @@ public class PlaceController {
     model.put("city", city);
     model.put("cityNames", cityLabels.all());
     model.put("defaultPlanSettings", new com.valhalla.domain.plan.PlanSettings());
-    // El selector de fecha del plan no acepta días ya pasados.
-    model.put("today", city.today(clock).toString());
-    model.put("ogTitle", Texts.get("places.explore.og-title"));
+    // El selector de fecha no acepta días ya pasados en la ciudad del plan, que puede no ser la que se mira.
+    model.put("cityToday", todayByCity());
+    model.put("ogTitle", Texts.get("places.explore.og-title", cityLabels.of(city)));
     model.put("ogDescription", Texts.get("places.explore.og-description"));
     model.put("ogUrl", "/explore");
     // Sesión para el picker del panel de detalle: /api/plans devuelve [] tanto en
@@ -172,6 +173,14 @@ public class PlaceController {
       .map(UUID::fromString)
       .flatMap(placeService::getPlaceById)
       .map(Place::getCity);
+  }
+
+  private Map<City, String> todayByCity() {
+    Map<City, String> days = new EnumMap<>(City.class);
+    for (City city : City.values()) {
+      days.put(city, city.today(clock).toString());
+    }
+    return days;
   }
 
   private static boolean isUuid(String value) {

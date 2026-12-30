@@ -58,7 +58,12 @@ public class LandingPageIntegrationTest {
 
   @BeforeEach
   public void setUp() {
-    mockMvc = MockMvcBuilders.webAppContextSetup(wac).apply(springSecurity()).build();
+    mockMvc =
+      MockMvcBuilders
+        .webAppContextSetup(wac)
+        .defaultRequest(Visiting.buenosAires())
+        .apply(springSecurity())
+        .build();
     registerIfMissing(USER_EMAIL);
   }
 
@@ -129,6 +134,7 @@ public class LandingPageIntegrationTest {
   public void shouldRenderValidFaqJsonLdInBothLanguages() throws Exception {
     MockMvc localizedMvc = MockMvcBuilders
       .webAppContextSetup(wac)
+      .defaultRequest(Visiting.buenosAires())
       .addFilters(new LanguageFilter())
       .apply(springSecurity())
       .build();

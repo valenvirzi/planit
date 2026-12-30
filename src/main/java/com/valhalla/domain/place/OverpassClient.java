@@ -11,7 +11,7 @@ import java.util.List;
 public interface OverpassClient {
   /**
    * POIs con nombre para un tag OSM dentro de una caja, por ejemplo
-   * {@code findPois("amenity", "restaurant", BoundingBox.CABA)}.
+   * {@code findPois("amenity", "restaurant", zone)}.
    *
    * @param osmKey "amenity" o "shop"
    * @param osmValue el valor del tag, por ejemplo "restaurant" o "clothes"

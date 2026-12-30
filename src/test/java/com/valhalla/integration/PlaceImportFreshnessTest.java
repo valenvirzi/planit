@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.OsmPoi;
 import com.valhalla.domain.place.OverpassClient;
 import com.valhalla.domain.place.PoiZone;
@@ -56,7 +57,8 @@ public class PlaceImportFreshnessTest {
 
   /** Area visible de ejemplo, ya dentro de CABA. */
   private static final BoundingBox VISIBLE = new BoundingBox(-34.62, -58.45, -34.58, -58.37);
-  private static final String VISIBLE_PARAMS = "&south=-34.62&west=-58.45&north=-34.58&east=-58.37";
+  private static final String VISIBLE_PARAMS =
+    "&city=buenos-aires&south=-34.62&west=-58.45&north=-34.58&east=-58.37";
   private static final String REFRESH = "/admin/places/import/refresh?amenity=restaurant";
   private static final String STORED = "/admin/places/import/pois?amenity=restaurant";
 
@@ -165,7 +167,7 @@ public class PlaceImportFreshnessTest {
 
   /** Mueve el sello de la cobertura al pasado, que es lo unico que mira la ventana. */
   private void ageTheZone(Instant fetchedAt) {
-    String key = PoiIngestService.zoneKey(PoiIngestService.zoneOf(VISIBLE));
+    String key = PoiIngestService.zoneKey(PoiIngestService.zoneOf(City.BUENOS_AIRES, VISIBLE));
     PoiZone zone =
       this.poiZoneRepository.find(key, "amenity", "restaurant")
         .orElseThrow(() -> new AssertionError("la zona no quedo sellada despues del primer refresh")

@@ -4,7 +4,7 @@ import static com.valhalla.presentation.shared.SuccessRedirects.confirmed;
 
 import com.valhalla.domain.exception.PlaceInUseException;
 import com.valhalla.domain.exception.PlaceNotFoundException;
-import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
@@ -65,12 +65,6 @@ public class PlaceAdminController {
     binder.registerCustomEditor(Double.class, new CoordinateEditor());
   }
 
-  /** El form avisa, sin bloquear, cuando el punto queda fuera de la zona que cubre el catalogo. */
-  @ModelAttribute("catalogArea")
-  BoundingBox catalogArea() {
-    return BoundingBox.CABA;
-  }
-
   /** De dónde se vino, para que las vistas lo reenvíen; en el listado lo pisa su propia query. */
   @ModelAttribute(ListReturn.PARAM)
   String from(@RequestParam(name = ListReturn.PARAM, required = false) String from) {
@@ -108,9 +102,10 @@ public class PlaceAdminController {
   }
 
   @GetMapping("/new")
-  public ModelAndView showNewPlaceForm(@RequestParam Map<String, String> params) {
+  public ModelAndView showNewPlaceForm(@RequestParam Map<String, String> params, City visitorCity) {
     Map<String, Object> model = new ModelMap();
     EditPlaceRequest form = formFromQuery(params);
+    form.setCity(City.ofSlug(params.get("city")).orElse(visitorCity));
     model.put(ATTR_PLACE_FORM, form);
     model.put(ATTR_IS_EDIT, false);
     model.put(ATTR_CATEGORIES, PlaceCategory.values());
@@ -123,8 +118,12 @@ public class PlaceAdminController {
   public ModelAndView createPlace(
     @Valid @ModelAttribute(ATTR_PLACE_FORM) EditPlaceRequest placeForm,
     BindingResult bindingResult,
-    @RequestParam(name = ImportView.PARAM, required = false) String importView
+    @RequestParam(name = ImportView.PARAM, required = false) String importView,
+    City visitorCity
   ) {
+    if (placeForm.getCity() == null) {
+      placeForm.setCity(visitorCity);
+    }
     if (bindingResult.hasErrors()) {
       return renderFormWithError(placeForm, false);
     }
@@ -146,6 +145,7 @@ public class PlaceAdminController {
     form.setImageUrl(place.getImageUrl());
     form.setLatitude(place.getLatitude());
     form.setLongitude(place.getLongitude());
+    form.setCity(place.getCity());
     form.setExternalId(place.getExternalId());
     form.setDefaultDurationMinutes(place.getDefaultDurationMinutes());
     Map<String, Object> model = new ModelMap();

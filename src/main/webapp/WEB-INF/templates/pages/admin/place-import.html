@@ -53,6 +53,13 @@
         </details>
 
         <div>
+          <label v-pre for="import-city" class="field-label">[[#{places.form.city}]]</label>
+          <select v-model="city" id="import-city" class="field" @change="goToCity">
+            <option v-for="option in cities" :key="option.slug" :value="option">{{ option.name }}</option>
+          </select>
+        </div>
+
+        <div>
           <label v-pre for="import-tag" class="field-label">[[#{places.import.place-type}]]</label>
           <select v-model="selected" id="import-tag"
             class="field">
@@ -66,9 +73,7 @@
           :aria-busy="refreshing ? 'true' : null" class="btn-app shrink-0">
           {{ loadLabel }}
         </button>
-        <p v-if="!canLoad && !loading" id="outside-caba" class="notice">
-          <span v-pre>[[#{places.import.outside-caba}]]</span>
-        </p>
+        <p v-if="!canLoad && !loading" id="outside-city" class="notice">{{ t.outsideCityHint(city.name) }}</p>
         <!-- Frescura de lo que se está mirando: la lleva la cobertura de la zona, no cada punto. -->
         <p v-if="zoneLoaded" id="zone-freshness" role="status" class="text-sm text-gray-600">
           {{ t.lastLoaded(loadedAgo) }}
@@ -260,10 +265,10 @@
     <script th:src="@{/js/leaflet.js}" defer></script>
     <script th:src="@{/js/vue.global.prod.js}" defer></script>
 
-    <!-- La caja de CABA la manda el backend: una sola fuente de verdad para el recorte.
+    <!-- Las ciudades las manda el backend: una sola fuente de verdad para el recorte.
          El app vive en un modulo, asi que el valor viaja como semilla (docs/guide-js.md R3). -->
     <script th:inline="javascript">
-      window.PLACE_IMPORT_SEED = { cabaBounds: /*[[${cabaBounds}]]*/ null, loadedAreas: /*[[${loadedAreas}]]*/ [], maxPlaces: /*[[${maxPlaces}]]*/ 0 };
+      window.PLACE_IMPORT_SEED = { cities: /*[[${cities}]]*/ [], city: /*[[${city}]]*/ '', loadedAreas: /*[[${loadedAreas}]]*/ [], maxPlaces: /*[[${maxPlaces}]]*/ 0 };
     </script>
 
     <link rel="modulepreload" th:href="@{/js/lib/category-colors.js}">

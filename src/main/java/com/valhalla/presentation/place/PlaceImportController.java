@@ -1,6 +1,7 @@
 package com.valhalla.presentation.place;
 
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.OsmPoi;
 import com.valhalla.domain.place.OverpassClient;
@@ -8,6 +9,7 @@ import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.place.ZonePois;
 import com.valhalla.infrastructure.place.PoiIngestService;
 import com.valhalla.language.Texts;
+import com.valhalla.presentation.city.CityLabels;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -55,8 +57,8 @@ import org.springframework.web.servlet.ModelAndView;
  * como dados de baja puntos que siguen existiendo.
  *
  * <p>La consulta llega con el area visible del mapa ({@code south}, {@code west}, {@code north},
- * {@code east}) y se recorta a {@link BoundingBox#CABA}: el importador carga la zona que el usuario
- * esta mirando, pero nunca sale de la ciudad.
+ * {@code east}) y la ciudad que se esta cargando ({@code city}), y se recorta a esa ciudad: el
+ * importador carga la zona que el usuario esta mirando, pero nunca sale de ella.
  *
  * <p>Los errores se responden con {@link ResponseEntity} y no con una excepcion de status: el
  * {@code GlobalExceptionHandler} atrapa {@code Exception} y convertiria el 400/502 en el 500 de
@@ -67,12 +69,14 @@ import org.springframework.web.servlet.ModelAndView;
 public class PlaceImportController {
 
   private static final String VIEW_IMPORT = "pages/admin/place-import";
-  private static final String MODEL_CABA = "cabaBounds";
+  private static final String MODEL_CITIES = "cities";
+  private static final String MODEL_CITY = "city";
   private static final String MODEL_LOADED_AREAS = "loadedAreas";
   private static final String MODEL_MAX_PLACES = "maxPlaces";
   private static final String ERROR_KEY = "error";
   private static final String ERROR_QUERY = "Unsupported query: use amenity or shop";
-  private static final String ERROR_BOX = "The visible area must be inside CABA";
+  private static final String ERROR_BOX = "The visible area must be inside the city";
+  private static final String ERROR_CITY = "Unknown city";
   private static final String ERROR_OVERPASS = "Overpass is not available right now";
 
   /** Lo que trae una carga entera: elegir todo lo cargado tiene que entrar en un pedido. */
@@ -94,12 +98,14 @@ public class PlaceImportController {
   /** Mismo allowlist que {@code HttpOverpassClient}: el 400 se responde sin salir a la red. */
   private static final Set<String> ALLOWED_KEYS = Set.of("amenity", "shop");
 
-  /** Los cuatro bordes del area visible. Cualquier otro parametro es un 400. */
+  /** La ciudad y los cuatro bordes del area visible. Cualquier otro parametro es un 400. */
+  private static final String PARAM_CITY = "city";
   private static final String PARAM_SOUTH = "south";
   private static final String PARAM_WEST = "west";
   private static final String PARAM_NORTH = "north";
   private static final String PARAM_EAST = "east";
-  private static final Set<String> BOX_PARAMS = Set.of(
+  private static final Set<String> ZONE_PARAMS = Set.of(
+    PARAM_CITY,
     PARAM_SOUTH,
     PARAM_WEST,
     PARAM_NORTH,
@@ -116,6 +122,7 @@ public class PlaceImportController {
   private final PoiIngestService poiIngestService;
   private final PlaceService placeService;
   private final PoiCatalog poiCatalog;
+  private final CityLabels cityLabels;
 
   /** Cuanto vale lo guardado de una zona antes de volver a pedirla. */
   private final Duration freshness;
@@ -126,36 +133,28 @@ public class PlaceImportController {
     PoiIngestService poiIngestService,
     PlaceService placeService,
     PoiCatalog poiCatalog,
+    CityLabels cityLabels,
     @Value("${place.import.freshness-minutes:15}") long freshnessMinutes
   ) {
     this.overpassClient = overpassClient;
     this.poiIngestService = poiIngestService;
     this.placeService = placeService;
     this.poiCatalog = poiCatalog;
+    this.cityLabels = cityLabels;
     this.freshness = Duration.ofMinutes(freshnessMinutes);
   }
 
   /**
-   * El modelo lleva la caja de CABA, con la que la vista decide si el boton de cargar esta activo, y
-   * donde hay puntos guardados, que es donde abre el mapa en un celular.
+   * El modelo lleva las ciudades, con las que la vista centra el mapa y decide si el boton de cargar
+   * esta activo, y donde hay puntos guardados de la que se abre, que es donde abre un celular.
    */
   @GetMapping
-  public ModelAndView showImportMap() {
+  public ModelAndView showImportMap(@RequestParam(required = false) String view, City visitorCity) {
+    City city = ImportView.city(view).orElse(visitorCity);
     return new ModelAndView(VIEW_IMPORT)
-      .addObject(
-        MODEL_CABA,
-        Map.of(
-          PARAM_SOUTH,
-          BoundingBox.CABA.south(),
-          PARAM_WEST,
-          BoundingBox.CABA.west(),
-          PARAM_NORTH,
-          BoundingBox.CABA.north(),
-          PARAM_EAST,
-          BoundingBox.CABA.east()
-        )
-      )
-      .addObject(MODEL_LOADED_AREAS, poiIngestService.loadedAreas())
+      .addObject(MODEL_CITIES, cityLabels.maps())
+      .addObject(MODEL_CITY, city.getSlug())
+      .addObject(MODEL_LOADED_AREAS, poiIngestService.loadedAreas(city))
       .addObject(MODEL_MAX_PLACES, MAX_PLACES);
   }
 
@@ -214,9 +213,9 @@ public class PlaceImportController {
   }
 
   /**
-   * Forma del pedido (un tag del allowlist, los cuatro bordes y ningun parametro de mas) y despues
-   * el trabajo. Cualquier otra forma responde 400 sin llamar al cliente; una vista fuera de
-   * CABA tambien, porque la consulta se recorta a la ciudad.
+   * Forma del pedido (un tag del allowlist, la ciudad, los cuatro bordes y ningun parametro de mas) y
+   * despues el trabajo. Cualquier otra forma responde 400 sin llamar al cliente; una vista fuera de
+   * la ciudad tambien, porque la consulta se recorta a ella.
    *
    * @param refresh {@code true} cuando el pedido viene del boton y hay que ir a Overpass
    */
@@ -226,21 +225,28 @@ public class PlaceImportController {
       return badRequest(ERROR_QUERY);
     }
     OsmTag tag = maybeTag.get();
+    Optional<City> maybeCity = City.ofSlug(params.get(PARAM_CITY));
+    if (maybeCity.isEmpty()) {
+      return badRequest(ERROR_CITY);
+    }
+    City city = maybeCity.get();
     BoundingBox visible;
     try {
-      visible = boxOf(params).intersection(BoundingBox.CABA);
+      visible = boxOf(params).intersection(city.getArea());
     } catch (IllegalArgumentException exception) {
       return badRequest(ERROR_BOX);
     }
     if (visible == null) {
       return badRequest(ERROR_BOX);
     }
-    ZonePois stored = poiIngestService.read(tag.key(), tag.value(), visible);
+    ZonePois stored = poiIngestService.read(city, tag.key(), tag.value(), visible);
     boolean queried = refresh && !isFresh(stored.fetchedAt());
-    if (queried && !ingest(tag, visible)) {
+    if (queried && !ingest(city, tag, visible)) {
       return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(ERROR_KEY, ERROR_OVERPASS));
     }
-    ZonePois answer = queried ? poiIngestService.read(tag.key(), tag.value(), visible) : stored;
+    ZonePois answer = queried
+      ? poiIngestService.read(city, tag.key(), tag.value(), visible)
+      : stored;
     return ResponseEntity.ok(envelope(answer, queried));
   }
 
@@ -259,8 +265,8 @@ public class PlaceImportController {
    *
    * @return {@code false} si Overpass fallo; en ese caso no se toco ninguna fila
    */
-  private boolean ingest(OsmTag tag, BoundingBox visible) {
-    BoundingBox zone = PoiIngestService.zoneOf(visible);
+  private boolean ingest(City city, OsmTag tag, BoundingBox visible) {
+    BoundingBox zone = PoiIngestService.zoneOf(city, visible);
     try {
       List<OsmPoi> fetched = overpassClient.findPois(tag.key(), tag.value(), zone);
       poiIngestService.ingest(tag.key(), tag.value(), zone, fetched);
@@ -326,7 +332,7 @@ public class PlaceImportController {
     boolean unknown = params
       .keySet()
       .stream()
-      .anyMatch(name -> !ALLOWED_KEYS.contains(name) && !BOX_PARAMS.contains(name));
+      .anyMatch(name -> !ALLOWED_KEYS.contains(name) && !ZONE_PARAMS.contains(name));
     List<Map.Entry<String, String>> tags = params
       .entrySet()
       .stream()

@@ -31,7 +31,7 @@ public class PlaceImportPage extends WebPage {
     );
   }
 
-  /** El boton se habilita cuando el mapa ya tiene un area (y esa area toca CABA). */
+  /** El boton se habilita cuando el mapa ya tiene un area (y esa area toca la ciudad). */
   public void waitForLoadButton() {
     page.waitForSelector("#load-pois:not([disabled])");
   }

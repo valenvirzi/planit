@@ -16,12 +16,6 @@ import java.util.Locale;
  * @param east borde este (longitud maxima)
  */
 public record BoundingBox(double south, double west, double north, double east) {
-  /**
-   * CABA segun el bounding box de la relation 3082668 en Nominatim. El importador no sale de la
-   * ciudad: la vista se recorta contra esta caja antes de consultar.
-   */
-  public static final BoundingBox CABA = new BoundingBox(-34.7058, -58.5315, -34.5266, -58.3351);
-
   private static final double MIN_LATITUDE = -90;
   private static final double MAX_LATITUDE = 90;
   private static final double MIN_LONGITUDE = -180;
@@ -43,7 +37,7 @@ public record BoundingBox(double south, double west, double north, double east) 
   }
 
   /**
-   * Recorte contra otra caja, para quedarse dentro de CABA.
+   * Recorte contra otra caja, para quedarse dentro de una ciudad.
    *
    * @return la interseccion, o {@code null} si no se tocan (la vista quedo fuera de la ciudad)
    */
@@ -59,6 +53,11 @@ public record BoundingBox(double south, double west, double north, double east) 
       return null;
     }
     return new BoundingBox(clippedSouth, clippedWest, clippedNorth, clippedEast);
+  }
+
+  /** Si el punto cae adentro, bordes incluidos. */
+  public boolean contains(double latitude, double longitude) {
+    return latitude >= south && latitude <= north && longitude >= west && longitude <= east;
   }
 
   /** Orden que pide Overpass QL: {@code (sur,oeste,norte,este)}. Sin locale entre medio. */

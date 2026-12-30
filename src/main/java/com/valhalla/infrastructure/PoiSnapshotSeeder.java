@@ -2,6 +2,7 @@ package com.valhalla.infrastructure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.OsmPoi;
 import com.valhalla.domain.place.PoiZoneRepository;
 import com.valhalla.infrastructure.place.PoiIngestService;
@@ -57,7 +58,7 @@ public class PoiSnapshotSeeder implements ApplicationListener<ContextRefreshedEv
     }
     seeded = true;
     Snapshot snapshot = load();
-    BoundingBox zone = PoiIngestService.zoneOf(snapshot.zone());
+    BoundingBox zone = PoiIngestService.zoneOf(City.BUENOS_AIRES, snapshot.zone());
     int loaded = 0;
     for (Category category : snapshot.categories()) {
       if (

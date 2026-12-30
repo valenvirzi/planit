@@ -9,7 +9,6 @@ import t from '../texts/places.js';
 
 const { createApp, ref, reactive, watch, onMounted } = Vue;
 
-const BUENOS_AIRES = [-34.6037, -58.3816];
 const CITY_ZOOM = 13;
 const PLACE_ZOOM = 16;
 /* Mientras se escribe "-34.6", el "-3" del medio ya es un punto valido y lejano. */
@@ -46,7 +45,9 @@ createApp({
     const form = ref(null);
     const position = { latitude: field('latitude'), longitude: field('longitude') };
     const errors = reactive({ latitude: '', longitude: '' });
-    const outsideArea = ref(false);
+    const city = field('city');
+    /* El nombre de la ciudad elegida, si el punto queda fuera de ella. */
+    const outsideArea = ref('');
 
     const check = (key) => {
       errors[key] = problemOf(key, position[key].value);
@@ -65,13 +66,17 @@ createApp({
       return [toNumber(latitude.value), toNumber(longitude.value)];
     };
 
+    /* La opción elegida trae los bordes y el centro de su ciudad. */
+    const cityOption = () => document.querySelector(`#city option[value="${city.value}"]`);
+
     const checkArea = () => {
       const [lat, lng] = point() || [];
-      outsideArea.value = lat !== undefined && (
-        lat < Number(data.south) || lat > Number(data.north) ||
-        lng < Number(data.west) || lng > Number(data.east));
+      const { dataset: area, textContent: name } = cityOption();
+      const outside = lat !== undefined && (
+        lat < Number(area.south) || lat > Number(area.north) ||
+        lng < Number(area.west) || lng > Number(area.east));
+      outsideArea.value = outside ? name : '';
     };
-    checkArea();
     let typing = null;
     watch([position.latitude, position.longitude], () => {
       clearTimeout(typing);
@@ -92,9 +97,14 @@ createApp({
 
     // De una sola direccion: el mapa escribe lat/long; tipearlas no mueve el marcador.
     onMounted(() => {
+      checkArea();
+      const cityCenter = () => {
+        const { centerLatitude, centerLongitude } = cityOption().dataset;
+        return [Number(centerLatitude), Number(centerLongitude)];
+      };
       const start = point();
       const map = createMap('place-map', {
-        center: start || BUENOS_AIRES,
+        center: start || cityCenter(),
         zoom: start ? PLACE_ZOOM : CITY_ZOOM
       });
       let marker = null;
@@ -119,10 +129,14 @@ createApp({
       // param se muestran tal cual llegaron.
       if (start) dropPin(start);
       map.on('click', (event) => movePin(event.latlng));
+      watch(city, () => {
+        checkArea();
+        if (!marker) map.setView(cityCenter(), CITY_ZOOM);
+      });
     });
 
     return {
-      name: field('name'), category: field('category'), description: field('description'),
+      t, city, name: field('name'), category: field('category'), description: field('description'),
       address: field('address'), imageUrl: field('imageUrl'), openingHours: field('openingHours'),
       phone: field('phone'), website: field('website'), error: field('error'),
       defaultDurationMinutes: field('defaultDurationMinutes'),

@@ -1,5 +1,6 @@
 package com.valhalla.presentation.landing;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceService;
@@ -8,12 +9,14 @@ import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.language.Texts;
+import com.valhalla.presentation.city.CityLabels;
 import com.valhalla.presentation.place.CategoryLabels;
 import com.valhalla.presentation.plan.PlanDates;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -24,8 +27,8 @@ import org.springframework.web.servlet.ModelAndView;
 
 /**
  * Home pública de PlanIt. Expone el estado de sesión, metadatos de SEO, el itinerario del hero
- * (de un plan público de PlanIt cuando hay uno, o de un ejemplo editorial de Buenos Aires como
- * respaldo) y los conteos reales del catálogo.
+ * (de un plan público de PlanIt cuando hay uno, o de un ejemplo como respaldo) y los
+ * conteos reales del catálogo, todo de la ciudad de quien visita.
  */
 @Controller
 public class LandingController {
@@ -40,20 +43,23 @@ public class LandingController {
   private final PlaceService placeService;
   private final PlanService planService;
   private final PlanDates planDates;
+  private final CityLabels cityLabels;
 
   @Autowired
   public LandingController(
     PlaceService placeService,
     PlanService planService,
-    PlanDates planDates
+    PlanDates planDates,
+    CityLabels cityLabels
   ) {
     this.placeService = placeService;
     this.planService = planService;
     this.planDates = planDates;
+    this.cityLabels = cityLabels;
   }
 
   @GetMapping("/")
-  public ModelAndView landing(@AuthenticationPrincipal UserDetails userDetails) {
+  public ModelAndView landing(@AuthenticationPrincipal UserDetails userDetails, City visitorCity) {
     Map<String, Object> model = new ModelMap();
     boolean authenticated = userDetails != null;
     model.put("authenticated", authenticated);
@@ -66,19 +72,29 @@ public class LandingController {
     model.put("pageTitle", Texts.get("landing.page-title"));
     model.put("pageDescription", Texts.get("landing.page-description"));
 
-    Optional<Plan> featured = findFeaturedPlan(userDetails);
+    String cityName = cityLabels.of(visitorCity);
+    model.put("cityName", cityName);
+    model.put(
+      "cityNames",
+      cityLabels.sorted().stream().map(cityLabels::of).collect(Collectors.joining(", "))
+    );
+
+    Optional<Plan> featured = findFeaturedPlan(userDetails, visitorCity);
     if (featured.isPresent()) {
       Plan plan = featured.get();
       model.put("heroPlanTitle", plan.getName());
       model.put("heroPlanUrl", "/plans/" + plan.getId() + "/public");
       model.put("heroItinerary", toHeroStops(plan));
     } else {
-      model.put("heroPlanTitle", Texts.get("landing.hero.default-title"));
+      model.put("heroPlanTitle", Texts.get("landing.hero.default-title", cityName));
       model.put("heroPlanUrl", null);
       model.put("heroItinerary", defaultHeroItinerary());
     }
 
-    model.put("placeCount", placeService.getAllPlaces().size());
+    model.put(
+      "placeCount",
+      placeService.getAllPlaces().stream().filter(place -> place.getCity() == visitorCity).count()
+    );
     model.put("categoryCount", PlaceCategory.values().length);
 
     return new ModelAndView(VIEW_LANDING, model);
@@ -91,30 +107,31 @@ public class LandingController {
         "10:00",
         Texts.get("landing.hero.example.1.place"),
         CategoryLabels.labelOf(PlaceCategory.CAFE),
-        Texts.get("landing.hero.example.1.address")
+        ""
       ),
       new HeroStop(
         "13:30",
         Texts.get("landing.hero.example.2.place"),
         CategoryLabels.labelOf(PlaceCategory.MUSEUM),
-        Texts.get("landing.hero.example.2.address")
+        ""
       ),
       new HeroStop(
         "17:30",
         Texts.get("landing.hero.example.3.place"),
         CategoryLabels.labelOf(PlaceCategory.CULTURE),
-        Texts.get("landing.hero.example.3.address")
+        ""
       )
     );
   }
 
   /** Solo planes de PlanIt: la home no muestra el plan de una persona que no lo pidió. */
-  private Optional<Plan> findFeaturedPlan(UserDetails userDetails) {
+  private Optional<Plan> findFeaturedPlan(UserDetails userDetails, City city) {
     String viewerEmail = userDetails != null ? userDetails.getUsername() : null;
     return planService
       .getPublicPlans()
       .stream()
       .filter(PlanDiscovery::isPlanIt)
+      .filter(plan -> plan.getCity() == city)
       .filter(plan -> !planDates.isPast(plan))
       .filter(plan -> !plan.isBanned(viewerEmail))
       .filter(this::hasRenderableStops)

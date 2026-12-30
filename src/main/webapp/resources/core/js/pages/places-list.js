@@ -67,9 +67,11 @@ createApp({
     // Sesión server-side vía data-* (guide-js R3): /api/plans devuelve [] igual para
     // anónimo y para un usuario sin planes, así que el gate del picker no puede salir del
     // fetch. Sin el atributo (render fuera del controller) se asume anónimo.
-    const { isLogged: loggedFlag, accountId = '', today = '', city = '', latitude, longitude } =
+    const { isLogged: loggedFlag, accountId = '', city = '', latitude, longitude } =
       document.getElementById('explore-app')?.dataset ?? {};
     const cityNames = window.CITY_NAMES;
+    /* La fecha de hoy en cada ciudad: un plan no se arma para un día que allá ya pasó. */
+    const cityToday = window.CITY_TODAY;
     const isLogged = loggedFlag === 'true';
     /* Los lugares de todas las ciudades: un borrador puede traer paradas de otra. */
     const catalog = ref([]);
@@ -441,7 +443,8 @@ createApp({
 
     /* El borrador que quedó en la pestaña: se abre donde estaba, salvo que haya algo que corregir. */
     const recoverDraft = async (kept) => {
-      const past = kept.fields.eventDate && kept.fields.eventDate < today;
+      const { eventDate, city: draftCity } = kept.fields;
+      const past = eventDate && eventDate < cityToday[(kept.stops.length && draftCity) || city];
       attempt = kept.attempt;
       await openDraft({ ...kept, step: past ? 1 : kept.step });
       draftNotes.value = [t.draftRecovered];
@@ -1246,6 +1249,7 @@ createApp({
       planStep,
       draftPlaces,
       cityNames,
+      cityToday,
       planCity,
       planDate,
       planStartTime,

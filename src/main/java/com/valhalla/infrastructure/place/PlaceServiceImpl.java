@@ -163,6 +163,9 @@ public class PlaceServiceImpl implements PlaceService {
     place.setImageUrl(blankToNull(request.getImageUrl()));
     place.setLatitude(request.getLatitude());
     place.setLongitude(request.getLongitude());
+    if (request.getCity() != null) {
+      place.setCity(request.getCity());
+    }
     place.setOpeningHours(request.getOpeningHours());
     place.setPhone(request.getPhone());
     place.setWebsite(request.getWebsite());

@@ -1,6 +1,6 @@
 # PlanIt MVP , Architecture & Design
 
-> Platform for discovering and sharing experiences/plans in Buenos Aires.
+> Platform for discovering and sharing experiences/plans in 15 cities.
 
 > **Este documento describe la arquitectura OBJETIVO, no el estado actual.** Varias entidades,
 > paquetes y endpoints todavía no existen: `PlanPlace`, `PlanPlaceRestController`, `ShareController`,
@@ -272,7 +272,7 @@ Leaflet vive en los módulos de `resources/core/js/pages/` (`places-list.js`,
 
 ```
 1. User clicks "Explorar" → GET /places
-2. Map loads centered on Buenos Aires (-34.6037, -58.3816)
+2. Map loads centered on the visitor's city
 3. All places shown as markers on map
 4. Sidebar shows place cards (synced with map)
 5. User filters by category → markers update
@@ -285,7 +285,7 @@ Leaflet vive en los módulos de `resources/core/js/pages/` (`places-list.js`,
 ```
 1. User clicks "Crear plan" → GET /plans/new
 2. Form: name, description, date, visibility
-3. Map preview shows Buenos Aires
+3. Map preview shows the plan's city
 4. User submits → POST /plans → redirect /plans/{id}
 5. Plan detail page shows empty itinerary
 6. User clicks "Agregar lugares" → redirect /places
