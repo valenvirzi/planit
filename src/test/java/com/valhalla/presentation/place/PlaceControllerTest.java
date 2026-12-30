@@ -20,6 +20,7 @@ import java.security.Principal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,7 +86,9 @@ public class PlaceControllerTest {
     ModelAndView result = controller.listPlaces(null, City.BUENOS_AIRES, null);
 
     assertThat(result.getModel().get("defaultPlanSettings"), is(instanceOf(PlanSettings.class)));
-    assertThat(result.getModel().get("today"), is(equalTo("2026-11-11")));
+    Map<?, ?> cityToday = (Map<?, ?>) result.getModel().get("cityToday");
+    assertThat(cityToday.get(City.BUENOS_AIRES), is(equalTo("2026-11-11")));
+    assertThat(cityToday.get(City.ROME), is(equalTo("2026-11-12")));
     assertThat(result.getModel().get("isLogged"), is(equalTo(false)));
   }
 

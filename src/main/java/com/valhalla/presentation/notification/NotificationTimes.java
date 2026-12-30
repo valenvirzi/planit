@@ -2,6 +2,8 @@ package com.valhalla.presentation.notification;
 
 import com.valhalla.language.Languages;
 import com.valhalla.language.Texts;
+import com.valhalla.presentation.city.VisitorCity;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,23 +17,24 @@ import org.springframework.stereotype.Component;
 
 /**
  * Cuándo fue un aviso, contado desde ahora. Los minutos y las horas no dependen de la
- * zona; "Ayer", los días y la fecha se cuentan en la de Buenos Aires y no en la del servidor, que en
- * Docker es UTC. Los templates lo piden como {@code @notificationTimes.ago(...)}.
+ * zona; "Ayer", los días y la fecha se cuentan en la de quien lee ({@link VisitorCity#zoneOf}). Los templates lo piden como {@code @notificationTimes.ago(...)}.
  */
 @Component("notificationTimes")
 public class NotificationTimes {
 
-  private static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
   private static final Duration MINUTE = Duration.ofMinutes(1);
   private static final Duration HOUR = Duration.ofHours(1);
   private static final Duration DAY = Duration.ofDays(1);
   private static final int DAYS_BEFORE_DATE = 7;
 
   private final Clock clock;
+  // El pedido en curso: Spring inyecta un proxy, no uno fijo.
+  private final HttpServletRequest request;
 
   @Autowired
-  public NotificationTimes(Clock clock) {
+  public NotificationTimes(Clock clock, HttpServletRequest request) {
     this.clock = clock;
+    this.request = request;
   }
 
   /** "Recién", "Hace 5 min", "Hace 3 h", "Ayer", "Hace 4 días"; desde una semana, la fecha. */
@@ -47,8 +50,9 @@ public class NotificationTimes {
     if (elapsed.compareTo(DAY) < 0) {
       return Texts.get("notifications.time.hours", elapsed.toHours());
     }
-    LocalDate today = LocalDate.ofInstant(now, ZONE);
-    LocalDate day = LocalDate.ofInstant(at, ZONE);
+    ZoneId zone = VisitorCity.zoneOf(this.request);
+    LocalDate today = LocalDate.ofInstant(now, zone);
+    LocalDate day = LocalDate.ofInstant(at, zone);
     if (day.equals(today.minusDays(1))) {
       return Texts.get("notifications.time.yesterday");
     }
@@ -67,7 +71,7 @@ public class NotificationTimes {
     Locale language = Languages.current();
     String label = DateTimeFormatter
       .ofPattern(Texts.get("notifications.date.exact"), language)
-      .format(at.atZone(ZONE));
+      .format(at.atZone(VisitorCity.zoneOf(this.request)));
     return label.substring(0, 1).toUpperCase(language) + label.substring(1);
   }
 }

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
 import com.valhalla.domain.place.OsmPoi;
@@ -69,6 +70,7 @@ public class PoiCatalogTest {
     assertThat(sent.getPhone(), is("+54 11 4444-5555"));
     assertThat(sent.getWebsite(), is("https://parrilla.example.com"));
     assertThat(sent.getExternalId(), is(KEY));
+    assertThat("la del punto", sent.getCity(), is(City.BUENOS_AIRES));
   }
 
   @Test
@@ -142,15 +144,20 @@ public class PoiCatalogTest {
     MapPoi withoutName = poi("  ", -34.6037);
     MapPoi withoutLatitude = poi("Sin punto", null);
     withoutLatitude.setSourceKey("osm:node/2");
+    MapPoi outsideEveryCity = poi("Lejos", -32.95);
+    outsideEveryCity.setSourceKey("osm:node/3");
     MapPoi withoutIdentity = poi("Sin identidad", -34.6037);
     withoutIdentity.setSourceKey("fallback:Sin identidad@-34.6037,-58.3816");
-    storedPois(withoutName, withoutLatitude, withoutIdentity);
+    storedPois(withoutName, withoutLatitude, outsideEveryCity, withoutIdentity);
 
     assertThat(
-      catalog.createPlaces(List.of(KEY, "osm:node/2", withoutIdentity.getSourceKey())),
+      catalog.createPlaces(
+        List.of(KEY, "osm:node/2", "osm:node/3", withoutIdentity.getSourceKey())
+      ),
       contains(
         new Result(KEY, Outcome.INCOMPLETE, null),
         new Result("osm:node/2", Outcome.INCOMPLETE, null),
+        new Result("osm:node/3", Outcome.INCOMPLETE, null),
         new Result(withoutIdentity.getSourceKey(), Outcome.INCOMPLETE, null)
       )
     );

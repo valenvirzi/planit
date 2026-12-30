@@ -4,7 +4,7 @@
  * WEB-INF/templates/pages/admin/place-import.html (docs/guide-js.md R4).
  *
  * `Vue` and `L` are globals from the vendored classic scripts, which run before this
- * module. The CABA box comes from the page, because only Thymeleaf knows the backend value.
+ * module. The cities come from the page, because only Thymeleaf knows the backend values.
  *
  * Leer es barato, consultar cuesta medio minuto. `/pois` se pide al entrar y cada vez que el
  * admin mueve el mapa, y sale de la base; `/refresh` solo cuando presiona el boton, porque es el
@@ -26,7 +26,8 @@ import {
 import { readableHours } from '../lib/opening-hours.js';
 import t from '../texts/places.js';
 
-const { cabaBounds: CABA = null, loadedAreas = [], maxPlaces = 0 } = window.PLACE_IMPORT_SEED || {};
+const { cities = [], city: openingCity = '', loadedAreas = [], maxPlaces = 0 } =
+  window.PLACE_IMPORT_SEED || {};
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
 
 const ENDPOINT_STORED = '/admin/places/import/pois';
@@ -48,15 +49,18 @@ const QUERIES = [
   { label: t.queryMuseums, key: 'amenity', value: 'museum', category: 'MUSEUM' }
 ];
 
-const DEFAULT_ZONE = { center: [-34.6037, -58.3816], zoom: 13, query: QUERIES[0] };
+const CITY_ZOOM = 13;
+const centerOf = ({ center }) => [center.latitude, center.longitude];
+const DEFAULT_CITY = cities.find(({ slug }) => slug === openingCity);
+const DEFAULT_ZONE = { center: centerOf(DEFAULT_CITY), zoom: CITY_ZOOM, query: QUERIES[0] };
 const MAX_ZOOM = 19;
 
-/* La zona viaja en la URL como "lat,lng,zoom,tipo": recargar, o volver del form, deja el mapa
-   donde estaba. Lo que no se entiende abre el mapa de siempre. */
+/* La zona viaja en la URL como "lat,lng,zoom,tipo,ciudad": recargar, o volver del form, deja el mapa
+   donde estaba. La ciudad la lee el servidor. Lo que no se entiende abre el mapa de siempre. */
 const zoneFromUrl = () => {
   const view = new URLSearchParams(location.search).get('view') || '';
-  const match = /^(-?\d+\.\d+),(-?\d+\.\d+),(\d+),([a-z_]+)$/.exec(view);
-  if (!match) return DEFAULT_ZONE;
+  const match = /^(-?\d+\.\d+),(-?\d+\.\d+),(\d+),([a-z_]+)(?:,([a-z-]+))?$/.exec(view);
+  if (!match || (match[5] && match[5] !== openingCity)) return DEFAULT_ZONE;
   const [lat, lng, zoom] = match.slice(1, 4).map(Number);
   const query = QUERIES.find(({ value }) => value === match[4]);
   if (!query || Math.abs(lat) > 85 || Math.abs(lng) > 180 || zoom > MAX_ZOOM) return DEFAULT_ZONE;
@@ -94,6 +98,8 @@ createApp({
     /* Vale hasta la primera lectura: después manda lo que haga el admin con el mapa. */
     let opening = zone === DEFAULT_ZONE && isPhone() ? loadedZone() : null;
     const selected = ref(opening ? opening.query : zone.query);
+    /* La que se está cargando: solo se piden y se guardan puntos de ella. */
+    const city = ref(DEFAULT_CITY);
     const pois = ref([]);
     const search = ref('');
     const error = ref('');
@@ -140,17 +146,19 @@ createApp({
     /* Bordes del area visible como numeros (no el objeto de Leaflet): Vue no envuelve en proxy
        un objeto ajeno y la comparacion queda aritmetica. */
     const area = ref(null);
-    /* "lat,lng,zoom,tipo" de lo que se esta mirando. */
+    /* "lat,lng,zoom,tipo,ciudad" de lo que se esta mirando. */
     const view = ref('');
     const refreshView = () => {
       const { lat, lng } = map.getCenter();
-      view.value = [lat.toFixed(6), lng.toFixed(6), map.getZoom(), selected.value.value].join(',');
+      view.value = [
+        lat.toFixed(6), lng.toFixed(6), map.getZoom(), selected.value.value, city.value.slug
+      ].join(',');
       history.replaceState(history.state, '', '?view=' + view.value);
     };
     const refreshArea = () => {
       const bounds = map.getBounds();
       /* Antes de que Tailwind mida el mapa, el contenedor mide 0 y getBounds() devuelve
-       esquinas coincidentes. Ese "area" de cero intersecta CABA (un punto dentro de la
+       esquinas coincidentes. Ese "area" de cero intersecta la ciudad (un punto dentro de la
        ciudad ya cumple a.south < b.north && a.north > b.south) y habilitaria el boton
        para una consulta sin zona: no hay area hasta que Leaflet vea un tamaño real. */
       const degenerate = bounds.getNorth() <= bounds.getSouth() ||
@@ -174,8 +182,8 @@ createApp({
       };
     };
 
-    /* Cargar solo tiene sentido si la zona visible toca CABA: el backend recorta a la ciudad. */
-    const canLoad = computed(() => !!area.value && intersects(area.value, CABA));
+    /* Cargar solo tiene sentido si la zona visible toca la ciudad: el backend recorta a ella. */
+    const canLoad = computed(() => !!area.value && intersects(area.value, city.value.area));
     /* La zona (y el tipo) que se esta mirando ya se cargo alguna vez. */
     const zoneLoaded = computed(() => !!fetchedAt.value);
 
@@ -245,6 +253,7 @@ createApp({
         param('address', poi.address) +
         param('latitude', poi.latitude) +
         param('longitude', poi.longitude) +
+        param('city', city.value.slug) +
         param('openingHours', poi.openingHours) +
         param('phone', poi.phone) +
         param('website', poi.website) +
@@ -418,7 +427,7 @@ createApp({
     /* En celular la lista queda en la otra pestaña: por que el mapa esta vacio se dice encima. */
     const mapStatus = computed(() => {
       if (refreshing.value) return t.statusRefreshing;
-      if (area.value && !canLoad.value) return t.outsideCabaMap;
+      if (area.value && !canLoad.value) return t.outsideCityMap(city.value.name);
       if (error.value) return error.value;
       if (neverLoaded.value) return t.neverLoadedMap;
       if (selectionNote.value) return selectionNote.value;
@@ -447,6 +456,7 @@ createApp({
       try {
         const response = await apiFetch(
           endpoint + '?' + query.key + '=' + encodeURIComponent(query.value) +
+            param('city', city.value.slug) +
             param('south', box.south) + param('west', box.west) +
             param('north', box.north) + param('east', box.east),
           { signal: controller.signal }
@@ -500,6 +510,24 @@ createApp({
       ownMove = false;
     };
 
+    /* Elegir otra ciudad lleva el mapa a ella; el movimiento relee la zona. Los puntos de la
+       anterior, los elegidos y la lectura en camino se van ya: si la nueva no se pudo leer, no
+       quedan como si fueran de ella. */
+    const goToCity = () => {
+      opening = null;
+      onUserMove();
+      pending += 1;
+      loading.value = false;
+      pois.value = [];
+      chosen.value = [];
+      error.value = '';
+      clearNotes();
+      fetchedAt.value = null;
+      loaded.value = false;
+      note.value = '';
+      map.setView(centerOf(city.value), CITY_ZOOM, { animate: false });
+    };
+
     /* Encuadrar necesita el tamaño real del mapa, que llega después de crearlo. */
     const frameOpening = () => {
       const { x, y } = map.getSize();
@@ -539,6 +567,9 @@ createApp({
 
     return {
       queries,
+      cities,
+      city,
+      goToCity,
       selected,
       pois,
       search,

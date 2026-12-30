@@ -3,6 +3,7 @@ package com.valhalla.e2e.views;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Mouse;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.SelectOption;
 import java.util.List;
 
 /**
@@ -31,7 +32,7 @@ public class PlaceImportPage extends WebPage {
     );
   }
 
-  /** El boton se habilita cuando el mapa ya tiene un area (y esa area toca CABA). */
+  /** El boton se habilita cuando el mapa ya tiene un area (y esa area toca la ciudad). */
   public void waitForLoadButton() {
     page.waitForSelector("#load-pois:not([disabled])");
   }
@@ -149,6 +150,18 @@ public class PlaceImportPage extends WebPage {
 
   public void chooseAll() {
     page.locator("#poi-select-all").check();
+  }
+
+  public boolean hasCreateChosen() {
+    return page.locator("#poi-create-chosen").count() > 0;
+  }
+
+  public boolean canChooseCity() {
+    return page.locator("#import-city").isEnabled();
+  }
+
+  public void chooseCity(String name) {
+    page.locator("#import-city").selectOption(new SelectOption().setLabel(name));
   }
 
   public String createChosenLabel() {

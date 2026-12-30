@@ -1,5 +1,6 @@
 package com.valhalla.presentation.place;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.PlaceCategory;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -7,7 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields=10; es el espejo del form del ABM, un getter/setter por campo y sin comportamiento.
+public class EditPlaceRequest { // NOPMD — intencional: 13 campos vs maxfields=10; es el espejo del form del ABM, un getter/setter por campo y sin comportamiento.
 
   @NotBlank(message = "{places.form.name.required}")
   private String name;
@@ -38,6 +39,9 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
   @DecimalMin(value = "-180", message = "{places.form.longitude.range}")
   @DecimalMax(value = "180", message = "{places.form.longitude.range}")
   private Double longitude;
+
+  // Sin ciudad, un lugar nuevo queda en la de quien lo carga y uno guardado sigue en la suya.
+  private City city;
 
   // Identidad del POI de origen cuando el alta viene del importador; null en un alta manual.
   private String externalId;
@@ -128,6 +132,14 @@ public class EditPlaceRequest { // NOPMD — intencional: 12 campos vs maxfields
 
   public void setLongitude(Double longitude) {
     this.longitude = longitude;
+  }
+
+  public City getCity() {
+    return city;
+  }
+
+  public void setCity(City city) {
+    this.city = city;
   }
 
   public String getExternalId() {

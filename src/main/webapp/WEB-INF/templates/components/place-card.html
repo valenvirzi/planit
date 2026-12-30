@@ -12,7 +12,7 @@
     <span class="block text-base font-semibold text-gray-900" th:text="${stop.place}">
       Café Tortoni
     </span>
-    <span class="block text-sm text-gray-500" th:text="${stop.address}">Av. de Mayo 825</span>
+    <span class="block text-sm text-gray-500" th:unless="${stop.address.isEmpty()}" th:text="${stop.address}">Av. de Mayo 825</span>
   </span>
   <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-sm text-gray-600"
     th:text="${stop.category}">Café</span>

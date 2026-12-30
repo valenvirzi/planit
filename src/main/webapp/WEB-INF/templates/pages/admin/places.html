@@ -62,6 +62,7 @@
           <tr>
             <th>[[#{admin.column.name}]]</th>
             <th>[[#{admin.places.category}]]</th>
+            <th>[[#{places.form.city}]]</th>
             <th>[[#{admin.places.address}]]</th>
             <th>[[#{admin.places.image}]]</th>
             <th class="text-right!">[[#{admin.column.actions}]]</th>
@@ -76,6 +77,7 @@
               <span class="place-category-label font-medium sm:whitespace-nowrap" th:style="${@categoryLabels.colorStyle(p.category)}"
                 th:text="${@categoryLabels.of(p.category)}">category</span>
             </td>
+            <td th:data-label="#{places.form.city}" class="text-gray-700" th:text="${@cityLabels.of(p.city)}">Nueva York</td>
             <td th:data-label="#{admin.places.address}" class="text-gray-700 lg:min-w-44" th:text="${#strings.isEmpty(p.address) ? '—' : p.address}">address</td>
             <td th:data-label="#{admin.places.image}">
               <!-- La foto puede ser de un host caido: vuelve al dibujo del catalogo en vez del icono

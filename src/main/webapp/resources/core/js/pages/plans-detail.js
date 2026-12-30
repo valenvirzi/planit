@@ -68,6 +68,8 @@ const dayEndTime = seed.dayEndTime || '';
 const transportMode = seed.transportMode || '';
 const autoScheduleOn = seed.autoSchedule !== false;
 const currency = seed.currency || '';
+const planCity = seed.city || '';
+const cityNames = seed.cityNames || {};
 const estimatedPrices = seed.estimatedPrices || {};
 const budgetEstimated = seed.budgetEstimated === true;
 const budgetMaximum = seed.budgetMaximum == null ? null : Number(seed.budgetMaximum);
@@ -110,6 +112,7 @@ const parsePlace = (p) => {
         id: target.id || p.placeId,
         name: target.name || t.unnamed,
         category,
+        city: target.city || planCity,
         // La direccion viaja en el modelo para armar el "Como llegar" de la ficha,
         // el popup y la lista del itinerario (el link usa el texto, para
         // que Google Maps abra la ficha del lugar).
@@ -139,7 +142,7 @@ const hasCoordinates = (place) => place.latitude != null && place.longitude != n
 
 /* Sin paradas se ve la ciudad, no el catálogo: un lugar cargado lejos no tiene que alejar el mapa de
    nadie. */
-const CITY_CENTER = [-34.59, -58.40];
+const CITY_CENTER = [seed.cityCenter?.latitude, seed.cityCenter?.longitude];
 const CITY_ZOOM = 12;
 
 /* Dos paradas a menos de media cuadra quedan una arriba de la otra por más que se acerque el
@@ -415,8 +418,9 @@ createApp({
         });
 
         /* El buscador de lugares para agregar. Cada palabra tiene que estar en el nombre, el tipo o
-           la dirección, sin importar acentos ni mayúsculas. Van primero los que coinciden por
-           nombre y, entre ellos, los más cercanos a la última parada, que es desde donde se sigue. */
+           la dirección, sin importar acentos ni mayúsculas. Van primero los de la ciudad del plan;
+           después, los que coinciden por nombre y, entre ellos, los más cercanos a la última parada,
+           que es desde donde se sigue. */
         const SHOWN_PLACES = 5;
         const placeQuery = ref('');
         const placeResults = ref(null);
@@ -429,19 +433,22 @@ createApp({
                     const text = [name, normalizeName(getCategoryLabel(place.category)), normalizeName(place.address)].join(' ');
                     return {
                         place,
+                        local: place.city === planCity,
                         byName: words.every((word) => name.includes(word)),
                         matches: words.every((word) => text.includes(word)),
                         km: lastStop ? roadDistanceKm(scheduleStopOf(lastStop), scheduleStopOf(place)) : null
                     };
                 })
                 .filter(({ matches }) => matches)
-                .sort((a, b) => b.byName - a.byName
+                .sort((a, b) => b.local - a.local
+                    || b.byName - a.byName
                     || (a.km ?? Infinity) - (b.km ?? Infinity)
                     || a.place.name.localeCompare(b.place.name, locale));
         });
         const shownPlaces = computed(() => matchingPlaces.value.slice(0, SHOWN_PLACES)
-            .map(({ place, km }) => ({
+            .map(({ place, km, local }) => ({
                 place,
+                elsewhere: local ? '' : cityNames[place.city] || '',
                 distance: km === null ? '' : km < 0.1 ? t.underHundredMeters : formatKm(km)
             })));
 

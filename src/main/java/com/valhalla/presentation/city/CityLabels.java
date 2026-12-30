@@ -1,6 +1,8 @@
 package com.valhalla.presentation.city;
 
+import com.valhalla.domain.place.BoundingBox;
 import com.valhalla.domain.place.City;
+import com.valhalla.domain.place.GeoPoint;
 import com.valhalla.language.Languages;
 import com.valhalla.language.Texts;
 import java.text.Collator;
@@ -29,6 +31,24 @@ public class CityLabels {
     return Arrays
       .stream(City.values())
       .sorted(Comparator.comparing(this::of, Collator.getInstance(Languages.current())))
+      .toList();
+  }
+
+  /**
+   * Dónde se abre el mapa de una ciudad y hasta dónde llega.
+   *
+   * @param slug la ciudad, como en una dirección
+   * @param name su nombre en el idioma del pedido
+   * @param center el centro
+   * @param area los bordes
+   */
+  public record CityMap(String slug, String name, GeoPoint center, BoundingBox area) {}
+
+  /** El mapa de cada una, en el mismo orden que {@link #sorted}. */
+  public List<CityMap> maps() {
+    return sorted()
+      .stream()
+      .map(city -> new CityMap(city.getSlug(), of(city), city.getCenter(), city.getArea()))
       .toList();
   }
 

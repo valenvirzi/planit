@@ -60,7 +60,8 @@
             <div>
               <label for="city" class="field-label">[[#{plan-form.field.city}]]</label>
               <select id="city" th:field="*{city}" class="field">
-                <option th:each="option : ${@cityLabels.sorted()}" th:value="${option}" th:text="${@cityLabels.of(option)}">Nueva York</option>
+                <option th:each="option : ${@cityLabels.sorted()}" th:value="${option}"
+                  th:attr="data-latitude=${option.center.latitude},data-longitude=${option.center.longitude}" th:text="${@cityLabels.of(option)}">Nueva York</option>
               </select>
             </div>
             <div>
@@ -78,7 +79,7 @@
               [[#{plan-form.wizard.stops-help}]]
             </p>
 
-            <div th:replace="~{components/plan-places-picker :: picker(null, '')}"></div>
+            <div th:replace="~{components/plan-places-picker :: picker(null, ${planForm.city}, '')}"></div>
 
             <h2 class="pt-2 text-lg font-semibold text-gray-900">[[#{plan-form.wizard.stops-title}]]</h2>
             <p id="plan-draft-empty" class="text-sm text-gray-600">[[#{plan-form.wizard.stops-empty}]]</p>
@@ -352,7 +353,7 @@
         <section class="panel p-5 sm:p-8">
           <h2 class="mb-4 text-lg font-semibold text-gray-900">[[#{plan-form.places.title}]]</h2>
 
-          <div th:replace="~{components/plan-places-picker :: picker(${planId}, ${#strings.listJoin(planPlaceIds, ',')})}"></div>
+          <div th:replace="~{components/plan-places-picker :: picker(${planId}, ${plan.city}, ${#strings.listJoin(planPlaceIds, ',')})}"></div>
 
           <p th:if="${#lists.isEmpty(plan.planPlaces)}" class="mt-6 text-sm text-gray-600">
             [[#{plan-form.places.empty}]]

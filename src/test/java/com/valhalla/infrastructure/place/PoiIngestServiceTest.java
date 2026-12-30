@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
 import com.valhalla.domain.place.OsmPoi;
@@ -233,7 +234,7 @@ public class PoiIngestServiceTest {
         )
       );
 
-    ZonePois zonePois = service.read("amenity", "restaurant", VIEW);
+    ZonePois zonePois = service.read(City.BUENOS_AIRES, "amenity", "restaurant", VIEW);
 
     assertThat(zonePois.pois().size(), is(1));
     assertThat(zonePois.fetchedAt(), is(Instant.parse("2026-01-01T10:00:00Z")));
@@ -244,7 +245,7 @@ public class PoiIngestServiceTest {
   public void shouldReportNoTimestampForAZoneThatWasNeverLoaded() {
     when(mapPoiRepository.findInBox("amenity", "restaurant", VIEW)).thenReturn(List.of());
 
-    ZonePois zonePois = service.read("amenity", "restaurant", VIEW);
+    ZonePois zonePois = service.read(City.BUENOS_AIRES, "amenity", "restaurant", VIEW);
 
     assertThat(zonePois.fetchedAt(), is(nullValue()));
   }
@@ -252,6 +253,7 @@ public class PoiIngestServiceTest {
   @Test
   public void shouldRoundTheZoneOutwardSoItContainsTheView() {
     BoundingBox zone = PoiIngestService.zoneOf(
+      City.BUENOS_AIRES,
       new BoundingBox(-34.6037, -58.3816, -34.5987, -58.3766)
     );
 
@@ -266,7 +268,7 @@ public class PoiIngestServiceTest {
   public void shouldKeepTheRequestedBoxWhenTheZoneFallsOutsideCaba() {
     BoundingBox outside = new BoundingBox(-40, -70, -39.99, -69.99);
 
-    assertThat(PoiIngestService.zoneOf(outside), is(outside));
+    assertThat(PoiIngestService.zoneOf(City.BUENOS_AIRES, outside), is(outside));
   }
 
   private static MapPoi stored() {

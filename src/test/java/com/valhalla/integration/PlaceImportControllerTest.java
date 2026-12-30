@@ -4,7 +4,6 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.hasProperty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -29,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.LoadedArea;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
@@ -73,11 +73,12 @@ public class PlaceImportControllerTest {
   private static final String ADMIN_EMAIL = "admin@unlam.edu.ar";
   private static final String USER_EMAIL = "user@unlam.edu.ar";
   private static final String ERROR_FORBIDDEN_QUERY = "Unsupported query: use amenity or shop";
-  private static final String ERROR_OUTSIDE_CABA = "The visible area must be inside CABA";
+  private static final String ERROR_OUTSIDE_CITY = "The visible area must be inside the city";
 
   /** Area visible de ejemplo, ya dentro de CABA: el recorte no la toca. */
   private static final BoundingBox VISIBLE = new BoundingBox(-34.62, -58.45, -34.58, -58.37);
-  private static final String VISIBLE_PARAMS = "&south=-34.62&west=-58.45&north=-34.58&east=-58.37";
+  private static final String VISIBLE_PARAMS =
+    "&city=buenos-aires&south=-34.62&west=-58.45&north=-34.58&east=-58.37";
 
   private static final OsmPoi FIXTURE_POI = new OsmPoi(
     "Parrilla del Puerto",
@@ -109,7 +110,12 @@ public class PlaceImportControllerTest {
 
   @BeforeEach
   public void setUp() {
-    this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).apply(springSecurity()).build();
+    this.mockMvc =
+      MockMvcBuilders
+        .webAppContextSetup(this.wac)
+        .defaultRequest(Visiting.buenosAires())
+        .apply(springSecurity())
+        .build();
   }
 
   @Test
@@ -124,8 +130,8 @@ public class PlaceImportControllerTest {
       .andExpect(content().string(containsString("/js/pages/place-import.js")))
       // El boton reemplaza a la carga automatica: sin click no hay consulta.
       .andExpect(content().string(containsString("id=\"load-pois\"")))
-      // La caja de CABA viaja en el modelo hacia la vista, que decide si el boton se habilita.
-      .andExpect(model().attribute("cabaBounds", hasEntry("south", -34.7058)))
+      // Los bordes de cada ciudad viajan hacia la vista, que decide si el boton se habilita.
+      .andExpect(model().attribute("city", "buenos-aires"))
       .andExpect(content().string(containsString("-34.7058")));
 
     String module = Files.readString(
@@ -213,16 +219,54 @@ public class PlaceImportControllerTest {
   /** Una vista mas grande que la ciudad se recorta: el importador no consulta fuera de CABA. */
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
-  public void shouldClipTheVisibleAreaToCaba() throws Exception {
-    BoundingBox zona = PoiIngestService.zoneOf(BoundingBox.CABA);
+  public void shouldClipTheVisibleAreaToTheCity() throws Exception {
+    BoundingBox zona = PoiIngestService.zoneOf(City.BUENOS_AIRES, City.BUENOS_AIRES.getArea());
     given(this.overpassClient.findPois("amenity", "restaurant", zona))
       .willReturn(List.of(FIXTURE_POI));
 
     List<PoiView> pois = poisFrom(
-      get("/admin/places/import/refresh?amenity=restaurant&south=-35&west=-59&north=-34&east=-58")
+      get(
+        "/admin/places/import/refresh?amenity=restaurant&city=buenos-aires" +
+        "&south=-35&west=-59&north=-34&east=-58"
+      )
     );
 
     assertThat(pois, hasSize(1));
+  }
+
+  /** La zona de la que se vuelve dice que ciudad se estaba cargando, sea cual sea la de quien visita. */
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldOpenInTheCityOfTheZone() throws Exception {
+    mapPoiRepository.saveAll(List.of(storedPoiAt(1L, "cafe", 41.9, 12.48)));
+
+    this.mockMvc.perform(
+        get("/admin/places/import").param("view", "41.900000,12.480000,15,cafe,rome")
+      )
+      .andExpect(model().attribute("city", "rome"))
+      .andExpect(model().attribute("loadedAreas", hasSize(1)));
+    this.mockMvc.perform(get("/admin/places/import").param("view", "41.9,12.48,15,cafe,narnia"))
+      .andExpect(model().attribute("city", "buenos-aires"))
+      .andExpect(model().attribute("loadedAreas", hasSize(0)));
+  }
+
+  @Test
+  @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
+  public void shouldLoadOneCityAtATime() throws Exception {
+    mapPoiRepository.saveAll(List.of(storedPoiAt(1L, "cafe", 41.9, 12.48)));
+    String overRome = "&south=41.88&west=12.45&north=41.92&east=12.5";
+
+    assertThat(
+      poisFrom(get("/admin/places/import/pois?amenity=cafe&city=rome" + overRome)),
+      hasSize(1)
+    );
+    this.mockMvc.perform(get("/admin/places/import/pois?amenity=cafe&city=paris" + overRome))
+      .andExpect(status().isBadRequest());
+    this.mockMvc.perform(get("/admin/places/import/pois?amenity=cafe&city=narnia" + overRome))
+      .andExpect(status().isBadRequest());
+    this.mockMvc.perform(get("/admin/places/import/pois?amenity=cafe" + overRome))
+      .andExpect(status().isBadRequest());
+    verifyNoInteractions(this.overpassClient);
   }
 
   /** El marcador se pinta por categoria y el alta reusa la identidad: los dos viajan por punto. */
@@ -594,7 +638,10 @@ public class PlaceImportControllerTest {
       .andExpect(status().isBadRequest());
     // Sin tag, o con el tag vacio.
     this.mockMvc.perform(
-        get("/admin/places/import/pois?south=-34.62&west=-58.45&north=-34.58&east=-58.37")
+        get(
+          "/admin/places/import/pois?city=buenos-aires" +
+          "&south=-34.62&west=-58.45&north=-34.58&east=-58.37"
+        )
       )
       .andExpect(status().isBadRequest());
     this.mockMvc.perform(get("/admin/places/import/pois?amenity=" + VISIBLE_PARAMS))
@@ -608,31 +655,34 @@ public class PlaceImportControllerTest {
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldRejectAVisibleAreaThatCannotBeQueried() throws Exception {
     String body =
-      this.mockMvc.perform(get("/admin/places/import/pois?amenity=restaurant"))
+      this.mockMvc.perform(get("/admin/places/import/pois?amenity=restaurant&city=buenos-aires"))
         .andExpect(status().isBadRequest())
         .andReturn()
         .getResponse()
         .getContentAsString(StandardCharsets.UTF_8);
-    assertThat(jsonOf(body).path("error").asText(), is(ERROR_OUTSIDE_CABA));
+    assertThat(jsonOf(body).path("error").asText(), is(ERROR_OUTSIDE_CITY));
 
     // Rosario: la vista no toca CABA.
     this.mockMvc.perform(
         get(
-          "/admin/places/import/pois?amenity=restaurant&south=-33&west=-60.7&north=-32.9&east=-60.6"
+          "/admin/places/import/pois?amenity=restaurant&city=buenos-aires" +
+          "&south=-33&west=-60.7&north=-32.9&east=-60.6"
         )
       )
       .andExpect(status().isBadRequest());
     // Caja invertida.
     this.mockMvc.perform(
         get(
-          "/admin/places/import/pois?amenity=restaurant&south=-34&west=-58.4&north=-35&east=-58.3"
+          "/admin/places/import/pois?amenity=restaurant&city=buenos-aires" +
+          "&south=-34&west=-58.4&north=-35&east=-58.3"
         )
       )
       .andExpect(status().isBadRequest());
     // Coordenada que no es un numero.
     this.mockMvc.perform(
         get(
-          "/admin/places/import/pois?amenity=restaurant&south=sur&west=-58.4&north=-33&east=-58.3"
+          "/admin/places/import/pois?amenity=restaurant&city=buenos-aires" +
+          "&south=sur&west=-58.4&north=-33&east=-58.3"
         )
       )
       .andExpect(status().isBadRequest());
@@ -668,7 +718,7 @@ public class PlaceImportControllerTest {
   @Test
   @WithMockUser(username = USER_EMAIL, roles = { "USER" })
   public void shouldNotLetACommonUserReachThePoiProxy() throws Exception {
-    this.mockMvc.perform(get("/admin/places/import/pois?amenity=restaurant"))
+    this.mockMvc.perform(get("/admin/places/import/pois?amenity=restaurant&city=buenos-aires"))
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl(LoginRedirects.USER_LANDING));
 

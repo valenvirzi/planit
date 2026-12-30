@@ -54,7 +54,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   );
 
   /** Las páginas abiertas sin sesión que muestran una ciudad u otra. */
-  private static final Set<String> CITY_PAGES = Set.of("/explore", "/for-you", "/city");
+  private static final Set<String> CITY_PAGES = Set.of("/", "/explore", "/for-you", "/city");
 
   private final UserService userService;
   private final NotificationService notificationService;

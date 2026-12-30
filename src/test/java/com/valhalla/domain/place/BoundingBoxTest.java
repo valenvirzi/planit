@@ -9,11 +9,13 @@ import org.junit.jupiter.api.Test;
 
 public class BoundingBoxTest {
 
+  private static final BoundingBox CABA = City.BUENOS_AIRES.getArea();
+
   private static final BoundingBox PALERMO = new BoundingBox(-34.588, -58.436, -34.57, -58.412);
 
   @Test
   public void shouldExposeTheCabaBoxInOverpassOrder() {
-    assertThat(BoundingBox.CABA.toOverpass(), is("-34.705800,-58.531500,-34.526600,-58.335100"));
+    assertThat(CABA.toOverpass(), is("-34.705800,-58.531500,-34.526600,-58.335100"));
   }
 
   @Test
@@ -47,7 +49,7 @@ public class BoundingBoxTest {
   public void shouldClipABoxThatSticksOutOfCaba() {
     BoundingBox wider = new BoundingBox(-35, -59, -34, -58);
 
-    assertThat(wider.intersection(BoundingBox.CABA), is(BoundingBox.CABA));
+    assertThat(wider.intersection(CABA), is(CABA));
   }
 
   @Test
@@ -57,8 +59,8 @@ public class BoundingBoxTest {
     // Misma latitud que CABA pero al este: solo se cruza el recorte de longitud.
     BoundingBox farEast = new BoundingBox(-34.6, -57, -34.5, -56);
 
-    assertThat(farNorth.intersection(BoundingBox.CABA), is(nullValue()));
-    assertThat(farEast.intersection(BoundingBox.CABA), is(nullValue()));
+    assertThat(farNorth.intersection(CABA), is(nullValue()));
+    assertThat(farEast.intersection(CABA), is(nullValue()));
   }
 
   @Test

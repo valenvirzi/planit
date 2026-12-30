@@ -1,5 +1,6 @@
 package com.valhalla.presentation.place;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
 import com.valhalla.domain.place.PlaceService;
@@ -88,8 +89,13 @@ public class PoiCatalog {
       return new Result(key, Outcome.MISSING, null);
     }
     EditPlaceRequest request = requestOf(poi);
-    // Sin identidad de OSM el catálogo no podría reconocer el punto la próxima vez.
-    if (request.getExternalId() == null || validator.validateObject(request).hasErrors()) {
+    // Sin identidad de OSM el catálogo no podría reconocer el punto la próxima vez, y sin ciudad no
+    // se sabría dónde mostrarlo.
+    if (
+      request.getExternalId() == null ||
+      validator.validateObject(request).hasErrors() ||
+      request.getCity() == null
+    ) {
       return new Result(key, Outcome.INCOMPLETE, null);
     }
     try {
@@ -119,6 +125,9 @@ public class PoiCatalog {
     request.setAddress(view.address());
     request.setLatitude(view.latitude());
     request.setLongitude(view.longitude());
+    if (view.latitude() != null && view.longitude() != null) {
+      request.setCity(City.at(view.latitude(), view.longitude()).orElse(null));
+    }
     request.setOpeningHours(view.openingHours());
     request.setPhone(view.phone());
     request.setWebsite(view.website());

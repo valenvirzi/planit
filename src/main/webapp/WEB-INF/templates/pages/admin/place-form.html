@@ -13,7 +13,7 @@
          form, asi que ese texto sale del request. -->
     <div id="place-form-app" v-cloak class="w-full max-w-2xl panel p-6 sm:p-8" th:object="${placeForm}"
       th:with="typedLatitude=${error != null ? param.latitude : placeForm.latitude},typedLongitude=${error != null ? param.longitude : placeForm.longitude}"
-      th:attr="data-name=${placeForm.name},data-category=${placeForm.category},data-description=${placeForm.description},data-address=${placeForm.address},data-image-url=${placeForm.imageUrl},data-latitude=${typedLatitude},data-longitude=${typedLongitude},data-latitude-error=${#strings.listJoin(#fields.errors('latitude'), ' ')},data-longitude-error=${#strings.listJoin(#fields.errors('longitude'), ' ')},data-south=${catalogArea.south},data-west=${catalogArea.west},data-north=${catalogArea.north},data-east=${catalogArea.east},data-opening-hours=${placeForm.openingHours},data-phone=${placeForm.phone},data-website=${placeForm.website},data-default-duration-minutes=${placeForm.defaultDurationMinutes},data-error=${error}">
+      th:attr="data-name=${placeForm.name},data-category=${placeForm.category},data-description=${placeForm.description},data-address=${placeForm.address},data-image-url=${placeForm.imageUrl},data-latitude=${typedLatitude},data-longitude=${typedLongitude},data-latitude-error=${#strings.listJoin(#fields.errors('latitude'), ' ')},data-longitude-error=${#strings.listJoin(#fields.errors('longitude'), ' ')},data-city=${placeForm.city ?: visitorCity},data-opening-hours=${placeForm.openingHours},data-phone=${placeForm.phone},data-website=${placeForm.website},data-default-duration-minutes=${placeForm.defaultDurationMinutes},data-error=${error}">
       <h1 v-pre class="mb-6 text-2xl font-semibold text-gray-900"
         th:text="${isEdit} ? #{places.form.edit-title} : #{places.form.new-title}">Lugar</h1>
 
@@ -60,6 +60,17 @@
             class="field"></textarea>
         </div>
 
+        <!-- Los bordes de cada ciudad van en su opción: el mapa se abre en la elegida y avisa si el
+             punto queda afuera. -->
+        <div class="mt-4">
+          <label v-pre for="city" class="field-label">[[#{places.form.city}]]</label>
+          <select v-model="city" id="city" name="city" required class="field">
+            <option v-pre th:each="option : ${@cityLabels.sorted()}" th:value="${option}"
+              th:attr="data-center-latitude=${option.center.latitude},data-center-longitude=${option.center.longitude},data-south=${option.area.south},data-west=${option.area.west},data-north=${option.area.north},data-east=${option.area.east}"
+              th:text="${@cityLabels.of(option)}">Nueva York</option>
+          </select>
+        </div>
+
         <div class="mt-4">
           <label v-pre for="address" class="field-label">[[#{places.form.address}]]</label>
           <input v-model="address" id="address" name="address" type="text"
@@ -81,7 +92,7 @@
         </p>
 
         <!-- type="text": el control numerico descarta la coma decimal segun el idioma del navegador, y
-             el teclado decimal de iOS no tiene el signo menos que llevan todas las de Buenos Aires. -->
+             el teclado decimal de iOS no tiene el signo menos que llevan las de medio mundo. -->
         <div class="mt-4 flex gap-4 max-[20rem]:flex-col">
           <div class="min-w-0 flex-1">
             <label v-pre for="latitude" class="field-label">[[#{places.form.latitude}]]</label>
@@ -106,7 +117,7 @@
         <!-- Aviso, no bloqueo: un lugar en las afueras puede ser correcto. -->
         <div role="status">
           <p v-if="outsideArea" id="place-outside-area" class="mt-4 notice">
-            <span v-pre>[[#{places.form.outside-area}]]</span>
+            {{ t.outsideArea(outsideArea) }}
           </p>
         </div>
 

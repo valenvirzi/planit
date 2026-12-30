@@ -3,18 +3,20 @@ package com.valhalla.presentation.notification;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
 
+import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 /** Hace cuánto fue cada aviso. "Ahora" es el viernes 25/12/2026 a las 15:00 en Buenos Aires. */
 public class NotificationTimesTest {
 
   private static final Instant NOW = Instant.parse("2026-12-25T18:00:00Z");
 
-  private final NotificationTimes times = new NotificationTimes(Clock.fixed(NOW, ZoneOffset.UTC));
+  private final NotificationTimes times = readingFrom("America/Argentina/Buenos_Aires");
 
   @Test
   public void U40_menosDeUnMinutoEsRecien() {
@@ -33,7 +35,7 @@ public class NotificationTimesTest {
   }
 
   @Test
-  public void U42_desdeUnDiaSeCuentanDiasDelCalendarioDeBuenosAires() {
+  public void U42_desdeUnDiaSeCuentanDiasDelCalendarioDeQuienLee() {
     assertThat(this.times.ago(at("2026-12-24T15:00:00-03:00")), is("Ayer"));
     // En UTC las 00:30 y las 23:30 del 24 caen en días distintos; en Buenos Aires son el mismo.
     assertThat(this.times.ago(at("2026-12-24T00:30:00-03:00")), is("Ayer"));
@@ -48,11 +50,37 @@ public class NotificationTimesTest {
   }
 
   @Test
-  public void U44_laFechaCompletaLlevaDiaYHoraDeBuenosAires() {
+  public void U44_laFechaCompletaLlevaDiaYHoraDeQuienLee() {
     assertThat(
       this.times.full(at("2026-12-24T22:05:00-03:00")),
       is("Jueves 24 de diciembre de 2026, 22:05")
     );
+  }
+
+  @Test
+  public void U45_elMismoAvisoCaeEnElDiaDeCadaUno() {
+    NotificationTimes inTokyo = readingFrom("Asia/Tokyo");
+
+    assertThat(inTokyo.ago(at("2026-12-24T00:30:00-03:00")), is("Hace 2 días"));
+    assertThat(
+      inTokyo.full(at("2026-12-24T22:05:00-03:00")),
+      is("Viernes 25 de diciembre de 2026, 10:05")
+    );
+  }
+
+  /** Sin una zona que exista, la de la ciudad que se le muestra: Nueva York. */
+  @Test
+  public void U46_unaZonaInventadaNoRompeLaPagina() {
+    assertThat(
+      readingFrom("Marte/Olimpo").full(at("2026-12-24T22:05:00-03:00")),
+      is("Jueves 24 de diciembre de 2026, 20:05")
+    );
+  }
+
+  private static NotificationTimes readingFrom(String zone) {
+    MockHttpServletRequest request = new MockHttpServletRequest();
+    request.setCookies(new Cookie("planit-time-zone", zone));
+    return new NotificationTimes(Clock.fixed(NOW, ZoneOffset.UTC), request);
   }
 
   private static Instant at(String isoWithOffset) {

@@ -206,7 +206,7 @@
           </div>
 
           <!-- Puede haber en otras ciudades: con los mismos filtros, sin volver a escribirlos. -->
-          <p th:if="${publicPlans.isEmpty() and !cities.everywhere()}" class="mt-4 text-center">
+          <p th:if="${publicPlans.isEmpty() and !cities.everywhere() and !(followingScope and followsNobody)}" class="mt-4 text-center">
             <a th:href="${everywhereUrl}" data-testid="all-cities" class="btn-link">[[#{feed.empty.everywhere}]]</a>
           </p>
         </div>

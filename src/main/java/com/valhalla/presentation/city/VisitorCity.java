@@ -5,6 +5,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -39,6 +40,14 @@ public final class VisitorCity {
 
   public static City of(HttpServletRequest request) {
     return chosen(request).or(() -> guessed(request)).orElse(FALLBACK);
+  }
+
+  /** La zona horaria del navegador; hasta que se sepa, la de la ciudad que se le muestra. */
+  public static ZoneId zoneOf(HttpServletRequest request) {
+    return cookie(request, TIME_ZONE_COOKIE)
+      .filter(ZoneId.getAvailableZoneIds()::contains)
+      .map(ZoneId::of)
+      .orElseGet(() -> of(request).getZone());
   }
 
   /** Recuerda la elección por un año. */

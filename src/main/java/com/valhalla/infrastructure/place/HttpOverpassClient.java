@@ -68,7 +68,7 @@ public class HttpOverpassClient implements OverpassClient {
   private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 
   /**
-   * Overpass tarda entre 25 y 45 segundos en una consulta de CABA sin cachear. Con 30s el cliente
+   * Overpass tarda entre 25 y 45 segundos en una consulta de una ciudad sin cachear. Con 30s el cliente
    * cortaba antes de que el servidor contestara y el importador fallaba siempre.
    */
   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(90);

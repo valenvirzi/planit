@@ -21,7 +21,7 @@ public enum City {
     "America/Argentina/Buenos_Aires",
     new CityPrices("ARS", 12_000, 750, 2_000),
     new GeoPoint(-34.6037, -58.3816),
-    BoundingBox.CABA
+    new BoundingBox(-34.7058, -58.5315, -34.5266, -58.3351)
   ),
   NEW_YORK(
     "America/New_York",
@@ -132,6 +132,14 @@ public enum City {
   /** La ciudad que se llama así en una dirección ("new-york"); vacío si no es una de las nuestras. */
   public static Optional<City> ofSlug(String slug) {
     return Arrays.stream(values()).filter(city -> city.getSlug().equals(slug)).findFirst();
+  }
+
+  /** La ciudad en cuya zona del mapa cae el punto; vacío si está fuera de todas. */
+  public static Optional<City> at(double latitude, double longitude) {
+    return Arrays
+      .stream(values())
+      .filter(city -> city.area.contains(latitude, longitude))
+      .findFirst();
   }
 
   /** Las ciudades por zona horaria, para adivinar en cuál está alguien. */

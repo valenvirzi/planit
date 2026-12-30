@@ -388,6 +388,7 @@
     <script th:inline="javascript">
       window.PUBLIC_PLAN_SEED = {
         stops: /*[[${itineraryPlaces}]]*/ [],
+        cityCenter: /*[[${plan.city.center}]]*/ {},
         planDate: /*[[${plan.eventDate == null ? null : plan.eventDate.toString()}]]*/ null
       };
     </script>

@@ -149,9 +149,17 @@ export default texts({
     es: (name) => `Se creó el lugar ${name}.`,
     en: (name) => `Created place ${name}.`
   },
-  outsideCabaMap: {
-    es: 'Esta zona está fuera de CABA.',
-    en: 'This area is outside Buenos Aires (CABA).'
+  outsideCityMap: {
+    es: (city) => `Esta zona está fuera de ${city}.`,
+    en: (city) => `This area is outside ${city}.`
+  },
+  outsideCityHint: {
+    es: (city) => `La zona visible está fuera de ${city}: acercate a la ciudad para buscar.`,
+    en: (city) => `The visible area is outside ${city}: move back to the city to search.`
+  },
+  outsideArea: {
+    es: (city) => `Este punto queda fuera de ${city}. Si es correcto, guardalo igual.`,
+    en: (city) => `This spot is outside ${city}. If it’s right, you can still save it.`
   },
   neverLoadedMap: {
     es: 'Esta zona todavía no se cargó: hacelo desde Lista.',

@@ -36,6 +36,7 @@ public class PlaceControllerTest {
       MockMvcBuilders
         .webAppContextSetup(webApplicationContext)
         .apply(SecurityMockMvcConfigurers.springSecurity())
+        .defaultRequest(Visiting.buenosAires())
         .build();
   }
 

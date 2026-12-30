@@ -1,6 +1,7 @@
 package com.valhalla.infrastructure.place;
 
 import com.valhalla.domain.place.BoundingBox;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.LoadedArea;
 import com.valhalla.domain.place.MapPoi;
 import com.valhalla.domain.place.MapPoiRepository;
@@ -57,20 +58,20 @@ public class PoiIngestService {
   }
 
   /**
-   * La caja que se consulta y se guarda: la pedida, agrandada a la grilla y recortada a CABA.
+   * La caja que se consulta y se guarda: la pedida, agrandada a la grilla y recortada a la ciudad.
    *
    * <p>Agrandar hacia afuera y no hacia adentro es a proposito: asi la zona siempre <em>contiene</em>
    * la vista, y servirla nunca devuelve menos puntos de los que el admin esta mirando.
    */
-  public static BoundingBox zoneOf(BoundingBox requested) {
+  public static BoundingBox zoneOf(City city, BoundingBox requested) {
     BoundingBox snapped = new BoundingBox(
       Math.floor(requested.south() * GRID_SCALE + GRID_EPSILON) / GRID_SCALE,
       Math.floor(requested.west() * GRID_SCALE + GRID_EPSILON) / GRID_SCALE,
       Math.ceil(requested.north() * GRID_SCALE - GRID_EPSILON) / GRID_SCALE,
       Math.ceil(requested.east() * GRID_SCALE - GRID_EPSILON) / GRID_SCALE
     );
-    BoundingBox clipped = snapped.intersection(BoundingBox.CABA);
-    // Defensivo: el controller ya recorta la vista a CABA, asi que esto solo se dispara si la zona
+    BoundingBox clipped = snapped.intersection(city.getArea());
+    // Defensivo: el controller ya recorta la vista a la ciudad, asi que esto solo se dispara si la zona
     // quedo entera afuera. Devolver la pedida mantiene el contrato en vez de romper con null.
     return clipped == null ? requested : clipped;
   }
@@ -81,22 +82,22 @@ public class PoiIngestService {
    * <p>Devuelve las filas tal como estan guardadas, porque el sobre necesita su categoria y su
    * identidad; el controller las proyecta a {@code PoiView}.
    */
-  public ZonePois read(String tagKey, String tagValue, BoundingBox requested) {
+  public ZonePois read(City city, String tagKey, String tagValue, BoundingBox requested) {
     List<MapPoi> pois = mapPoiRepository
       .findInBox(tagKey, tagValue, requested)
       .stream()
       .filter(poi -> poi.getStatus() == PoiStatus.ACTIVE)
       .toList();
     Instant fetchedAt = poiZoneRepository
-      .find(zoneKey(zoneOf(requested)), tagKey, tagValue)
+      .find(zoneKey(zoneOf(city, requested)), tagKey, tagValue)
       .map(PoiZone::getFetchedAt)
       .orElse(null);
     return new ZonePois(pois, fetchedAt);
   }
 
   /** Donde hay algo guardado en la ciudad, por tag: el celular abre el mapa ahi. */
-  public List<LoadedArea> loadedAreas() {
-    return mapPoiRepository.findLoadedAreas(BoundingBox.CABA);
+  public List<LoadedArea> loadedAreas(City city) {
+    return mapPoiRepository.findLoadedAreas(city.getArea());
   }
 
   /**

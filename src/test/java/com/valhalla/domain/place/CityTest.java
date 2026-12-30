@@ -48,6 +48,30 @@ class CityTest {
     assertThat(Currency.getInstance(city.getCurrency()), is(notNullValue()));
   }
 
+  /** El centro está adentro de la suya y de ninguna otra. */
+  @ParameterizedTest
+  @EnumSource(City.class)
+  void aPointBelongsToTheCityAroundIt(City city) {
+    GeoPoint center = city.getCenter();
+
+    assertThat(City.at(center.latitude(), center.longitude()), is(Optional.of(city)));
+    for (City other : City.values()) {
+      assertThat(
+        city + " y " + other,
+        city.getArea().intersection(other.getArea()),
+        is(city == other ? city.getArea() : null)
+      );
+    }
+  }
+
+  @Test
+  void aPointOutsideEveryCityHasNone() {
+    assertThat("Rosario", City.at(-32.95, -60.65), is(Optional.empty()));
+    assertThat("al norte de Buenos Aires", City.at(-34, -58.4), is(Optional.empty()));
+    assertThat("al oeste", City.at(-34.6, -59), is(Optional.empty()));
+    assertThat("al este", City.at(-34.6, -58), is(Optional.empty()));
+  }
+
   @ParameterizedTest
   @EnumSource(City.class)
   void eachCityIsFoundByItsNameInTheUrl(City city) {

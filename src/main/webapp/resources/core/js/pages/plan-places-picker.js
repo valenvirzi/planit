@@ -32,7 +32,6 @@ const ENDPOINT_PLACES = '/api/places';
 const EVENT_ADD = 'plan-places:add';
 const EVENT_CHANGED = 'plan-places:changed';
 
-const BUENOS_AIRES = [-34.6037, -58.3816];
 const CITY_ZOOM = 13;
 
 /* Un degenerate (getBounds con esquinas coincidentes) pasa mientras el mapa mide 0: no hay zona
@@ -55,6 +54,8 @@ const insideBox = (place, box) =>
   place.latitude <= box.north &&
   place.longitude >= box.west &&
   place.longitude <= box.east;
+
+const centerOf = ({ dataset }) => [Number(dataset.latitude), Number(dataset.longitude)];
 
 const parseIds = (raw) => (raw ? raw.split(',').filter((id) => id.trim() !== '') : []);
 
@@ -166,12 +167,17 @@ createApp({
     };
 
     onMounted(() => {
-      map = createMap('plan-places-map', { center: BUENOS_AIRES, zoom: CITY_ZOOM });
+      map = createMap('plan-places-map', { center: centerOf(root), zoom: CITY_ZOOM });
       /* 'resize' cubre el mapa que nace oculto: al mostrarse el paso 2 cambia el tamaño sin
          mover el centro, y ese cambio no dispara moveend. */
       map.on('moveend zoomend resize', refreshArea);
       refreshArea();
       loadPlaces();
+      /* En el alta, elegir otra ciudad en el paso 1 lleva el mapa a ella. */
+      if (!isEdit) {
+        document.getElementById('city').addEventListener('change', ({ target }) =>
+          map.setView(centerOf(target.selectedOptions[0]), CITY_ZOOM, { animate: false }));
+      }
       /* El draft del alta cambia desde el wizard: el picker deja de ofrecer lo ya elegido. */
       window.addEventListener(EVENT_CHANGED, (event) => {
         excluded.value = event.detail.map(String);

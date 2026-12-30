@@ -236,7 +236,7 @@
     <!-- isLogged via data-* (guide-js R3): el picker del panel de detalle se pinta
          solo con sesión; sin ella el fetch de /api/plans devuelve [] igual que en un
          usuario sin planes y el frontend no podría distinguirlos. -->
-    <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-today=${today},data-city=${city},data-latitude=${city.center.latitude},data-longitude=${city.center.longitude}"
+    <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-city=${city},data-latitude=${city.center.latitude},data-longitude=${city.center.longitude}"
       class="group relative flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
       <h1 v-pre class="sr-only left-0 top-0">[[#{explore.title}]]</h1>
       <!-- Error surface for the whole view: the 5 request paths below and the add-to-plan
@@ -688,7 +688,7 @@
                       <div class="min-w-0 flex-[1_1_8.5rem] md:flex-none">
                         <label v-pre for="plan-date" class="field-label">[[#{explore.wizard.date}]]</label>
                         <input type="date" id="plan-date" name="eventDate" required v-model="planDate"
-                          th:attr="min=${today}"
+                          :min="cityToday[planCity]"
                           class="field" />
                       </div>
                       <div class="min-w-0 flex-[1_1_8.5rem] md:flex-none">
@@ -958,6 +958,7 @@
     </script>
     <script th:inline="javascript">
       window.CITY_NAMES = /*[[${cityNames}]]*/ {};
+      window.CITY_TODAY = /*[[${cityToday}]]*/ {};
     </script>
     <script type="module" th:src="@{/js/pages/places-list.js}"></script>
   </main>
