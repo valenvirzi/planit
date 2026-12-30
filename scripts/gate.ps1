@@ -619,8 +619,8 @@ if ($command -eq 'seed') {
         Write-Host "[seed] -Fast ignored: the app always starts with the dev profile here."
     }
 
-    # The seeders read -Dseed.demoPlans when the app starts and write only the rows whose
-    # marker is missing, so running this again on a seeded database changes nothing. It
+    # The seeders read -Dseed.demoPlans when the app starts and write only on an
+    # empty catalog, so running this again on a seeded database changes nothing. It
     # fills the same database docker-dev.sh serves (DB_NAME from .env), so what you see at
     # http://localhost:8080 after this command is what the demo will show.
     #
@@ -720,7 +720,7 @@ if ($command -eq 'seed') {
             $previousLength = $currentLength
         }
 
-        $loaded = @(Select-String -Path $seedLog -Pattern 'seed loaded|seeded|snapshot loaded' -ErrorAction SilentlyContinue)
+        $loaded = @(Select-String -Path $seedLog -Pattern 'data loaded|seeded|snapshot loaded' -ErrorAction SilentlyContinue)
         if ($loaded) {
             Write-Host '[seed] seeded:'
             $loaded | ForEach-Object { Write-Host "  $($_.Line.Trim())" }
@@ -728,7 +728,6 @@ if ($command -eq 'seed') {
         else {
             Write-Host '[seed] nothing new to seed: the database already had the demo data.'
         }
-        Write-Host '[seed] presenter  demo@planit.demo / password'
         Write-Host '[seed] admin      test@unlam.edu.ar / password'
         Write-Host '[seed] done. Stopping the app; postgres stays up. Next: docker compose up --build'
         $exitCode = 0

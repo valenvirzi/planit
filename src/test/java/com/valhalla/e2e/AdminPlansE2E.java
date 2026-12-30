@@ -208,7 +208,7 @@ public class AdminPlansE2E extends E2eBase {
     String another = matches.first().locator("span").first().innerText();
     matches.first().click();
     page.click("#plan-places-add");
-    for (String stop : List.of("Parrilla Don Julio", another)) {
+    for (String stop : List.of("Don Julio", another)) {
       for (String name : List.of(
         "Subir ",
         "Bajar ",

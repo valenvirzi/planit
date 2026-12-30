@@ -1,0 +1,207 @@
+{
+  "places": [
+    {
+      "id": "hagia-sophia",
+      "name": {
+        "es": "Santa Sofía",
+        "en": "Hagia Sophia"
+      },
+      "category": "CULTURE",
+      "address": "Sultan Ahmet, Ayasofya Meydanı No:1, Fatih",
+      "latitude": 41.0086,
+      "longitude": 28.9802,
+      "description": {
+        "es": "Monumento milenario de cúpula inmensa, símbolo de la historia de Estambul.",
+        "en": "Sixth-century architectural marvel with a soaring dome at the heart of Sultanahmet."
+      },
+      "photo": {
+        "author": "Adli Wahid",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_(228968325).jpeg"
+      }
+    },
+    {
+      "id": "grand-bazaar",
+      "name": {
+        "es": "Gran Bazar",
+        "en": "Grand Bazaar"
+      },
+      "category": "SHOPPING",
+      "address": "Beyazıt, 34126 Fatih",
+      "latitude": 41.0107,
+      "longitude": 28.9681,
+      "description": {
+        "es": "Uno de los mercados cubiertos más antiguos y grandes del mundo.",
+        "en": "One of the world’s oldest and largest covered markets, spanning 60 streets."
+      },
+      "photo": {
+        "author": "Jorge Franganillo",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Istanbul_-_Grand_Bazaar_(55105990849).jpg"
+      }
+    },
+    {
+      "id": "topkapi",
+      "name": {
+        "es": "Palacio de Topkapı",
+        "en": "Topkapı Palace"
+      },
+      "category": "MUSEUM",
+      "address": "Cankurtaran, 34122 Fatih",
+      "latitude": 41.013,
+      "longitude": 28.984,
+      "description": {
+        "es": "Antiguo palacio otomano con patios, tesoros y vistas al Bósforo.",
+        "en": "Former Ottoman imperial palace with tiled courtyards and Bosphorus views."
+      },
+      "photo": {
+        "author": "Carlos Delgado",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Topkap%C4%B1_-_01.jpg"
+      }
+    },
+    {
+      "id": "gulhane",
+      "name": {
+        "es": "Parque Gülhane",
+        "en": "Gülhane Park"
+      },
+      "category": "PARK",
+      "address": "Cankurtaran, Kennedy Cd., Fatih",
+      "latitude": 41.0133,
+      "longitude": 28.9814,
+      "description": {
+        "es": "Parque histórico arbolado junto a las murallas del palacio.",
+        "en": "Historic shaded park beside the Topkapı Palace walls."
+      },
+      "photo": {
+        "author": "Maurice Flesier",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:G%C3%BClhane_Park,_Istanbul.jpg"
+      }
+    },
+    {
+      "id": "galata",
+      "name": {
+        "es": "Torre de Gálata",
+        "en": "Galata Tower"
+      },
+      "category": "OTHER",
+      "address": "Bereketzade, 34421 Beyoğlu",
+      "latitude": 41.0256,
+      "longitude": 28.9744,
+      "description": {
+        "es": "Torre medieval de piedra con vista en 360 grados del Cuerno de Oro.",
+        "en": "Medieval stone tower offering panoramic views over the Golden Horn."
+      },
+      "photo": {
+        "author": "Jorge Láscar",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Galata_Tower_(67m.).jpg"
+      }
+    },
+    {
+      "id": "gulluoglu",
+      "name": {
+        "es": "Karaköy Güllüoğlu",
+        "en": "Karaköy Güllüoğlu"
+      },
+      "category": "CAFE",
+      "address": "Kemankeş Cd. No:67, Beyoğlu",
+      "latitude": 41.02489,
+      "longitude": 28.98096,
+      "description": {
+        "es": "Pastelería donde probar baklava recién horneado con té turco.",
+        "en": "Bakery serving pistachio baklava fresh from the oven with Turkish tea."
+      },
+      "photo": null
+    },
+    {
+      "id": "ciya",
+      "name": {
+        "es": "Çiya Sofrası",
+        "en": "Çiya Sofrası"
+      },
+      "category": "RESTAURANT",
+      "address": "Caferağa, Güneşli Bahçe Sk. No:43, Kadıköy",
+      "latitude": 40.9892,
+      "longitude": 29.0247,
+      "description": {
+        "es": "Restaurante de Kadıköy dedicado a recetas regionales de toda Anatolia.",
+        "en": "Celebrated Kadıköy kitchen preserving regional recipes from across Anatolia."
+      },
+      "photo": null
+    },
+    {
+      "id": "nardis",
+      "name": {
+        "es": "Nardis Jazz Club",
+        "en": "Nardis Jazz Club"
+      },
+      "category": "NIGHTLIFE",
+      "address": "Bereketzade, Galata Kulesi Sk. No:8, Beyoğlu",
+      "latitude": 41.0252,
+      "longitude": 28.9746,
+      "description": {
+        "es": "Club de jazz íntimo a metros de la Torre de Gálata.",
+        "en": "Intimate live jazz venue steps from Galata Tower."
+      },
+      "photo": null
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Península histórica",
+        "en": "Historic peninsula walk"
+      },
+      "description": {
+        "es": "Santa Sofía, Palacio de Topkapı, descanso en Gülhane y compras en el Gran Bazar.",
+        "en": "Hagia Sophia, Topkapı Palace, a breather in Gülhane Park, and the Grand Bazaar."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "09:30",
+      "transportMode": "WALK",
+      "stops": [
+        "hagia-sophia",
+        "topkapi",
+        "gulhane",
+        "grand-bazaar"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Baklava y jazz en Gálata",
+        "en": "Baklava and jazz around Galata"
+      },
+      "description": {
+        "es": "Baklava en Karaköy, vista desde la torre y jazz a la noche, todo a pocas cuadras.",
+        "en": "Baklava in Karaköy, views from the tower, and jazz at night, all a few blocks apart."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "15:30",
+      "transportMode": "WALK",
+      "stops": [
+        "gulluoglu",
+        "galata",
+        "nardis"
+      ],
+      "people": [
+        "elif",
+        "kenji",
+        "emma"
+      ],
+      "ratings": [
+        5,
+        4
+      ]
+    }
+  ]
+}

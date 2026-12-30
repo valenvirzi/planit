@@ -1,0 +1,220 @@
+{
+  "places": [
+    {
+      "id": "coliseo",
+      "name": {
+        "es": "Coliseo",
+        "en": "Colosseum"
+      },
+      "category": "CULTURE",
+      "address": "Piazza del Colosseo 1, 00184 Roma",
+      "latitude": 41.8902,
+      "longitude": 12.4922,
+      "description": {
+        "es": "El anfiteatro romano más famoso del mundo, corazón de la Roma antigua.",
+        "en": "Ancient Rome’s iconic amphitheater in the heart of the city."
+      },
+      "photo": {
+        "author": "FeaturedPics",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"
+      }
+    },
+    {
+      "id": "galleria-borghese",
+      "name": {
+        "es": "Galería Borghese",
+        "en": "Galleria Borghese"
+      },
+      "category": "MUSEUM",
+      "address": "Piazzale Scipione Borghese 5, 00197 Roma",
+      "latitude": 41.9142,
+      "longitude": 12.4921,
+      "description": {
+        "es": "Esculturas de Bernini y pinturas de Caravaggio en una villa rodeada de parque.",
+        "en": "Intimate villa museum showcasing Bernini sculptures and Caravaggio paintings."
+      },
+      "photo": {
+        "author": "Krzysztof Golik",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Galleria_Borghese_in_Rome_02.jpg"
+      }
+    },
+    {
+      "id": "villa-borghese",
+      "name": {
+        "es": "Villa Borghese",
+        "en": "Villa Borghese"
+      },
+      "category": "PARK",
+      "address": "Piazzale Napoleone I, 00197 Roma",
+      "latitude": 41.9129,
+      "longitude": 12.4852,
+      "description": {
+        "es": "Parque arbolado con miradores sobre Piazza del Popolo y senderos tranquilos.",
+        "en": "Leafy hilltop park with sweeping views over Piazza del Popolo."
+      },
+      "photo": {
+        "author": "Oursana",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ingresso_monumentale_di_Villa_Borghese_a_Roma_su_piazzale_Flaminio_2018-02.jpg"
+      }
+    },
+    {
+      "id": "sant-eustachio",
+      "name": {
+        "es": "Sant’Eustachio Il Caffè",
+        "en": "Sant’Eustachio Il Caffè"
+      },
+      "category": "CAFE",
+      "address": "Piazza di Sant’Eustachio 82, 00186 Roma",
+      "latitude": 41.8983,
+      "longitude": 12.4754,
+      "description": {
+        "es": "Tostadero histórico a pasos del Panteón, célebre por su espresso.",
+        "en": "Historic coffee roaster steps from the Pantheon, famed for its espresso."
+      },
+      "photo": {
+        "author": "Sergio D’Afflitto",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Roma_-_Caff%C3%A8_Sant%27Eustachio.jpg"
+      }
+    },
+    {
+      "id": "trastevere",
+      "name": {
+        "es": "Trastevere",
+        "en": "Trastevere"
+      },
+      "category": "RESTAURANT",
+      "address": "Piazza di Santa Maria in Trastevere, 00153 Roma",
+      "latitude": 41.8894,
+      "longitude": 12.47,
+      "description": {
+        "es": "Barrio adoquinado lleno de trattorias clásicas y plazas animadas de noche.",
+        "en": "Cobblestone neighborhood packed with traditional trattorias and lively squares."
+      },
+      "photo": {
+        "author": "Jensens",
+        "license": "Public domain",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Santa_Maria_in_Trastevere_fountain.jpg"
+      }
+    },
+    {
+      "id": "campo-de-fiori",
+      "name": {
+        "es": "Campo de’ Fiori",
+        "en": "Campo de’ Fiori"
+      },
+      "category": "SHOPPING",
+      "address": "Piazza Campo de’ Fiori, 00186 Roma",
+      "latitude": 41.8956,
+      "longitude": 12.4722,
+      "description": {
+        "es": "Mercado matutino de flores, especias y productos italianos al aire libre.",
+        "en": "Lively open-air morning market for flowers, spices, and Italian specialties."
+      },
+      "photo": {
+        "author": "Myrabella",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Campo_dei_Fiori.jpg"
+      }
+    },
+    {
+      "id": "trevi",
+      "name": {
+        "es": "Fontana di Trevi",
+        "en": "Trevi Fountain"
+      },
+      "category": "OTHER",
+      "address": "Piazza di Trevi, 00187 Roma",
+      "latitude": 41.9009,
+      "longitude": 12.4833,
+      "description": {
+        "es": "Fuente barroca monumental donde la tradición manda tirar una moneda.",
+        "en": "Monumental Baroque fountain where visitors toss a coin to return to Rome."
+      },
+      "photo": {
+        "author": "NikonZ7II",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Trevi_Fountain_-_Roma_cropped.jpg"
+      }
+    },
+    {
+      "id": "san-calisto",
+      "name": {
+        "es": "Bar San Calisto",
+        "en": "Bar San Calisto"
+      },
+      "category": "BAR",
+      "address": "Piazza di San Calisto 3, 00153 Roma",
+      "latitude": 41.8888,
+      "longitude": 12.4705,
+      "description": {
+        "es": "Bar de barrio sin vueltas en Trastevere, punto de encuentro para locales.",
+        "en": "No-frills Trastevere neighborhood bar and local hangout since the 1960s."
+      },
+      "photo": {
+        "author": "Bex-Lemon",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bar_San_Calisto_in_Trastevere_(Roma).jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Roma clásica a pie",
+        "en": "Classic Rome on foot"
+      },
+      "description": {
+        "es": "Coliseo temprano, caminata hasta Trevi y un espresso en Sant’Eustachio.",
+        "en": "Start early at the Colosseum, stroll to Trevi Fountain, and recharge at Sant’Eustachio."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "09:30",
+      "transportMode": "WALK",
+      "stops": [
+        "coliseo",
+        "trevi",
+        "sant-eustachio"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Noche en Trastevere",
+        "en": "Evening in Trastevere"
+      },
+      "description": {
+        "es": "Paseo por Campo de’ Fiori, cena en Trastevere y tragos al aire libre en San Calisto.",
+        "en": "Wander Campo de’ Fiori, eat in Trastevere, and grab drinks outside Bar San Calisto."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "18:00",
+      "transportMode": "WALK",
+      "stops": [
+        "campo-de-fiori",
+        "trastevere",
+        "san-calisto"
+      ],
+      "people": [
+        "camille",
+        "elif",
+        "beatriz"
+      ],
+      "ratings": [
+        5
+      ]
+    }
+  ]
+}

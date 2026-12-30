@@ -320,8 +320,8 @@
                   {{ t.viewDetail }} &rarr;
                 </button>
               </div>
-              <img :src="place.imageUrl || '/images/place-placeholder.svg'" :alt="place.name"
-                loading="lazy" decoding="async" @error="onImageError"
+              <img :src="place.imageUrl || illustrationOf(place)" :alt="place.name"
+                loading="lazy" decoding="async" @error="showIllustration($event, place)"
                 class="w-28 shrink-0 self-stretch bg-gray-100 object-cover max-[20rem]:h-24 max-[20rem]:w-full" />
             </div>
             <button v-if="showCreatePlan" type="button" :data-add-to-plan="place.id" :data-place-name="place.name"
@@ -375,8 +375,8 @@
           class="absolute left-4 right-4 top-1/2 z-[1100] max-h-[75dvh] -translate-y-1/2 rounded-2xl shadow-xl md:left-0 md:right-auto md:top-0 md:bottom-0 md:z-[1050] md:max-h-none md:translate-y-0 md:rounded-none xl:left-auto xl:right-0 xl:z-[1000] flex w-auto md:w-80 max-w-full flex-col overflow-hidden bg-white"
           :style="{ borderLeft: '5px solid ' + categoryColor(selectedPlace.category) }">
           <div class="relative shrink-0">
-            <img :src="selectedPlace.imageUrl || '/images/place-placeholder.svg'" :alt="selectedPlace.name"
-              @error="onImageError"
+            <img :src="selectedPlace.imageUrl || illustrationOf(selectedPlace)" :alt="selectedPlace.name"
+              @error="showIllustration($event, selectedPlace)"
               class="h-24 w-full bg-gray-100 object-cover md:h-48" />
             <button type="button" @click="closeDetails" th:aria-label="#{explore.place.close-detail}"
               class="cover-action absolute right-3 top-3">
@@ -389,6 +389,14 @@
           <!-- Place Details -->
           <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-5">
             <div class="flex flex-col gap-2">
+              <p v-if="selectedPlace.photoCredit" id="photo-credit" class="-mt-3 text-xs text-gray-600">
+                <!-- En el mismo renglón: Vue borra el espacio entre dos elementos si hay un salto de línea. -->
+                <span v-pre>[[#{places.photo.by}]]</span> <a :href="selectedPlace.photoCredit.sourceUrl" target="_blank" rel="noopener"
+                  class="link">{{ selectedPlace.photoCredit.author }}</a>,
+                <a v-if="selectedPlace.photoCredit.licenseUrl" :href="selectedPlace.photoCredit.licenseUrl"
+                  target="_blank" rel="noopener license" class="link">{{ selectedPlace.photoCredit.license }}</a>
+                <template v-else>{{ t.license(selectedPlace.photoCredit.license) }}</template>
+              </p>
               <h2 ref="detailTitle" tabindex="-1" class="text-xl font-semibold text-gray-900 outline-none!">{{ selectedPlace.name }}</h2>
               <div class="place-category-label flex items-center gap-2 text-sm font-medium"
                 :style="{ '--category-color': categoryColor(selectedPlace.category) }">

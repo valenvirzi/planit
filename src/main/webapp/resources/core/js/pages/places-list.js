@@ -36,7 +36,8 @@ import placeTexts from '../texts/places.js';
 
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 
-const PLACEHOLDER_IMAGE = '/images/place-placeholder.svg';
+/* El dibujo de lo que es un lugar, para el que no tiene foto. */
+const illustrationOf = ({ category }) => '/images/categories/' + category.toLowerCase() + '.svg';
 
 /** Dos toques seguidos sobre el mismo lugar son uno solo. */
 const DOUBLE_TAP_MS = 700;
@@ -210,8 +211,9 @@ createApp({
     /* La foto puede venir de un sitio ajeno que no responde: en vez del icono roto se
        muestra la misma ilustracion que un lugar sin foto. La guarda evita el bucle si tambien
        fallara el respaldo. */
-    const onImageError = ({ target }) => {
-      if (!target.src.endsWith(PLACEHOLDER_IMAGE)) target.src = PLACEHOLDER_IMAGE;
+    const showIllustration = ({ target }, place) => {
+      const illustration = illustrationOf(place);
+      if (!target.src.endsWith(illustration)) target.src = illustration;
     };
 
     const applyFilters = () => {
@@ -1242,7 +1244,8 @@ createApp({
       createFromDetailButton,
       discardDialog,
       discardSummary,
-      onImageError,
+      illustrationOf,
+      showIllustration,
       openCreatePlan,
       requestCloseCreatePlan,
       discardDraft,

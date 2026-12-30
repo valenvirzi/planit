@@ -4,6 +4,7 @@ import com.valhalla.domain.place.City;
 import com.valhalla.domain.planplace.PlanPlace;
 import com.valhalla.domain.user.User;
 import com.valhalla.language.Texts;
+import com.valhalla.language.TranslatableText;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -43,10 +44,9 @@ import org.springframework.format.annotation.DateTimeFormat;
   )
 )
 // Once columnas tras sumar `active`: la entidad mapea la tabla completa, igual que
-// PlanPlace, y bajar de 10 exigiria partir el plan en dos entidades. La complejidad es la suma de sus
-// getters y setters: ningun metodo pasa de 5.
-@SuppressWarnings({ "PMD.TooManyFields", "PMD.CyclomaticComplexity" })
-public class Plan {
+// PlanPlace, y bajar de 10 exigiria partir el plan en dos entidades.
+@SuppressWarnings("PMD.TooManyFields")
+public class Plan extends TranslatableText {
 
   /** Lo que entra en la columna del motivo. */
   public static final int DEACTIVATION_REASON_MAX = 255;
@@ -54,15 +54,6 @@ public class Plan {
   @Id
   @UuidGenerator(algorithm = UuidVersion7Generator.class)
   private UUID id;
-
-  @Column(nullable = false)
-  private String name;
-
-  // Mismo motivo que Place.description: sin @Lob (oid en PostgreSQL) y con largo explicito, para
-  // que una descripcion escrita por el usuario (el detalle demo siembra ~1500 caracteres) entre
-  // en ambos dialectos.
-  @Column(length = 2048)
-  private String description;
 
   /**
    * De la ciudad salen el mapa, la moneda y el día de hoy del plan. Las paradas pueden ser de otra:
@@ -341,22 +332,6 @@ public class Plan {
     this.id = id;
   }
 
-  public String getName() {
-    return name;
-  }
-
-  public void setName(String name) {
-    this.name = name;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public void setDescription(String description) {
-    this.description = description;
-  }
-
   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
   public LocalDate getEventDate() {
     return schedule == null ? null : schedule.getDate();
@@ -444,8 +419,8 @@ public class Plan {
    */
   public PlanDateMove updateFrom(Plan changes) {
     LocalDate previousDate = getEventDate();
-    this.name = changes.getName();
-    this.description = changes.getDescription();
+    setName(changes.getName());
+    setDescription(changes.getDescription());
     setEventDate(changes.getEventDate());
     setEventTime(changes.getEventTime());
     setDayEndTime(changes.getDayEndTime());

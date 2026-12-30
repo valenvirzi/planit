@@ -59,8 +59,7 @@ public class PlaceAdminControllerTest {
   private static final String ADMIN_EMAIL = "admin@unlam.edu.ar";
   private static final String ERROR_INVALID_DATA =
     "Revisá los datos del lugar: hay campos vacíos o inválidos.";
-  private static final int SEEDED_TOTAL = 12;
-  private static final String SEEDED_PLACE = "Parrilla Don Julio";
+  private static final String SEEDED_PLACE = "Don Julio";
   /** Un punto valido de la ciudad: las coordenadas son obligatorias en todo alta y edicion. */
   private static final String LATITUDE = "-34.6037";
   private static final String LONGITUDE = "-58.3816";
@@ -86,9 +85,12 @@ public class PlaceAdminControllerTest {
   private UserRepository userRepository;
 
   private MockMvc mockMvc;
+  /** Cuántos lugares había antes de cada prueba. */
+  private int seededTotal;
 
   @BeforeEach
   public void setUp() {
+    this.seededTotal = (int) placeRepository.count();
     this.mockMvc =
       MockMvcBuilders
         .webAppContextSetup(this.wac)
@@ -101,13 +103,13 @@ public class PlaceAdminControllerTest {
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })
   public void shouldListTheSeededPlaces() throws Exception {
-    this.mockMvc.perform(get("/admin/places"))
+    this.mockMvc.perform(get("/admin/places").param("q", SEEDED_PLACE))
       .andExpect(status().isOk())
       .andExpect(view().name("pages/admin/places"))
       .andExpect(model().attributeExists("list"))
       .andExpect(content().string(containsString(SEEDED_PLACE)));
 
-    assertThat(placesFrom(get("/api/places")), hasSize(SEEDED_TOTAL));
+    assertThat(placesFrom(get("/api/places")), hasSize(seededTotal));
   }
 
   @Test
@@ -172,12 +174,12 @@ public class PlaceAdminControllerTest {
       .andExpect(status().is3xxRedirection())
       .andExpect(redirectedUrl("/admin/places"));
 
-    this.mockMvc.perform(get("/admin/places"))
+    this.mockMvc.perform(get("/admin/places").param("q", "Cafe Nuevo"))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("Cafe Nuevo")));
 
     List<Place> places = placesFrom(get("/api/places"));
-    assertThat(places, hasSize(SEEDED_TOTAL + 1));
+    assertThat(places, hasSize(seededTotal + 1));
     assertThat(namesOf(places), hasItem("Cafe Nuevo"));
   }
 
@@ -221,7 +223,7 @@ public class PlaceAdminControllerTest {
     assertThat(placeRepository.findById(place.getId()).isPresent(), is(false));
 
     List<Place> places = placesFrom(get("/api/places"));
-    assertThat(places, hasSize(SEEDED_TOTAL));
+    assertThat(places, hasSize(seededTotal));
     assertThat(namesOf(places), not(hasItem("Lugar Borrable")));
   }
 
@@ -240,7 +242,7 @@ public class PlaceAdminControllerTest {
       .andExpect(model().attribute("error", ERROR_INVALID_DATA))
       .andExpect(model().attributeExists("org.springframework.validation.BindingResult.placeForm"));
 
-    assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
+    assertThat(placeRepository.count(), is((long) seededTotal));
   }
 
   @Test
@@ -257,7 +259,7 @@ public class PlaceAdminControllerTest {
       .andExpect(view().name("pages/admin/place-form"))
       .andExpect(model().attribute("error", ERROR_INVALID_DATA));
 
-    assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
+    assertThat(placeRepository.count(), is((long) seededTotal));
   }
 
   @Test
@@ -434,7 +436,7 @@ public class PlaceAdminControllerTest {
       .andExpect(view().name("pages/admin/place-form"))
       .andExpect(model().attribute("error", ERROR_INVALID_DATA));
 
-    assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
+    assertThat(placeRepository.count(), is((long) seededTotal));
   }
 
   // --- coordenadas obligatorias y posibles ---
@@ -488,7 +490,7 @@ public class PlaceAdminControllerTest {
     if (!longitude.isEmpty()) {
       assertThat(attributeValue(html, "data-longitude"), is(longitude));
     }
-    assertThat(placeRepository.count(), is((long) SEEDED_TOTAL));
+    assertThat(placeRepository.count(), is((long) seededTotal));
   }
 
   @ParameterizedTest
@@ -589,7 +591,11 @@ public class PlaceAdminControllerTest {
 
     Place stored = placeRepository.findByExternalId("osm:node/9001").orElseThrow();
     assertThat(stored.getName(), is("Cafe Importado Renombrado"));
-    assertThat("el segundo envio actualiza la misma fila", placeRepository.count(), is(13L));
+    assertThat(
+      "el segundo envio actualiza la misma fila",
+      placeRepository.count(),
+      is(seededTotal + 1L)
+    );
     assertThat(namesOf(placesFrom(get("/api/places"))), not(hasItem("Cafe Importado")));
     assertThat(namesOf(placesFrom(get("/api/places"))), hasItem("Cafe Importado Renombrado"));
   }
@@ -751,7 +757,7 @@ public class PlaceAdminControllerTest {
     this.mockMvc.perform(get("/admin/places/new"))
       .andExpect(status().isOk())
       .andExpect(content().string(containsString("se muestra una imagen genérica")))
-      .andExpect(content().string(not(containsString("/images/place-placeholder.svg"))));
+      .andExpect(content().string(not(containsString("/images/categories/"))));
   }
 
   /** El form ofrece la ciudad de quien carga, o la del punto importado, y guarda la elegida. */

@@ -65,8 +65,4 @@ public class PlanRating {
   public Plan getPlan() {
     return plan;
   }
-
-  public User getUser() {
-    return user;
-  }
 }

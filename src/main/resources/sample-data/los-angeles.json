@@ -1,0 +1,304 @@
+{
+  "places": [
+    {
+      "id": "griffith",
+      "name": {
+        "es": "Observatorio Griffith",
+        "en": "Griffith Observatory"
+      },
+      "category": "CULTURE",
+      "address": "2800 E Observatory Rd",
+      "latitude": 34.11822,
+      "longitude": -118.30029,
+      "description": {
+        "es": "Telescopios y planetario en lo alto del parque Griffith, con vista al cartel de Hollywood.",
+        "en": "Telescopes and a planetarium above Griffith Park, with views of the Hollywood Sign."
+      },
+      "photo": {
+        "author": "Matthew Field",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Griffith_observatory_2006.jpg"
+      }
+    },
+    {
+      "id": "getty-center",
+      "name": {
+        "es": "Getty Center",
+        "en": "Getty Center"
+      },
+      "category": "MUSEUM",
+      "address": "1200 Getty Center Dr",
+      "latitude": 34.07727,
+      "longitude": -118.47414,
+      "description": {
+        "es": "Arte europeo y jardines sobre una colina, a la que se sube en tranvía. La entrada es gratis.",
+        "en": "European art and gardens on a hilltop reached by tram. Admission is free."
+      },
+      "photo": {
+        "author": "Andy Gnias",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Getty_succulent_garden_with_downtown_Los_Angeles_in_the_background.jpg"
+      }
+    },
+    {
+      "id": "the-broad",
+      "name": {
+        "es": "The Broad",
+        "en": "The Broad"
+      },
+      "category": "MUSEUM",
+      "address": "221 S Grand Ave",
+      "latitude": 34.05446,
+      "longitude": -118.25059,
+      "description": {
+        "es": "Arte contemporáneo en el centro, con entrada general gratuita.",
+        "en": "Contemporary art downtown, with free general admission."
+      },
+      "photo": {
+        "author": "Kerstin Bednarek",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Broad_LA_2017.jpg"
+      }
+    },
+    {
+      "id": "grand-central-market",
+      "name": {
+        "es": "Grand Central Market",
+        "en": "Grand Central Market"
+      },
+      "category": "RESTAURANT",
+      "address": "317 S Broadway",
+      "latitude": 34.05082,
+      "longitude": -118.24893,
+      "description": {
+        "es": "Mercado gastronómico abierto desde 1917, con puestos de muchas cocinas del mundo.",
+        "en": "Food hall open since 1917, with stalls serving food from many parts of the world."
+      },
+      "photo": {
+        "author": "NewtonCourt",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grand_Central_Market_Los_Angeles_P1000560.jpg"
+      }
+    },
+    {
+      "id": "last-bookstore",
+      "name": {
+        "es": "The Last Bookstore",
+        "en": "The Last Bookstore"
+      },
+      "category": "SHOPPING",
+      "address": "453 S Spring St",
+      "latitude": 34.04767,
+      "longitude": -118.24972,
+      "description": {
+        "es": "Librería enorme de nuevos y usados, con un túnel hecho de libros.",
+        "en": "Vast new-and-used bookstore with a tunnel built out of books."
+      },
+      "photo": {
+        "author": "vagueonthehow from Tadcaster, York, England",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Last_Bookstore_(19270292680).jpg"
+      }
+    },
+    {
+      "id": "echo-park-lake",
+      "name": {
+        "es": "Lago de Echo Park",
+        "en": "Echo Park Lake"
+      },
+      "category": "PARK",
+      "address": "751 Echo Park Ave",
+      "latitude": 34.0725,
+      "longitude": -118.26083,
+      "description": {
+        "es": "Botes a pedal, flores de loto y los edificios del centro de fondo.",
+        "en": "Pedal boats, lotus flowers, and the downtown skyline behind them."
+      },
+      "photo": {
+        "author": "Adoramassey",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Echo_Park_Lake_with_Downtown_Los_Angeles_Skyline.jpg"
+      }
+    },
+    {
+      "id": "santa-monica-pier",
+      "name": {
+        "es": "Muelle de Santa Mónica",
+        "en": "Santa Monica Pier"
+      },
+      "category": "OTHER",
+      "address": "200 Santa Monica Pier",
+      "latitude": 34.0089,
+      "longitude": -118.4974,
+      "description": {
+        "es": "Muelle con vuelta al mundo sobre el Pacífico, al final de la Ruta 66.",
+        "en": "Pier with a Ferris wheel over the Pacific, at the end of Route 66."
+      },
+      "photo": {
+        "author": "Dotruonggiahy12",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ferris_wheel_on_the_Santa_Monica_Pier_-_Aug_2025.jpg"
+      }
+    },
+    {
+      "id": "dodger-stadium",
+      "name": {
+        "es": "Estadio de los Dodgers",
+        "en": "Dodger Stadium"
+      },
+      "category": "SPORT",
+      "address": "1000 Vin Scully Ave",
+      "latitude": 34.07363,
+      "longitude": -118.23985,
+      "description": {
+        "es": "La casa de los Dodgers desde 1962, con el centro y las montañas a la vista.",
+        "en": "Home of the Dodgers since 1962, with downtown and the mountains in view."
+      },
+      "photo": {
+        "author": "Cody Williams",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dodger_Stadium_and_DTLA.jpg"
+      }
+    },
+    {
+      "id": "intelligentsia",
+      "name": {
+        "es": "Intelligentsia Silver Lake",
+        "en": "Intelligentsia Silver Lake"
+      },
+      "category": "CAFE",
+      "address": "3922 W Sunset Blvd",
+      "latitude": 34.09215,
+      "longitude": -118.28037,
+      "description": {
+        "es": "Café de especialidad en Sunset Junction, con mesas al aire libre.",
+        "en": "Specialty coffee at Sunset Junction, with outdoor tables."
+      },
+      "photo": null
+    },
+    {
+      "id": "frolic-room",
+      "name": {
+        "es": "Frolic Room",
+        "en": "Frolic Room"
+      },
+      "category": "BAR",
+      "address": "6245 Hollywood Blvd",
+      "latitude": 34.101,
+      "longitude": -118.326,
+      "description": {
+        "es": "Bar de barra larga y cartel de neón, pegado al teatro Pantages.",
+        "en": "Classic dive bar with a neon sign, next door to the Pantages Theatre."
+      },
+      "photo": {
+        "author": "Gb321",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Frolic_room.jpg"
+      }
+    },
+    {
+      "id": "whisky-a-go-go",
+      "name": {
+        "es": "Whisky a Go Go",
+        "en": "Whisky a Go Go"
+      },
+      "category": "NIGHTLIFE",
+      "address": "8901 Sunset Blvd, West Hollywood",
+      "latitude": 34.09086,
+      "longitude": -118.38571,
+      "description": {
+        "es": "Sala de rock de Sunset Strip donde tocaron The Doors cuando empezaban.",
+        "en": "Sunset Strip rock club where The Doors played in their early days."
+      },
+      "photo": {
+        "author": "Ken Lund",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Whisky_A_Go_Go_Sunset_Strip.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "El centro de Los Ángeles en un día",
+        "en": "Downtown Los Angeles in a day"
+      },
+      "description": {
+        "es": "The Broad a la mañana, almuerzo en Grand Central Market y libros para la vuelta.",
+        "en": "The Broad in the morning, lunch at Grand Central Market, and books for the ride home."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "the-broad",
+        "grand-central-market",
+        "last-bookstore"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Atardecer en el observatorio",
+        "en": "Sunset at the observatory"
+      },
+      "description": {
+        "es": "Café en Silver Lake, una vuelta al lago y subimos a ver caer el sol.",
+        "en": "Coffee in Silver Lake, a lap around the lake, and up the hill for sunset."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "15:00",
+      "transportMode": "CAR",
+      "stops": [
+        "intelligentsia",
+        "echo-park-lake",
+        "griffith"
+      ],
+      "people": [
+        "daniel",
+        "kenji",
+        "emma"
+      ],
+      "ratings": [
+        5,
+        4
+      ]
+    },
+    {
+      "name": {
+        "es": "Noche de neón en Hollywood",
+        "en": "Neon night in Hollywood"
+      },
+      "description": {
+        "es": "Un trago en el Frolic Room y banda en vivo en el Whisky.",
+        "en": "A drink at the Frolic Room and a live band at the Whisky."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "19:30",
+      "transportMode": "CAR",
+      "stops": [
+        "frolic-room",
+        "whisky-a-go-go"
+      ],
+      "people": [
+        "emma",
+        "daniel",
+        "mateo"
+      ],
+      "ratings": [
+        4
+      ]
+    }
+  ]
+}

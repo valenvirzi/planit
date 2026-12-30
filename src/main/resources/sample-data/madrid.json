@@ -1,0 +1,221 @@
+{
+  "places": [
+    {
+      "id": "prado",
+      "name": {
+        "es": "Museo del Prado",
+        "en": "Prado Museum"
+      },
+      "category": "MUSEUM",
+      "address": "Calle de Ruiz de Alarcón 23, 28014 Madrid",
+      "latitude": 40.4138,
+      "longitude": -3.6921,
+      "description": {
+        "es": "Pinacoteca imprescindible con obras de Velázquez, Goya y El Bosco.",
+        "en": "Spain’s premier art museum featuring Velázquez, Goya, and Bosch."
+      },
+      "photo": {
+        "author": "Emilio J. Rodríguez Posada",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Museo_del_Prado_2016_(25185969599).jpg"
+      }
+    },
+    {
+      "id": "retiro",
+      "name": {
+        "es": "Parque del Retiro",
+        "en": "Retiro Park"
+      },
+      "category": "PARK",
+      "address": "Plaza de la Independencia 7, 28001 Madrid",
+      "latitude": 40.4153,
+      "longitude": -3.6845,
+      "description": {
+        "es": "Gran parque histórico con el estanque de botes y el Palacio de Cristal.",
+        "en": "Historic city park with rowboats, rose gardens, and the Crystal Palace."
+      },
+      "photo": {
+        "author": "Max Alexander / PromoMadrid",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:MADRID_051116_MXALX_041.jpg"
+      }
+    },
+    {
+      "id": "san-miguel",
+      "name": {
+        "es": "Mercado de San Miguel",
+        "en": "San Miguel Market"
+      },
+      "category": "RESTAURANT",
+      "address": "Plaza de San Miguel s/n, 28005 Madrid",
+      "latitude": 40.4154,
+      "longitude": -3.709,
+      "description": {
+        "es": "Mercado de hierro y cristal lleno de barras de tapas, jamón y vermut.",
+        "en": "Cast-iron food market filled with tapas counters, jamón, and vermouth."
+      },
+      "photo": {
+        "author": "Fernando",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mercado_de_San_Miguel_2025.jpg"
+      }
+    },
+    {
+      "id": "san-gines",
+      "name": {
+        "es": "Chocolatería San Ginés",
+        "en": "Chocolatería San Ginés"
+      },
+      "category": "CAFE",
+      "address": "Pasadizo de San Ginés 5, 28013 Madrid",
+      "latitude": 40.4167,
+      "longitude": -3.707,
+      "description": {
+        "es": "Clásico madrileño abierto desde 1894 para comer chocolate con churros.",
+        "en": "Iconic 1894 café famous for hot chocolate and churros."
+      },
+      "photo": {
+        "author": "Tamorlan",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chocolater%C3%ADa_%22San_Gines%22-Madrid-2009.jpg"
+      }
+    },
+    {
+      "id": "el-rastro",
+      "name": {
+        "es": "El Rastro",
+        "en": "El Rastro"
+      },
+      "category": "SHOPPING",
+      "address": "Calle de la Ribera de Curtidores, 28005 Madrid",
+      "latitude": 40.4087,
+      "longitude": -3.7077,
+      "description": {
+        "es": "Feria dominical de antigüedades, ropa y curiosidades en La Latina.",
+        "en": "Sunday flea market of antiques, clothes, and curiosities in La Latina."
+      },
+      "photo": {
+        "author": "Msoltanolkotabii",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:RastroinMadrid.jpg"
+      }
+    },
+    {
+      "id": "circulo-de-bellas-artes",
+      "name": {
+        "es": "Círculo de Bellas Artes",
+        "en": "Círculo de Bellas Artes"
+      },
+      "category": "CULTURE",
+      "address": "Calle de Alcalá 42, 28014 Madrid",
+      "latitude": 40.4184,
+      "longitude": -3.6966,
+      "description": {
+        "es": "Centro cultural con exposiciones y una de las mejores terrazas panorámicas.",
+        "en": "Cultural center with exhibitions and a panoramic rooftop terrace."
+      },
+      "photo": {
+        "author": "Jean-Pierre Dalbéra",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Circulo_de_Bellas_Artes_(Madrid).jpg"
+      }
+    },
+    {
+      "id": "la-ardosa",
+      "name": {
+        "es": "Bodega de la Ardosa",
+        "en": "Bodega de la Ardosa"
+      },
+      "category": "BAR",
+      "address": "Calle de Colón 13, 28004 Madrid",
+      "latitude": 40.4241,
+      "longitude": -3.7013,
+      "description": {
+        "es": "Taberna centenaria en Malasaña famosa por su caña bien tirada y la tortilla.",
+        "en": "Century-old Malasaña tavern known for cold beer and Spanish tortilla."
+      },
+      "photo": {
+        "author": "Luis García (Zaqarbal)",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bodega_de_La_Ardosa_(Col%C3%B3n_13,_Madrid)_01.jpg"
+      }
+    },
+    {
+      "id": "bernabeu",
+      "name": {
+        "es": "Estadio Santiago Bernabéu",
+        "en": "Santiago Bernabéu Stadium"
+      },
+      "category": "SPORT",
+      "address": "Av. de Concha Espina 1, 28036 Madrid",
+      "latitude": 40.4531,
+      "longitude": -3.6883,
+      "description": {
+        "es": "Estadio emblemático del Real Madrid en el Paseo de la Castellana.",
+        "en": "Home stadium of Real Madrid on Paseo de la Castellana."
+      },
+      "photo": {
+        "author": "Badefa",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Estadio_Santiago_Bernab%C3%A9u_-_Real_Madrid-Real_Sociedad.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Paseo del Arte y atardecer",
+        "en": "Art walk and rooftop sunset"
+      },
+      "description": {
+        "es": "Mañana en el Prado, caminata por el Retiro y cierre en la azotea del Círculo de Bellas Artes.",
+        "en": "Morning at the Prado, a stroll in Retiro Park, and sunset from Círculo de Bellas Artes."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "10:00",
+      "transportMode": "WALK",
+      "stops": [
+        "prado",
+        "retiro",
+        "circulo-de-bellas-artes"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Churros, tapas y cañas",
+        "en": "Churros, tapas, and tavern stops"
+      },
+      "description": {
+        "es": "Arrancamos en San Ginés, picamos en San Miguel y seguimos de tapeo por Malasaña.",
+        "en": "Start with churros at San Ginés, graze at San Miguel Market, and end at Bodega de la Ardosa."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "17:30",
+      "transportMode": "WALK",
+      "stops": [
+        "san-gines",
+        "san-miguel",
+        "la-ardosa"
+      ],
+      "people": [
+        "lucia",
+        "camille",
+        "mateo"
+      ],
+      "ratings": [
+        4,
+        5
+      ]
+    }
+  ]
+}

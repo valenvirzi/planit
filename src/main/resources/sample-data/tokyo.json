@@ -1,0 +1,219 @@
+{
+  "places": [
+    {
+      "id": "sensoji",
+      "name": {
+        "es": "Templo Senso-ji",
+        "en": "Senso-ji Temple"
+      },
+      "category": "CULTURE",
+      "address": "2-3-1 Asakusa, Taito-ku, Tokyo",
+      "latitude": 35.7148,
+      "longitude": 139.7967,
+      "description": {
+        "es": "El templo budista más antiguo de Tokio, con su linterna roja gigante en Asakusa.",
+        "en": "Tokyo’s oldest Buddhist temple, reached through Asakusa’s Kaminarimon gate."
+      },
+      "photo": {
+        "author": "Akonnchiroll",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sensoji_2023.jpg"
+      }
+    },
+    {
+      "id": "meiji-jingu",
+      "name": {
+        "es": "Santuario Meiji y parque Yoyogi",
+        "en": "Meiji Shrine and Yoyogi Park"
+      },
+      "category": "PARK",
+      "address": "1-1 Yoyogikamizonocho, Shibuya-ku, Tokyo",
+      "latitude": 35.6764,
+      "longitude": 139.6993,
+      "description": {
+        "es": "Bosque sereno en medio de Shibuya que rodea al santuario Meiji.",
+        "en": "Forested shrine grounds and wide lawns in the heart of Shibuya."
+      },
+      "photo": {
+        "author": "Akonnchiroll",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Meiji_Jingu_2023-3.jpg"
+      }
+    },
+    {
+      "id": "museo-nacional",
+      "name": {
+        "es": "Museo Nacional de Tokio",
+        "en": "Tokyo National Museum"
+      },
+      "category": "MUSEUM",
+      "address": "13-9 Uenokoen, Taito-ku, Tokyo",
+      "latitude": 35.7188,
+      "longitude": 139.7765,
+      "description": {
+        "es": "La mayor colección de arte japonés tradicional, en el Parque Ueno.",
+        "en": "Japan’s oldest museum, holding an unmatched collection of Japanese art in Ueno Park."
+      },
+      "photo": {
+        "author": "Wiiii",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tokyo_National_Museum,_Honkan_2010.jpg"
+      }
+    },
+    {
+      "id": "tsukiji",
+      "name": {
+        "es": "Mercado exterior de Tsukiji",
+        "en": "Tsukiji Outer Market"
+      },
+      "category": "RESTAURANT",
+      "address": "4-16-2 Tsukiji, Chuo-ku, Tokyo",
+      "latitude": 35.6655,
+      "longitude": 139.7707,
+      "description": {
+        "es": "Callejones repletos de puestos de sushi fresco, tamagoyaki y matcha.",
+        "en": "Lively market streets packed with fresh sushi, tamagoyaki, and street snacks."
+      },
+      "photo": {
+        "author": "Christophe95",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tsukiji_Outer_Market.jpg"
+      }
+    },
+    {
+      "id": "shibuya",
+      "name": {
+        "es": "Cruce de Shibuya",
+        "en": "Shibuya Crossing"
+      },
+      "category": "SHOPPING",
+      "address": "Dogenzaka 2-chome, Shibuya-ku, Tokyo",
+      "latitude": 35.6595,
+      "longitude": 139.7004,
+      "description": {
+        "es": "El cruce peatonal más famoso de Tokio, rodeado de pantallas y tiendas.",
+        "en": "World-famous scramble crossing surrounded by shops, neon, and cafés."
+      },
+      "photo": {
+        "author": "David Kernan",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Aerial.jpg"
+      }
+    },
+    {
+      "id": "golden-gai",
+      "name": {
+        "es": "Golden Gai",
+        "en": "Golden Gai"
+      },
+      "category": "BAR",
+      "address": "1-1-6 Kabukicho, Shinjuku-ku, Tokyo",
+      "latitude": 35.694,
+      "longitude": 139.7047,
+      "description": {
+        "es": "Seis callejones estrechos con más de doscientos bares diminutos en Shinjuku.",
+        "en": "Six narrow Shinjuku alleys housing over 200 tiny, characterful bars."
+      },
+      "photo": {
+        "author": "urbz",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:G2_Street_20090626_2.jpg"
+      }
+    },
+    {
+      "id": "koffee-mameya",
+      "name": {
+        "es": "Koffee Mameya",
+        "en": "Koffee Mameya"
+      },
+      "category": "CAFE",
+      "address": "4-15-3 Jingumae, Shibuya-ku, Tokyo",
+      "latitude": 35.6673,
+      "longitude": 139.7107,
+      "description": {
+        "es": "Barra minimalista de café de filtro en Omotesando con baristas especializados.",
+        "en": "Minimalist Omotesando coffee bar offering personalized pour-over tastings."
+      },
+      "photo": null
+    },
+    {
+      "id": "tokyo-tower",
+      "name": {
+        "es": "Torre de Tokio",
+        "en": "Tokyo Tower"
+      },
+      "category": "OTHER",
+      "address": "4-2-8 Shibakoen, Minato-ku, Tokyo",
+      "latitude": 35.6586,
+      "longitude": 139.7454,
+      "description": {
+        "es": "Torre roja y blanca de 1958 con miradores sobre toda la bahía.",
+        "en": "Iconic 1958 red-and-white communications tower with sweeping city views."
+      },
+      "photo": {
+        "author": "Akonnchiroll",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tokyo_Tower_2023.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Tokio tradicional",
+        "en": "Old Tokyo in the east"
+      },
+      "description": {
+        "es": "Desayuno en Tsukiji, museo en Ueno y tarde en el templo Senso-ji.",
+        "en": "Morning snacks at Tsukiji, art in Ueno, and late afternoon at Senso-ji."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "09:00",
+      "transportMode": "BUS",
+      "stops": [
+        "tsukiji",
+        "museo-nacional",
+        "sensoji"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "De Shibuya a Shinjuku",
+        "en": "Shibuya to Shinjuku at night"
+      },
+      "description": {
+        "es": "Santuario Meiji, café en Omotesando, cruce de Shibuya y cierre en Golden Gai.",
+        "en": "Meiji Shrine, pour-over at Koffee Mameya, Shibuya Crossing, and bars in Golden Gai."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "14:00",
+      "transportMode": "BUS",
+      "stops": [
+        "meiji-jingu",
+        "koffee-mameya",
+        "shibuya",
+        "golden-gai"
+      ],
+      "people": [
+        "kenji",
+        "daniel",
+        "camille",
+        "lucia"
+      ],
+      "ratings": [
+        5,
+        5,
+        4
+      ]
+    }
+  ]
+}

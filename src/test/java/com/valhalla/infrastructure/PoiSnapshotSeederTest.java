@@ -24,6 +24,7 @@ import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PoiZone;
 import com.valhalla.domain.place.PoiZoneRepository;
 import com.valhalla.infrastructure.place.PoiIngestService;
+import com.valhalla.infrastructure.sample.SampleDataSeeder;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -60,19 +61,19 @@ public class PoiSnapshotSeederTest {
 
   private static final BoundingBox ZONE = new BoundingBox(-34.60, -58.44, -34.58, -58.42);
 
-  private PublicPlanDataSeeder publicPlanSeederMock;
+  private SampleDataSeeder sampleDataSeederMock;
   private PoiIngestService poiIngestServiceMock;
   private PoiZoneRepository poiZoneRepositoryMock;
   private PoiSnapshotSeeder seeder;
 
   @BeforeEach
   public void init() {
-    this.publicPlanSeederMock = mock(PublicPlanDataSeeder.class);
+    this.sampleDataSeederMock = mock(SampleDataSeeder.class);
     this.poiIngestServiceMock = mock(PoiIngestService.class);
     this.poiZoneRepositoryMock = mock(PoiZoneRepository.class);
     this.seeder =
       new PoiSnapshotSeeder(
-        this.publicPlanSeederMock,
+        this.sampleDataSeederMock,
         this.poiIngestServiceMock,
         this.poiZoneRepositoryMock
       );
@@ -92,7 +93,7 @@ public class PoiSnapshotSeederTest {
   @Test
   public void cargaCadaCategoriaDelSnapshotLaPrimeraVez() {
     // given: el flag prendido y ninguna cobertura todavia
-    when(this.publicPlanSeederMock.isEnabled()).thenReturn(true);
+    when(this.sampleDataSeederMock.plansRequested()).thenReturn(true);
     when(this.poiZoneRepositoryMock.find(anyString(), anyString(), anyString()))
       .thenReturn(Optional.empty());
 
@@ -115,7 +116,7 @@ public class PoiSnapshotSeederTest {
   @Test
   public void unaCategoriaYaCargadaNoSeVuelveAIngerir() {
     // given: la cobertura ya existe para todas las categorias (un reinicio)
-    when(this.publicPlanSeederMock.isEnabled()).thenReturn(true);
+    when(this.sampleDataSeederMock.plansRequested()).thenReturn(true);
     when(this.poiZoneRepositoryMock.find(anyString(), anyString(), anyString()))
       .thenReturn(Optional.of(mock(PoiZone.class)));
 
@@ -129,7 +130,7 @@ public class PoiSnapshotSeederTest {
   @Test
   public void elSegundoEventoNoVuelveAIngerir() {
     // given
-    when(this.publicPlanSeederMock.isEnabled()).thenReturn(true);
+    when(this.sampleDataSeederMock.plansRequested()).thenReturn(true);
     when(this.poiZoneRepositoryMock.find(anyString(), anyString(), anyString()))
       .thenReturn(Optional.empty());
 

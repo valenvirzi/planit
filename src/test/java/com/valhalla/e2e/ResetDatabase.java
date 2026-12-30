@@ -47,7 +47,7 @@ public class ResetDatabase {
       // Las calificaciones referencian plan y user: las borro primero para no dejar la
       // limpieza atrapada por la FK (mismo cuidado que plan_places).
       "DELETE FROM plan_places",
-      // Places no se borra: PlaceDataSeeder solo corre una vez por JVM, y el server
+      // Places no se borra: SampleDataSeeder solo corre una vez por JVM, y el server
       // arranca antes que cualquier test, asi que un DELETE aca dejaria la base de E2E sin
       // dataset para siempre. El ABM E2E limpia el lugar que crea; el seed queda intacto.
       // Lo creado desde el importador si: tiene identidad de OSM, y el dataset no.

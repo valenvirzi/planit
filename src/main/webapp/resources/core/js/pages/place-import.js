@@ -520,6 +520,7 @@ createApp({
       loading.value = false;
       pois.value = [];
       chosen.value = [];
+      search.value = '';
       error.value = '';
       clearNotes();
       fetchedAt.value = null;

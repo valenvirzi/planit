@@ -6,6 +6,7 @@ import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.OsmPoi;
 import com.valhalla.domain.place.PoiZoneRepository;
 import com.valhalla.infrastructure.place.PoiIngestService;
+import com.valhalla.infrastructure.sample.SampleDataSeeder;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -34,7 +35,7 @@ public class PoiSnapshotSeeder implements ApplicationListener<ContextRefreshedEv
   private static final Logger LOGGER = Logger.getLogger(PoiSnapshotSeeder.class.getName());
   private static final String SNAPSHOT_RESOURCE = "place-snapshot/palermo-pois.json";
 
-  private final PublicPlanDataSeeder publicPlanSeeder;
+  private final SampleDataSeeder sampleDataSeeder;
   private final PoiIngestService poiIngestService;
   private final PoiZoneRepository poiZoneRepository;
   private final ObjectMapper objectMapper = new ObjectMapper();
@@ -42,18 +43,18 @@ public class PoiSnapshotSeeder implements ApplicationListener<ContextRefreshedEv
   private boolean seeded;
 
   public PoiSnapshotSeeder(
-    PublicPlanDataSeeder publicPlanSeeder,
+    SampleDataSeeder sampleDataSeeder,
     PoiIngestService poiIngestService,
     PoiZoneRepository poiZoneRepository
   ) {
-    this.publicPlanSeeder = publicPlanSeeder;
+    this.sampleDataSeeder = sampleDataSeeder;
     this.poiIngestService = poiIngestService;
     this.poiZoneRepository = poiZoneRepository;
   }
 
   @Override
   public synchronized void onApplicationEvent(ContextRefreshedEvent event) {
-    if (seeded || !publicPlanSeeder.isEnabled()) {
+    if (seeded || !sampleDataSeeder.plansRequested()) {
       return;
     }
     seeded = true;

@@ -229,7 +229,8 @@ src/main/webapp/resources/
 │   ├── fonts.css                declara las dos familias de la marca
 │   └── fonts/                   sus archivos woff2 y sus licencias
 └── images/
-    └── place-placeholder.svg
+    ├── categories/              el dibujo de cada categoría, para un lugar sin foto
+    └── places/                  las fotos de los lugares de muestra, por ciudad
 ```
 
 `lib/` y `pages/` son módulos ES nativos: el browser resuelve `import` sin bundler, y

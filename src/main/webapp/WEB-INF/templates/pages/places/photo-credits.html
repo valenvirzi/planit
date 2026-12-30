@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+
+  <head th:replace="~{layouts/base :: head(#{places.photo-credits.title})}"></head>
+
+  <body th:replace="~{layouts/base :: layout(~{::main})}">
+    <main class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+      <h1 class="text-2xl font-semibold text-gray-900">[[#{places.photo-credits.title}]]</h1>
+      <p class="mt-2 max-w-prose leading-6 text-gray-700">[[#{places.photo-credits.intro}]]</p>
+
+      <section class="mt-8" th:each="entry : ${placesByCity}">
+        <h2 class="text-lg font-semibold text-gray-900" th:text="${@cityLabels.of(entry.key)}">Nueva York</h2>
+        <ul class="mt-2 divide-y divide-gray-100">
+          <li th:each="place : ${entry.value}" class="flex flex-col gap-x-4 py-2 text-sm text-gray-600 sm:flex-row sm:justify-between">
+            <a th:href="@{/places/{id}(id=${place.id})}" class="link link--alone py-1 font-medium" th:text="${place.name}">Central Park</a>
+            <span class="py-1 sm:text-right"><th:block
+              th:replace="~{components/photo-credit :: credit(${place.photoCredit})}"></th:block></span>
+          </li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

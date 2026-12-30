@@ -60,12 +60,17 @@
       <a th:href="@{/explore}" class="btn-link">[[#{places.detail.more-places}]]</a>
     </div>
 
-    <!-- La foto del lugar, la misma que declara og:image (con la marca de agua del dataset
-         como fallback la pagina no la pinta: el meta sigue yendo a la de marca). Si el origen
-         no responde se quita: es mejor la ficha sin foto que un icono roto. -->
-    <img th:if="${place.imageUrl != null and !#strings.isEmpty(place.imageUrl)}"
-      th:src="${place.imageUrl}" th:alt="${place.name}" onerror="this.remove()"
-      class="mt-4 max-h-96 w-full rounded-lg bg-gray-100 object-cover" />
+    <!-- La foto del lugar, la misma que declara og:image. Sin foto, o si su origen no responde, va
+         el dibujo de la categoria. -->
+    <figure class="mt-4" th:with="illustration=${@categoryLabels.illustrationOf(place.category)}">
+      <img th:src="${#strings.isEmpty(place.imageUrl) ? illustration : place.imageUrl}" th:alt="${place.name}"
+        th:data-illustration="${illustration}" onerror="this.onerror=null;this.src=this.dataset.illustration"
+        class="max-h-96 w-full rounded-lg bg-gray-100 object-cover" />
+      <figcaption th:if="${place.photoCredit != null}" id="photo-credit" class="mt-2 text-xs text-gray-600">
+        [[#{places.photo.by}]]
+        <th:block th:replace="~{components/photo-credit :: credit(${place.photoCredit})}"></th:block>
+      </figcaption>
+    </figure>
 
     <p class="mt-4 max-w-prose leading-6 text-gray-700" th:if="${place.description}"
       th:text="${place.description}">Descripción</p>

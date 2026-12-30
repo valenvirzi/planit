@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<!-- De quién es una foto y con qué licencia se usa: el nombre lleva a la foto original. -->
+<body>
+  <th:block th:fragment="credit(photo)"><a th:href="${photo.sourceUrl}" target="_blank" rel="noopener"
+    class="link" th:text="${photo.author}">Autora</a>, <a th:if="${photo.licenseUrl != null}"
+    th:href="${photo.licenseUrl}" target="_blank" rel="noopener license" class="link" th:text="${photo.license}">CC BY 4.0</a><th:block
+    th:unless="${photo.licenseUrl != null}" th:text="${photo.publicDomain} ? #{places.photo.public-domain} : ${photo.license}">dominio público</th:block></th:block>
+</body>
+
+</html>

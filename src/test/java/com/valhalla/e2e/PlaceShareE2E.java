@@ -28,10 +28,10 @@ public class PlaceShareE2E extends E2eBase {
 
   private static final String SHEET_PATH = "/places/";
   /**
-   * Lugar fijado por el seed: el primer marcador de /explore es "El Sanjuanino" (lo pinnea
+   * Lugar fijado por el seed: el primer marcador de /explore es "Teatro Colón" (lo pinnea
    * PlacesViewE2E), con direccion y coordenadas, asi que el popup siempre tiene contenido.
    */
-  private static final String FIRST_PLACE_NAME = "El Sanjuanino";
+  private static final String FIRST_PLACE_NAME = "Teatro Colón";
 
   private static final String OTHER_PLACE_NAME = "MALBA";
 

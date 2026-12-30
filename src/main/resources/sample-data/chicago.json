@@ -1,0 +1,282 @@
+{
+  "places": [
+    {
+      "id": "art-institute",
+      "name": {
+        "es": "Instituto de Arte de Chicago",
+        "en": "Art Institute of Chicago"
+      },
+      "category": "MUSEUM",
+      "address": "111 S Michigan Ave",
+      "latitude": 41.87961,
+      "longitude": -87.62307,
+      "description": {
+        "es": "Uno de los grandes museos del país, con obras de Seurat, Hopper y Grant Wood.",
+        "en": "One of the country’s great museums, home to works by Seurat, Hopper, and Grant Wood."
+      },
+      "photo": {
+        "author": "Diego Delso",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Art_Institute_of_Chicago,_Illinois,_Estados_Unidos,_2012-10-20,_DD_02.jpg"
+      }
+    },
+    {
+      "id": "millennium-park",
+      "name": {
+        "es": "Millennium Park",
+        "en": "Millennium Park"
+      },
+      "category": "PARK",
+      "address": "201 E Randolph St",
+      "latitude": 41.88258,
+      "longitude": -87.62254,
+      "description": {
+        "es": "Jardines, conciertos al aire libre y la escultura espejada que todos llaman «el poroto».",
+        "en": "Gardens, open-air concerts, and the mirrored sculpture everyone calls “the Bean.”"
+      },
+      "photo": {
+        "author": "Ken Lund from Reno, Nevada, USA",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Millennium_Park,_Chicago,_Illinois_(9181711234).jpg"
+      }
+    },
+    {
+      "id": "riverwalk",
+      "name": {
+        "es": "Riverwalk de Chicago",
+        "en": "Chicago Riverwalk"
+      },
+      "category": "OTHER",
+      "address": "Chicago Riverwalk, The Loop",
+      "latitude": 41.88723,
+      "longitude": -87.62723,
+      "description": {
+        "es": "Paseo a la orilla del río, entre rascacielos, bares y salidas de barco.",
+        "en": "Riverside path between skyscrapers, bars, and boat docks."
+      },
+      "photo": {
+        "author": "ajay_suresh",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chicago_Riverwalk_(51556708640).jpg"
+      }
+    },
+    {
+      "id": "cultural-center",
+      "name": {
+        "es": "Centro Cultural de Chicago",
+        "en": "Chicago Cultural Center"
+      },
+      "category": "CULTURE",
+      "address": "78 E Washington St",
+      "latitude": 41.88386,
+      "longitude": -87.6248,
+      "description": {
+        "es": "Muestras y conciertos gratis bajo una enorme cúpula de vidrio de Tiffany.",
+        "en": "Free exhibitions and concerts beneath a vast Tiffany glass dome."
+      },
+      "photo": {
+        "author": "ajay_suresh",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chicago_Cultural_Center_(51574888388).jpg"
+      }
+    },
+    {
+      "id": "wrigley-field",
+      "name": {
+        "es": "Wrigley Field",
+        "en": "Wrigley Field"
+      },
+      "category": "SPORT",
+      "address": "1060 W Addison St",
+      "latitude": 41.94818,
+      "longitude": -87.65556,
+      "description": {
+        "es": "El estadio de los Cubs desde 1916, con hiedra en las paredes del campo.",
+        "en": "Home of the Cubs since 1916, with ivy growing on the outfield walls."
+      },
+      "photo": {
+        "author": "Sea Cow",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wrigley_Field_in_line_with_sign.jpg"
+      }
+    },
+    {
+      "id": "lou-mitchells",
+      "name": {
+        "es": "Lou Mitchell’s",
+        "en": "Lou Mitchell’s"
+      },
+      "category": "RESTAURANT",
+      "address": "565 W Jackson Blvd",
+      "latitude": 41.87782,
+      "longitude": -87.64214,
+      "description": {
+        "es": "Desayunos abundantes desde 1923, cerca de donde arranca la Ruta 66.",
+        "en": "Big breakfasts since 1923, near the start of Route 66."
+      },
+      "photo": {
+        "author": "David Brossard",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lou_Mitchells_-_Chicago_02_(3224339897).jpg"
+      }
+    },
+    {
+      "id": "intelligentsia",
+      "name": {
+        "es": "Intelligentsia Millennium Park",
+        "en": "Intelligentsia Millennium Park"
+      },
+      "category": "CAFE",
+      "address": "53 E Randolph St",
+      "latitude": 41.88435,
+      "longitude": -87.62586,
+      "description": {
+        "es": "Café de especialidad de una tostadora nacida en la ciudad.",
+        "en": "Specialty coffee from a roaster founded in the city."
+      },
+      "photo": null
+    },
+    {
+      "id": "magnificent-mile",
+      "name": {
+        "es": "Magnificent Mile",
+        "en": "Magnificent Mile"
+      },
+      "category": "SHOPPING",
+      "address": "N Michigan Ave",
+      "latitude": 41.89535,
+      "longitude": -87.62432,
+      "description": {
+        "es": "La avenida de las tiendas, del río a la calle Oak.",
+        "en": "The city’s big shopping avenue, from the river to Oak Street."
+      },
+      "photo": {
+        "author": "TonyTheTiger",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:20070513_Magnificent_Mile.JPG"
+      }
+    },
+    {
+      "id": "billy-goat",
+      "name": {
+        "es": "Billy Goat Tavern",
+        "en": "Billy Goat Tavern"
+      },
+      "category": "BAR",
+      "address": "430 N Michigan Ave, Lower Level",
+      "latitude": 41.89028,
+      "longitude": -87.62449,
+      "description": {
+        "es": "Taberna de periodistas bajo la avenida Michigan, ligada a la maldición de los Cubs.",
+        "en": "Newspaper reporters’ tavern below Michigan Avenue, tied to the Cubs’ famous curse."
+      },
+      "photo": {
+        "author": "Spatms",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Billy_Goat_Tavern_and_Grill,_Original_Location,_430_North_Michigan_Avenue,_Chicago.jpg"
+      }
+    },
+    {
+      "id": "green-mill",
+      "name": {
+        "es": "Green Mill",
+        "en": "Green Mill"
+      },
+      "category": "NIGHTLIFE",
+      "address": "4802 N Broadway",
+      "latitude": 41.96918,
+      "longitude": -87.65989,
+      "description": {
+        "es": "Club de jazz de la época de la ley seca, con música en vivo.",
+        "en": "Prohibition-era jazz club with live music."
+      },
+      "photo": {
+        "author": "Kenneth C. Zirkel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Green_Mill_Cocktail_Lounge_exterior.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Chicago clásica junto al lago",
+        "en": "Classic Chicago by the lake"
+      },
+      "description": {
+        "es": "Museo, parque y caminata por el río, todo sin alejarse del centro.",
+        "en": "Museum, park, and a river walk, all without leaving downtown."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "art-institute",
+        "millennium-park",
+        "riverwalk"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Desayuno y cúpula de Tiffany",
+        "en": "Breakfast and the Tiffany dome"
+      },
+      "description": {
+        "es": "Desayunamos como para todo el día y vamos a ver la cúpula. Entrar no cuesta nada.",
+        "en": "A breakfast to last all day, then off to see the dome. Getting in costs nothing."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "09:30",
+      "transportMode": "WALK",
+      "stops": [
+        "lou-mitchells",
+        "cultural-center",
+        "intelligentsia"
+      ],
+      "people": [
+        "daniel",
+        "camille"
+      ],
+      "ratings": [
+        5
+      ]
+    },
+    {
+      "name": {
+        "es": "Hamburguesa y jazz",
+        "en": "Burgers and jazz"
+      },
+      "description": {
+        "es": "Arrancamos en la taberna de los periodistas y terminamos con jazz en el Green Mill.",
+        "en": "We start at the reporters’ tavern and end with jazz at the Green Mill."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "18:30",
+      "transportMode": "BUS",
+      "stops": [
+        "billy-goat",
+        "green-mill"
+      ],
+      "people": [
+        "kenji",
+        "daniel",
+        "beatriz"
+      ],
+      "ratings": [
+        5,
+        4
+      ]
+    }
+  ]
+}

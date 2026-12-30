@@ -31,16 +31,16 @@ import org.springframework.web.context.WebApplicationContext;
  * /explore es una shell server-rendered + fetch client-side de /api/places
  * (pages/places/list no tiene th:each: las cards las arma Vue con v-for). El seam que convierte
  * los datos en un &lt;img&gt; es la expresión de fallback server-renderizada en el template:
- * {@code :src="place.imageUrl || '/images/place-placeholder.svg'"}. Por eso la imagen se prueba en
+ * {@code :src="place.imageUrl || illustrationOf(place)"}. Por eso la imagen se prueba en
  * dos patas: la API tiene que transportar el imageUrl (o el null) del place creado por el ABM, y
- * la vista tiene que llevar la expresión que vuelve ese dato un img src con fallback al placeholder.
+ * la vista tiene que llevar la expresión que vuelve ese dato un img src, o el dibujo de su categoría.
  */
 @WebIntegrationTest
 @Transactional
 public class PlaceImageTest {
 
   private static final String IMAGE_SRC_FALLBACK =
-    ":src=\"place.imageUrl || '/images/place-placeholder.svg'\"";
+    ":src=\"place.imageUrl || illustrationOf(place)\"";
 
   @Autowired
   private WebApplicationContext wac;
@@ -67,7 +67,7 @@ public class PlaceImageTest {
 
   @Test
   @WithMockUser(username = "admin@unlam.edu.ar", roles = { "ADMIN" })
-  public void shouldFallBackToThePlaceholderWhenTheAbmStoredNoImageUrl() throws Exception {
+  public void shouldFallBackToTheIllustrationWhenTheAbmStoredNoImageUrl() throws Exception {
     givenPlaceThroughTheAbm("Sin Foto", null);
 
     Place place = placeNamed("Sin Foto", placesFrom(get("/api/places")));
@@ -75,8 +75,7 @@ public class PlaceImageTest {
 
     this.mockMvc.perform(get("/explore"))
       .andExpect(status().isOk())
-      .andExpect(content().string(containsString(IMAGE_SRC_FALLBACK)))
-      .andExpect(content().string(containsString("/images/place-placeholder.svg")));
+      .andExpect(content().string(containsString(IMAGE_SRC_FALLBACK)));
   }
 
   // --- helpers ---
