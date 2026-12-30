@@ -1,0 +1,224 @@
+{
+  "places": [
+    {
+      "id": "british-museum",
+      "name": {
+        "es": "Museo Británico",
+        "en": "British Museum"
+      },
+      "category": "MUSEUM",
+      "address": "Great Russell St, London WC1B 3DG",
+      "latitude": 51.5194,
+      "longitude": -0.127,
+      "description": {
+        "es": "Museo gratuito con colecciones de historia y arte de todo el mundo.",
+        "en": "Free museum housing world history treasures from the Rosetta Stone to Parthenon sculptures."
+      },
+      "photo": {
+        "author": "Ham",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:British_Museum_from_NE_2.JPG"
+      }
+    },
+    {
+      "id": "tate-modern",
+      "name": {
+        "es": "Tate Modern",
+        "en": "Tate Modern"
+      },
+      "category": "MUSEUM",
+      "address": "Bankside, London SE1 9TG",
+      "latitude": 51.5076,
+      "longitude": -0.0994,
+      "description": {
+        "es": "Museo de arte moderno y contemporáneo en una antigua central eléctrica junto al Támesis.",
+        "en": "Contemporary art museum set inside a former power station on the Thames."
+      },
+      "photo": {
+        "author": "Acabashi",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tate_Modern_-_Bankside_Power_Station.jpg"
+      }
+    },
+    {
+      "id": "borough-market",
+      "name": {
+        "es": "Borough Market",
+        "en": "Borough Market"
+      },
+      "category": "RESTAURANT",
+      "address": "8 Southwark St, London SE1 1TL",
+      "latitude": 51.5055,
+      "longitude": -0.091,
+      "description": {
+        "es": "Mercado gastronómico histórico con puestos de comida caliente y productos artesanales.",
+        "en": "Historic food market packed with street food stalls and artisan producers."
+      },
+      "photo": {
+        "author": "Øyvind Holmstad",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:London_2018_March_IMG_0663.jpg"
+      }
+    },
+    {
+      "id": "hyde-park",
+      "name": {
+        "es": "Hyde Park",
+        "en": "Hyde Park"
+      },
+      "category": "PARK",
+      "address": "Hyde Park, London W2 2UH",
+      "latitude": 51.5073,
+      "longitude": -0.1657,
+      "description": {
+        "es": "Parque real en el corazón de Londres con el lago Serpentine y amplios senderos.",
+        "en": "Royal park in central London with the Serpentine lake and tree-lined paths."
+      },
+      "photo": {
+        "author": "Tristan Surtel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Serpentine,_Hyde_Park.jpg"
+      }
+    },
+    {
+      "id": "covent-garden",
+      "name": {
+        "es": "Covent Garden",
+        "en": "Covent Garden"
+      },
+      "category": "SHOPPING",
+      "address": "Covent Garden Piazza, London WC2E 8RF",
+      "latitude": 51.5117,
+      "longitude": -0.1233,
+      "description": {
+        "es": "Plaza cubierta con tiendas, músicos callejeros y cafés.",
+        "en": "Historic market piazza lined with boutiques, cafés, and street performers."
+      },
+      "photo": {
+        "author": "Diliff, SilkTork",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Covent_Garden_Interior_May_2006_crop.jpg"
+      }
+    },
+    {
+      "id": "globe",
+      "name": {
+        "es": "Shakespeare’s Globe",
+        "en": "Shakespeare’s Globe"
+      },
+      "category": "CULTURE",
+      "address": "21 New Globe Walk, London SE1 9DT",
+      "latitude": 51.5081,
+      "longitude": -0.0972,
+      "description": {
+        "es": "Reconstrucción al aire libre del teatro isabelino a orillas del río.",
+        "en": "Open-air reconstruction of Shakespeare’s Elizabethan theater on Bankside."
+      },
+      "photo": {
+        "author": "Tristan Surtel",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shakespeare%27s_Globe,_London.jpg"
+      }
+    },
+    {
+      "id": "cheshire-cheese",
+      "name": {
+        "es": "Ye Olde Cheshire Cheese",
+        "en": "Ye Olde Cheshire Cheese"
+      },
+      "category": "BAR",
+      "address": "145 Fleet St, London EC4A 2BP",
+      "latitude": 51.5144,
+      "longitude": -0.1072,
+      "description": {
+        "es": "Pub laberíntico reconstruido en 1667, frecuentado por escritores clásicos.",
+        "en": "Vaulted 1667 Fleet Street pub once frequented by literary greats."
+      },
+      "photo": {
+        "author": "Banjobacon",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yeoldcheshirecheese.jpg"
+      }
+    },
+    {
+      "id": "monmouth-coffee",
+      "name": {
+        "es": "Monmouth Coffee",
+        "en": "Monmouth Coffee"
+      },
+      "category": "CAFE",
+      "address": "2 Park St, London SE1 9AB",
+      "latitude": 51.5055,
+      "longitude": -0.0906,
+      "description": {
+        "es": "Tostadora junto a Borough Market, conocida por su café de filtro.",
+        "en": "Coffee roaster next to Borough Market, known for its filter coffee."
+      },
+      "photo": {
+        "author": "Bex Walton from London, England",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Monmouth_Coffee,_Borough_Market_(34814297014).jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Orilla sur del Támesis",
+        "en": "South Bank culture and food"
+      },
+      "description": {
+        "es": "Café en Monmouth, almuerzo en Borough Market y tarde de arte y teatro en Bankside.",
+        "en": "Coffee at Monmouth, lunch at Borough Market, then Tate Modern and Shakespeare’s Globe."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "10:30",
+      "transportMode": "WALK",
+      "stops": [
+        "monmouth-coffee",
+        "borough-market",
+        "tate-modern",
+        "globe"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Museo Británico y pub clásico",
+        "en": "British Museum and a historic pub"
+      },
+      "description": {
+        "es": "Recorrida por el museo, paso por Covent Garden y una pinta al caer la tarde.",
+        "en": "Spend the day at the British Museum, wander Covent Garden, and finish with a pint."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "british-museum",
+        "covent-garden",
+        "cheshire-cheese"
+      ],
+      "people": [
+        "emma",
+        "daniel",
+        "camille",
+        "elif"
+      ],
+      "ratings": [
+        4,
+        5,
+        4
+      ]
+    }
+  ]
+}

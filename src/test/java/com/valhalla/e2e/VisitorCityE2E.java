@@ -42,7 +42,7 @@ public class VisitorCityE2E extends E2eBase {
     assertThat(citySwitch()).containsText("París");
     open("/explore");
     assertThat(page.locator("#explore-app")).hasAttribute("data-city", "PARIS");
-    assertThat(page.getByText("Todavía no hay lugares en esta ciudad.").last()).isAttached();
+    assertThat(page.locator("#explore-app article:has-text('Torre Eiffel')")).isAttached();
   }
 
   @Test

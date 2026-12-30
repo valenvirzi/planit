@@ -105,7 +105,7 @@ public class PlaceShareIntegrationTest {
     assertThat(
       html,
       containsString(
-        "property=\"og:image\" content=\"http://localhost/images/place-placeholder.svg\""
+        "property=\"og:image\" content=\"http://localhost/images/places/rome/trevi.webp\""
       )
     );
     assertThat(
@@ -275,7 +275,7 @@ public class PlaceShareIntegrationTest {
     request.setAddress("Av. Siempreviva 742");
     request.setLatitude(-34.5895);
     request.setLongitude(-58.4095);
-    request.setImageUrl("/images/place-placeholder.svg");
+    request.setImageUrl("/images/places/rome/trevi.webp");
     return placeService.create(request);
   }
 

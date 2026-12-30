@@ -1,0 +1,299 @@
+{
+  "places": [
+    {
+      "id": "vizcaya",
+      "name": {
+        "es": "Museo y jardines Vizcaya",
+        "en": "Vizcaya Museum and Gardens"
+      },
+      "category": "MUSEUM",
+      "address": "3251 S Miami Ave",
+      "latitude": 25.7447,
+      "longitude": -80.21158,
+      "description": {
+        "es": "Mansión de 1916 con jardines de estilo italiano frente a la bahía.",
+        "en": "1916 mansion with Italian-style gardens on the bay."
+      },
+      "photo": {
+        "author": "Averette",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Villa_Vizcaya_20110228.jpg"
+      }
+    },
+    {
+      "id": "pamm",
+      "name": {
+        "es": "Museo de Arte Pérez",
+        "en": "Pérez Art Museum Miami"
+      },
+      "category": "MUSEUM",
+      "address": "1103 Biscayne Blvd",
+      "latitude": 25.78603,
+      "longitude": -80.18634,
+      "description": {
+        "es": "Arte moderno y contemporáneo, con jardines colgantes y terraza a la bahía.",
+        "en": "Modern and contemporary art, with hanging gardens and a terrace on the bay."
+      },
+      "photo": {
+        "author": "B137",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Perez_Art_Museum_Miami.jpg"
+      }
+    },
+    {
+      "id": "wynwood-walls",
+      "name": {
+        "es": "Wynwood Walls",
+        "en": "Wynwood Walls"
+      },
+      "category": "CULTURE",
+      "address": "2520 NW 2nd Ave",
+      "latitude": 25.80114,
+      "longitude": -80.19966,
+      "description": {
+        "es": "Murales de artistas de todo el mundo en antiguos galpones.",
+        "en": "Murals by artists from around the world on former warehouses."
+      },
+      "photo": null
+    },
+    {
+      "id": "lummus-park",
+      "name": {
+        "es": "Lummus Park",
+        "en": "Lummus Park"
+      },
+      "category": "PARK",
+      "address": "Ocean Dr, Miami Beach",
+      "latitude": 25.78061,
+      "longitude": -80.12989,
+      "description": {
+        "es": "Palmeras y senderos entre la playa y los hoteles art déco de Ocean Drive.",
+        "en": "Palm trees and paths between the beach and the Art Deco hotels of Ocean Drive."
+      },
+      "photo": {
+        "author": "Pietro",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:LummusParkMiamiBeach-Promenade.JPG"
+      }
+    },
+    {
+      "id": "domino-park",
+      "name": {
+        "es": "Parque Máximo Gómez (Domino Park)",
+        "en": "Domino Park (Máximo Gómez Park)"
+      },
+      "category": "OTHER",
+      "address": "SW 8th St & SW 15th Ave",
+      "latitude": 25.76549,
+      "longitude": -80.21937,
+      "description": {
+        "es": "Mesas de dominó y ajedrez en el corazón de la Pequeña Habana.",
+        "en": "Domino and chess tables in the heart of Little Havana."
+      },
+      "photo": {
+        "author": "Phillip Pessar",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Domino_Park_Little_Havana,_Miami_Florida_6_June_2024.jpg"
+      }
+    },
+    {
+      "id": "versailles",
+      "name": {
+        "es": "Versailles",
+        "en": "Versailles"
+      },
+      "category": "RESTAURANT",
+      "address": "3555 SW 8th St",
+      "latitude": 25.76499,
+      "longitude": -80.25277,
+      "description": {
+        "es": "Un clásico cubano de la ciudad, con ventanita para pedir café.",
+        "en": "A Cuban classic, with a walk-up window for coffee."
+      },
+      "photo": {
+        "author": "Sharon Hahn Darlin",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Little_Havana,_Miami,_Florida_-_Versailles_Restaurant_June_2021.jpg"
+      }
+    },
+    {
+      "id": "panther-coffee",
+      "name": {
+        "es": "Panther Coffee",
+        "en": "Panther Coffee"
+      },
+      "category": "CAFE",
+      "address": "2390 NW 2nd Ave",
+      "latitude": 25.7999,
+      "longitude": -80.19925,
+      "description": {
+        "es": "Tostadora de Wynwood con mesas en la vereda.",
+        "en": "Wynwood coffee roaster with outdoor tables."
+      },
+      "photo": null
+    },
+    {
+      "id": "bayside",
+      "name": {
+        "es": "Bayside Marketplace",
+        "en": "Bayside Marketplace"
+      },
+      "category": "SHOPPING",
+      "address": "401 Biscayne Blvd",
+      "latitude": 25.77824,
+      "longitude": -80.1871,
+      "description": {
+        "es": "Tiendas, música y salidas de barco junto a la marina del centro.",
+        "en": "Shops, live music, and boat tours by the downtown marina."
+      },
+      "photo": {
+        "author": "Sharon Hahn Darlin",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bayside,_Miami,_Florida_June_2021_-_03.jpg"
+      }
+    },
+    {
+      "id": "kaseya-center",
+      "name": {
+        "es": "Kaseya Center",
+        "en": "Kaseya Center"
+      },
+      "category": "SPORT",
+      "address": "601 Biscayne Blvd",
+      "latitude": 25.78136,
+      "longitude": -80.18794,
+      "description": {
+        "es": "El estadio de Miami Heat, a orillas de la bahía Vizcaína.",
+        "en": "Home of the Miami Heat, on the shore of Biscayne Bay."
+      },
+      "photo": {
+        "author": "Phillip Pessar",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kaseya_Center_Downtown_Miami_FL,_5_April_2024.jpg"
+      }
+    },
+    {
+      "id": "club-deuce",
+      "name": {
+        "es": "Mac’s Club Deuce",
+        "en": "Mac’s Club Deuce"
+      },
+      "category": "BAR",
+      "address": "222 14th St, Miami Beach",
+      "latitude": 25.78529,
+      "longitude": -80.13147,
+      "description": {
+        "es": "Bar de barrio con neones y mesa de pool, a pasos de la playa.",
+        "en": "Neighborhood bar with neon lights and a pool table, steps from the beach."
+      },
+      "photo": {
+        "author": "Phillip Pessar",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mac%27s_Club_Deuce_Bar_South_Beach.jpg"
+      }
+    },
+    {
+      "id": "ball-and-chain",
+      "name": {
+        "es": "Ball & Chain",
+        "en": "Ball & Chain"
+      },
+      "category": "NIGHTLIFE",
+      "address": "1513 SW 8th St",
+      "latitude": 25.76583,
+      "longitude": -80.21978,
+      "description": {
+        "es": "Salsa en vivo y un escenario con forma de ananá en la Calle Ocho.",
+        "en": "Live salsa and a pineapple-shaped stage on Calle Ocho."
+      },
+      "photo": {
+        "author": "Phillip Pessar",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ball_%26_Chain_Little_Havana,_Miami_FL_25_May_2025_-_2.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Una tarde en la Calle Ocho",
+        "en": "An afternoon on Calle Ocho"
+      },
+      "description": {
+        "es": "Almuerzo cubano, dominó con los vecinos y salsa al caer la tarde.",
+        "en": "Cuban lunch, dominoes with the regulars, and salsa as the sun goes down."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "13:00",
+      "transportMode": "BUS",
+      "stops": [
+        "versailles",
+        "domino-park",
+        "ball-and-chain"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Murales y café en Wynwood",
+        "en": "Murals and coffee in Wynwood"
+      },
+      "description": {
+        "es": "Café primero, murales después y museo frente a la bahía para cerrar.",
+        "en": "Coffee first, then murals, and a museum on the bay to finish."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "11:00",
+      "transportMode": "BUS",
+      "stops": [
+        "panther-coffee",
+        "wynwood-walls",
+        "pamm"
+      ],
+      "people": [
+        "mateo",
+        "beatriz",
+        "lucia"
+      ],
+      "ratings": [
+        4,
+        5
+      ]
+    },
+    {
+      "name": {
+        "es": "Jardines, playa y neones",
+        "en": "Gardens, beach, and neon"
+      },
+      "description": {
+        "es": "Vizcaya temprano, tarde de playa y un trago en el Deuce.",
+        "en": "Vizcaya early, an afternoon at the beach, and a drink at the Deuce."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "11:00",
+      "transportMode": "CAR",
+      "stops": [
+        "vizcaya",
+        "lummus-park",
+        "club-deuce"
+      ],
+      "people": [
+        "beatriz",
+        "elif"
+      ],
+      "ratings": [
+        5
+      ]
+    }
+  ]
+}

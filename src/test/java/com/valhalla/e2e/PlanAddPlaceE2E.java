@@ -53,7 +53,7 @@ public class PlanAddPlaceE2E extends E2eBase {
 
     for (String query : List.of("tortoni", "CAFÉ", "av. de MAYO 825")) {
       search.fill(query);
-      assertThat(results.filter(new Locator.FilterOptions().setHasText("Cafe Tortoni")))
+      assertThat(results.filter(new Locator.FilterOptions().setHasText("Café Tortoni")))
         .hasCount(1);
     }
     search.fill("un lugar que no existe");
@@ -63,8 +63,8 @@ public class PlanAddPlaceE2E extends E2eBase {
     // Agregar limpia la búsqueda, y el plan ya tiene desde dónde medir.
     search.fill("tortoni");
     results.first().click();
-    assertThat(page.locator(".stop-title")).hasText("Cafe Tortoni");
-    assertThat(page.locator("#add-place-panel .notice")).hasText("Se agregó «Cafe Tortoni».");
+    assertThat(page.locator(".stop-title")).hasText("Café Tortoni");
+    assertThat(page.locator("#add-place-panel .notice")).hasText("Se agregó «Café Tortoni».");
     assertThat(search).hasValue("");
     assertThat(results.first()).containsText(" km");
     search.fill("tortoni");

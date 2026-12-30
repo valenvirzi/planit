@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 public class PlacesViewE2E extends E2eBase {
 
   /** Seed dataset size. Pinned on purpose: a place added or removed must fail here. */
-  private static final int TOTAL_PLACES = 12;
+  private static final int TOTAL_PLACES = 13;
 
   private static final ScheduledExecutorService DELAYER =
     Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -101,11 +101,11 @@ public class PlacesViewE2E extends E2eBase {
     // El marker se identifica por su categoria, no por el hex que la pinta.
     assertThat(
       page.locator("#map .leaflet-marker-icon div[data-category='RESTAURANT']").count(),
-      is(equalTo(2))
+      is(equalTo(1))
     );
 
     page.locator("#explore-app > aside select").selectOption("RESTAURANT");
-    waitForPlaceCount(2);
+    waitForPlaceCount(1);
     assertThat(
       placeCards()
         .allTextContents()
@@ -134,8 +134,8 @@ public class PlacesViewE2E extends E2eBase {
     panel.waitFor();
     page.locator(".leaflet-popup").waitFor();
 
-    assertThat(panel.locator("h2").textContent(), containsString("El Sanjuanino"));
-    assertThat(page.locator(".leaflet-popup").textContent(), containsString("Restaurante"));
+    assertThat(panel.locator("h2").textContent(), containsString("Teatro Colón"));
+    assertThat(page.locator(".leaflet-popup").textContent(), containsString("Cultura"));
     // El popup linkea a la ficha publica del lugar: href relativo a la raiz
     // /places/{id}, que el navegador resuelve contra el origin de la pagina.
     Locator ficha = page.locator(".leaflet-popup-content a[href^='/places/']");
@@ -188,16 +188,23 @@ public class PlacesViewE2E extends E2eBase {
     clickCard("MALBA");
     waitForSelectedPlace("MALBA");
 
-    clickCard("Parrilla Don Julio");
-    waitForSelectedPlace("Parrilla Don Julio");
-    waitForMarkerCentered(placeCardIndex("Parrilla Don Julio"));
+    clickCard("Don Julio");
+    waitForSelectedPlace("Don Julio");
+    waitForMarkerCentered(placeCardIndex("Don Julio"));
 
     Locator panel = detailsPanel();
-    assertThat(panel.locator("h2").textContent(), equalTo("Parrilla Don Julio"));
+    assertThat(panel.locator("h2").textContent(), equalTo("Don Julio"));
     assertThat(panel.innerText(), containsString("Restaurante"));
     assertThat(panel.innerText(), containsString("Guatemala 4699"));
-    assertThat(panel.innerText(), containsString("Parrilla galardonada a nivel internacional"));
-    assertThat(panel.locator("img").getAttribute("src"), equalTo("/images/place-placeholder.svg"));
+    assertThat(panel.innerText(), containsString("Parrilla de Palermo"));
+    assertThat(
+      panel.locator("img").getAttribute("src"),
+      equalTo("/images/places/buenos-aires/don-julio.webp")
+    );
+    assertThat(
+      panel.locator("#photo-credit").innerText(),
+      equalTo("Foto: Roberto Fiadone, CC BY 4.0")
+    );
     page.waitForFunction(
       "() => { const image = document.querySelector(\"aside[aria-label^='Detalle de '] img\"); " +
       "return image !== null && image.complete && image.naturalWidth > 0; }"
@@ -237,6 +244,25 @@ public class PlacesViewE2E extends E2eBase {
     cardNamed("MALBA").locator("button:text-is('Ver detalle →')").click();
     waitForSelectedPlace("MALBA");
     assertThat(page.url(), equalTo(placesUrl()));
+  }
+
+  /** Sin foto, o con una que no carga, se ve el dibujo de lo que es el lugar. */
+  @Test
+  void aPlaceWithoutAPhotoShowsTheDrawingOfItsCategory() {
+    clickCard("La Viruta");
+    waitForSelectedPlace("La Viruta");
+    assertThat(
+      detailsPanel().locator("img").getAttribute("src"),
+      equalTo("/images/categories/nightlife.svg")
+    );
+    assertThat(detailsPanel().locator("#photo-credit").count(), is(equalTo(0)));
+
+    page.route("**/images/places/**/don-julio.webp", route -> route.abort());
+    page.reload();
+    waitForPlaceCount(TOTAL_PLACES);
+    clickCard("Don Julio");
+    waitForSelectedPlace("Don Julio");
+    page.waitForSelector("#place-details-aside img[src='/images/categories/restaurant.svg']");
   }
 
   @Test

@@ -1,0 +1,269 @@
+{
+  "places": [
+    {
+      "id": "central-park",
+      "name": {
+        "es": "Central Park",
+        "en": "Central Park"
+      },
+      "category": "PARK",
+      "address": "59th St to 110th St, Manhattan",
+      "latitude": 40.7826,
+      "longitude": -73.9656,
+      "description": {
+        "es": "El gran parque de Manhattan, ideal para caminar entre lagos y puentes.",
+        "en": "Manhattan’s great park, with lakes, meadows, and walking paths."
+      },
+      "photo": {
+        "author": "Superbass",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:2024-11-19-Central_Park-0740.jpg"
+      }
+    },
+    {
+      "id": "the-met",
+      "name": {
+        "es": "Museo Metropolitano de Arte (Met)",
+        "en": "The Metropolitan Museum of Art"
+      },
+      "category": "MUSEUM",
+      "address": "1000 Fifth Ave, New York, NY 10028",
+      "latitude": 40.7794,
+      "longitude": -73.9632,
+      "description": {
+        "es": "Uno de los museos de arte más grandes del mundo, sobre la Quinta Avenida.",
+        "en": "Vast art museum on Fifth Avenue, covering 5,000 years of culture."
+      },
+      "photo": {
+        "author": "Hugo Schneider",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Metropolitan_Museum_of_Art_(The_Met)_-_Central_Park,_NYC.jpg"
+      }
+    },
+    {
+      "id": "katzs",
+      "name": {
+        "es": "Katz’s Delicatessen",
+        "en": "Katz’s Delicatessen"
+      },
+      "category": "RESTAURANT",
+      "address": "205 E Houston St, New York, NY 10002",
+      "latitude": 40.7222,
+      "longitude": -73.9874,
+      "description": {
+        "es": "Clásico deli del Lower East Side famoso por su sándwich de pastrami.",
+        "en": "Lower East Side deli carving pastrami by hand since 1888."
+      },
+      "photo": {
+        "author": "ajay_suresh",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Katz%27s_Delicatessen_(51623899326).jpg"
+      }
+    },
+    {
+      "id": "chelsea-market",
+      "name": {
+        "es": "Chelsea Market",
+        "en": "Chelsea Market"
+      },
+      "category": "SHOPPING",
+      "address": "75 9th Ave, New York, NY 10011",
+      "latitude": 40.7424,
+      "longitude": -74.0061,
+      "description": {
+        "es": "Mercado gastronómico y tiendas dentro de una vieja fábrica de galletitas.",
+        "en": "Indoor food hall and shops inside a former Nabisco factory."
+      },
+      "photo": {
+        "author": "Ajay Suresh from New York, NY, USA",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chelsea_Market_(49052085186).jpg"
+      }
+    },
+    {
+      "id": "brooklyn-bridge",
+      "name": {
+        "es": "Puente de Brooklyn",
+        "en": "Brooklyn Bridge"
+      },
+      "category": "OTHER",
+      "address": "Brooklyn Bridge Promenade, New York",
+      "latitude": 40.7061,
+      "longitude": -73.9969,
+      "description": {
+        "es": "Puente colgante histórico con paseo peatonal y vista al skyline de Manhattan.",
+        "en": "Historic suspension bridge with an elevated pedestrian walkway and skyline views."
+      },
+      "photo": {
+        "author": "Christian David",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_and_the_Lower_Manhattan_skyline_from_Pebble_Beach,_New_York.jpg"
+      }
+    },
+    {
+      "id": "village-vanguard",
+      "name": {
+        "es": "Village Vanguard",
+        "en": "Village Vanguard"
+      },
+      "category": "NIGHTLIFE",
+      "address": "178 7th Ave S, New York, NY 10014",
+      "latitude": 40.736,
+      "longitude": -74.0017,
+      "description": {
+        "es": "Club de jazz legendario en un sótano de Greenwich Village.",
+        "en": "Legendary basement jazz club in Greenwich Village, open since 1935."
+      },
+      "photo": {
+        "author": "Alwin Tong",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Village_Vanguard_2018_(cropped).jpg"
+      }
+    },
+    {
+      "id": "public-library",
+      "name": {
+        "es": "Biblioteca Pública de Nueva York",
+        "en": "New York Public Library"
+      },
+      "category": "CULTURE",
+      "address": "476 Fifth Ave, New York, NY 10018",
+      "latitude": 40.7532,
+      "longitude": -73.9822,
+      "description": {
+        "es": "Edificio principal de mármol con la sala de lectura Rose y los leones en la entrada.",
+        "en": "Beaux-Arts flagship library known for its Rose Main Reading Room."
+      },
+      "photo": {
+        "author": "ajay_suresh",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:New_York_Public_Library_-_Main_Branch_(51396225599).jpg"
+      }
+    },
+    {
+      "id": "mcsorleys",
+      "name": {
+        "es": "McSorley’s Old Ale House",
+        "en": "McSorley’s Old Ale House"
+      },
+      "category": "BAR",
+      "address": "15 E 7th St, New York, NY 10003",
+      "latitude": 40.7288,
+      "longitude": -73.9897,
+      "description": {
+        "es": "Taberna histórica del East Village que sirve solo cerveza clara u oscura.",
+        "en": "Historic East Village tavern serving only light or dark ale since 1854."
+      },
+      "photo": {
+        "author": "Leonard J. DeFrancisci",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:McSorley%27s_Old_Ale_House_001_crop.jpg"
+      }
+    },
+    {
+      "id": "caffe-reggio",
+      "name": {
+        "es": "Caffe Reggio",
+        "en": "Caffe Reggio"
+      },
+      "category": "CAFE",
+      "address": "119 MacDougal St, New York, NY 10012",
+      "latitude": 40.7303,
+      "longitude": -74.0003,
+      "description": {
+        "es": "Café clásico del Village; se le atribuye haber traído el cappuccino a Estados Unidos.",
+        "en": "Greenwich Village landmark credited with introducing cappuccino to the US."
+      },
+      "photo": {
+        "author": "Michael Bednarek",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Caffe_Reggio_2015.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Arte y verde en el Upper East Side",
+        "en": "Art and park on the Upper East Side"
+      },
+      "description": {
+        "es": "Mañana de caminata por Central Park y tarde en las salas del Met.",
+        "en": "A morning walk through Central Park and an afternoon in the galleries of the Met."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "10:00",
+      "transportMode": "WALK",
+      "stops": [
+        "central-park",
+        "the-met"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Clásicos del Village y jazz",
+        "en": "Village classics and live jazz"
+      },
+      "description": {
+        "es": "Café en Reggio, una pinta en McSorley’s y jazz en el Village Vanguard.",
+        "en": "Espresso at Reggio, an ale at McSorley’s, and jazz at the Village Vanguard."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "17:00",
+      "transportMode": "WALK",
+      "stops": [
+        "caffe-reggio",
+        "mcsorleys",
+        "village-vanguard"
+      ],
+      "people": [
+        "daniel",
+        "emma",
+        "kenji"
+      ],
+      "ratings": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": {
+        "es": "Del puente al pastrami",
+        "en": "From the bridge to the pastrami"
+      },
+      "description": {
+        "es": "Cruzamos el puente de Brooklyn a pie, almorzamos en Katz’s y cerramos en Chelsea Market.",
+        "en": "We walk across the Brooklyn Bridge, have lunch at Katz’s, and finish at Chelsea Market."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "10:30",
+      "transportMode": "BUS",
+      "stops": [
+        "brooklyn-bridge",
+        "katzs",
+        "chelsea-market"
+      ],
+      "people": [
+        "emma",
+        "daniel",
+        "lucia",
+        "elif"
+      ],
+      "ratings": [
+        4,
+        5
+      ]
+    }
+  ]
+}

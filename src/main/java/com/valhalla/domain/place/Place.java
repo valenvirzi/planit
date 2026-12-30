@@ -1,7 +1,9 @@
 package com.valhalla.domain.place;
 
 import com.valhalla.domain.plan.UuidVersion7Generator;
+import com.valhalla.language.TranslatableText;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,13 +11,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.Objects;
 import java.util.UUID;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.UuidGenerator;
 
 @Entity
 @Table(name = "places")
-public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 extra (openingHours, phone, website, externalId, defaultDurationMinutes) son columnas opcionales, un getter/setter cada una, sin comportamiento.
+public class Place extends TranslatableText { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 extra (openingHours, phone, website, externalId, defaultDurationMinutes) son columnas opcionales, un getter/setter cada una, sin comportamiento.
 
   private static final double MAX_LATITUDE = 90;
   private static final double MAX_LONGITUDE = 180;
@@ -23,17 +26,6 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   @Id
   @UuidGenerator(algorithm = UuidVersion7Generator.class)
   private UUID id;
-
-  @NotBlank(message = "Name is required")
-  @Column(nullable = false)
-  private String name;
-
-  // Description comun, sin @Lob: en PostgreSQL ese mapeo es una columna oid (large object),
-  // que exige transaccion para leerse (Large Objects may not be used in auto-commit mode).
-  // Con length queda varchar(n) de toda la vida, legible en auto-commit en ambos dialectos
-  // (HSQLDB de las suites, PostgreSQL de docker-dev).
-  @Column(length = 2048)
-  private String description;
 
   @NotNull(message = "Category is required")
   @Enumerated(EnumType.STRING)
@@ -55,6 +47,10 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   @Column(name = "image_url")
   private String imageUrl;
 
+  /** Null si la foto no pide que se diga de quién es. */
+  @Embedded
+  private PhotoCredit photoCredit;
+
   // Pueden faltar en una fila vieja, y entonces el lugar no se dibuja en el mapa. El rango lo
   // cuidan los setters y no una anotacion: Hibernate valida la fila entera en cada update, y
   // PlanScheduleBackfill reescribe lugares viejos al arrancar.
@@ -62,7 +58,7 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
   private Double longitude;
 
   // Opcionales (nullable), como address: el importador de OpenStreetMap las trae y el ABM
-  // las edita. Sin @Lob por la razon documentada arriba en description.
+  // las edita. Sin @Lob por la razon documentada en TranslatableText.
   @Column(name = "opening_hours")
   private String openingHours;
 
@@ -84,20 +80,10 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
     this.id = id;
   }
 
+  @Override
+  @NotBlank(message = "Name is required")
   public String getName() {
-    return name;
-  }
-
-  public void setName(String name) {
-    this.name = name;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public void setDescription(String description) {
-    this.description = description;
+    return super.getName();
   }
 
   public PlaceCategory getCategory() {
@@ -136,8 +122,20 @@ public class Place { // NOPMD — intencional: 13 campos vs maxfields=10; los 5 
     return imageUrl;
   }
 
+  /** Otra foto es de otra persona: el crédito de la anterior no la acompaña. */
   public void setImageUrl(String imageUrl) {
+    if (!Objects.equals(imageUrl, this.imageUrl)) {
+      setPhotoCredit(null);
+    }
     this.imageUrl = imageUrl;
+  }
+
+  public PhotoCredit getPhotoCredit() {
+    return photoCredit;
+  }
+
+  public void setPhotoCredit(PhotoCredit photoCredit) {
+    this.photoCredit = photoCredit;
   }
 
   public Double getLatitude() {

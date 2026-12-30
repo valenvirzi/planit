@@ -7,7 +7,6 @@ import com.valhalla.domain.plan.PlanRepository;
 import com.valhalla.domain.plan.PlanScheduleCalculator;
 import com.valhalla.domain.plan.PlanScheduler;
 import com.valhalla.domain.planplace.PlanPlace;
-import com.valhalla.infrastructure.PublicPlanDataSeeder;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -19,10 +18,8 @@ import org.springframework.stereotype.Component;
  * Pone al dia la base que nacio antes que el planificador: completa la duracion tipica de
  * los lugares y las duraciones y horas de las paradas de los planes que ya existian.
  *
- * <p>Corre una sola vez por arranque, colgado del mismo evento que los seeders, y les pide el
- * sembrado base a mano ({@link PublicPlanDataSeeder#ensureSeeded()}) porque el orden de los
- * listeners no esta garantizado. Sobre una base vacia no hace nada; el sembrado del demo solo
- * ocurre con la llave puesta, y este backfill no la necesita para completar lo que ya exista.
+ * <p>Corre una sola vez por arranque. Los datos de muestra ya nacen completos, asi que da lo mismo
+ * si se siembran antes o despues.
  *
  * <p>La derivacion del horario no vive aca: la unica copia de la regla esta en
  * {@link PlanScheduler}, que tambien usan el alta y la edicion. Este backfill solo elige que planes
@@ -43,23 +40,16 @@ public class PlanScheduleBackfill implements ApplicationListener<ContextRefreshe
 
   private static final Logger LOGGER = Logger.getLogger(PlanScheduleBackfill.class.getName());
 
-  private final PublicPlanDataSeeder publicPlanDataSeeder;
   private final PlanRepository planRepository;
   private final PlaceRepository placeRepository;
 
-  public PlanScheduleBackfill(
-    PublicPlanDataSeeder publicPlanDataSeeder,
-    PlanRepository planRepository,
-    PlaceRepository placeRepository
-  ) {
-    this.publicPlanDataSeeder = publicPlanDataSeeder;
+  public PlanScheduleBackfill(PlanRepository planRepository, PlaceRepository placeRepository) {
     this.planRepository = planRepository;
     this.placeRepository = placeRepository;
   }
 
   @Override
   public synchronized void onApplicationEvent(ContextRefreshedEvent event) {
-    publicPlanDataSeeder.ensureSeeded();
     backfill();
   }
 

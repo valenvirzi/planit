@@ -82,8 +82,9 @@
             <td th:data-label="#{admin.places.image}">
               <!-- La foto puede ser de un host caido: vuelve al dibujo del catalogo en vez del icono
                    roto. alt vacio: el nombre ya esta en la fila. -->
-              <img th:src="${p.imageUrl ?: '/images/place-placeholder.svg'}" alt=""
-                onerror="this.onerror=null;this.src='/images/place-placeholder.svg'"
+              <img th:with="illustration=${@categoryLabels.illustrationOf(p.category)}" alt=""
+                th:src="${p.imageUrl ?: illustration}" th:data-illustration="${illustration}"
+                onerror="this.onerror=null;this.src=this.dataset.illustration"
                 loading="lazy" decoding="async"
                 class="h-10 w-10 max-w-none rounded-md object-cover" />
             </td>

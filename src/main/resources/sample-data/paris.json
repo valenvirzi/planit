@@ -1,0 +1,221 @@
+{
+  "places": [
+    {
+      "id": "orsay",
+      "name": {
+        "es": "Museo de Orsay",
+        "en": "Musée d’Orsay"
+      },
+      "category": "MUSEUM",
+      "address": "Esplanade Valéry Giscard d’Estaing, 75007 Paris",
+      "latitude": 48.86,
+      "longitude": 2.3266,
+      "description": {
+        "es": "Arte impresionista en una antigua estación de tren frente al Sena.",
+        "en": "Impressionist masterpieces housed in a grand Beaux-Arts railway station."
+      },
+      "photo": {
+        "author": "Daniel Vorndran / DXR",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_d%27Orsay,_North-West_view,_Paris_7e_140402.jpg"
+      }
+    },
+    {
+      "id": "luxembourg",
+      "name": {
+        "es": "Jardín de Luxemburgo",
+        "en": "Luxembourg Gardens"
+      },
+      "category": "PARK",
+      "address": "Rue de Médicis, 75006 Paris",
+      "latitude": 48.8462,
+      "longitude": 2.3372,
+      "description": {
+        "es": "Jardines clásicos de la Rive Gauche con sillas verdes y estanques.",
+        "en": "Classic Left Bank gardens with tree-lined promenades and green chairs."
+      },
+      "photo": {
+        "author": "Kirua",
+        "license": "Public domain",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:LuxembourgMontparnasse.JPG"
+      }
+    },
+    {
+      "id": "shakespeare-and-company",
+      "name": {
+        "es": "Shakespeare and Company",
+        "en": "Shakespeare and Company"
+      },
+      "category": "CULTURE",
+      "address": "37 Rue de la Bûcherie, 75005 Paris",
+      "latitude": 48.8526,
+      "longitude": 2.3471,
+      "description": {
+        "es": "Librería independiente histórica frente a Notre-Dame.",
+        "en": "Storied English-language bookstore across the Seine from Notre-Dame."
+      },
+      "photo": {
+        "author": "Shadowgate from Novara, ITALY",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shakespeare_and_Company_bookstore,_Paris_13_August_2013.jpg"
+      }
+    },
+    {
+      "id": "cafe-de-flore",
+      "name": {
+        "es": "Café de Flore",
+        "en": "Café de Flore"
+      },
+      "category": "CAFE",
+      "address": "172 Boulevard Saint-Germain, 75006 Paris",
+      "latitude": 48.854,
+      "longitude": 2.3325,
+      "description": {
+        "es": "Café literario de Saint-Germain-des-Prés, de sillas de mimbre en la vereda.",
+        "en": "Saint-Germain-des-Prés literary café with wicker chairs on the sidewalk."
+      },
+      "photo": {
+        "author": "Celette",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_de_Flore,_172_boulevard_Saint-Germain,_Paris_6e.jpg"
+      }
+    },
+    {
+      "id": "bouillon-chartier",
+      "name": {
+        "es": "Bouillon Chartier",
+        "en": "Bouillon Chartier"
+      },
+      "category": "RESTAURANT",
+      "address": "7 Rue du Faubourg Montmartre, 75009 Paris",
+      "latitude": 48.8719,
+      "longitude": 2.3431,
+      "description": {
+        "es": "Brasserie Belle Époque con platos franceses clásicos a precios accesibles.",
+        "en": "Bustling Belle Époque brasserie serving traditional French fare since 1896."
+      },
+      "photo": {
+        "author": "Arnaud 25",
+        "license": "Public domain",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chez_Chartier_1.JPG"
+      }
+    },
+    {
+      "id": "eiffel",
+      "name": {
+        "es": "Torre Eiffel",
+        "en": "Eiffel Tower"
+      },
+      "category": "OTHER",
+      "address": "Champ de Mars, 5 Av. Anatole France, 75007 Paris",
+      "latitude": 48.8584,
+      "longitude": 2.2945,
+      "description": {
+        "es": "La torre de hierro más famosa del mundo, iluminada cada noche.",
+        "en": "Paris’s wrought-iron landmark overlooking the Champ de Mars and the Seine."
+      },
+      "photo": {
+        "author": "Benh LIEU SONG",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg"
+      }
+    },
+    {
+      "id": "le-marais",
+      "name": {
+        "es": "Le Marais",
+        "en": "Le Marais"
+      },
+      "category": "SHOPPING",
+      "address": "Rue des Francs-Bourgeois, 75003 Paris",
+      "latitude": 48.8575,
+      "longitude": 2.3612,
+      "description": {
+        "es": "Calles históricas llenas de boutiques independientes, galerías y panaderías.",
+        "en": "Historic district lined with independent boutiques, galleries, and bakeries."
+      },
+      "photo": {
+        "author": "Ralf.treinen",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paris_rue_des_francs-bourgeois.jpg"
+      }
+    },
+    {
+      "id": "caveau-de-la-huchette",
+      "name": {
+        "es": "Le Caveau de la Huchette",
+        "en": "Le Caveau de la Huchette"
+      },
+      "category": "NIGHTLIFE",
+      "address": "5 Rue de la Huchette, 75005 Paris",
+      "latitude": 48.8528,
+      "longitude": 2.3461,
+      "description": {
+        "es": "Club de jazz y swing en bóvedas medievales del Barrio Latino.",
+        "en": "Latin Quarter jazz and swing club tucked inside medieval cellars."
+      },
+      "photo": {
+        "author": "Richardprins",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Le_Caveau_de_la_Huchette.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Rive Gauche a pie",
+        "en": "Left Bank on foot"
+      },
+      "description": {
+        "es": "Mañana en el Museo de Orsay, café en Flore, paseo por Luxemburgo y libros junto al Sena.",
+        "en": "Morning at Musée d’Orsay, coffee at Café de Flore, Luxembourg Gardens, and books by the Seine."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "10:00",
+      "transportMode": "WALK",
+      "stops": [
+        "orsay",
+        "cafe-de-flore",
+        "luxembourg",
+        "shakespeare-and-company"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Cena clásica y jazz nocturno",
+        "en": "Classic brasserie and late jazz"
+      },
+      "description": {
+        "es": "Cenamos en Bouillon Chartier y cruzamos al Barrio Latino para escuchar jazz en vivo.",
+        "en": "Dinner at Bouillon Chartier followed by live jazz in the Latin Quarter."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "19:00",
+      "transportMode": "BUS",
+      "stops": [
+        "bouillon-chartier",
+        "caveau-de-la-huchette"
+      ],
+      "people": [
+        "camille",
+        "emma",
+        "kenji"
+      ],
+      "ratings": [
+        5,
+        4
+      ]
+    }
+  ]
+}

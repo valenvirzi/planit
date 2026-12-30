@@ -188,44 +188,23 @@ It is a project-wide decision, and this ticket deliberately does not make it.
 
 ## Demo data
 
-`docker-dev.sh` starts the app with `-Dseed.demoPlans=true`. The flag is read by four seeders at
-startup and is off by default, so the test suites and a plain `mvn jetty:run` never seed anything.
+An empty database starts with real places in every city: `SampleDataSeeder` reads them from
+`src/main/resources/sample-data/<city>.json`. A database that already has places is left alone, so to
+see a change in those files run `reset-db`.
 
-- `PublicPlanDataSeeder` seeds the feed: five ghost accounts, six public plans (`GHOST001` to
-  `GHOST006`), their fake ratings and the follows between the ghosts.
-- `DemoInteractionSeeder` seeds what a reset database cannot reach by clicking:
-  three bookmark states (`GHOST002` available, `GHOST010` private, `GHOST011` deleted), the
-  permission matrix of a plan (an editor, three settings variants, one pending join request and
-  two invitations), two weird layouts (`GHOST012` with no stops and a ~1500 character
-  description, `GHOST013` in the past with a working and a broken place photo) and unusual
-  accounts (`inactivo@planit.demo`, deactivated, and Camila with three followers).
+`-Dseed.demoPlans=true` (or `SEED_DEMO_PLANS=true`) adds, on that same first start, invented people
+(`*@planit.demo`, nobody can sign in as them), their public plans and one PlanIt plan per city, with dates
+in the coming weeks. It is off by default; `docker-dev.sh` turns it on.
 
-- `DemoShowcaseSeeder` seeds the presenter account `demo@planit.demo` (password `password`) with
-  its own story: a public two-day plan (`DEMO0001`), a private plan with an editor, a pending join
-  request and a banned user (`DEMO0002`), a pending invitation to accept (`DEMO0003`), follows in
-  both directions, two bookmarks, two ratings and the notifications those actions produce. The
-  walkthrough is in `docs/demo-script.md`.
+- **To add or change a place**, edit the JSON of its city: both languages, coordinates inside the city, and
+  a photo with its credit or `null`. The photo is `resources/images/places/<city>/<id>.webp`, at most 800px
+  wide. Only use photos whose licence allows it, and never link to someone else’s server.
+  `SampleCityTest` says what is missing.
+- A place without a photo shows the drawing of its category (`resources/images/categories/`).
 
-- `PoiSnapshotSeeder` loads the map import table (`poi` / `poi_zone`) with one snapshot zone of
-  Palermo (`src/main/resources/place-snapshot/palermo-pois.json`): one tag per category, 751
-  places in seven categories. It reads no network and is idempotent per category. The snapshot
-  data is OpenStreetMap, under ODbL: keep the attribution in the file. Museums, parks and sports
-  venues are absent on purpose: OSM tags them outside the importer's `amenity`/`shop` allowlist.
-
-- `PlanItShowcaseSeeder` publishes one public plan as the platform itself: "Agenda PlanIt: clásicos
-  porteños", with four stops from the catalogue, a budget and the derived schedule. It goes through
-  `PlanService.createAdminPlan`, the same path as the admin ABM, so the owner is the system user
-  `app@planit.com` ("PlanIt App") and the plan sorts first in every listing
-  (`PlanDiscovery.planItFirst`). It has its own marker - "the platform already has a plan" - so it
-  also lands on a database that was seeded before it existed.
-
-`GHOST010` is the idempotency marker of `DemoInteractionSeeder`, `DEMO0001` the one of
-`DemoShowcaseSeeder`, and "a plan owned by `app@planit.com`" the one of `PlanItShowcaseSeeder`:
-once a marker exists, its seeder writes nothing again. A seed that stopped halfway is repaired with
-`reset-db`, not by hand. A database that already holds the ghosts and `GHOST010` gets only the
-showcase data on its next start, because `DEMO0001` is missing.
-
-The long demo description does not fit in the old `plans.description` column: the mapping is now
-`varchar(2048)`, and `hbm2ddl.auto=update` never widens a column that already exists. On a volume
-created before that change the insert fails and the app does not start, so run `reset-db` once.
+The same flag makes `PoiSnapshotSeeder` load the map import table (`poi` / `poi_zone`) with one snapshot zone of
+Palermo (`src/main/resources/place-snapshot/palermo-pois.json`): one tag per category, 751
+places in seven categories. It reads no network and is idempotent per category. The snapshot
+data is OpenStreetMap, under ODbL: keep the attribution in the file. Museums, parks and sports
+venues are absent on purpose: OSM tags them outside the importer's `amenity`/`shop` allowlist.
 

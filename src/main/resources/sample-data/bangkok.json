@@ -1,0 +1,210 @@
+{
+  "places": [
+    {
+      "id": "wat-arun",
+      "name": {
+        "es": "Wat Arun",
+        "en": "Wat Arun"
+      },
+      "category": "CULTURE",
+      "address": "158 Thanon Wang Doem, Bangkok Yai",
+      "latitude": 13.7437,
+      "longitude": 100.4889,
+      "description": {
+        "es": "Templo del Amanecer cubierto de porcelana a orillas del río Chao Phraya.",
+        "en": "Riverside Temple of Dawn clad in colorful porcelain spires."
+      },
+      "photo": {
+        "author": "Mastertongapollo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%88%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B9%8C%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%98%E0%B8%B2%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%87%E0%B8%9B%E0%B8%A3%E0%B8%B2%E0%B8%87%E0%B8%84%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%AD%E0%B8%A3%E0%B8%B8%E0%B8%932.jpg"
+      }
+    },
+    {
+      "id": "wat-pho",
+      "name": {
+        "es": "Wat Pho",
+        "en": "Wat Pho"
+      },
+      "category": "CULTURE",
+      "address": "2 Sanam Chai Rd, Phra Nakhon",
+      "latitude": 13.7465,
+      "longitude": 100.4933,
+      "description": {
+        "es": "Complejo de templos hogar del enorme Buda Reclinado y la escuela tradicional de masaje.",
+        "en": "Temple complex home to the giant Reclining Buddha and traditional massage school."
+      },
+      "photo": {
+        "author": "Mastertongapollo",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%9E%E0%B8%B8%E0%B8%97%E0%B8%98%E0%B9%84%E0%B8%AA%E0%B8%A2%E0%B8%B2%E0%B8%AA%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%8A%E0%B8%95%E0%B8%B8%E0%B8%9E%E0%B8%99.jpg"
+      }
+    },
+    {
+      "id": "chatuchak",
+      "name": {
+        "es": "Mercado de Chatuchak",
+        "en": "Chatuchak Weekend Market"
+      },
+      "category": "SHOPPING",
+      "address": "Kamphaeng Phet 2 Rd, Chatuchak",
+      "latitude": 13.7999,
+      "longitude": 100.5506,
+      "description": {
+        "es": "Mercado masivo de fin de semana con miles de puestos de ropa, diseño y comida.",
+        "en": "Massive weekend market with thousands of stalls for crafts, clothing, and snacks."
+      },
+      "photo": {
+        "author": "Azreey",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bangkok_-_Jatujak_Market_02.JPG"
+      }
+    },
+    {
+      "id": "lumphini",
+      "name": {
+        "es": "Parque Lumphini",
+        "en": "Lumphini Park"
+      },
+      "category": "PARK",
+      "address": "Rama IV Rd, Pathum Wan",
+      "latitude": 13.7314,
+      "longitude": 100.5414,
+      "description": {
+        "es": "Oasis verde con lagos, senderos para correr y varanos tomando sol.",
+        "en": "Central green oasis with lakes, jogging loops, and basking monitor lizards."
+      },
+      "photo": {
+        "author": "Terence Ong",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Lumphini_Park.jpg"
+      }
+    },
+    {
+      "id": "yaowarat",
+      "name": {
+        "es": "Yaowarat, el barrio chino",
+        "en": "Yaowarat Road (Chinatown)"
+      },
+      "category": "RESTAURANT",
+      "address": "Yaowarat Rd, Samphanthawong",
+      "latitude": 13.7413,
+      "longitude": 100.5082,
+      "description": {
+        "es": "Avenida de neones que de noche se llena de puestos de comida.",
+        "en": "Neon-lit avenue that fills with street-food stalls at night."
+      },
+      "photo": {
+        "author": "กสิณธร ราชโอรส",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:(2022)_%E0%B8%95%E0%B8%B6%E0%B8%81%E0%B9%81%E0%B8%96%E0%B8%A7%E0%B8%A3%E0%B8%B4%E0%B8%A1%E0%B8%96%E0%B8%99%E0%B8%99%E0%B9%80%E0%B8%A2%E0%B8%B2%E0%B8%A7%E0%B8%A3%E0%B8%B2%E0%B8%8A_%E0%B9%80%E0%B8%82%E0%B8%95%E0%B8%AA%E0%B8%B1%E0%B8%A1%E0%B8%9E%E0%B8%B1%E0%B8%99%E0%B8%98%E0%B8%A7%E0%B8%87%E0%B8%A8%E0%B9%8C_%E0%B8%81%E0%B8%A3%E0%B8%B8%E0%B8%87%E0%B9%80%E0%B8%97%E0%B8%9E%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%99%E0%B8%84%E0%B8%A3_(4).jpg"
+      }
+    },
+    {
+      "id": "jim-thompson",
+      "name": {
+        "es": "Casa de Jim Thompson",
+        "en": "Jim Thompson House"
+      },
+      "category": "MUSEUM",
+      "address": "6 Kasem San 2 Alley, Pathum Wan",
+      "latitude": 13.7492,
+      "longitude": 100.5283,
+      "description": {
+        "es": "Casas tradicionales de madera de teca con arte del sudeste asiático y jardines.",
+        "en": "Museum of traditional teak houses, lush gardens, and Southeast Asian art."
+      },
+      "photo": {
+        "author": "Don Ramey Logan",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Main_House_of_Jim_Thompson_photo_Don_Ramey_Logan.jpg"
+      }
+    },
+    {
+      "id": "tep-bar",
+      "name": {
+        "es": "Tep Bar",
+        "en": "Tep Bar"
+      },
+      "category": "BAR",
+      "address": "69-71 Soi Nana, Pom Prap Sattru Phai",
+      "latitude": 13.7387,
+      "longitude": 100.5137,
+      "description": {
+        "es": "Bar cultural en Soi Nana con música tradicional tailandesa en vivo y cócteles.",
+        "en": "Atmospheric Soi Nana bar pairing Thai herbal cocktails with live traditional music."
+      },
+      "photo": null
+    },
+    {
+      "id": "mother-roaster",
+      "name": {
+        "es": "Mother Roaster",
+        "en": "Mother Roaster"
+      },
+      "category": "CAFE",
+      "address": "1172 Soi Charoen Krung 22, Talat Noi",
+      "latitude": 13.733,
+      "longitude": 100.51231,
+      "description": {
+        "es": "Café de filtro en un viejo depósito de repuestos de Talat Noi.",
+        "en": "Slow-bar coffee above an old auto-parts workshop in Talat Noi."
+      },
+      "photo": null
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Templos y comida callejera",
+        "en": "Riverside temples and street food"
+      },
+      "description": {
+        "es": "Wat Pho y Wat Arun sobre el río, café en Talat Noi y cena por Yaowarat al caer la noche.",
+        "en": "Wat Pho and Wat Arun by the river, coffee in Talat Noi, and night street food on Yaowarat."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "10:00",
+      "transportMode": "BUS",
+      "stops": [
+        "wat-pho",
+        "wat-arun",
+        "mother-roaster",
+        "yaowarat"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Arte, parque y música",
+        "en": "Teak house, park, and live music"
+      },
+      "description": {
+        "es": "La casa de Jim Thompson, caminata por Lumphini al atardecer y tragos en Tep Bar.",
+        "en": "Jim Thompson House, sunset stroll in Lumphini Park, and live music at Tep Bar."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "13:30",
+      "transportMode": "BUS",
+      "stops": [
+        "jim-thompson",
+        "lumphini",
+        "tep-bar"
+      ],
+      "people": [
+        "elif",
+        "kenji"
+      ],
+      "ratings": [
+        4
+      ]
+    }
+  ]
+}

@@ -44,7 +44,9 @@ sign-up pages (`auth`) and `bookmark-toggle.js` are the examples to copy.
   `lib/language.js` with `Intl`, `toLocaleString` and `localeCompare`.
 - **Work that leaves the request** (a queued email) does not know the language: read the text before
   queueing it.
-- **Do not translate** log messages, exceptions only a developer sees, seed data, ids, classes, URLs or
+- **Sample data** has both languages in `sample-data/<city>.json`. Editing a sample place or plan keeps
+  what the editor was reading and drops the other language.
+- **Do not translate** log messages, exceptions only a developer sees, ids, classes, URLs or
   `data-testid`.
 - **Do not change the Spanish.** The browser tests read it. If one is wrong, say so in the PR.
 

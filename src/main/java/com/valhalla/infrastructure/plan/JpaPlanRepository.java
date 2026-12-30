@@ -136,6 +136,11 @@ public interface JpaPlanRepository extends JpaRepository<Plan, UUID> {
     " like concat('%', :text, '%') escape '!' " +
     "or " +
     Folded.OPEN +
+    "coalesce(plan.nameEn, '')" +
+    Folded.CLOSE +
+    " like concat('%', :text, '%') escape '!' " +
+    "or " +
+    Folded.OPEN +
     "concat(coalesce(owner.firstName, ''), ' ', coalesce(owner.lastName, ''))" +
     Folded.CLOSE +
     " like concat('%', :text, '%') escape '!' " +

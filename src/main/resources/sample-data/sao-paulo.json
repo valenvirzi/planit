@@ -1,0 +1,239 @@
+{
+  "places": [
+    {
+      "id": "masp",
+      "name": {
+        "es": "MASP",
+        "en": "MASP"
+      },
+      "category": "MUSEUM",
+      "address": "Av. Paulista 1578, Bela Vista",
+      "latitude": -23.5614,
+      "longitude": -46.6559,
+      "description": {
+        "es": "Museo de Arte de São Paulo, famoso por su edificio suspendido sobre la Paulista.",
+        "en": "São Paulo’s modernist art museum suspended above Avenida Paulista."
+      },
+      "photo": {
+        "author": "Rodrigo Soldon from Rio de Janeiro, Brazil",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:MASP_-_Museu_de_Arte_de_S%C3%A3o_Paulo_(3407312147).jpg"
+      }
+    },
+    {
+      "id": "ibirapuera",
+      "name": {
+        "es": "Parque Ibirapuera",
+        "en": "Ibirapuera Park"
+      },
+      "category": "PARK",
+      "address": "Av. Pedro Álvares Cabral, Vila Mariana",
+      "latitude": -23.5874,
+      "longitude": -46.6576,
+      "description": {
+        "es": "El parque principal de la ciudad, con pabellones diseñados por Oscar Niemeyer.",
+        "en": "Expansive green park featuring modernist pavilions by Oscar Niemeyer."
+      },
+      "photo": {
+        "author": "Fernando Stankuns",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Parque_do_ibirapuera_visto_do_c%C3%A9u.jpg"
+      }
+    },
+    {
+      "id": "mercado-municipal",
+      "name": {
+        "es": "Mercado Municipal",
+        "en": "Municipal Market"
+      },
+      "category": "RESTAURANT",
+      "address": "Rua da Cantareira 306, Centro",
+      "latitude": -23.5419,
+      "longitude": -46.6295,
+      "description": {
+        "es": "Mercado histórico con vitrales, frutas tropicales y el clásico sándwich de mortadela.",
+        "en": "Historic stained-glass market famous for tropical fruit and stacked mortadella sandwiches."
+      },
+      "photo": {
+        "author": "Webysther",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Webysther_20190304135214_-_Mercado_Municipal_de_S%C3%A3o_Paulo.jpg"
+      }
+    },
+    {
+      "id": "beco-do-batman",
+      "name": {
+        "es": "Beco do Batman",
+        "en": "Beco do Batman"
+      },
+      "category": "CULTURE",
+      "address": "Rua Medeiros de Albuquerque, Vila Madalena",
+      "latitude": -23.5567,
+      "longitude": -46.6865,
+      "description": {
+        "es": "Callejones de Vila Madalena cubiertos de murales y arte urbano.",
+        "en": "Open-air street art alleys in bohemian Vila Madalena."
+      },
+      "photo": {
+        "author": "Diego Bravo (Somente Coisas Legais)",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beco_do_Batman_-_Vila-Madalena,_S%C3%A3o_Paulo_-_SP_07.jpg"
+      }
+    },
+    {
+      "id": "pinacoteca",
+      "name": {
+        "es": "Pinacoteca de São Paulo",
+        "en": "Pinacoteca de São Paulo"
+      },
+      "category": "MUSEUM",
+      "address": "Praça da Luz 2, Luz",
+      "latitude": -23.5343,
+      "longitude": -46.6339,
+      "description": {
+        "es": "El museo de arte más antiguo de la ciudad, enfocado en artistas brasileños.",
+        "en": "The city’s oldest art museum, dedicated to Brazilian visual arts."
+      },
+      "photo": {
+        "author": "Wilfredo Rodríguez (Wilfredor)",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pinacoteca_de_S%C3%A3o_Paulo,_Brazil.jpg"
+      }
+    },
+    {
+      "id": "liberdade",
+      "name": {
+        "es": "Barrio de Liberdade",
+        "en": "Liberdade"
+      },
+      "category": "SHOPPING",
+      "address": "Praça da Liberdade, Liberdade",
+      "latitude": -23.5553,
+      "longitude": -46.6356,
+      "description": {
+        "es": "Barrio japonés con feria de fin de semana, librerías y comida callejera.",
+        "en": "Vibrant Japanese-Brazilian district with weekend street fairs and shops."
+      },
+      "photo": {
+        "author": "Ricardo Migliani",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Liberdade,_S%C3%A3o_Paulo,_Brasil_-_panoramio.jpg"
+      }
+    },
+    {
+      "id": "bar-brahma",
+      "name": {
+        "es": "Bar Brahma",
+        "en": "Bar Brahma"
+      },
+      "category": "BAR",
+      "address": "Av. São João 677, Centro",
+      "latitude": -23.5425,
+      "longitude": -46.6401,
+      "description": {
+        "es": "Bar tradicional del centro con chope tirado y samba en vivo.",
+        "en": "Classic downtown tavern with draft beer and live samba."
+      },
+      "photo": {
+        "author": "Dornicke",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bar_Brahma_1.JPG"
+      }
+    },
+    {
+      "id": "coffee-lab",
+      "name": {
+        "es": "Coffee Lab",
+        "en": "Coffee Lab"
+      },
+      "category": "CAFE",
+      "address": "Rua Aspicuelta 227, Vila Madalena",
+      "latitude": -23.55673,
+      "longitude": -46.68772,
+      "description": {
+        "es": "Tostadero y cafetería de especialidad dedicada a granos brasileños.",
+        "en": "Specialty roastery and tasting lab spotlighting Brazilian coffee beans."
+      },
+      "photo": null
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Arte en Paulista e Ibirapuera",
+        "en": "Art on Paulista and Ibirapuera"
+      },
+      "description": {
+        "es": "Recorremos el MASP a la mañana y pasamos la tarde entre lagos y museos en Ibirapuera.",
+        "en": "Explore MASP in the morning and unwind among the pavilions of Ibirapuera Park."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "10:30",
+      "transportMode": "BUS",
+      "stops": [
+        "masp",
+        "ibirapuera"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Vila Madalena: café y murales",
+        "en": "Vila Madalena coffee and murals"
+      },
+      "description": {
+        "es": "Café de especialidad en Coffee Lab y caminata sin apuro por Beco do Batman.",
+        "en": "Specialty coffee at Coffee Lab followed by a slow walk through Beco do Batman."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "14:00",
+      "transportMode": "WALK",
+      "stops": [
+        "coffee-lab",
+        "beco-do-batman"
+      ],
+      "people": [
+        "beatriz",
+        "lucia",
+        "mateo"
+      ],
+      "ratings": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": {
+        "es": "Centro histórico y samba",
+        "en": "Downtown flavors and samba"
+      },
+      "description": {
+        "es": "Pinacoteca, almuerzo en el Mercado Municipal y cierre con música en Bar Brahma.",
+        "en": "Pinacoteca art museum, lunch at the Municipal Market, and live samba at Bar Brahma."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "pinacoteca",
+        "mercado-municipal",
+        "bar-brahma"
+      ],
+      "people": [
+        "beatriz",
+        "camille"
+      ],
+      "ratings": [
+        4
+      ]
+    }
+  ]
+}

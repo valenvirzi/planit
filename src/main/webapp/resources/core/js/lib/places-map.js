@@ -28,9 +28,10 @@ export const MAP_FRAME = {
   animate: false
 };
 
-/* El globo entra en el mapa de un teléfono de 320px al lado de los botones de zoom, que van encima. */
+/* El globo entra en el mapa de un teléfono de 320px al lado de los botones de zoom, que van encima.
+   Leaflet mide el contenido: el borde blanco del globo suma casi 50px a cada nombre largo. */
 export const MAP_POPUP = {
-  maxWidth: 234 - ZOOM_EDGE,
+  maxWidth: 224 - ZOOM_EDGE,
   autoPanPaddingTopLeft: [ZOOM_EDGE + 8, 20],
   autoPanPaddingBottomRight: [8, 8]
 };

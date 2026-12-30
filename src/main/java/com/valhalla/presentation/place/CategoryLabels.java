@@ -28,6 +28,11 @@ public class CategoryLabels {
     return "--category-color: var(--category-" + codeOf(parse(category)) + ")";
   }
 
+  /** El dibujo de lo que es un lugar, para el que no tiene foto. */
+  public String illustrationOf(Object category) {
+    return "/images/categories/" + codeOf(parse(category)) + ".svg";
+  }
+
   private static String codeOf(PlaceCategory category) {
     return (category == null ? PlaceCategory.OTHER : category).name().toLowerCase(Locale.ROOT);
   }

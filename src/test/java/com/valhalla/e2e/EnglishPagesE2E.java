@@ -106,6 +106,7 @@ public class EnglishPagesE2E extends E2eBase {
     visit("/places/" + place);
     visit("/for-you");
     visit("/city");
+    visit("/photo-credits");
     visit("/plans/" + scene.harbor() + "/public");
     visit("/plans/" + scene.quiet() + "/public");
     visit("/plans/" + scene.surprise() + "/public");

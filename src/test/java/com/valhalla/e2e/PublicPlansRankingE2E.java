@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>The test builds its own fixture, like {@link RatingE2E}: {@code E2eBase} wipes the database
  * before every test and re-seeds only the admin and the places, while
- * {@code PublicPlanDataSeeder} is off outside {@code docker-dev.sh}. The admin creates both plans,
+ * the sample plans are off outside {@code docker-dev.sh}. The admin creates both plans,
  * a freshly registered visitor rates one of them, and the feed that visitor sees must put the rated
  * plan first.
  *

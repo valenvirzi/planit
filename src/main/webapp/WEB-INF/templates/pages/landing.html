@@ -539,6 +539,9 @@
         <a th:unless="${authenticated}" th:href="@{/auth/register}" class="inline-flex min-h-11 items-center rounded underline-offset-4 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-primary hover:underline focus-ring">
           [[#{layout.nav.sign-up}]]
         </a>
+        <a th:href="@{/photo-credits}" class="inline-flex min-h-11 items-center rounded underline-offset-4 transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:text-primary hover:underline focus-ring">
+          [[#{places.photo-credits.title}]]
+        </a>
       </nav>
       <!-- text-gray-600 y no gray-500: sobre el gris del pie, el 500 quedaba en 4.39:1, el único
            texto claro de la página por debajo de AA. -->

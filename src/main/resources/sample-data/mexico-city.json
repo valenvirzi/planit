@@ -1,0 +1,247 @@
+{
+  "places": [
+    {
+      "id": "chapultepec",
+      "name": {
+        "es": "Bosque de Chapultepec",
+        "en": "Chapultepec Park"
+      },
+      "category": "PARK",
+      "address": "Miguel Hidalgo, CDMX",
+      "latitude": 19.4204,
+      "longitude": -99.1819,
+      "description": {
+        "es": "Enorme parque urbano con lagos, museos y el castillo en lo alto del cerro.",
+        "en": "Vast city park home to lakes, museums, and a hilltop castle."
+      },
+      "photo": {
+        "author": "EneasMx",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Puerta_de_los_leones_en_Chapultepec_2.jpg"
+      }
+    },
+    {
+      "id": "antropologia",
+      "name": {
+        "es": "Museo Nacional de Antropología",
+        "en": "National Museum of Anthropology"
+      },
+      "category": "MUSEUM",
+      "address": "Av. Paseo de la Reforma s/n, Polanco",
+      "latitude": 19.426,
+      "longitude": -99.1863,
+      "description": {
+        "es": "Colección de arte prehispánico y la Piedra del Sol en un edificio icónico.",
+        "en": "Landmark museum showcasing pre-Hispanic heritage and the Aztec Sun Stone."
+      },
+      "photo": {
+        "author": "kornemuz",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Musee_National_Anthropologie-Entree.jpg"
+      }
+    },
+    {
+      "id": "casa-azul",
+      "name": {
+        "es": "Museo Frida Kahlo (Casa Azul)",
+        "en": "Frida Kahlo Museum (Casa Azul)"
+      },
+      "category": "MUSEUM",
+      "address": "Londres 247, Del Carmen, Coyoacán",
+      "latitude": 19.3551,
+      "longitude": -99.1625,
+      "description": {
+        "es": "La casa de muros azules donde vivió y pintó Frida Kahlo en Coyoacán.",
+        "en": "Frida Kahlo’s cobalt-blue home and studio in Coyoacán."
+      },
+      "photo": {
+        "author": "Nachtwächter",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Museo_Frida_Kahlo.JPG"
+      }
+    },
+    {
+      "id": "bellas-artes",
+      "name": {
+        "es": "Palacio de Bellas Artes",
+        "en": "Palacio de Bellas Artes"
+      },
+      "category": "CULTURE",
+      "address": "Av. Juárez s/n, Centro Histórico",
+      "latitude": 19.4352,
+      "longitude": -99.1412,
+      "description": {
+        "es": "Teatro y centro cultural con murales de Rivera, Orozco y Siqueiros.",
+        "en": "Ornate arts palace housing murals by Rivera, Orozco, and Siqueiros."
+      },
+      "photo": {
+        "author": "Xavier Quetzalcoatl Contreras Castillo",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bellas_Artes_01.jpg"
+      }
+    },
+    {
+      "id": "cafe-de-tacuba",
+      "name": {
+        "es": "Café de Tacuba",
+        "en": "Café de Tacuba"
+      },
+      "category": "RESTAURANT",
+      "address": "Calle de Tacuba 28, Centro Histórico",
+      "latitude": 19.4357,
+      "longitude": -99.1365,
+      "description": {
+        "es": "Restaurante tradicional de cocina mexicana con azulejos y música desde 1912.",
+        "en": "Traditional Mexican restaurant with tiled dining rooms, open since 1912."
+      },
+      "photo": {
+        "author": "Hmaglione10",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cafe_de_Tacuba_04.jpg"
+      }
+    },
+    {
+      "id": "mercado-de-coyoacan",
+      "name": {
+        "es": "Mercado de Coyoacán",
+        "en": "Coyoacán Market"
+      },
+      "category": "SHOPPING",
+      "address": "Ignacio Allende s/n, Coyoacán",
+      "latitude": 19.35279,
+      "longitude": -99.1615,
+      "description": {
+        "es": "Puestos de tostadas, artesanías y aguas frescas en el corazón de Coyoacán.",
+        "en": "Tostada counters, handmade crafts, and fresh fruit drinks in the heart of Coyoacán."
+      },
+      "photo": {
+        "author": "katiebordner",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mercado_de_Coyoac%C3%A1n_(33806059262).jpg"
+      }
+    },
+    {
+      "id": "el-jarocho",
+      "name": {
+        "es": "Café El Jarocho",
+        "en": "Café El Jarocho"
+      },
+      "category": "CAFE",
+      "address": "Cuauhtémoc 134, Coyoacán",
+      "latitude": 19.35121,
+      "longitude": -99.16183,
+      "description": {
+        "es": "Café de barrio de 1953 para tomar algo al paso.",
+        "en": "Neighborhood coffee stand serving Coyoacán since 1953."
+      },
+      "photo": {
+        "author": "StellarD",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cafe_El_Jarocho.jpg"
+      }
+    },
+    {
+      "id": "tenampa",
+      "name": {
+        "es": "Salón Tenampa",
+        "en": "Salón Tenampa"
+      },
+      "category": "BAR",
+      "address": "Plaza Garibaldi 12, Centro",
+      "latitude": 19.4408,
+      "longitude": -99.1391,
+      "description": {
+        "es": "Cantina histórica frente a Plaza Garibaldi con mariachis toda la noche.",
+        "en": "Historic cantina on Plaza Garibaldi with live mariachi music."
+      },
+      "photo": {
+        "author": "ProtoplasmaKid",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Interior_del_Sal%C3%B3n_Tenampa_1.jpg"
+      }
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Tarde en Coyoacán",
+        "en": "Afternoon in Coyoacán"
+      },
+      "description": {
+        "es": "Empezamos en la Casa Azul, almorzamos en el mercado y cerramos con un café.",
+        "en": "Start at Casa Azul, have lunch at the market, and finish with coffee."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "casa-azul",
+        "mercado-de-coyoacan",
+        "el-jarocho"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Centro Histórico y mariachis",
+        "en": "Historic center and mariachis"
+      },
+      "description": {
+        "es": "Murales en Bellas Artes, cena en Café de Tacuba y música en el Tenampa.",
+        "en": "Murals at Bellas Artes, dinner at Café de Tacuba, and live mariachi at Salón Tenampa."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "16:00",
+      "transportMode": "WALK",
+      "stops": [
+        "bellas-artes",
+        "cafe-de-tacuba",
+        "tenampa"
+      ],
+      "people": [
+        "lucia",
+        "mateo",
+        "daniel"
+      ],
+      "ratings": [
+        5,
+        4
+      ]
+    },
+    {
+      "name": {
+        "es": "Chapultepec completo",
+        "en": "Full day in Chapultepec"
+      },
+      "description": {
+        "es": "Caminata por el bosque y tarde en el Museo Nacional de Antropología.",
+        "en": "Morning stroll through Chapultepec Park and afternoon at the Anthropology Museum."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "10:00",
+      "transportMode": "WALK",
+      "stops": [
+        "chapultepec",
+        "antropologia"
+      ],
+      "people": [
+        "mateo",
+        "lucia",
+        "emma",
+        "kenji"
+      ],
+      "ratings": [
+        5
+      ]
+    }
+  ]
+}

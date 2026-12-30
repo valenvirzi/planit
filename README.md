@@ -36,7 +36,7 @@ src/main/java/com/valhalla/
 │   ├── login/              # Spring Security adapters for the login flow
 │   ├── security/           # CustomUserDetailsService, CustomAuthenticationSuccessHandler
 │   ├── UserSeeder.java     # Seeds test admin on startup
-│   └── PlaceDataSeeder.java # Seeds 10 Buenos Aires places
+│   └── sample/             # Seeds places (and, on request, people and plans) in every city
 ├── presentation/           # MVC controllers, request DTOs
 │   ├── login/              # LoginController (/admin/login)
 │   ├── auth/               # AuthController, PasswordRecoveryController (/auth/*)
@@ -67,7 +67,7 @@ src/main/webapp/
     │                       # lucide.min.js, leaflet.js
     ├── css/                # brand.css (tokens and shared pieces), fonts.css + css/fonts/, vendored leaflet.css
     │                       # (+ css/images/ for leaflet's relative url() targets)
-    └── images/             # place-placeholder.svg
+    └── images/             # sample place photos, one drawing per category
 ```
 
 El frontend no tiene paso de build: Tailwind corre en el browser (`tailwind-browser.js`, vendored),

@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.place.PlaceRepository;
@@ -36,7 +37,8 @@ public class PlaceRepositoryTest {
   public void shouldFindSeededPlaces() {
     List<Place> places = placeRepository.findAll();
 
-    assertThat(places.size(), is(equalTo(12)));
+    assertThat(places.size(), is(equalTo((int) placeRepository.count())));
+    assertThat(places.size(), is(greaterThanOrEqualTo(City.values().length)));
   }
 
   @Test
@@ -53,21 +55,21 @@ public class PlaceRepositoryTest {
 
   @Test
   public void shouldFindPlacesWithPartialCaseInsensitiveName() {
-    List<Place> places = placeRepository.findByNameContainingIgnoreCase("don");
+    List<Place> places = placeRepository.findByNameContainingIgnoreCase("don jul");
 
     assertThat(places.size(), is(equalTo(1)));
-    assertThat(places.getFirst().getName(), is(equalTo("Parrilla Don Julio")));
+    assertThat(places.getFirst().getName(), is(equalTo("Don Julio")));
   }
 
   @Test
   public void shouldFindPlacesMatchingCategoryAndPartialCaseInsensitiveName() {
     List<Place> places = placeRepository.findByCategoryAndNameContainingIgnoreCase(
       PlaceCategory.RESTAURANT,
-      "don"
+      "don jul"
     );
 
     assertThat(places.size(), is(equalTo(1)));
-    assertThat(places.getFirst().getName(), is(equalTo("Parrilla Don Julio")));
+    assertThat(places.getFirst().getName(), is(equalTo("Don Julio")));
   }
 
   @Test

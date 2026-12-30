@@ -294,7 +294,7 @@ public class PlaceImportControllerTest {
 
   /**
    * El punto que ya es un lugar guardado se marca con su id, y solo ese. La suite es transaccional,
-   * asi que la fila no se escapa al baseline de 12 lugares de las demas suites.
+   * asi que la fila no se escapa al catalogo de las demas suites.
    */
   @Test
   @WithMockUser(username = ADMIN_EMAIL, roles = { "ADMIN" })

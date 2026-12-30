@@ -1,0 +1,217 @@
+{
+  "places": [
+    {
+      "id": "opera-house",
+      "name": {
+        "es": "Ópera de Sídney",
+        "en": "Sydney Opera House"
+      },
+      "category": "CULTURE",
+      "address": "Bennelong Point, Sydney NSW 2000",
+      "latitude": -33.8568,
+      "longitude": 151.2153,
+      "description": {
+        "es": "Ícono arquitectónico de velas blancas sobre la bahía de Sídney.",
+        "en": "World-famous sail-shaped performing arts center on Sydney Harbour."
+      },
+      "photo": {
+        "author": "Matthew Field",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg"
+      }
+    },
+    {
+      "id": "botanic-garden",
+      "name": {
+        "es": "Real Jardín Botánico",
+        "en": "Royal Botanic Garden"
+      },
+      "category": "PARK",
+      "address": "Mrs Macquaries Rd, Sydney NSW 2000",
+      "latitude": -33.8642,
+      "longitude": 151.2166,
+      "description": {
+        "es": "Jardines frente al agua, con vista a la Ópera y al puente.",
+        "en": "Harborside gardens with views of the Opera House and the Harbour Bridge."
+      },
+      "photo": {
+        "author": "Bidgee",
+        "license": "CC BY-SA 3.0 au",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/au/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gates_at_Royal_Botanic_Gardens_viewed_from_Art_Gallery_Road.jpg"
+      }
+    },
+    {
+      "id": "art-gallery",
+      "name": {
+        "es": "Galería de Arte de Nueva Gales del Sur",
+        "en": "Art Gallery of New South Wales"
+      },
+      "category": "MUSEUM",
+      "address": "Art Gallery Rd, Sydney NSW 2000",
+      "latitude": -33.8688,
+      "longitude": 151.2174,
+      "description": {
+        "es": "Museo principal de Sídney con arte australiano, aborigen e internacional.",
+        "en": "Major public museum highlighting Australian, Aboriginal, and international art."
+      },
+      "photo": {
+        "author": "Chris Olszewski",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Art_Gallery_of_New_South_Wales,_2022,_09.jpg"
+      }
+    },
+    {
+      "id": "bondi",
+      "name": {
+        "es": "Playa de Bondi",
+        "en": "Bondi Beach"
+      },
+      "category": "SPORT",
+      "address": "Queen Elizabeth Dr, Bondi Beach NSW 2026",
+      "latitude": -33.8915,
+      "longitude": 151.2767,
+      "description": {
+        "es": "Playa icónica de surf y punto de partida de la caminata costera hasta Coogee.",
+        "en": "Iconic surf beach and start of the scenic coastal walk to Coogee."
+      },
+      "photo": {
+        "author": "Nick Ang",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bondi_from_above.jpg"
+      }
+    },
+    {
+      "id": "the-rocks",
+      "name": {
+        "es": "Feria de The Rocks",
+        "en": "The Rocks Markets"
+      },
+      "category": "SHOPPING",
+      "address": "George St & Playfair St, The Rocks NSW 2000",
+      "latitude": -33.8599,
+      "longitude": 151.209,
+      "description": {
+        "es": "Feria de fin de semana entre calles adoquinadas, con diseño y comida.",
+        "en": "Weekend market of crafts and street food on cobblestone lanes."
+      },
+      "photo": {
+        "author": "Maxim75",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sydney_Rocks_market.jpg"
+      }
+    },
+    {
+      "id": "fish-market",
+      "name": {
+        "es": "Mercado de pescado de Sídney",
+        "en": "Sydney Fish Market"
+      },
+      "category": "RESTAURANT",
+      "address": "1 Bridge Rd, Glebe NSW 2037",
+      "latitude": -33.87438,
+      "longitude": 151.19067,
+      "description": {
+        "es": "Pescados y mariscos frescos para comer frente al agua, en su edificio nuevo de 2026.",
+        "en": "Fresh seafood to eat by the water, in its new 2026 building."
+      },
+      "photo": {
+        "author": "ColonelLight",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:SydneyFishMarket2026.jpg"
+      }
+    },
+    {
+      "id": "opera-bar",
+      "name": {
+        "es": "Opera Bar",
+        "en": "Opera Bar"
+      },
+      "category": "BAR",
+      "address": "Lower Concourse Level, Sydney Opera House",
+      "latitude": -33.8576,
+      "longitude": 151.2143,
+      "description": {
+        "es": "Terraza junto al agua para ver el atardecer sobre el puente.",
+        "en": "Open-air harborfront bar with front-row views of the Harbour Bridge at sunset."
+      },
+      "photo": {
+        "author": "Alex Proimos from Sydney, Australia",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Opera_Bar_(3401033971).jpg"
+      }
+    },
+    {
+      "id": "single-o",
+      "name": {
+        "es": "Single O Surry Hills",
+        "en": "Single O Surry Hills"
+      },
+      "category": "CAFE",
+      "address": "60-64 Reservoir St, Surry Hills NSW 2010",
+      "latitude": -33.8812,
+      "longitude": 151.2095,
+      "description": {
+        "es": "Cafetería pionera del café de especialidad en el barrio de Surry Hills.",
+        "en": "Pioneering Surry Hills specialty roaster and brunch spot."
+      },
+      "photo": null
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Bahía, jardines y atardecer",
+        "en": "Harbor, gardens, and sunset"
+      },
+      "description": {
+        "es": "Arte en la galería, caminata por el Botánico, Ópera y cierre en Opera Bar.",
+        "en": "Art Gallery of NSW, a stroll through the Botanic Garden, the Opera House, and sunset at Opera Bar."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "art-gallery",
+        "botanic-garden",
+        "opera-house",
+        "opera-bar"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Café en Surry Hills y playa",
+        "en": "Surry Hills coffee to Bondi surf"
+      },
+      "description": {
+        "es": "Desayuno en Single O, almuerzo en el Fish Market y tarde de mar en Bondi.",
+        "en": "Morning coffee at Single O, seafood at the Fish Market, and an afternoon at Bondi Beach."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "09:30",
+      "transportMode": "BUS",
+      "stops": [
+        "single-o",
+        "fish-market",
+        "bondi"
+      ],
+      "people": [
+        "emma",
+        "beatriz",
+        "daniel"
+      ],
+      "ratings": [
+        5,
+        4
+      ]
+    }
+  ]
+}

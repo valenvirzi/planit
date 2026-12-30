@@ -45,6 +45,11 @@ export default texts({
   next: { es: 'Siguiente', en: 'Next' },
   discard: { es: 'Descartar', en: 'Discard' },
   openPlan: { es: 'Abrir el plan', en: 'Open the plan' },
+  /* El nombre de una licencia no se traduce; que no haga falta ninguna, sí. */
+  license: {
+    es: (name) => (name === 'Public domain' ? 'dominio público' : name),
+    en: (name) => (name === 'Public domain' ? 'public domain' : name)
+  },
   viewPage: { es: 'Ver ficha', en: 'View place page' },
   viewDetailOf: {
     es: (name) => `Ver detalle de ${name}`,

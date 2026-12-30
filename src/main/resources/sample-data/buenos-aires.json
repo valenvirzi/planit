@@ -1,0 +1,370 @@
+{
+  "places": [
+    {
+      "id": "teatro-colon",
+      "name": {
+        "es": "Teatro Colón",
+        "en": "Teatro Colón"
+      },
+      "category": "CULTURE",
+      "address": "Cerrito 628",
+      "latitude": -34.60109,
+      "longitude": -58.38319,
+      "description": {
+        "es": "Sala de ópera de 1908, conocida por su acústica. Se puede visitar de día, con guía.",
+        "en": "1908 opera house known for its acoustics, with guided tours during the day."
+      },
+      "photo": {
+        "author": "EEJCC",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fachada_del_Teatro_Col%C3%B3n_en_Buenos_Aires,_Argentina.jpg"
+      }
+    },
+    {
+      "id": "bellas-artes",
+      "name": {
+        "es": "Museo Nacional de Bellas Artes",
+        "en": "National Museum of Fine Arts"
+      },
+      "category": "MUSEUM",
+      "address": "Av. del Libertador 1473",
+      "latitude": -34.58392,
+      "longitude": -58.39292,
+      "description": {
+        "es": "Una gran colección pública de arte argentino, junto a obras de Goya, Rodin y Van Gogh.",
+        "en": "A major public collection of Argentine art, alongside works by Goya, Rodin, and Van Gogh."
+      },
+      "photo": {
+        "author": "Gobierno de la Ciudad de Buenos Aires",
+        "license": "CC BY 2.5 ar",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5/ar/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:MNBA_fachada.jpg"
+      }
+    },
+    {
+      "id": "malba",
+      "name": {
+        "es": "MALBA",
+        "en": "MALBA"
+      },
+      "category": "MUSEUM",
+      "address": "Av. Figueroa Alcorta 3415",
+      "latitude": -34.57688,
+      "longitude": -58.40339,
+      "description": {
+        "es": "Arte latinoamericano del siglo XX, con obras de Frida Kahlo, Tarsila do Amaral y Antonio Berni.",
+        "en": "Twentieth-century Latin American art, with works by Frida Kahlo, Tarsila do Amaral, and Antonio Berni."
+      },
+      "photo": {
+        "author": "Galio",
+        "license": "Public domain",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Palermo_-_Malba.jpg"
+      }
+    },
+    {
+      "id": "cementerio-recoleta",
+      "name": {
+        "es": "Cementerio de la Recoleta",
+        "en": "Recoleta Cemetery"
+      },
+      "category": "CULTURE",
+      "address": "Junín 1760",
+      "latitude": -34.58766,
+      "longitude": -58.3936,
+      "description": {
+        "es": "Calles de bóvedas y esculturas; entre ellas está la tumba de Eva Perón.",
+        "en": "Streets of ornate vaults and sculptures, including the tomb of Eva Perón."
+      },
+      "photo": {
+        "author": "Sking",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cementerio_de_la_Recoleta.jpg"
+      }
+    },
+    {
+      "id": "jardin-japones",
+      "name": {
+        "es": "Jardín Japonés",
+        "en": "Japanese Garden"
+      },
+      "category": "PARK",
+      "address": "Av. Casares 3450",
+      "latitude": -34.57514,
+      "longitude": -58.40926,
+      "description": {
+        "es": "Estanques con carpas, puentes rojos y una casa de té en medio de Palermo.",
+        "en": "Koi ponds, red bridges, and a tea house in the middle of Palermo."
+      },
+      "photo": {
+        "author": "Luis Argerich from Buenos Aires, Argentina",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Buenos_Aires_-_Jard%C3%ADn_Japon%C3%A9s_-_200806a.jpg"
+      }
+    },
+    {
+      "id": "caminito",
+      "name": {
+        "es": "Caminito",
+        "en": "Caminito"
+      },
+      "category": "OTHER",
+      "address": "Caminito, La Boca",
+      "latitude": -34.63936,
+      "longitude": -58.36257,
+      "description": {
+        "es": "Pasaje peatonal de casas de chapa pintadas de colores, con artistas y tango en la calle.",
+        "en": "Pedestrian lane of brightly painted tin houses, with artists and street tango."
+      },
+      "photo": {
+        "author": "Ester Inbar",
+        "license": "Attribution",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:LaBoca_ST_98.jpg"
+      }
+    },
+    {
+      "id": "la-bombonera",
+      "name": {
+        "es": "La Bombonera",
+        "en": "La Bombonera"
+      },
+      "category": "SPORT",
+      "address": "Brandsen 805",
+      "latitude": -34.63552,
+      "longitude": -58.36492,
+      "description": {
+        "es": "La cancha de Boca Juniors, con tribunas que caen casi a pique sobre el campo.",
+        "en": "Home of Boca Juniors, with stands that rise almost straight up from the pitch."
+      },
+      "photo": {
+        "author": "ProtoplasmaKid",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vista_a%C3%A9rea_del_Estadio_Alberto_J._Armando_%22La_Bombonera%22_01.jpg"
+      }
+    },
+    {
+      "id": "mercado-san-telmo",
+      "name": {
+        "es": "Mercado de San Telmo",
+        "en": "San Telmo Market"
+      },
+      "category": "SHOPPING",
+      "address": "Defensa 963",
+      "latitude": -34.61905,
+      "longitude": -58.37251,
+      "description": {
+        "es": "Mercado cubierto de 1897 donde conviven anticuarios, verdulerías y puestos de comida.",
+        "en": "Covered market from 1897 where antique dealers share the hall with grocers and food stalls."
+      },
+      "photo": {
+        "author": "Elsapucai",
+        "license": "Public domain",
+        "licenseUrl": null,
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mercado_San_Telmo.JPG"
+      }
+    },
+    {
+      "id": "bar-el-federal",
+      "name": {
+        "es": "Bar El Federal",
+        "en": "Bar El Federal"
+      },
+      "category": "BAR",
+      "address": "Carlos Calvo 599",
+      "latitude": -34.61959,
+      "longitude": -58.37416,
+      "description": {
+        "es": "Bar notable de San Telmo, con su antiguo mostrador de madera, picadas y vermut.",
+        "en": "Historic San Telmo bar with a carved wooden counter, cold cuts, and vermouth."
+      },
+      "photo": {
+        "author": "Roberto Fiadone",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bar_El_Federal,_Carlos_Calvo_599.jpg"
+      }
+    },
+    {
+      "id": "cafe-tortoni",
+      "name": {
+        "es": "Café Tortoni",
+        "en": "Café Tortoni"
+      },
+      "category": "CAFE",
+      "address": "Av. de Mayo 825",
+      "latitude": -34.60869,
+      "longitude": -58.37811,
+      "description": {
+        "es": "Abierto desde 1858: mesas de mármol, vitrales y chocolate con churros.",
+        "en": "Open since 1858: marble tables, stained glass, and hot chocolate with churros."
+      },
+      "photo": {
+        "author": "Roberto Fiadone",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Avenida_de_Mayo_Caf%C3%A9_Tortoni.jpg"
+      }
+    },
+    {
+      "id": "el-ateneo",
+      "name": {
+        "es": "El Ateneo Grand Splendid",
+        "en": "El Ateneo Grand Splendid"
+      },
+      "category": "SHOPPING",
+      "address": "Av. Santa Fe 1860",
+      "latitude": -34.59598,
+      "longitude": -58.39426,
+      "description": {
+        "es": "Una librería dentro de un teatro de 1919: se lee en los palcos y el café está en el escenario.",
+        "en": "A bookstore inside a 1919 theater: read in the boxes, have coffee on the stage."
+      },
+      "photo": {
+        "author": "Roberto Fiadone",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yenny_Ateneo_Grand_Splendid.jpg"
+      }
+    },
+    {
+      "id": "don-julio",
+      "name": {
+        "es": "Don Julio",
+        "en": "Don Julio"
+      },
+      "category": "RESTAURANT",
+      "address": "Guatemala 4699",
+      "latitude": -34.58913,
+      "longitude": -58.42412,
+      "description": {
+        "es": "Parrilla de Palermo, de las más premiadas de la región. Conviene reservar.",
+        "en": "Palermo steakhouse, one of the most awarded in the region. Book ahead."
+      },
+      "photo": {
+        "author": "Roberto Fiadone",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Don_Julio_01.jpg"
+      }
+    },
+    {
+      "id": "la-viruta",
+      "name": {
+        "es": "La Viruta",
+        "en": "La Viruta"
+      },
+      "category": "NIGHTLIFE",
+      "address": "Armenia 1366",
+      "latitude": -34.59163,
+      "longitude": -58.43087,
+      "description": {
+        "es": "Clases de tango para quien nunca bailó y, después, milonga hasta tarde.",
+        "en": "Tango lessons for complete beginners, then a milonga until late."
+      },
+      "photo": null
+    }
+  ],
+  "plans": [
+    {
+      "name": {
+        "es": "Domingo en San Telmo",
+        "en": "Sunday in San Telmo"
+      },
+      "description": {
+        "es": "Café en el Tortoni, vuelta por el mercado y picada en El Federal. Los domingos, además, la calle Defensa se llena de puestos.",
+        "en": "Coffee at the Tortoni, a wander through the market, and cold cuts at El Federal. On Sundays, street stalls fill Defensa Street too."
+      },
+      "weekday": "SUNDAY",
+      "startTime": "10:30",
+      "transportMode": "WALK",
+      "stops": [
+        "cafe-tortoni",
+        "mercado-san-telmo",
+        "bar-el-federal"
+      ],
+      "people": [],
+      "ratings": []
+    },
+    {
+      "name": {
+        "es": "Recoleta a pie",
+        "en": "Recoleta on foot"
+      },
+      "description": {
+        "es": "Esculturas en el cementerio, pintura en Bellas Artes y libros en un viejo teatro.",
+        "en": "Sculptures at the cemetery, paintings at Fine Arts, and books in an old theater."
+      },
+      "weekday": "SATURDAY",
+      "startTime": "11:00",
+      "transportMode": "WALK",
+      "stops": [
+        "cementerio-recoleta",
+        "bellas-artes",
+        "el-ateneo"
+      ],
+      "people": [
+        "lucia",
+        "mateo",
+        "camille",
+        "emma"
+      ],
+      "ratings": [
+        5,
+        4,
+        5
+      ]
+    },
+    {
+      "name": {
+        "es": "Parrilla y tango en Palermo",
+        "en": "Steak and tango in Palermo"
+      },
+      "description": {
+        "es": "Cenamos temprano y vamos a la clase para principiantes. Ninguno sabe bailar: esa es la idea.",
+        "en": "Early dinner, then the beginners’ class. None of us can dance, which is the point."
+      },
+      "weekday": "FRIDAY",
+      "startTime": "19:00",
+      "transportMode": "WALK",
+      "stops": [
+        "don-julio",
+        "la-viruta"
+      ],
+      "people": [
+        "mateo",
+        "lucia",
+        "daniel"
+      ],
+      "ratings": [
+        4
+      ]
+    },
+    {
+      "name": {
+        "es": "La Boca y sus colores",
+        "en": "The colors of La Boca"
+      },
+      "description": {
+        "es": "Caminito a la mañana, con poca gente, y visita a la cancha de Boca.",
+        "en": "Caminito in the morning, before the crowds, and a visit to Boca’s stadium."
+      },
+      "weekday": "THURSDAY",
+      "startTime": "10:00",
+      "transportMode": "WALK",
+      "stops": [
+        "caminito",
+        "la-bombonera"
+      ],
+      "people": [
+        "lucia",
+        "beatriz"
+      ],
+      "ratings": []
+    }
+  ]
+}
