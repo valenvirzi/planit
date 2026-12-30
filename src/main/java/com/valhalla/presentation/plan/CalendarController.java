@@ -37,9 +37,10 @@ public class CalendarController {
   public ModelAndView calendar(
     Authentication authentication,
     @RequestParam(required = false) String month,
-    @RequestParam(name = "date", required = false) String requestedDay
+    @RequestParam(name = "date", required = false) String requestedDay,
+    City visitorCity
   ) {
-    LocalDate today = City.ORIGINAL.today(this.clock);
+    LocalDate today = visitorCity.today(this.clock);
     YearMonth selected = resolveMonth(month, today);
     String email = authentication.getName();
     List<Plan> plans = Stream

@@ -58,6 +58,12 @@
               </div>
             </div>
             <div>
+              <label for="city" class="field-label">[[#{plan-form.field.city}]]</label>
+              <select id="city" th:field="*{city}" class="field">
+                <option th:each="option : ${@cityLabels.sorted()}" th:value="${option}" th:text="${@cityLabels.of(option)}">Nueva York</option>
+              </select>
+            </div>
+            <div>
               <label for="transportMode" class="field-label">[[#{plan-form.field.transport}]]</label>
               <select id="transportMode" th:field="*{transportMode}"
                 class="field">

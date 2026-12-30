@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.VisitDurationOutOfRangeException;
 import com.valhalla.domain.paging.ResultPage;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDateMove;
@@ -43,6 +44,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -122,9 +125,21 @@ public class PlanAdminControllerTest {
 
   @Test
   public void aNewPlanCanStartTodayInBuenosAires() {
-    ModelAndView view = controller.showNewPlanForm();
+    ModelAndView view = controller.showNewPlanForm(City.BUENOS_AIRES);
 
     assertThat(view.getModel().get("today"), is(equalTo(LocalDate.of(2026, 7, 4))));
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "ROME, ROME", ", LONDON" })
+  public void aNewPlanIsOfTheChosenCityOrTheOneOfTheAdmin(City chosen, City expected) {
+    when(planServiceMock.createAdminPlan(any())).thenReturn(plan(PLAN_ID, "Nuevo"));
+    EditPlanRequest form = validForm("Nuevo");
+    form.setCity(chosen);
+
+    controller.createPlan(form, bindingOf(form), false, City.LONDON);
+
+    assertThat(capturedCreate().getCity(), is(expected));
   }
 
   @Test
@@ -166,7 +181,7 @@ public class PlanAdminControllerTest {
 
   @Test
   public void showNewPlanFormRendersAnEmptyCreateForm() {
-    ModelAndView view = controller.showNewPlanForm();
+    ModelAndView view = controller.showNewPlanForm(City.BUENOS_AIRES);
 
     assertThat(view.getViewName(), is(equalTo("pages/admin/plan-form")));
     assertThat(view.getModel().get("isEdit"), is(false));
@@ -179,7 +194,7 @@ public class PlanAdminControllerTest {
     when(planServiceMock.createAdminPlan(any())).thenReturn(plan(PLAN_ID, "Nuevo"));
     EditPlanRequest form = validForm("Nuevo");
 
-    ModelAndView view = controller.createPlan(form, bindingOf(form), false);
+    ModelAndView view = controller.createPlan(form, bindingOf(form), false, City.BUENOS_AIRES);
 
     assertThat(view.getViewName(), is(equalTo("redirect:/admin/plans/" + PLAN_ID)));
     assertThat(toast(), is(equalTo("Plan creado.")));
@@ -194,7 +209,7 @@ public class PlanAdminControllerTest {
     BindingResult errors = bindingOf(form);
     errors.addError(new FieldError("planForm", "name", "El nombre del plan es obligatorio"));
 
-    ModelAndView view = controller.createPlan(form, errors, false);
+    ModelAndView view = controller.createPlan(form, errors, false, City.BUENOS_AIRES);
 
     assertThat(view.getViewName(), is(equalTo("pages/admin/plan-form")));
     assertThat(view.getModel().get("error"), is(equalTo("El nombre del plan es obligatorio")));
@@ -417,7 +432,7 @@ public class PlanAdminControllerTest {
     BindingResult errors = bindingOf(form);
     errors.addError(new ObjectError("planForm", "bad"));
 
-    ModelAndView view = controller.createPlan(form, errors, false);
+    ModelAndView view = controller.createPlan(form, errors, false, City.BUENOS_AIRES);
 
     assertThat(
       view.getModel().get("error"),

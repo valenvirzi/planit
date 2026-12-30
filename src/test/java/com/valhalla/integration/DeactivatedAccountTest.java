@@ -78,7 +78,12 @@ public class DeactivatedAccountTest {
 
   @BeforeEach
   public void setUp() {
-    mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    mvc =
+      MockMvcBuilders
+        .webAppContextSetup(context)
+        .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
+        .build();
     author = createUser(AUTHOR, "USER", "Olga");
     createUser(ADMIN, "ADMIN", "Admin");
     createUser(VISITOR, "USER", "Vera");

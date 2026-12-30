@@ -137,6 +137,7 @@ public class PlanControllerIntegrationTest {
       MockMvcBuilders
         .webAppContextSetup(this.wac)
         .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
         .addFilter(new HiddenHttpMethodFilter())
         .build();
     this.ownerId = givenUser(OWNER_EMAIL);

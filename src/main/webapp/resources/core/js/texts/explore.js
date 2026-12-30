@@ -20,8 +20,8 @@ export default texts({
     en: 'Couldn’t load the places. Reload the page.'
   },
   noPlaces: {
-    es: 'Todavía no hay lugares en el catálogo.',
-    en: 'There are no places in the catalog yet.'
+    es: 'Todavía no hay lugares en esta ciudad.',
+    en: 'There are no places in this city yet.'
   },
   noMatches: { es: 'Ningún lugar coincide con los filtros.', en: 'No places match the filters.' },
   places: {
@@ -31,6 +31,14 @@ export default texts({
   placeNotFound: {
     es: 'No encontramos ese lugar. Puede que ya no esté en PlanIt.',
     en: 'We couldn’t find that place. It may no longer be on PlanIt.'
+  },
+  planCity: {
+    es: (city) => `El plan es en ${city}.`,
+    en: (city) => `The plan is in ${city}.`
+  },
+  draftInOtherCity: {
+    es: (city) => `Este plan sigue siendo en ${city}, donde elegiste sus paradas.`,
+    en: (city) => `This plan is still in ${city}, where you chose its stops.`
   },
   /* Los que van en un botón o un link de Vue: como hijo directo, sin un elemento de más. */
   viewDetail: { es: 'Ver detalle', en: 'View details' },

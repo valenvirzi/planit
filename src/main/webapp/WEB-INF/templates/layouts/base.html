@@ -72,6 +72,24 @@
 </th:block>
 
 <th:block th:fragment="headTail(pageTitle)">
+  <!-- La zona horaria del navegador, que el servidor usa para adivinar la ciudad de quien no eligió
+       ninguna (VisitorCity). En la primera visita la página ya salió sin saberla: si la zona es de otra
+       ciudad que la que se dibujó, se pide de nuevo acá, antes de pintar nada. Sin cookies no se
+       repite: la segunda saldría igual que la primera. -->
+  <meta name="city-time-zones" th:if="${cityTimeZones != null}" th:content="${cityTimeZones}">
+  <script>
+    (function () {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const cookie = "planit-time-zone=" + zone;
+      const kept = function () { return document.cookie.split("; ").includes(cookie); };
+      if (!zone || kept()) return;
+      const secure = location.protocol === "https:" ? "; secure" : "";
+      document.cookie = cookie + "; path=/; max-age=31536000; samesite=lax" + secure;
+      const meta = document.querySelector('meta[name="city-time-zones"]');
+      if (meta && meta.content.split(" ").includes(zone) && kept()) location.reload();
+    })();
+  </script>
+
   <!-- Modo oscuro: el tema se resuelve acá, en línea y antes de cualquier stylesheet, para que
        la primera pintura ya salga con el modo elegido y no haya destello claro. La precedencia
        es preferencia del usuario > localStorage > sistema:

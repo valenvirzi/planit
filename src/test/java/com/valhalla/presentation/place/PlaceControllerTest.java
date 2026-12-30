@@ -9,11 +9,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.valhalla.domain.exception.UserNotFoundException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.plan.PlanSettings;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
+import com.valhalla.presentation.city.CityLabels;
 import java.security.Principal;
 import java.time.Clock;
 import java.time.Instant;
@@ -54,13 +56,14 @@ public class PlaceControllerTest {
         mock(PlaceService.class),
         mock(PlanService.class),
         userService,
+        new CityLabels(),
         LATE_AT_NIGHT
       );
   }
 
   @Test
   public void shouldReturnTheExploreView() {
-    ModelAndView result = controller.listPlaces(null);
+    ModelAndView result = controller.listPlaces(null, City.BUENOS_AIRES, null);
 
     assertThat(result.getViewName(), is(equalTo("pages/places/list")));
   }
@@ -71,7 +74,7 @@ public class PlaceControllerTest {
    */
   @Test
   public void shouldNotPutTheCatalogueInTheModel() {
-    ModelAndView result = controller.listPlaces(null);
+    ModelAndView result = controller.listPlaces(null, City.BUENOS_AIRES, null);
 
     assertThat(result.getModel().get("places"), is(nullValue()));
     assertThat(result.getModel().get("categories"), is(nullValue()));
@@ -79,7 +82,7 @@ public class PlaceControllerTest {
 
   @Test
   public void shouldBuildTheCreatePlanPanelForTheView() {
-    ModelAndView result = controller.listPlaces(null);
+    ModelAndView result = controller.listPlaces(null, City.BUENOS_AIRES, null);
 
     assertThat(result.getModel().get("defaultPlanSettings"), is(instanceOf(PlanSettings.class)));
     assertThat(result.getModel().get("today"), is(equalTo("2026-11-11")));
@@ -95,7 +98,7 @@ public class PlaceControllerTest {
       AuthorityUtils.NO_AUTHORITIES
     );
 
-    ModelAndView result = controller.listPlaces(user);
+    ModelAndView result = controller.listPlaces(null, City.BUENOS_AIRES, user);
 
     assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
   }
@@ -103,13 +106,19 @@ public class PlaceControllerTest {
   /** El borrador que guarda la pestaña es de una cuenta: sin una a la que atarlo no hay id. */
   @Test
   public void shouldSayWhoseDraftThePageKeeps() {
-    assertThat(controller.listPlaces(null).getModel().get("accountId"), is(nullValue()));
     assertThat(
-      controller.listPlaces(session(EMAIL)).getModel().get("accountId"),
+      controller.listPlaces(null, City.BUENOS_AIRES, null).getModel().get("accountId"),
+      is(nullValue())
+    );
+    assertThat(
+      controller.listPlaces(null, City.BUENOS_AIRES, session(EMAIL)).getModel().get("accountId"),
       is(equalTo(ACCOUNT_ID))
     );
     assertThat(
-      controller.listPlaces(session("sin.cuenta@unlam.edu.ar")).getModel().get("accountId"),
+      controller
+        .listPlaces(null, City.BUENOS_AIRES, session("sin.cuenta@unlam.edu.ar"))
+        .getModel()
+        .get("accountId"),
       is(nullValue())
     );
   }
@@ -127,7 +136,7 @@ public class PlaceControllerTest {
       AuthorityUtils.NO_AUTHORITIES
     );
 
-    ModelAndView result = controller.createPlan(null, user);
+    ModelAndView result = controller.createPlan(null, City.BUENOS_AIRES, user);
 
     assertThat(result.getViewName(), is(equalTo("pages/places/list")));
     assertThat(result.getModel().get("isLogged"), is(equalTo(true)));
@@ -136,7 +145,7 @@ public class PlaceControllerTest {
   /** Sin sesion pasa por el login, que conserva a donde volver. */
   @Test
   public void shouldSendAnonymousVisitorsToLoginAndBackToTheCreation() {
-    ModelAndView result = controller.createPlan(null, null);
+    ModelAndView result = controller.createPlan(null, City.BUENOS_AIRES, null);
 
     assertThat(
       result.getViewName(),
@@ -150,11 +159,11 @@ public class PlaceControllerTest {
     String id = "3f2b8c1e-0d4a-4c6b-9a57-1c2d3e4f5a6b";
 
     assertThat(
-      controller.createPlan(id, null).getViewName(),
+      controller.createPlan(id, City.BUENOS_AIRES, null).getViewName(),
       is(equalTo("redirect:/auth/login?redirect=%2Fexplore%3Fcreate%26place%3D" + id))
     );
     assertThat(
-      controller.createPlan("no-es-un-id&x=1", null).getViewName(),
+      controller.createPlan("no-es-un-id&x=1", City.BUENOS_AIRES, null).getViewName(),
       is(equalTo("redirect:/auth/login?redirect=%2Fexplore%3Fcreate"))
     );
   }
@@ -168,7 +177,7 @@ public class PlaceControllerTest {
       AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")
     );
 
-    ModelAndView result = controller.listPlaces(anonymous);
+    ModelAndView result = controller.listPlaces(null, City.BUENOS_AIRES, anonymous);
 
     assertThat(result.getModel().get("isLogged"), is(equalTo(false)));
   }

@@ -34,6 +34,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -107,7 +108,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(planes);
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+    ModelAndView view = forYou(this.authentication, null, null, null, null, null);
 
     // then
     assertThat(view.getViewName(), is(PUBLIC_LIST_VIEW));
@@ -134,7 +135,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+    ModelAndView view = forYou(this.authentication, null, null, null, null, null);
 
     // then: nombre, descripcion, fecha, cantidad de lugares y administrador
     Map<?, ?> card = cardAt(view, 0);
@@ -161,10 +162,7 @@ public class ForYouControllerTest {
       .thenReturn(Map.of(PLAN_ID, new RatingSummary(PLAN_ID, 4.25, 12L)));
 
     // when
-    Map<?, ?> card = cardAt(
-      this.controller.forYou(this.authentication, null, null, null, null, null),
-      0
-    );
+    Map<?, ?> card = cardAt(forYou(this.authentication, null, null, null, null, null), 0);
 
     // then: el agregado sale al feed, jamas la autoria de los votantes
     assertThat(card.get("ratingAverage"), is(equalTo(4.3)));
@@ -181,7 +179,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+    ModelAndView view = forYou(this.authentication, null, null, null, null, null);
 
     // then: el feed es para descubrir planes de otros: el propio queda fuera
     assertThat(cardsOf(view), is(empty()));
@@ -202,7 +200,7 @@ public class ForYouControllerTest {
     );
 
     // when
-    ModelAndView view = this.controller.forYou(anon, null, null, null, null, null);
+    ModelAndView view = forYou(anon, null, null, null, null, null);
 
     // then: el visitante no tiene planes propios, el filtro no le saca nada
     assertThat(cardsOf(view), hasSize(1));
@@ -215,7 +213,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
     // when
-    ModelAndView view = this.controller.forYou(null, null, null, null, null, null);
+    ModelAndView view = forYou(null, null, null, null, null, null);
 
     // then
     assertThat(cardsOf(view), hasSize(1));
@@ -227,7 +225,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of());
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+    ModelAndView view = forYou(this.authentication, null, null, null, null, null);
 
     // then: el estado vacio lo decide la vista, el controller no lanza nada
     assertThat(view.getViewName(), is(PUBLIC_LIST_VIEW));
@@ -251,7 +249,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+    ModelAndView view = forYou(this.authentication, null, null, null, null, null);
     Map<?, ?> card = cardAt(view, 0);
 
     // then: ni la clave del codigo, ni rastro de los emails en los valores
@@ -296,10 +294,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
     // when
-    Map<?, ?> card = cardAt(
-      this.controller.forYou(this.authentication, null, null, null, null, null),
-      0
-    );
+    Map<?, ?> card = cardAt(forYou(this.authentication, null, null, null, null, null), 0);
 
     // then: el nombre de administrador queda vacio, nunca el email
     assertThat(card.get("administratorName"), is(equalTo("")));
@@ -317,8 +312,7 @@ public class ForYouControllerTest {
       .thenReturn(Set.of(PLAN_ID));
 
     // when
-    ModelAndView view =
-      this.controller.forYou(signedInAuthentication(), null, null, null, null, null);
+    ModelAndView view = forYou(signedInAuthentication(), null, null, null, null, null);
 
     // then
     assertThat(view.getModel().get("canBookmark"), is(true));
@@ -337,7 +331,7 @@ public class ForYouControllerTest {
     );
 
     // when
-    ModelAndView view = this.controller.forYou(anonymous, null, null, null, null, null);
+    ModelAndView view = forYou(anonymous, null, null, null, null, null);
 
     // then: sin sesion no hay control, no un control que rebote al login. La cifra si es
     // publica: se consulta el agregado, nunca el estado personal de Guardados.
@@ -374,8 +368,7 @@ public class ForYouControllerTest {
       .thenReturn(List.of(match, wrongCategory, wrongDate));
 
     // when
-    ModelAndView view =
-      this.controller.forYou(this.authentication, "museo", "BAR", "upcoming", "date", null);
+    ModelAndView view = forYou(this.authentication, "museo", "BAR", "upcoming", "date", null);
 
     // then: un solo plan. Para ordenar por fecha los participantes
     // no hacen falta; los summaries se piden solo para la ventana visible.
@@ -388,8 +381,7 @@ public class ForYouControllerTest {
   @Test
   public void U20_forYou_elModeloExponeLosValoresAplicadosYFiltersApplied() {
     // when: texto con espacios, categoria en minusculas y order/fecha explicitos
-    ModelAndView view =
-      this.controller.forYou(this.authentication, "  museo  ", "bar", "past", "name", null);
+    ModelAndView view = forYou(this.authentication, "  museo  ", "bar", "past", "name", null);
 
     // then: el formulario refleja lo aplicado, normalizado
     assertThat(view.getModel().get("q"), is(equalTo("museo")));
@@ -410,9 +402,8 @@ public class ForYouControllerTest {
       .thenReturn(List.of(plan(PLAN_ID, "Plan visible"), plan(OTHER_PLAN_ID, "Otro plan")));
 
     // when: todos nulos, y despues basura en categoria, fecha y orden
-    ModelAndView nulls = this.controller.forYou(this.authentication, null, null, null, null, null);
-    ModelAndView invalid =
-      this.controller.forYou(this.authentication, "  ", "NOPE", "ever", "random", null);
+    ModelAndView nulls = forYou(this.authentication, null, null, null, null, null);
+    ModelAndView invalid = forYou(this.authentication, "  ", "NOPE", "ever", "random", null);
 
     // then: la pagina no rompe y el listado queda sin filtros
     assertThat(cardsOf(nulls), hasSize(2));
@@ -429,7 +420,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan(PLAN_ID, "Museo de Arte")));
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, "zzz", null, null, null, null);
+    ModelAndView view = forYou(this.authentication, "zzz", null, null, null, null);
 
     // then: la vista elige el estado vacio propio de los filtros
     assertThat(cardsOf(view), is(empty()));
@@ -449,7 +440,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.orderPublicPlanIdsByPopularity(any()))
       .thenReturn(List.of(OTHER_PLAN_ID, PLAN_ID, MUSEUM_PLAN_ID));
 
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, null);
+    ModelAndView view = forYou(this.authentication, null, null, null, null, null);
 
     assertThat(cardsOf(view), hasSize(2));
     assertThat(cardAt(view, 0).get("id"), is(equalTo(MUSEUM_PLAN_ID)));
@@ -479,8 +470,7 @@ public class ForYouControllerTest {
       .thenReturn(List.of(match, wrongCategory, wrongDate));
 
     // when: scope con mayusculas y espacios; los filtros y el orden siguen mandando
-    ModelAndView view =
-      this.controller.forYou(session, "museo", "BAR", "upcoming", "date", " Following ");
+    ModelAndView view = forYou(session, "museo", "BAR", "upcoming", "date", " Following ");
 
     // then: solo el plan que matchea, del conjunto de autores seguidos
     assertThat(cardsOf(view), hasSize(1));
@@ -506,7 +496,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlansByAdministrators(List.of())).thenReturn(List.of());
 
     // when
-    ModelAndView view = this.controller.forYou(session, null, null, null, null, "following");
+    ModelAndView view = forYou(session, null, null, null, null, "following");
 
     // then: la vista elige "Todavia no seguis a nadie", no el vacio general ni el de filtros
     assertThat(view.getViewName(), is(PUBLIC_LIST_VIEW));
@@ -526,7 +516,7 @@ public class ForYouControllerTest {
     );
 
     // when
-    ModelAndView view = this.controller.forYou(anon, null, null, null, null, "following");
+    ModelAndView view = forYou(anon, null, null, null, null, "following");
 
     // then: soft gate, no 403
     assertThat(
@@ -536,7 +526,7 @@ public class ForYouControllerTest {
 
     // given: cadena de seguridad sin anonymous habilitado, el principal llega en null
     // when
-    ModelAndView noPrincipal = this.controller.forYou(null, null, null, null, null, "following");
+    ModelAndView noPrincipal = forYou(null, null, null, null, null, "following");
 
     // then: mismo soft gate, sin resolver un usuario que no existe
     assertThat(
@@ -552,7 +542,7 @@ public class ForYouControllerTest {
     when(this.planServiceMock.getPublicPlans()).thenReturn(List.of(plan(PLAN_ID, "Plan visible")));
 
     // when
-    ModelAndView view = this.controller.forYou(this.authentication, null, null, null, null, "otro");
+    ModelAndView view = forYou(this.authentication, null, null, null, null, "otro");
 
     // then: el unico valor con efecto es "following"
     assertThat(cardsOf(view), hasSize(1));
@@ -578,11 +568,11 @@ public class ForYouControllerTest {
       .thenReturn(List.of(plan(PLAN_ID, "Esta noche", "", LocalDate.of(2026, 7, 4))));
 
     assertThat(
-      cardsOf(tonight.forYou(this.authentication, null, null, "upcoming", "date", null)),
+      cardsOf(tonight.forYou(this.authentication, Map.of("when", "upcoming"), City.BUENOS_AIRES)),
       hasSize(1)
     );
     assertThat(
-      cardsOf(tonight.forYou(this.authentication, null, null, "past", "date", null)),
+      cardsOf(tonight.forYou(this.authentication, Map.of("when", "past"), City.BUENOS_AIRES)),
       hasSize(0)
     );
   }
@@ -631,5 +621,23 @@ public class ForYouControllerTest {
     user.setId(id);
     user.setEmail(email);
     return user;
+  }
+
+  /** Los planes de prueba son de Buenos Aires: se los mira desde ahí. */
+  private ModelAndView forYou(
+    Authentication authentication,
+    String queryText,
+    String category,
+    String when,
+    String sort,
+    String scope
+  ) {
+    Map<String, String> params = new HashMap<>();
+    params.put("q", queryText);
+    params.put("category", category);
+    params.put("when", when);
+    params.put("sort", sort);
+    params.put("scope", scope);
+    return this.controller.forYou(authentication, params, City.BUENOS_AIRES);
   }
 }

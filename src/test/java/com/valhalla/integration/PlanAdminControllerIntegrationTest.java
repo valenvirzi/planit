@@ -84,6 +84,7 @@ public class PlanAdminControllerIntegrationTest {
       MockMvcBuilders
         .webAppContextSetup(this.wac)
         .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
         .addFilter(new HiddenHttpMethodFilter())
         .build();
     // Los avisos de estado guardan quién los hizo: el admin tiene que existir.

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- La ciudad que se está mirando, con la salida a cambiarla. Va en las páginas que dependen de ella;
+       con sesión está además en el menú de la cuenta.
+       destination es adonde se vuelve después de elegir. -->
+  <a th:fragment="link(city, destination)" th:href="@{/city(redirect=${destination})}" rel="nofollow"
+    data-city-switch class="link link--alone inline-block py-1 text-sm">
+    <span class="inline-flex flex-wrap items-center gap-x-1.5">
+    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"></path>
+      <circle cx="12" cy="10" r="3"></circle>
+    </svg>
+    <span class="font-semibold" th:text="${@cityLabels.of(city)}">Nueva York</span>
+    <span>[[#{city.change}]]</span>
+    </span>
+  </a>
+</body>
+</html>

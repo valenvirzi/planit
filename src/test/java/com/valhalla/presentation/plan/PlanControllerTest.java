@@ -26,6 +26,7 @@ import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.PlanPastException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDateMove;
@@ -863,6 +864,7 @@ public class PlanControllerTest {
           form,
           errors,
           Map.of("name", "   ", "places[0].description", "Una nota", "_csrf", "token"),
+          City.BUENOS_AIRES,
           this.authentication,
           redirect
         );
@@ -892,7 +894,14 @@ public class PlanControllerTest {
 
     // when
     RedirectAttributesModelMap redirect = new RedirectAttributesModelMap();
-    this.controller.createPlan(form, errors, submitted, this.authentication, redirect);
+    this.controller.createPlan(
+        form,
+        errors,
+        submitted,
+        City.BUENOS_AIRES,
+        this.authentication,
+        redirect
+      );
 
     // then
     Map<?, ?> draft = (Map<?, ?>) redirect.getFlashAttributes().get("planDraft");
@@ -1220,6 +1229,7 @@ public class PlanControllerTest {
         form,
         noErrors(form),
         Map.of(),
+        City.BUENOS_AIRES,
         this.authentication,
         new RedirectAttributesModelMap()
       );

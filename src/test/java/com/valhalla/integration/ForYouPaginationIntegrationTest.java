@@ -63,7 +63,12 @@ public class ForYouPaginationIntegrationTest {
 
   @BeforeEach
   public void setUp() {
-    this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).apply(springSecurity()).build();
+    this.mockMvc =
+      MockMvcBuilders
+        .webAppContextSetup(this.wac)
+        .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
+        .build();
     this.authorId = givenUser();
   }
 

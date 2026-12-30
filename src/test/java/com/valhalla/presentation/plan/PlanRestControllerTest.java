@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
@@ -132,6 +133,7 @@ public class PlanRestControllerTest {
       form,
       new BeanPropertyBindingResult(form, "plan"),
       java.util.Map.of(),
+      City.BUENOS_AIRES,
       principal(),
       request,
       new MockHttpServletResponse()
@@ -251,7 +253,7 @@ public class PlanRestControllerTest {
     Plan undated = feedPlan("Sin fecha", null, true, "ajeno@test.com");
     when(planServiceMock.getPublicPlans()).thenReturn(List.of(dated, undated));
 
-    JsonNode json = new ObjectMapper().valueToTree(controller.getPublicPlans(null));
+    JsonNode json = new ObjectMapper().valueToTree(controller.getPublicPlans(null, null));
 
     assertThat(json.get(0).get("name").asText(), is("Con fecha"));
     assertThat(json.get(0).get("eventDay").asText(), is("Domingo 18 de octubre"));
@@ -284,7 +286,7 @@ public class PlanRestControllerTest {
     plan.getParticipants().add(participant);
     when(planServiceMock.getPublicPlans()).thenReturn(List.of(plan));
 
-    String json = new ObjectMapper().writeValueAsString(controller.getPublicPlans(null));
+    String json = new ObjectMapper().writeValueAsString(controller.getPublicPlans(null, null));
 
     assertThat(json, not(containsString("SECRET01")));
     assertThat(json, not(containsString("shortCode")));
@@ -346,7 +348,7 @@ public class PlanRestControllerTest {
   // --- helpers ---
 
   private List<Card> cards(Principal principal) {
-    return controller.getPublicPlans(principal).stream().map(UpcomingPlan::card).toList();
+    return controller.getPublicPlans(null, principal).stream().map(UpcomingPlan::card).toList();
   }
 
   private static Principal signedInPrincipal() {

@@ -105,6 +105,7 @@ public class EnglishPagesE2E extends E2eBase {
     openExplorePlace();
     visit("/places/" + place);
     visit("/for-you");
+    visit("/city");
     visit("/plans/" + scene.harbor() + "/public");
     visit("/plans/" + scene.quiet() + "/public");
     visit("/plans/" + scene.surprise() + "/public");

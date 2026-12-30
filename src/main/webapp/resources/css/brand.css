@@ -1653,8 +1653,8 @@ html[data-theme="dark"] .category-chip[aria-pressed="true"] {
   color: color-mix(in srgb, var(--category-color) 35%, var(--dark-text));
 }
 
-/* --- Fila elegible de una lista junto a un mapa (importador y picker): la elegida lleva
- * aria-pressed o aria-current, y es la que tiene la vista previa abierta. --- */
+/* --- Opción de una lista (lugares del importador y del picker, ciudades): la elegida lleva
+ * aria-pressed o aria-current. --- */
 .choice-row {
   display: block;
   width: 100%;

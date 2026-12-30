@@ -87,6 +87,7 @@ public class ProfileControllerIntegrationTest {
       MockMvcBuilders
         .webAppContextSetup(this.wac)
         .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
         .addFilter((Filter) new HiddenHttpMethodFilter())
         .build();
 

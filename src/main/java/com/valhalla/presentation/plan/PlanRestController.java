@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
 import com.valhalla.domain.plan.PlanService;
@@ -85,6 +86,7 @@ public class PlanRestController {
     @Valid @ModelAttribute PlanRequest planForm,
     BindingResult errors,
     @RequestParam Map<String, String> submitted,
+    City visitorCity,
     Principal principal,
     HttpServletRequest request,
     HttpServletResponse response
@@ -101,7 +103,7 @@ public class PlanRestController {
         existing.isPresent()
           ? CreationAnswer.at(existing.get(), true)
           : CreationAnswer.at(
-            planService.createPlan(PlanController.newPlan(planForm), email),
+            planService.createPlan(PlanController.newPlan(planForm, visitorCity), email),
             false
           );
     } catch (DataIntegrityViolationException collision) {
@@ -120,10 +122,14 @@ public class PlanRestController {
   /**
    * Feed del sidebar de /explore: planes públicos próximos, visibles con o sin sesión. Los que ya
    * pasaron quedan afuera. Sin fecha van al final y el llamador no ve los propios (misma regla que
-   * {@link ForYouController}); el principal null o anónimo no filtra nada.
+   * {@link ForYouController}); el principal null o anónimo no filtra nada. Sin {@code city}, los de
+   * todas las ciudades.
    */
   @GetMapping("/public")
-  public List<UpcomingPlan> getPublicPlans(Principal principal) {
+  public List<UpcomingPlan> getPublicPlans(
+    @RequestParam(required = false) City city,
+    Principal principal
+  ) {
     String currentEmail = principal == null ? null : principal.getName();
     // El mismo agregado del feed Thymeleaf, una query para las cinco tarjetas:
     // el JSON del sidebar expone el promedio, nunca la autoria de las calificaciones.
@@ -140,6 +146,7 @@ public class PlanRestController {
       .getPublicPlans()
       .stream()
       .filter(plan -> Boolean.TRUE.equals(plan.getIsPublic()))
+      .filter(plan -> city == null || plan.getCity() == city)
       .filter(plan -> !plan.isBanned(currentEmail))
       .filter(plan -> currentEmail == null || !plan.isAdministrator(currentEmail))
       .filter(plan -> !this.planDates.isPast(plan))

@@ -94,7 +94,12 @@ public class PlanPublicSecurityTest {
 
   @BeforeEach
   public void setUp() {
-    this.mockMvc = MockMvcBuilders.webAppContextSetup(this.wac).apply(springSecurity()).build();
+    this.mockMvc =
+      MockMvcBuilders
+        .webAppContextSetup(this.wac)
+        .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
+        .build();
 
     // La vista publica siempre tiene plan publico y privado para comparar.
     User owner = new User();

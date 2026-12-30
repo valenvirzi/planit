@@ -1,5 +1,6 @@
 package com.valhalla.e2e;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -155,7 +156,8 @@ public class AdminPlansE2E extends E2eBase {
     page.fill("#name", "   ");
     page.fill("#description", "Texto que todavía no se guardó");
     page.locator("#plan-data button[type=submit]").click();
-    page.locator("#plan-data[data-unsaved]").waitFor();
+    // La marca la muestra el script que conserva lo escrito: enviar otro form antes lo perdería.
+    assertThat(page.locator("#plan-data [data-draft-badge]")).isVisible();
     assertEquals("Texto que todavía no se guardó", page.inputValue("#description"));
     submitAndWaitFor(saveStop(1), "Parada actualizada.");
     assertEquals("Texto que todavía no se guardó", page.inputValue("#description"));
@@ -176,7 +178,7 @@ public class AdminPlansE2E extends E2eBase {
     page.waitForFunction("() => document.activeElement.id === 'invite-email'");
     assertEquals("nadie.e2e@unlam.edu.ar", page.inputValue("#invite-email"));
     assertEquals("editor", page.inputValue("#invite-role"));
-    assertTrue(page.locator("#plan-invite [data-draft-badge]").isVisible());
+    assertThat(page.locator("#plan-invite [data-draft-badge]")).isVisible();
   }
 
   /** El picker distingue "ya lo agregaste" de "no hay", y cada campo de la parada tiene rotulo. */

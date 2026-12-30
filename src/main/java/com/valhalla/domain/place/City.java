@@ -4,6 +4,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.zone.ZoneRules;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * Las ciudades donde se usa PlanIt. De la ciudad salen el día de hoy, la moneda, los precios
@@ -107,6 +114,8 @@ public enum City {
   /** {@link #ORIGINAL} como valor por defecto de una columna. */
   public static final String ORIGINAL_COLUMN_DEFAULT = "'BUENOS_AIRES'";
 
+  private static final Map<String, City> BY_TIME_ZONE = byTimeZone();
+
   private final ZoneId zone;
   // transient: un enum se serializa por su nombre, nunca con sus campos.
   private final transient CityPrices prices;
@@ -118,6 +127,38 @@ public enum City {
     this.prices = prices;
     this.center = center;
     this.area = area;
+  }
+
+  /** La ciudad que se llama así en una dirección ("new-york"); vacío si no es una de las nuestras. */
+  public static Optional<City> ofSlug(String slug) {
+    return Arrays.stream(values()).filter(city -> city.getSlug().equals(slug)).findFirst();
+  }
+
+  /** Las ciudades por zona horaria, para adivinar en cuál está alguien. */
+  public static Map<String, City> perTimeZone() {
+    return BY_TIME_ZONE;
+  }
+
+  /**
+   * Cada zona con su ciudad; si dos la comparten, la primera de la lista. Se comparan las reglas y
+   * no los nombres: una misma zona tiene varios, y Chrome dice "America/Buenos_Aires".
+   */
+  private static Map<String, City> byTimeZone() {
+    Map<String, City> cities = new TreeMap<>();
+    for (String id : ZoneId.getAvailableZoneIds()) {
+      ZoneRules rules = ZoneId.of(id).getRules();
+      Arrays
+        .stream(values())
+        .filter(city -> city.zone.getRules().equals(rules))
+        .findFirst()
+        .ifPresent(city -> cities.put(id, city));
+    }
+    return Collections.unmodifiableMap(cities);
+  }
+
+  /** El nombre de la ciudad en una dirección: "new-york". */
+  public String getSlug() {
+    return name().toLowerCase(Locale.ROOT).replace('_', '-');
   }
 
   /**

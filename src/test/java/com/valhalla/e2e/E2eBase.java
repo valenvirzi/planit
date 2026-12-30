@@ -6,6 +6,8 @@ import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.Tracing;
+import com.microsoft.playwright.options.Cookie;
+import com.valhalla.domain.place.City;
 import com.valhalla.e2e.views.WebPage;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
@@ -141,10 +143,18 @@ abstract class E2eBase {
   /** Same, for a test that emulates another device. */
   void newContext(Browser.NewContextOptions options) {
     context = browser.newContext(options);
+    chooseCity(context, City.BUENOS_AIRES);
     // Snapshots only: the screencast slows every page down, passing tests included, and the
     // snapshots already let the trace viewer show each step.
     context.tracing().start(new Tracing.StartOptions().setSnapshots(true));
     page = context.newPage();
+  }
+
+  /** The places and plans of the suite are in Buenos Aires; VisitorCityE2E covers the rest. */
+  static void chooseCity(BrowserContext visitor, City city) {
+    visitor.addCookies(
+      List.of(new Cookie("planit-city", city.getSlug()).setUrl(WebPage.serverUrl()))
+    );
   }
 
   /** Builds state for the current context's session; see {@link Arrange}. */

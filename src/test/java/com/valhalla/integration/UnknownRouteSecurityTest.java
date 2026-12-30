@@ -56,6 +56,8 @@ public class UnknownRouteSecurityTest {
     "GET /explore",
     "GET /for-you",
     "GET /language/{code}",
+    "GET /city",
+    "GET /city/{slug}",
     "GET /places/{id}",
     "GET /profile/{id}",
     "GET /sitemap.xml",

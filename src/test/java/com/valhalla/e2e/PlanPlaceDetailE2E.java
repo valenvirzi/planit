@@ -444,11 +444,11 @@ public class PlanPlaceDetailE2E extends E2eBase {
     assertFalse(visibleValues.contains(eventDate), "la fecha solo en la ficha: " + visibleValues);
     assertFalse(visibleValues.contains(START_TIME), "la hora solo en la ficha: " + visibleValues);
 
-    // La ficha es la fuente de lectura — 6 chips (fecha, hora, traslado, visibilidad, código
-    // y el resumen del itinerario) y una descripción con clamp de 3 líneas; el tile
+    // La ficha es la fuente de lectura — 7 chips (ciudad, fecha, hora, traslado, visibilidad,
+    // código y el resumen del itinerario) y una descripción con clamp de 3 líneas; el tile
     // ADMINISTRADOR ya no existe.
     Locator summary = page.locator("#plan-summary");
-    assertThat(summary.locator(".plan-chip")).hasCount(6);
+    assertThat(summary.locator(".plan-chip")).hasCount(7);
     assertThat(summary).containsText(dayInWords(eventDate));
     assertThat(summary).containsText(START_TIME);
     assertThat(summary).containsText("Privado");

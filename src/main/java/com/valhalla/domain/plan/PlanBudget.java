@@ -5,7 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.math.BigDecimal;
 
-/** Estimated ARS spending per person for the entire itinerary. */
+/** Estimated spending per person for the entire itinerary, in the currency of the plan's city. */
 @Embeddable
 public class PlanBudget {
 

@@ -99,6 +99,7 @@ public class BookmarkControllerIntegrationTest {
       MockMvcBuilders
         .webAppContextSetup(this.wac)
         .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
         .addFilter((Filter) new HiddenHttpMethodFilter())
         .build();
 

@@ -13,6 +13,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
+import com.valhalla.domain.place.City;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
@@ -283,6 +284,7 @@ public class LargeTextE2E extends E2eBase {
       );
     LAUNCHED.add(reader);
     context = reader.newContext();
+    chooseCity(context, City.BUENOS_AIRES);
     page = context.newPage();
   }
 }

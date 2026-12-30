@@ -1,5 +1,6 @@
 package com.valhalla.presentation.plan;
 
+import com.valhalla.domain.place.City;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -23,6 +24,17 @@ public class SurpriseRequest {
   private Integer people;
 
   private String style;
+
+  // La que muestra el formulario: el presupuesto y la fecha se escribieron para ella.
+  private City city;
+
+  public City getCity() {
+    return city;
+  }
+
+  public void setCity(City city) {
+    this.city = city;
+  }
 
   public BigDecimal getBudget() {
     return budget;

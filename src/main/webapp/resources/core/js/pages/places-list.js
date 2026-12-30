@@ -67,10 +67,13 @@ createApp({
     // Sesión server-side vía data-* (guide-js R3): /api/plans devuelve [] igual para
     // anónimo y para un usuario sin planes, así que el gate del picker no puede salir del
     // fetch. Sin el atributo (render fuera del controller) se asume anónimo.
-    const { isLogged: loggedFlag, accountId = '', today = '' } =
+    const { isLogged: loggedFlag, accountId = '', today = '', city = '', latitude, longitude } =
       document.getElementById('explore-app')?.dataset ?? {};
+    const cityNames = window.CITY_NAMES;
     const isLogged = loggedFlag === 'true';
-    const places = ref([]);
+    /* Los lugares de todas las ciudades: un borrador puede traer paradas de otra. */
+    const catalog = ref([]);
+    const places = computed(() => catalog.value.filter(place => place.city === city));
     const selectedPlace = ref(null);
     const detailTitle = ref(null);
     let detailTrigger = null;
@@ -108,6 +111,10 @@ createApp({
     const planStep = ref(1);
     const draftPlaces = ref([]);
     const draftStatus = ref('');
+    /* El plan es de la ciudad donde se eligió su primera parada. Mirar otra a mitad de camino suma
+       una parada de paso, no lo muda. Sin paradas, es de la que se está mirando. */
+    const firstStopCity = ref(city);
+    const planCity = computed(() => (draftPlaces.value.length ? firstStopCity.value : city));
     const repeatDialog = ref(null);
     const repeatPlace = ref(null);
     let lastTap = null;
@@ -379,7 +386,8 @@ createApp({
     const openDraft = async ({ fields, stops, step }) => {
       showTab('tab-plans');
       await showWizard();
-      const { eventDate, eventTime, transportMode, ...others } = fields;
+      const { eventDate, eventTime, transportMode, city: draftCity, ...others } = fields;
+      firstStopCity.value = draftCity || city;
       planDate.value = eventDate || '';
       planStartTime.value = eventTime || '';
       planTransportMode.value = transportMode || 'WALK';
@@ -437,6 +445,7 @@ createApp({
       attempt = kept.attempt;
       await openDraft({ ...kept, step: past ? 1 : kept.step });
       draftNotes.value = [t.draftRecovered];
+      if (planCity.value !== city) draftNotes.value.push(t.draftInOtherCity(cityNames[planCity.value]));
       if (past) draftNotes.value.push(t.pastDate);
       pageShown().then(announceNotes);
       if (coveredByLinkedPlace()) return;
@@ -447,11 +456,11 @@ createApp({
     /* Los lugares del borrador, al día con el catálogo. El que ya no está se saca, y se dice. */
     const refreshDraftStops = () => {
       if (placesStatus.value !== 'ready' || !draftPlaces.value.length) return;
-      const catalog = new Map(places.value.map(place => [place.id, place]));
-      const gone = draftPlaces.value.filter(({ place }) => !catalog.has(place.id));
+      const known = new Map(catalog.value.map(place => [place.id, place]));
+      const gone = draftPlaces.value.filter(({ place }) => !known.has(place.id));
       draftPlaces.value = draftPlaces.value
         .filter(item => !gone.includes(item))
-        .map(item => ({ ...item, place: catalog.get(item.place.id) }));
+        .map(item => ({ ...item, place: known.get(item.place.id) }));
       if (!gone.length) return;
       const names = [...new Set(gone.map(({ place }) => place.name))];
       const note = t.removedPlaces(names);
@@ -690,6 +699,7 @@ createApp({
 
     // The same place may be added repeatedly, so rows are keyed by their own counter.
     const pushStop = (place) => {
+      if (!draftPlaces.value.length) firstStopCity.value = city;
       draftPlaces.value.push({
         key: nextDraftKey++,
         place,
@@ -1077,7 +1087,7 @@ createApp({
     const loadPlaces = async () => {
       try {
         const response = await apiFetch('/api/places');
-        places.value = await response.json();
+        catalog.value = await response.json();
         placesStatus.value = 'ready';
       } catch (error) {
         placesStatus.value = 'failed';
@@ -1092,7 +1102,7 @@ createApp({
     // lista vacía con su aviso en el panel, nunca rompe el mapa.
     const loadPublicPlans = async () => {
       try {
-        const publicResponse = await apiFetch('/api/plans/public');
+        const publicResponse = await apiFetch('/api/plans/public?city=' + city);
         publicPlans.value = await publicResponse.json();
         plansStatus.value = 'ready';
       } catch (error) {
@@ -1112,9 +1122,8 @@ createApp({
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
 
-      // Initialize map centered on Buenos Aires
       map = L.map('map', {
-        center: [-34.6037, -58.3816],
+        center: [Number(latitude), Number(longitude)],
         zoom: 13,
         zoomControl: false
       });
@@ -1236,6 +1245,8 @@ createApp({
       discardDraft,
       planStep,
       draftPlaces,
+      cityNames,
+      planCity,
       planDate,
       planStartTime,
       planTransportMode,

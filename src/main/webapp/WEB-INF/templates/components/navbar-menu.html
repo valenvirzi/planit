@@ -232,6 +232,18 @@
       </li>
 
       <li>
+        <a th:href="@{/city(redirect=${themeRedirectUrl})}" id="menu-city" rel="nofollow"
+          class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span th:text="#{layout.menu.city(${@cityLabels.of(visitorCity)})}">Ciudad: Nueva York</span>
+        </a>
+      </li>
+
+      <li>
         <a th:href="@{/language/{code}(code=#{layout.language.other},redirect=${themeRedirectUrl})}" id="menu-language"
           th:lang="#{layout.language.other}" th:hreflang="#{layout.language.other}"
           class="flex min-h-11 items-center gap-2 px-4 py-3 text-gray-700 hover:bg-gray-100" data-menu-item>

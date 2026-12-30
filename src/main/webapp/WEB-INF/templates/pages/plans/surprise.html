@@ -12,10 +12,14 @@
           <p class="mt-1 text-sm text-gray-600">
             [[#{surprise.intro}]]
           </p>
+          <div class="mt-2" th:with="city=${surpriseForm.city}">
+            <a th:replace="~{components/city-switch :: link(${city}, '/plans/surprise')}"></a>
+          </div>
 
           <form method="post" th:action="@{/plans/surprise}" th:object="${surpriseForm}" class="mt-6 space-y-4">
+            <input type="hidden" th:field="*{city}" />
             <div>
-              <label for="budget" class="field-label">[[#{surprise.budget(${currency})}]]</label>
+              <label for="budget" class="field-label">[[#{surprise.budget(*{city.currency})}]]</label>
               <input type="number" step="0.01" min="0" required inputmode="decimal" th:field="*{budget}"
                 th:attr="aria-invalid=${#fields.hasErrors('budget')}"
                 aria-describedby="budget-error budget-help" class="field" />

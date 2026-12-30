@@ -2,10 +2,12 @@ package com.valhalla.config;
 
 import com.valhalla.language.Texts;
 import com.valhalla.language.VisitorLanguage;
+import com.valhalla.presentation.city.VisitorCityResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.MessageSource;
@@ -19,6 +21,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.validation.Validator;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -246,6 +249,11 @@ public abstract class BaseWebConfig implements WebMvcConfigurer {
   @Override
   public Validator getValidator() {
     return applicationContext.getBean(LocalValidatorFactoryBean.class);
+  }
+
+  @Override
+  public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+    resolvers.add(new VisitorCityResolver());
   }
 
   @Override

@@ -7,6 +7,7 @@ import com.valhalla.domain.place.PlaceService;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.user.UserService;
 import com.valhalla.language.Texts;
+import com.valhalla.presentation.city.CityLabels;
 import com.valhalla.presentation.shared.LoginRedirects;
 import java.security.Principal;
 import java.time.Clock;
@@ -47,6 +48,7 @@ public class PlaceController {
   private final PlaceService placeService;
   private final PlanService planService;
   private final UserService userService;
+  private final CityLabels cityLabels;
   private final Clock clock;
 
   @Autowired
@@ -54,20 +56,29 @@ public class PlaceController {
     PlaceService placeService,
     PlanService planService,
     UserService userService,
+    CityLabels cityLabels,
     Clock clock
   ) {
     this.placeService = placeService;
     this.planService = planService;
     this.userService = userService;
+    this.cityLabels = cityLabels;
     this.clock = clock;
   }
 
   @GetMapping("/explore")
-  public ModelAndView listPlaces(Principal principal) {
+  public ModelAndView listPlaces(
+    @RequestParam(required = false) String place,
+    City visitorCity,
+    Principal principal
+  ) {
+    City city = cityOf(place).orElse(visitorCity);
     Map<String, Object> model = new ModelMap();
+    model.put("city", city);
+    model.put("cityNames", cityLabels.all());
     model.put("defaultPlanSettings", new com.valhalla.domain.plan.PlanSettings());
     // El selector de fecha del plan no acepta días ya pasados.
-    model.put("today", City.ORIGINAL.today(clock).toString());
+    model.put("today", city.today(clock).toString());
     model.put("ogTitle", Texts.get("places.explore.og-title"));
     model.put("ogDescription", Texts.get("places.explore.og-description"));
     model.put("ogUrl", "/explore");
@@ -88,10 +99,11 @@ public class PlaceController {
   @GetMapping(value = "/explore", params = "create")
   public ModelAndView createPlan(
     @RequestParam(required = false) String place,
+    City visitorCity,
     Principal principal
   ) {
     if (isLogged(principal)) {
-      return listPlaces(principal);
+      return listPlaces(place, visitorCity, principal);
     }
     String destination = CREATE_PLAN_PATH + (isUuid(place) ? "&place=" + place : "");
     return new ModelAndView(
@@ -150,6 +162,16 @@ public class PlaceController {
       .map(String::trim)
       .filter(image -> !image.isEmpty())
       .orElse(null);
+  }
+
+  /** Un link a un lugar lo muestra en su ciudad, aunque quien lo abre haya elegido otra. */
+  private Optional<City> cityOf(String placeId) {
+    return Optional
+      .ofNullable(placeId)
+      .filter(PlaceController::isUuid)
+      .map(UUID::fromString)
+      .flatMap(placeService::getPlaceById)
+      .map(Place::getCity);
   }
 
   private static boolean isUuid(String value) {

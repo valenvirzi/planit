@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+
+  <head th:replace="~{layouts/base :: head(#{city.page-title})}"></head>
+
+  <body th:replace="~{layouts/base :: layout(~{::main})}">
+    <main class="flex-1 px-4 py-6">
+      <div class="mx-auto max-w-2xl">
+        <div class="panel p-6 sm:p-8">
+          <h1 class="text-2xl font-semibold text-gray-900">[[#{city.title}]]</h1>
+          <p class="mt-1 text-gray-600">[[#{city.intro}]]</p>
+
+          <!-- Lo muestra pages/city.js: sin JavaScript no hay ubicación que pedir. -->
+          <div data-locate-box hidden class="mt-5" th:with="currentName=${@cityLabels.of(current)}">
+            <button type="button" data-locate th:data-current="${currentName}"
+              class="btn-app btn-app--neutral">[[#{city.locate}]]</button>
+            <p class="mt-2 text-sm text-gray-600">[[#{city.locate.note}]]</p>
+            <p role="status" data-locate-status class="mt-2 text-sm font-medium text-gray-900 empty:hidden"></p>
+          </div>
+
+          <ul class="mt-6 grid gap-2 min-[22rem]:grid-cols-2 sm:grid-cols-3" th:aria-label="#{city.list}">
+            <li th:each="city : ${@cityLabels.sorted()}">
+              <a th:href="@{/city/{slug}(slug=${city.slug},redirect=${destination})}" rel="nofollow"
+                th:attr="data-city=${city.slug},data-latitude=${city.center.latitude},data-longitude=${city.center.longitude},aria-current=${city == current ? 'true' : null}"
+                class="choice-row h-full">
+                <span class="block text-base font-semibold text-gray-900" th:text="${@cityLabels.of(city)}">Nueva York</span>
+                <span class="block text-gray-600" th:text="${@cityLabels.countryOf(city)}">Estados Unidos</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <link rel="modulepreload" th:href="@{/js/lib/plan-schedule.js}">
+      <link rel="modulepreload" th:href="@{/js/texts/city.js}">
+      <link rel="modulepreload" th:href="@{/js/texts/plan.js}">
+      <script type="module" th:src="@{/js/pages/city.js}"></script>
+    </main>
+  </body>
+</html>

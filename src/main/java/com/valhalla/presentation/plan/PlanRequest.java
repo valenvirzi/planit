@@ -1,5 +1,6 @@
 package com.valhalla.presentation.plan;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.TransportMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 
-public class PlanRequest {
+public class PlanRequest { // NOPMD — intentional: 11 fields vs maxfields=10; it is the wizard form, one field per control
 
   @NotBlank(message = "{plan-form.validation.name.required}")
   @Size(max = 255, message = "{plan-form.validation.name.too-long}")
@@ -37,6 +38,9 @@ public class PlanRequest {
   private TransportMode transportMode;
 
   private Boolean isPublic;
+
+  // La que muestra el formulario: el plan queda en ella aunque se cambie de ciudad en otra pestaña.
+  private City city;
 
   // El borrador del wizard: la página lo repite si reintenta un alta sin respuesta.
   private UUID draftId;
@@ -118,6 +122,14 @@ public class PlanRequest {
 
   public void setIsPublic(Boolean isPublic) {
     this.isPublic = isPublic;
+  }
+
+  public City getCity() {
+    return city;
+  }
+
+  public void setCity(City city) {
+    this.city = city;
   }
 
   public UUID getDraftId() {

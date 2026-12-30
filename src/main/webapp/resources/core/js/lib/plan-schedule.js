@@ -71,12 +71,12 @@ export function effectiveMinutes(stop) {
 const hasCoordinates = (stop) =>
   stop?.place?.latitude != null && stop?.place?.longitude != null;
 
-/** Distancia en línea recta entre dos paradas, en kilómetros. */
-function haversineKm(from, to) {
-  const fromLatitude = (from.place.latitude * Math.PI) / 180;
-  const toLatitude = (to.place.latitude * Math.PI) / 180;
+/** Distancia en línea recta entre dos puntos, en kilómetros. */
+export function distanceKm(from, to) {
+  const fromLatitude = (from.latitude * Math.PI) / 180;
+  const toLatitude = (to.latitude * Math.PI) / 180;
   const deltaLatitude = toLatitude - fromLatitude;
-  const deltaLongitude = ((to.place.longitude - from.place.longitude) * Math.PI) / 180;
+  const deltaLongitude = ((to.longitude - from.longitude) * Math.PI) / 180;
   const sinLatitude = Math.sin(deltaLatitude / 2);
   const sinLongitude = Math.sin(deltaLongitude / 2);
   const haversine =
@@ -87,7 +87,7 @@ function haversineKm(from, to) {
 
 /** Kilómetros del tramo con el rodeo urbano; `null` si a alguna de las dos le falta coordenada. */
 export const roadDistanceKm = (from, to) =>
-  hasCoordinates(from) && hasCoordinates(to) ? haversineKm(from, to) * ROAD_FACTOR : null;
+  hasCoordinates(from) && hasCoordinates(to) ? distanceKm(from.place, to.place) * ROAD_FACTOR : null;
 
 /**
  * Traslado hacia la parada siguiente. Con minutos fijados a mano en la parada de origen manda el
