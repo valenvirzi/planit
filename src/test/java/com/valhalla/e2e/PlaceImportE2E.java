@@ -481,6 +481,52 @@ public class PlaceImportE2E extends E2eBase {
     assertThat(page.url(), containsString("/admin/places/import"));
   }
 
+  /** Lo que se cargó o se eligió en una ciudad no aparece, ni se crea, desde otra. */
+  @Test
+  void shouldLeaveThePoisOfACityBehindWhenChoosingAnother() {
+    arrange().signInAsAdmin();
+    stubStored(ENVELOPE_LOADED);
+    List<Route> refreshes = new ArrayList<>();
+    page.route("**/admin/places/import/refresh**", refreshes::add);
+
+    PlaceImportPage view = new PlaceImportPage(page);
+    view.navigateToImport();
+    view.waitForPois(3);
+    view.clickLoad();
+    page.waitForCondition(() -> !refreshes.isEmpty());
+    assertThat("la carga es de esta ciudad", view.canChooseCity(), is(false));
+
+    refreshes
+      .get(0)
+      .fulfill(
+        new Route.FulfillOptions()
+          .setContentType("application/json; charset=utf-8")
+          .setBody(ENVELOPE_LOADED)
+      );
+    page.waitForCondition(view::canChooseCity);
+    view.chooseAll();
+
+    List<Route> reads = new ArrayList<>();
+    page.route("**/admin/places/import/pois**", reads::add);
+    view.dragMap(200);
+    page.waitForCondition(() -> reads.size() == 1);
+    view.chooseCity("Roma");
+    reads
+      .get(0)
+      .fulfill(
+        new Route.FulfillOptions()
+          .setContentType("application/json; charset=utf-8")
+          .setBody(ENVELOPE_LOADED)
+      );
+    page.waitForCondition(() -> reads.size() == 2);
+    assertThat(reads.get(1).request().url(), containsString("city=rome"));
+    reads.get(1).fulfill(new Route.FulfillOptions().setStatus(500).setBody("{}"));
+    view.waitForError();
+
+    assertThat("los puntos de la otra ciudad no vuelven", view.poiCount(), is(0));
+    assertThat("ni queda nada elegido para crear", view.hasCreateChosen(), is(false));
+  }
+
   /** Mover el mapa conserva lo elegido que sigue en la zona y avisa de lo que se fue. */
   @Test
   void shouldTellWhichChosenPoisLeftTheZone() {

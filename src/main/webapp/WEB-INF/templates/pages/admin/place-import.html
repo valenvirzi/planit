@@ -54,7 +54,8 @@
 
         <div>
           <label v-pre for="import-city" class="field-label">[[#{places.form.city}]]</label>
-          <select v-model="city" id="import-city" class="field" @change="goToCity">
+          <!-- Una carga en curso trae puntos de esta ciudad: hasta que termine no se elige otra. -->
+          <select v-model="city" id="import-city" class="field" :disabled="refreshing" @change="goToCity">
             <option v-for="option in cities" :key="option.slug" :value="option">{{ option.name }}</option>
           </select>
         </div>

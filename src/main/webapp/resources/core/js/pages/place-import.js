@@ -59,8 +59,8 @@ const MAX_ZOOM = 19;
    donde estaba. La ciudad la lee el servidor. Lo que no se entiende abre el mapa de siempre. */
 const zoneFromUrl = () => {
   const view = new URLSearchParams(location.search).get('view') || '';
-  const match = /^(-?\d+\.\d+),(-?\d+\.\d+),(\d+),([a-z_]+)(?:,[a-z-]+)?$/.exec(view);
-  if (!match) return DEFAULT_ZONE;
+  const match = /^(-?\d+\.\d+),(-?\d+\.\d+),(\d+),([a-z_]+)(?:,([a-z-]+))?$/.exec(view);
+  if (!match || (match[5] && match[5] !== openingCity)) return DEFAULT_ZONE;
   const [lat, lng, zoom] = match.slice(1, 4).map(Number);
   const query = QUERIES.find(({ value }) => value === match[4]);
   if (!query || Math.abs(lat) > 85 || Math.abs(lng) > 180 || zoom > MAX_ZOOM) return DEFAULT_ZONE;
@@ -511,11 +511,17 @@ createApp({
     };
 
     /* Elegir otra ciudad lleva el mapa a ella; el movimiento relee la zona. Los puntos de la
-       anterior se van ya: si la nueva no se pudo leer, no quedan como si fueran de ella. */
+       anterior, los elegidos y la lectura en camino se van ya: si la nueva no se pudo leer, no
+       quedan como si fueran de ella. */
     const goToCity = () => {
       opening = null;
       onUserMove();
+      pending += 1;
+      loading.value = false;
       pois.value = [];
+      chosen.value = [];
+      error.value = '';
+      clearNotes();
       fetchedAt.value = null;
       loaded.value = false;
       note.value = '';
