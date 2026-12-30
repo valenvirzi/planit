@@ -13,3 +13,6 @@
 - A plan has one city, but its stops can be in another: a day trip does not change the plan's city, and
   its prices stay in that city's currency. Nothing is converted.
 - Whether a plan has passed depends on the day in its city, not on where the person looking at it is.
+- The city a visitor sees is guessed from the browser's time zone, never from the IP address, and is New
+  York when no city matches. What they choose lives in a cookie, not in the account. A shared link opens in
+  its own city without changing that choice.

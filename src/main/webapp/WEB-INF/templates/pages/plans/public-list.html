@@ -17,6 +17,9 @@
             <p class="mt-1 text-gray-600">
               [[#{feed.subtitle}]]
             </p>
+            <div data-feed-part="city" class="mt-1">
+              <a th:replace="~{components/city-switch :: link(${visitorCity}, ${feedCurrentUrl})}"></a>
+            </div>
           </div>
           <!-- Como en un muro: si nada de lo que hay te interesa, armás el tuyo desde cero.
                La creacion vive en /explore: ?create la abre directamente. -->
@@ -76,7 +79,7 @@
             </label>
 
             <button type="button" data-filters-toggle aria-expanded="false" aria-controls="feed-filters"
-              th:with="active=${(selectedCategory != '' ? 1 : 0) + (selectedWhen != 'all' ? 1 : 0) + (selectedSort != 'popular' ? 1 : 0)}"
+              th:with="active=${(selectedCategory != '' ? 1 : 0) + (selectedWhen != 'all' ? 1 : 0) + (selectedSort != 'popular' ? 1 : 0) + (cities.changed() ? 1 : 0)}"
               class="btn-app btn-app--neutral aria-expanded:col-span-2 md:hidden!">
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4" />
@@ -91,6 +94,14 @@
             </button>
 
             <div id="feed-filters" class="contents max-md:hidden">
+            <label class="field-label mb-0! max-[15rem]:col-span-2">
+              [[#{feed.filter.city}]]
+              <select name="city" class="field mt-1">
+                <option value="mine" th:selected="${!cities.everywhere()}" th:text="${@cityLabels.of(visitorCity)}">Nueva York</option>
+                <option value="all" th:selected="${cities.everywhere()}">[[#{feed.filter.city.all}]]</option>
+              </select>
+            </label>
+
             <label class="field-label mb-0! max-[15rem]:col-span-2">
               [[#{feed.filter.category}]]
               <select name="category" class="field mt-1">
@@ -133,7 +144,7 @@
                  filtros. No aparece cuando la URL ya es la default, para no ofrecer limpiar lo que
                  no esta sucio. -->
             <span data-feed-part="clear" class="contents">
-              <a th:if="${filtersApplied or selectedSort != 'popular'}"
+              <a th:if="${filtersApplied or selectedSort != 'popular' or cities.changed()}"
                 th:href="${followingScope} ? @{/for-you(scope='following')} : @{/for-you}"
                 data-testid="clear-filters"
                 class="btn-link col-span-2 justify-self-center">
@@ -167,7 +178,8 @@
           <div
             th:if="${publicPlans.isEmpty() and followingScope and !followsNobody and !filtersApplied}"
             data-testid="following-no-plans" class="panel px-6 py-10 text-center">
-            <p class="text-lg text-gray-700">[[#{feed.empty.following-empty}]]</p>
+            <p class="text-lg text-gray-700"
+              th:text="${cities.everywhere()} ? #{feed.empty.following-empty} : #{feed.empty.following-city(${@cityLabels.of(visitorCity)})}">Los usuarios que seguís no tienen planes públicos.</p>
           </div>
 
           <!-- Estado vacio con filtros activos: no es lo mismo que una base sin planes
@@ -185,12 +197,18 @@
                aca tiene sesion y no necesita registrarse de nuevo. -->
           <div th:if="${publicPlans.isEmpty() and !filtersApplied and !followingScope}"
             class="panel px-6 py-10 text-center">
-            <p class="mb-4 text-lg text-gray-700">[[#{feed.empty.all.title}]]</p>
+            <p class="mb-4 text-lg text-gray-700"
+              th:text="${cities.everywhere()} ? #{feed.empty.all.title} : #{feed.empty.city(${@cityLabels.of(visitorCity)})}">Todavía no hay planes públicos.</p>
             <a th:href="@{/explore?create}"
               class="btn-app">
               [[#{feed.empty.all.create}]]
             </a>
           </div>
+
+          <!-- Puede haber en otras ciudades: con los mismos filtros, sin volver a escribirlos. -->
+          <p th:if="${publicPlans.isEmpty() and !cities.everywhere()}" class="mt-4 text-center">
+            <a th:href="${everywhereUrl}" data-testid="all-cities" class="btn-link">[[#{feed.empty.everywhere}]]</a>
+          </p>
         </div>
 
         <p id="feed-load-more-status" role="status" class="sr-only"></p>

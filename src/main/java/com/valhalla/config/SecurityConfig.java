@@ -259,7 +259,7 @@ public class SecurityConfig {
         "/plans/{id:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}}"
       )
       .permitAll()
-      .requestMatchers("/", "/language/*", "/share/**", "/reload/**")
+      .requestMatchers("/", "/language/*", "/city", "/city/*", "/share/**", "/reload/**")
       .permitAll()
       .requestMatchers("/css/**", "/js/**", "/images/**", "/manifest.json")
       .permitAll()

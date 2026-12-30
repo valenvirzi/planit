@@ -70,7 +70,12 @@ public class SharedPlanLoginTest {
 
   @BeforeEach
   public void setUp() {
-    mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    mvc =
+      MockMvcBuilders
+        .webAppContextSetup(context)
+        .apply(springSecurity())
+        .defaultRequest(Visiting.buenosAires())
+        .build();
     User owner = createUser(OWNER);
     User member = createUser(MEMBER);
     guest = createUser(GUEST);

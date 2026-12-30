@@ -155,6 +155,7 @@
             th:if="${plan.eventDate != null and plan.eventTime != null}"> · </th:block><time
             th:if="${plan.eventTime != null}"
             th:text="${#temporals.format(plan.eventTime, 'HH:mm')}">11:00</time></p>
+        <p class="mt-1 text-gray-600" data-plan-city th:text="${@cityLabels.of(plan.city)}">Nueva York</p>
         <p class="mt-2" th:if="${isPast}" data-plan-past><span class="badge-app">[[#{public-plan.past}]]</span></p>
         <!-- El resumen del itinerario es el mismo que el del detalle (mismo modelo,
              itinerarySummary); sin paradas todavia, ese dato no se dibuja. -->

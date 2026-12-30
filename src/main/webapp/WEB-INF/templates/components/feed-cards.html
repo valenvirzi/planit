@@ -64,6 +64,7 @@
                     <th:block th:if="${plan.eventDate != null}" th:text="${@planDates.day(plan.eventDate)}">Domingo 15 de noviembre</th:block>
                     <span th:if="${@planDates.hasPassed(plan.lastDay, plan.city)}" class="badge-app" data-plan-past>[[#{feed.card.past}]]</span>
                   </p>
+                  <p th:text="${@cityLabels.of(plan.city)}" data-plan-city>Nueva York</p>
                   <p th:text="#{feed.card.places(${plan.placeCount})}">0 lugares en el itinerario</p>
                   <!-- "Por {autor}" en una sola linea. El <p> es fila:
                        "Por" no encoge, el link trunca con elipsis y el title lleva el nombre

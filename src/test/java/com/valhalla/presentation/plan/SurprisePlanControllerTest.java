@@ -71,7 +71,7 @@ public class SurprisePlanControllerTest {
 
   @Test
   public void SURPRISE_GET_muestraElFormularioConValoresPorDefecto() {
-    ModelAndView view = this.controller.surpriseForm();
+    ModelAndView view = this.controller.surpriseForm(City.BUENOS_AIRES);
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     SurpriseRequest form = (SurpriseRequest) view.getModel().get("surpriseForm");
@@ -86,7 +86,8 @@ public class SurprisePlanControllerTest {
     form.setDate(PLAN_DATE.minusDays(1));
     BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "surpriseForm");
 
-    ModelAndView view = this.controller.createSurprise(form, errors, this.authentication);
+    ModelAndView view =
+      this.controller.createSurprise(form, errors, City.BUENOS_AIRES, this.authentication);
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     assertThat(view.getModel().get("today"), is("2026-12-20"));
@@ -107,6 +108,7 @@ public class SurprisePlanControllerTest {
       this.controller.createSurprise(
           form,
           new BeanPropertyBindingResult(form, "surpriseForm"),
+          City.BUENOS_AIRES,
           this.authentication
         );
 
@@ -157,6 +159,7 @@ public class SurprisePlanControllerTest {
     this.controller.createSurprise(
         form,
         new BeanPropertyBindingResult(form, "surpriseForm"),
+        City.BUENOS_AIRES,
         this.authentication
       );
 
@@ -189,6 +192,7 @@ public class SurprisePlanControllerTest {
     this.controller.createSurprise(
         form,
         new BeanPropertyBindingResult(form, "surpriseForm"),
+        City.BUENOS_AIRES,
         this.authentication
       );
 
@@ -205,7 +209,8 @@ public class SurprisePlanControllerTest {
     SurpriseRequest form = form(BigDecimal.ZERO, "cultura", 1);
     BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "surpriseForm");
 
-    ModelAndView view = this.controller.createSurprise(form, errors, this.authentication);
+    ModelAndView view =
+      this.controller.createSurprise(form, errors, City.BUENOS_AIRES, this.authentication);
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     FieldError error = errors.getFieldError("budget");
@@ -220,7 +225,8 @@ public class SurprisePlanControllerTest {
     SurpriseRequest form = form(new BigDecimal("3000"), "cultura", 1);
     BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "surpriseForm");
 
-    ModelAndView view = this.controller.createSurprise(form, errors, this.authentication);
+    ModelAndView view =
+      this.controller.createSurprise(form, errors, City.BUENOS_AIRES, this.authentication);
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     FieldError error = errors.getFieldError("budget");
@@ -236,7 +242,8 @@ public class SurprisePlanControllerTest {
     SurpriseRequest form = form(new BigDecimal("20000"), "mixto", 1);
     BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "surpriseForm");
 
-    ModelAndView view = this.controller.createSurprise(form, errors, this.authentication);
+    ModelAndView view =
+      this.controller.createSurprise(form, errors, City.BUENOS_AIRES, this.authentication);
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     FieldError error = errors.getFieldError("budget");
@@ -251,7 +258,8 @@ public class SurprisePlanControllerTest {
     BeanPropertyBindingResult errors = new BeanPropertyBindingResult(form, "surpriseForm");
     errors.rejectValue("budget", "budget", "El presupuesto es obligatorio");
 
-    ModelAndView view = this.controller.createSurprise(form, errors, this.authentication);
+    ModelAndView view =
+      this.controller.createSurprise(form, errors, City.BUENOS_AIRES, this.authentication);
 
     assertThat(view.getViewName(), is("pages/plans/surprise"));
     verify(this.planServiceMock, never()).createPlan(any(Plan.class), anyString());

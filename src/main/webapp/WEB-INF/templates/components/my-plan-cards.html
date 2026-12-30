@@ -34,7 +34,8 @@
         <p class="mt-1 line-clamp-2 break-words text-sm text-gray-600" th:if="${!#strings.isEmpty(plan.description)}"
           th:text="${plan.description}">descripción</p>
         <p th:unless="${owned}" th:text="${card.participation()}" class="mt-1 break-words text-sm text-gray-600">Organiza Lucía Peralta</p>
-        <p class="mt-auto pt-3 text-sm tabular-nums text-gray-600"
+        <p class="mt-auto pt-3 text-sm text-gray-600" data-plan-city th:text="${@cityLabels.of(plan.city)}">Nueva York</p>
+        <p class="text-sm tabular-nums text-gray-600"
           th:text="${plan.eventDate != null} ? ${@planDates.day(plan.eventDate)} : #{my-plans.card.no-date}">Domingo 15 de noviembre</p>
       </div>
       <div class="plan-card-footer">

@@ -4,12 +4,15 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Currency;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -43,6 +46,30 @@ class CityTest {
     );
     assertThat(city.getZone(), is(notNullValue()));
     assertThat(Currency.getInstance(city.getCurrency()), is(notNullValue()));
+  }
+
+  @ParameterizedTest
+  @EnumSource(City.class)
+  void eachCityIsFoundByItsNameInTheUrl(City city) {
+    assertThat(City.ofSlug(city.getSlug()), is(Optional.of(city)));
+  }
+
+  @Test
+  void aNameInTheUrlHasNoSpacesOrUnderscores() {
+    assertThat(City.NEW_YORK.getSlug(), is("new-york"));
+    assertThat(City.ofSlug("NEW_YORK"), is(Optional.empty()));
+    assertThat(City.ofSlug(null), is(Optional.empty()));
+  }
+
+  /** Nueva York y Miami comparten la hora: gana la primera. */
+  @Test
+  void aTimeZoneIsRecognizedByAnyOfItsNames() {
+    Map<String, City> cities = City.perTimeZone();
+
+    assertThat(cities.get("America/New_York"), is(City.NEW_YORK));
+    assertThat(cities.get("US/Eastern"), is(City.NEW_YORK));
+    assertThat(cities.get("America/Buenos_Aires"), is(City.BUENOS_AIRES));
+    assertThat(cities.get("Atlantic/Reykjavik"), is(nullValue()));
   }
 
   @Test

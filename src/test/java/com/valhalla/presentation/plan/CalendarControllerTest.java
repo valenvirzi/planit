@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanService;
 import com.valhalla.domain.planplace.PlanPlace;
@@ -50,7 +51,7 @@ class CalendarControllerTest {
 
   @Test
   void defaultsToTodayAndQueriesOnlyTheAuthenticatedUser() {
-    ModelAndView view = controller.calendar(authentication, null, null);
+    ModelAndView view = controller.calendar(authentication, null, null, City.BUENOS_AIRES);
     assertEquals("pages/plans/calendar", view.getViewName());
     assertEquals(TODAY, view.getModel().get("selectedDate"));
     assertEquals(THIS_MONTH, view.getModel().get("selectedMonth"));
@@ -74,7 +75,7 @@ class CalendarControllerTest {
     strings = { "invalid", "2026-13", "2026-00", "2026-10-01", "1899-12", "+10000-01", "9999-01" }
   )
   void invalidMonthsFallBackToCurrentMonth(String month) {
-    ModelAndView view = controller.calendar(authentication, month, null);
+    ModelAndView view = controller.calendar(authentication, month, null, City.BUENOS_AIRES);
     assertEquals(THIS_MONTH, view.getModel().get("selectedMonth"));
     assertEquals(TODAY, view.getModel().get("selectedDate"));
   }
@@ -94,7 +95,7 @@ class CalendarControllerTest {
     LocalDate end,
     int monthDays
   ) {
-    ModelAndView view = controller.calendar(authentication, month, null);
+    ModelAndView view = controller.calendar(authentication, month, null, City.BUENOS_AIRES);
     List<CalendarController.CalendarDay> days = days(view);
     assertEquals(cells, days.size());
     assertEquals(start, days.getFirst().date());
@@ -124,7 +125,7 @@ class CalendarControllerTest {
     String previous,
     String next
   ) {
-    ModelAndView view = controller.calendar(authentication, month, null);
+    ModelAndView view = controller.calendar(authentication, month, null, City.BUENOS_AIRES);
     assertEquals(previous, view.getModel().get("previousMonth"));
     assertEquals(next, view.getModel().get("nextMonth"));
   }
@@ -133,19 +134,29 @@ class CalendarControllerTest {
   @NullAndEmptySource
   @ValueSource(strings = { "invalid", "2024-02-30", "2024-03-01", "2024-01-31" })
   void invalidOrOutsideDatesFallBackToFirstDay(String date) {
-    ModelAndView view = controller.calendar(authentication, "2024-02", date);
+    ModelAndView view = controller.calendar(authentication, "2024-02", date, City.BUENOS_AIRES);
     assertEquals(LocalDate.of(2024, 2, 1), view.getModel().get("selectedDate"));
   }
 
   @Test
   void invalidCurrentMonthDateFallsBackToToday() {
-    ModelAndView view = controller.calendar(authentication, THIS_MONTH, "invalid");
+    ModelAndView view = controller.calendar(
+      authentication,
+      THIS_MONTH,
+      "invalid",
+      City.BUENOS_AIRES
+    );
     assertEquals(TODAY, view.getModel().get("selectedDate"));
   }
 
   @Test
   void acceptsLeapDayAndFormatsSpanishLabels() {
-    ModelAndView view = controller.calendar(authentication, "2024-02", "2024-02-29");
+    ModelAndView view = controller.calendar(
+      authentication,
+      "2024-02",
+      "2024-02-29",
+      City.BUENOS_AIRES
+    );
     assertEquals(LocalDate.of(2024, 2, 29), view.getModel().get("selectedDate"));
     assertEquals("febrero 2024", view.getModel().get("monthLabel"));
   }
@@ -159,7 +170,12 @@ class CalendarControllerTest {
     Plan outside = plan("Otro mes", "2024-04-01");
     when(service.getPlansByUserEmail(EMAIL)).thenReturn(List.of(owned, undated, otherDay, outside));
     when(service.getParticipantPlans(EMAIL)).thenReturn(List.of(shared, owned));
-    ModelAndView view = controller.calendar(authentication, "2024-02", "2024-02-29");
+    ModelAndView view = controller.calendar(
+      authentication,
+      "2024-02",
+      "2024-02-29",
+      City.BUENOS_AIRES
+    );
     assertEquals(true, view.getModel().get("hasPlans"));
     assertEquals(List.of(shared, owned), plansOf(selected(view)));
     assertEquals(List.of(undated), view.getModel().get("undatedPlans"));
@@ -181,7 +197,12 @@ class CalendarControllerTest {
     weekend.addPlanPlace(stop("2027-01-08", "11:00"));
     when(service.getPlansByUserEmail(EMAIL)).thenReturn(List.of(weekend));
 
-    ModelAndView view = controller.calendar(authentication, "2027-01", "2027-01-01");
+    ModelAndView view = controller.calendar(
+      authentication,
+      "2027-01",
+      "2027-01-01",
+      City.BUENOS_AIRES
+    );
 
     assertEquals(
       List.of("2026-12-31", "2027-01-01", "2027-01-08"),
@@ -205,7 +226,12 @@ class CalendarControllerTest {
     morning.setEventTime(LocalTime.of(9, 0));
     when(service.getPlansByUserEmail(EMAIL)).thenReturn(List.of(noTime, night, morning));
 
-    ModelAndView view = controller.calendar(authentication, "2024-02", "2024-02-29");
+    ModelAndView view = controller.calendar(
+      authentication,
+      "2024-02",
+      "2024-02-29",
+      City.BUENOS_AIRES
+    );
 
     assertEquals(List.of(morning, night, noTime), plansOf(selected(view)));
   }

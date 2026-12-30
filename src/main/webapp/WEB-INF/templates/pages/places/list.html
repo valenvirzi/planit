@@ -236,7 +236,7 @@
     <!-- isLogged via data-* (guide-js R3): el picker del panel de detalle se pinta
          solo con sesión; sin ella el fetch de /api/plans devuelve [] igual que en un
          usuario sin planes y el frontend no podría distinguirlos. -->
-    <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-today=${today}"
+    <div id="explore-app" v-cloak th:attr="data-is-logged=${isLogged},data-account-id=${accountId},data-today=${today},data-city=${city},data-latitude=${city.center.latitude},data-longitude=${city.center.longitude}"
       class="group relative flex-1 min-h-0 min-w-0 flex flex-col md:flex-row-reverse overflow-hidden">
       <h1 v-pre class="sr-only left-0 top-0">[[#{explore.title}]]</h1>
       <!-- Error surface for the whole view: the 5 request paths below and the add-to-plan
@@ -272,6 +272,11 @@
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </label>
+        </div>
+
+        <!-- Sin el lugar abierto en la URL: al cambiar de ciudad se va a mirar otra cosa. -->
+        <div v-pre class="-mt-2 shrink-0">
+          <a th:replace="~{components/city-switch :: link(${city}, '/explore')}"></a>
         </div>
 
         <!-- Filters -->
@@ -662,6 +667,8 @@
                   <!-- Step 1 -->
                   <div role="group" th:aria-label="#{explore.wizard.details}" tabindex="-1"
                     class="w-1/3 shrink-0 overflow-y-auto px-1 outline-none!" :inert="planStep !== 1 ? '' : null">
+                    <p id="plan-city" class="mb-4 text-sm text-gray-600">{{ t.planCity(cityNames[planCity]) }}</p>
+                    <input type="hidden" name="city" :value="planCity">
                     <div>
                       <label v-pre for="plan-name" class="field-label">[[#{explore.wizard.name}]]</label>
                       <input type="text" id="plan-name" name="name" required ref="planNameInput"
@@ -948,6 +955,9 @@
     <!-- El borrador que rechazó POST /plans: vuelve entero para corregirlo (guide-js R3). -->
     <script th:if="${planDraft != null}" th:inline="javascript">
       window.PLAN_DRAFT_SEED = /*[[${planDraft}]]*/ null;
+    </script>
+    <script th:inline="javascript">
+      window.CITY_NAMES = /*[[${cityNames}]]*/ {};
     </script>
     <script type="module" th:src="@{/js/pages/places-list.js}"></script>
   </main>

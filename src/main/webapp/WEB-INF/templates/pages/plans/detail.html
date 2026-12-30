@@ -480,6 +480,10 @@
         <div id="plan-summary" class="panel plan-sheet">
             <div class="plan-chips">
                 <span class="plan-chip">
+                    <small v-pre class="plan-chip__label">[[#{plan.chip.city}]]</small>
+                    <span v-pre class="plan-chip__value" data-plan-city th:text="${@cityLabels.of(plan.city)}">Nueva York</span>
+                </span>
+                <span class="plan-chip">
                     <small v-pre class="plan-chip__label">[[#{plan.chip.date}]]</small>
                     <!-- La fecha en palabras, igual que en la vista pública. -->
                     <span v-pre class="plan-chip__value" th:text="${plan.eventDate != null} ? ${@planDates.day(plan.eventDate)} : #{plan.no-date}">Martes 1 de diciembre</span>

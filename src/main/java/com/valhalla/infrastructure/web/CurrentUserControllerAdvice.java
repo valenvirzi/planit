@@ -2,9 +2,11 @@ package com.valhalla.infrastructure.web;
 
 import com.valhalla.domain.exception.UserNotFoundException;
 import com.valhalla.domain.notification.NotificationService;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.user.User;
 import com.valhalla.domain.user.UserService;
 import com.valhalla.infrastructure.security.AppUserDetails;
+import com.valhalla.presentation.city.VisitorCity;
 import com.valhalla.presentation.shared.LoginRedirects;
 import com.valhalla.presentation.shared.NavbarModel;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -50,6 +53,9 @@ public class CurrentUserControllerAdvice implements NavbarModel {
     Map.entry("/admin/plans", "admin-plans")
   );
 
+  /** Las páginas abiertas sin sesión que muestran una ciudad u otra. */
+  private static final Set<String> CITY_PAGES = Set.of("/explore", "/for-you", "/city");
+
   private final UserService userService;
   private final NotificationService notificationService;
 
@@ -75,6 +81,7 @@ public class CurrentUserControllerAdvice implements NavbarModel {
     model.put("unreadNotificationCount", unreadNotificationCount(authentication));
     model.put("userThemePreference", userThemePreference(authentication));
     model.put("showAdminNav", showAdminNav(authentication, request));
+    model.put("visitorCity", visitorCity(request));
     return model;
   }
 
@@ -169,6 +176,21 @@ public class CurrentUserControllerAdvice implements NavbarModel {
   @ModelAttribute("showAdminNav")
   public boolean showAdminNav(Authentication authentication, HttpServletRequest request) {
     return LoginRedirects.isAdmin(authentication) && isInAdminArea(request);
+  }
+
+  /** La ciudad que muestra el selector. */
+  @ModelAttribute("visitorCity")
+  public City visitorCity(HttpServletRequest request) {
+    return VisitorCity.of(request);
+  }
+
+  /**
+   * Lo que layouts/base.html necesita para adivinar la ciudad en la primera visita; null en las
+   * páginas donde no cambia nada, para no pedirlas dos veces.
+   */
+  @ModelAttribute("cityTimeZones")
+  public String cityTimeZones(HttpServletRequest request) {
+    return CITY_PAGES.contains(requestPath(request)) ? VisitorCity.zonesToReload(request) : null;
   }
 
   /**

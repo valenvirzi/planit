@@ -13,6 +13,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.options.BoundingBox;
+import com.valhalla.domain.place.City;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
@@ -143,7 +144,7 @@ public class LargeTextE2E extends E2eBase {
     readWithFontOf(fontSize);
     arrange().registerUser("Otra", "Persona", "otra-persona@test.com");
     arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
-    context.clearCookies();
+    context.clearCookies(new BrowserContext.ClearCookiesOptions().setName("JSESSIONID"));
     arrange().signInAsAdmin();
     page.setViewportSize(PHONES[0], PHONE_HEIGHT);
     open("/explore");
@@ -283,6 +284,7 @@ public class LargeTextE2E extends E2eBase {
       );
     LAUNCHED.add(reader);
     context = reader.newContext();
+    chooseCity(context, City.BUENOS_AIRES);
     page = context.newPage();
   }
 }

@@ -7,6 +7,7 @@ import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.exception.PlanBannedException;
 import com.valhalla.domain.exception.PlanNotFoundException;
 import com.valhalla.domain.exception.PlanPastException;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.CityPrices;
 import com.valhalla.domain.place.Place;
 import com.valhalla.domain.plan.Plan;
@@ -532,6 +533,7 @@ public class PlanController {
     @Valid @ModelAttribute(ATTR_PLAN) PlanRequest planForm,
     BindingResult bindingResult,
     @RequestParam Map<String, String> submitted,
+    City visitorCity,
     Authentication authentication,
     RedirectAttributes redirectAttributes
   ) {
@@ -544,13 +546,14 @@ public class PlanController {
       );
       return new ModelAndView(REDIRECT_EXPLORE);
     }
-    Plan created = planService.createPlan(newPlan(planForm), authentication.getName());
+    Plan created = planService.createPlan(newPlan(planForm, visitorCity), authentication.getName());
     return confirmed(REDIRECT_PLAN_DETAIL + created.getId(), Texts.get("plan.created"));
   }
 
   /** El plan que pide el wizard, venga del formulario o de la página ({@link PlanRestController}). */
-  static Plan newPlan(PlanRequest planForm) {
+  static Plan newPlan(PlanRequest planForm, City visitorCity) {
     Plan draft = toPlan(planForm);
+    draft.setCity(Optional.ofNullable(planForm.getCity()).orElse(visitorCity));
     draft.setDraftId(planForm.getDraftId());
     draft.getSettings().setHandleRequests(planForm.getSettings().getHandleRequests());
     draft.getSettings().setInviteInternal(planForm.getSettings().getInviteInternal());

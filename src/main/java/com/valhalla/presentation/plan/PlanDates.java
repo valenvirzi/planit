@@ -5,7 +5,9 @@ import com.valhalla.domain.plan.Plan;
 import com.valhalla.language.Languages;
 import com.valhalla.language.Texts;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,11 +31,23 @@ public class PlanDates {
 
   /** "Lunes 4 de enero", o "Lunes 4 de enero de 2027" fuera del año corriente; "Monday, January 4". */
   public String day(LocalDate date) {
-    boolean thisYear = date.getYear() == City.ORIGINAL.today(this.clock).getYear();
+    boolean thisYear = isCurrentYear(date.getYear());
     Locale language = Languages.current();
     String pattern = Texts.get(thisYear ? "common.date.day" : "common.date.day-year");
     String label = DateTimeFormatter.ofPattern(pattern, language).format(date);
     return label.substring(0, 1).toUpperCase(language) + label.substring(1);
+  }
+
+  /**
+   * En Año Nuevo hay ciudades en dos años a la vez: vale cualquiera de los dos, desde la primera que
+   * lo empieza hasta la última que lo termina.
+   */
+  private boolean isCurrentYear(int year) {
+    Instant now = this.clock.instant();
+    return (
+      year == now.atOffset(ZoneOffset.ofHours(14)).getYear() ||
+      year == now.atOffset(ZoneOffset.ofHours(-12)).getYear()
+    );
   }
 
   /** Si el plan ya pasó, contando hasta el final de su último día. */

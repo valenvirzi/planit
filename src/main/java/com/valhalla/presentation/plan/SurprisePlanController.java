@@ -35,9 +35,7 @@ public class SurprisePlanController {
   private static final String REDIRECT_PLAN_DETAIL = "redirect:/plans/";
   private static final String FORM_ATTR = "surpriseForm";
   private static final String TODAY_ATTR = "today";
-  private static final String CURRENCY_ATTR = "currency";
   private static final String NOTICE_ATTR = "surpriseNotice";
-  private static final City CITY = City.ORIGINAL;
   private static final String ITINERARY = "#itinerary-heading";
 
   private final PlanService planService;
@@ -59,14 +57,14 @@ public class SurprisePlanController {
   }
 
   @GetMapping("/surprise")
-  public ModelAndView surpriseForm() {
+  public ModelAndView surpriseForm(City visitorCity) {
     SurpriseRequest form = new SurpriseRequest();
-    LocalDate today = CITY.today(clock);
+    form.setCity(visitorCity);
+    LocalDate today = visitorCity.today(clock);
     form.setDate(today.plusDays(7));
     form.setStyle("mixto");
     ModelAndView view = new ModelAndView(VIEW_SURPRISE, Map.of(FORM_ATTR, form));
     view.addObject(TODAY_ATTR, today.toString());
-    view.addObject(CURRENCY_ATTR, CITY.getCurrency());
     return view;
   }
 
@@ -74,17 +72,22 @@ public class SurprisePlanController {
   public ModelAndView createSurprise(
     @Valid @ModelAttribute(FORM_ATTR) SurpriseRequest form,
     BindingResult bindingResult,
+    City visitorCity,
     Authentication authentication
   ) {
+    if (form.getCity() == null) {
+      form.setCity(visitorCity);
+    }
+    City city = form.getCity();
     // "Hoy" es el de la ciudad, el mismo que ofrece el campo: @FutureOrPresent usa el del servidor.
-    if (form.getDate() != null && form.getDate().isBefore(CITY.today(clock))) {
+    if (form.getDate() != null && form.getDate().isBefore(city.today(clock))) {
       bindingResult.rejectValue("date", "date", Texts.get("surprise.date.past"));
     }
     if (bindingResult.hasErrors()) {
       return surpriseView(form, bindingResult);
     }
     try {
-      Plan draft = SurprisePlanFactory.build(form, CITY, placeRepository.findAll());
+      Plan draft = SurprisePlanFactory.build(form, city, placeRepository.findAll());
       Plan created = planService.createPlan(draft, authentication.getName());
       return new ModelAndView(REDIRECT_PLAN_DETAIL + created.getId());
     } catch (IllegalArgumentException e) {
@@ -137,8 +140,7 @@ public class SurprisePlanController {
       org.springframework.validation.BindingResult.MODEL_KEY_PREFIX + FORM_ATTR,
       bindingResult
     );
-    view.addObject(TODAY_ATTR, CITY.today(clock).toString());
-    view.addObject(CURRENCY_ATTR, CITY.getCurrency());
+    view.addObject(TODAY_ATTR, form.getCity().today(clock).toString());
     return view;
   }
 }

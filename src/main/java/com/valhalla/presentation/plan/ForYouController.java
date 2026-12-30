@@ -2,6 +2,7 @@ package com.valhalla.presentation.plan;
 
 import com.valhalla.domain.bookmark.PlanBookmarkService;
 import com.valhalla.domain.follow.FollowService;
+import com.valhalla.domain.place.City;
 import com.valhalla.domain.place.PlaceCategory;
 import com.valhalla.domain.plan.Plan;
 import com.valhalla.domain.plan.PlanDiscovery;
@@ -87,31 +88,18 @@ public class ForYouController {
    * los autores seguidos; cualquier otro valor cae al feed completo. Sin sesion, el scope
    * Siguiendo rebota al login con vuelta a la misma URL.
    *
+   * <p>{@code city} es {@code mine} (la de quien visita) o {@code all}: ver {@link CityScope}.
+   *
    * <p>{@code page} y {@code size} tienen default 1/12 y parseo tolerante. La paginacion
    * conserva los filtros en la URL: el link sin JS y el endpoint parcial llevan los mismos valores.
    */
   @GetMapping(FEED_PATH)
   public ModelAndView forYou(
     Authentication authentication,
-    @RequestParam(name = "q", required = false) String queryText,
-    @RequestParam(required = false) String category,
-    @RequestParam(required = false) String when,
-    @RequestParam(required = false) String sort,
-    @RequestParam(required = false) String scope,
-    @RequestParam(required = false) String page,
-    @RequestParam(required = false) String size
+    @RequestParam Map<String, String> params,
+    City visitorCity
   ) {
-    return feed(
-      authentication,
-      queryText,
-      category,
-      when,
-      sort,
-      scope,
-      page,
-      size,
-      VIEW_PUBLIC_LIST
-    );
+    return feed(authentication, params, visitorCity, VIEW_PUBLIC_LIST);
   }
 
   /**
@@ -121,61 +109,20 @@ public class ForYouController {
   @GetMapping(value = FEED_PATH, params = "partial")
   public ModelAndView forYouPartial(
     Authentication authentication,
-    @RequestParam(name = "q", required = false) String queryText,
-    @RequestParam(required = false) String category,
-    @RequestParam(required = false) String when,
-    @RequestParam(required = false) String sort,
-    @RequestParam(required = false) String scope,
-    @RequestParam(required = false) String page,
-    @RequestParam(required = false) String size
+    @RequestParam Map<String, String> params,
+    City visitorCity
   ) {
-    return feed(
-      authentication,
-      queryText,
-      category,
-      when,
-      sort,
-      scope,
-      page,
-      size,
-      VIEW_FEED_FRAGMENT
-    );
-  }
-
-  /** Compatibilidad con los llamadores previos a la paginacion: pagina 1 y doce por pagina. */
-  ModelAndView forYou(
-    Authentication authentication,
-    String queryText,
-    String category,
-    String when,
-    String sort,
-    String scope
-  ) {
-    return feed(
-      authentication,
-      queryText,
-      category,
-      when,
-      sort,
-      scope,
-      null,
-      null,
-      VIEW_PUBLIC_LIST
-    );
+    return feed(authentication, params, visitorCity, VIEW_FEED_FRAGMENT);
   }
 
   private ModelAndView feed(
     Authentication authentication,
-    String queryText,
-    String category,
-    String when,
-    String sort,
-    String scope,
-    String page,
-    String size,
+    Map<String, String> params,
+    City visitorCity,
     String viewName
   ) {
-    boolean followingScope = isFollowingScope(scope);
+    boolean followingScope = isFollowingScope(params.get("scope"));
+    CityScope cities = new CityScope(visitorCity, params.get("city"), followingScope);
     UUID viewerId = followingScope ? viewerId(authentication) : null;
     if (followingScope && viewerId == null) {
       return new ModelAndView(REDIRECT_LOGIN_FOLLOWING);
@@ -185,18 +132,21 @@ public class ForYouController {
     // propios deja pasar todo igual. El corte por null cubre el caso sin anonymous habilitado.
     String currentEmail = currentEmail(authentication);
     PlanDiscoveryQuery query = PlanDiscoveryQuery.parse(
-      queryText,
-      category,
-      when,
-      sort,
-      page,
-      size
+      params.get("q"),
+      params.get("category"),
+      params.get("when"),
+      params.get("sort"),
+      params.get("page"),
+      params.get("size")
     );
     List<UUID> followedIds = followingScope ? followService.followedIds(viewerId) : List.of();
     List<Plan> source = followingScope
       ? planService.getPublicPlansByAdministrators(followedIds)
       : planService.getPublicPlans();
-    List<Plan> candidates = source.stream().filter(plan -> !ownedBy(plan, currentEmail)).toList();
+    List<Plan> candidates = source
+      .stream()
+      .filter(plan -> !ownedBy(plan, currentEmail) && cities.includes(plan))
+      .toList();
 
     List<Plan> filtered = PlanDiscovery.filter(candidates, query, this.clock);
     List<Plan> ranked = query.sort() == PlanDiscoveryQuery.Sort.POPULAR
@@ -240,19 +190,59 @@ public class ForYouController {
     model.put("selectedWhen", query.when().name().toLowerCase(Locale.ROOT));
     model.put("selectedSort", query.sort().name().toLowerCase(Locale.ROOT));
     model.put("filtersApplied", query.hasFilters());
+    model.put("cities", cities);
+    model.put(
+      "everywhereUrl",
+      feedUrl(1, query, followingScope, cities.everywhereInstead(), false)
+    );
     model.put("categories", PlaceCategory.values());
     // Datos de la ventana y URLs que conservan todos los filtros aplicados.
     model.put("page", currentPage);
     model.put("size", query.size());
     model.put("total", total);
     model.put("hasMore", currentPage < lastPage);
-    model.put("feedCurrentUrl", feedUrl(currentPage, query, followingScope, false));
-    model.put("nextPageUrl", feedUrl(currentPage + 1, query, followingScope, false));
-    model.put("nextPartialUrl", feedUrl(currentPage + 1, query, followingScope, true));
+    model.put("feedCurrentUrl", feedUrl(currentPage, query, followingScope, cities, false));
+    model.put("nextPageUrl", feedUrl(currentPage + 1, query, followingScope, cities, false));
+    model.put("nextPartialUrl", feedUrl(currentPage + 1, query, followingScope, cities, true));
     // El template elige pestana y estado vacio con estas dos banderas.
     model.put("followingScope", followingScope);
     model.put("followsNobody", followingScope && followedIds.isEmpty());
     return new ModelAndView(viewName, model);
+  }
+
+  /**
+   * De qué ciudades son los planes que se listan. Lo que publica la gente que uno sigue interesa
+   * esté donde esté, así que "Siguiendo" arranca con todas.
+   */
+  public record CityScope(City visitorCity, boolean everywhere, boolean everywhereByDefault) {
+    private static final String ALL = "all";
+    private static final String MINE = "mine";
+
+    CityScope(City visitorCity, String requested, boolean everywhereByDefault) {
+      this(
+        visitorCity,
+        everywhereByDefault ? !MINE.equals(requested) : ALL.equals(requested),
+        everywhereByDefault
+      );
+    }
+
+    boolean includes(Plan plan) {
+      return everywhere || plan.getCity() == visitorCity;
+    }
+
+    CityScope everywhereInstead() {
+      return new CityScope(visitorCity, true, everywhereByDefault);
+    }
+
+    /** El valor del parámetro {@code city} y de la opción elegida. */
+    public String selected() {
+      return everywhere ? ALL : MINE;
+    }
+
+    /** Si se eligió otra cosa que la que se ofrece al entrar. */
+    public boolean changed() {
+      return everywhere != everywhereByDefault;
+    }
   }
 
   /** Conteos de la ventana visible, en una sola consulta; vacia no toca la base. */
@@ -344,6 +334,7 @@ public class ForYouController {
     int page,
     PlanDiscoveryQuery query,
     boolean followingScope,
+    CityScope cities,
     boolean partial
   ) {
     UriComponentsBuilder url = UriComponentsBuilder
@@ -351,7 +342,8 @@ public class ForYouController {
       .queryParam("page", page)
       .queryParam("when", query.when().name().toLowerCase(Locale.ROOT))
       .queryParam("sort", query.sort().name().toLowerCase(Locale.ROOT))
-      .queryParam("size", query.size());
+      .queryParam("size", query.size())
+      .queryParam("city", cities.selected());
     if (!query.text().isEmpty()) {
       url.queryParam("q", query.text());
     }

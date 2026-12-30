@@ -140,8 +140,10 @@ public class PlanAdminController {
 
   /** El alta usa los mismos tres pasos que el usuario, a nombre del usuario sistema. */
   @GetMapping("/new")
-  public ModelAndView showNewPlanForm() {
-    return new ModelAndView(VIEW_PLAN_FORM, newFormModel(new EditPlanRequest(), null));
+  public ModelAndView showNewPlanForm(City visitorCity) {
+    EditPlanRequest form = new EditPlanRequest();
+    form.setCity(visitorCity);
+    return new ModelAndView(VIEW_PLAN_FORM, newFormModel(form, null));
   }
 
   /**
@@ -152,12 +154,17 @@ public class PlanAdminController {
   public ModelAndView createPlan(
     @Valid @ModelAttribute(ATTR_PLAN_FORM) EditPlanRequest planForm,
     BindingResult bindingResult,
-    @RequestParam(defaultValue = "false") boolean autoSchedule
+    @RequestParam(defaultValue = "false") boolean autoSchedule,
+    City visitorCity
   ) {
+    if (planForm.getCity() == null) {
+      planForm.setCity(visitorCity);
+    }
     if (bindingResult.hasErrors()) {
       return renderFormWithError(planForm, false, firstError(bindingResult), null);
     }
     Plan draft = toPlan(planForm);
+    draft.setCity(planForm.getCity());
     PlanSettings settings = planForm.getSettings();
     draft.getSettings().setHandleRequests(settings.getHandleRequests());
     draft.getSettings().setInviteInternal(settings.getInviteInternal());
@@ -472,7 +479,7 @@ public class PlanAdminController {
     model.put(ATTR_IS_EDIT, false);
     model.put(ATTR_TRANSPORT_LABELS, transportLabels());
     model.put(ATTR_DEFAULT_SETTINGS, new PlanSettings());
-    model.put(ATTR_TODAY, City.ORIGINAL.today(this.clock));
+    model.put(ATTR_TODAY, form.getCity().today(this.clock));
     model.put(ATTR_ERROR, error);
     return model;
   }
