@@ -691,6 +691,11 @@ if ($command -eq 'seed') {
             throw "[seed] port $appPort is already in use; stop that app first (docker compose down, or the terminal that runs it)."
         }
 
+        # Maven never deletes the class of a source that is gone, and Spring would still find and
+        # run a removed seeder: it fills the catalog first and the current data never loads.
+        $classes = Join-Path $root 'target/classes'
+        if (Test-Path $classes) { Remove-Item -Recurse -Force $classes }
+
         $seedLog = Join-Path $env:TEMP 'valhalla-seed.log'
         Write-Host "[seed] starting the app with -Dseed.demoPlans=true; log: $seedLog"
         $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList "/c mvn $($jettyArgs -join ' ') > `"$seedLog`" 2>&1" -PassThru -WindowStyle Hidden
