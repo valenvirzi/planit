@@ -28,6 +28,8 @@ import java.util.logging.Logger;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Llena una base vacía con lugares reales de cada ciudad. Con {@code -Dseed.demoPlans=true} suma
@@ -74,6 +76,7 @@ public class SampleDataSeeder implements ApplicationListener<ContextRefreshedEve
   private final UserRepository userRepository;
   private final FollowRepository followRepository;
   private final Clock clock;
+  private final TransactionTemplate transaction;
 
   private boolean seeded;
 
@@ -84,7 +87,8 @@ public class SampleDataSeeder implements ApplicationListener<ContextRefreshedEve
     UserService userService,
     UserRepository userRepository,
     FollowRepository followRepository,
-    Clock clock
+    Clock clock,
+    PlatformTransactionManager transactionManager
   ) {
     this.placeRepository = placeRepository;
     this.planService = planService;
@@ -93,6 +97,7 @@ public class SampleDataSeeder implements ApplicationListener<ContextRefreshedEve
     this.userRepository = userRepository;
     this.followRepository = followRepository;
     this.clock = clock;
+    this.transaction = new TransactionTemplate(transactionManager);
   }
 
   /** Las muestras con gente y planes se piden aparte: las suites y un arranque común no las quieren. */
@@ -107,9 +112,15 @@ public class SampleDataSeeder implements ApplicationListener<ContextRefreshedEve
       return;
     }
     seeded = true;
-    if (placeRepository.count() > 0) {
-      return;
-    }
+    // Todo o nada: una carga a medias dejaría lugares, y el próximo arranque ya no la completaría.
+    transaction.executeWithoutResult(status -> {
+      if (placeRepository.count() == 0) {
+        seed();
+      }
+    });
+  }
+
+  private void seed() {
     Map<String, User> people = plansRequested() ? savePeople() : Map.of();
     int plans = 0;
     for (City city : City.values()) {
@@ -132,14 +143,17 @@ public class SampleDataSeeder implements ApplicationListener<ContextRefreshedEve
   private Map<String, User> savePeople() {
     Map<String, User> people = new HashMap<>();
     for (Person person : PEOPLE) {
-      // Nadie entra con estas cuentas: la contraseña no se guarda en ningún lado.
-      userService.create(
-        person.email(),
-        UUID.randomUUID().toString(),
-        "USER",
-        person.firstName(),
-        person.lastName()
-      );
+      // Vaciar el catálogo no borra a la gente de la carga anterior.
+      if (userRepository.findByEmail(person.email()).isEmpty()) {
+        // Nadie entra con estas cuentas: la contraseña no se guarda en ningún lado.
+        userService.create(
+          person.email(),
+          UUID.randomUUID().toString(),
+          "USER",
+          person.firstName(),
+          person.lastName()
+        );
+      }
       people.put(person.id(), userRepository.findByEmail(person.email()).orElseThrow());
     }
     return people;
@@ -212,10 +226,11 @@ public class SampleDataSeeder implements ApplicationListener<ContextRefreshedEve
     }
     for (int i = 0; i < PEOPLE.size(); i++) {
       for (int distance : FOLLOWED) {
-        Person followed = PEOPLE.get((i + distance) % PEOPLE.size());
-        followRepository.save(
-          new Follow(people.get(PEOPLE.get(i).id()), people.get(followed.id()))
-        );
+        User follower = people.get(PEOPLE.get(i).id());
+        User followed = people.get(PEOPLE.get((i + distance) % PEOPLE.size()).id());
+        if (!followRepository.existsByFollowerIdAndFollowedId(follower.getId(), followed.getId())) {
+          followRepository.save(new Follow(follower, followed));
+        }
       }
     }
   }

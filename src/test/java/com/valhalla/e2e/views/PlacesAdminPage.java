@@ -22,6 +22,13 @@ public class PlacesAdminPage extends WebPage {
     this.clickElement("a[href='/admin/places/new']");
   }
 
+  /** El listado va por paginas: un lugar puntual se encuentra con el buscador. */
+  public void searchFor(String name) {
+    Locator search = page.locator("input[type='search'][name='q']");
+    search.fill(name);
+    page.waitForNavigation(() -> search.press("Enter"));
+  }
+
   public boolean hasRowWithName(String name) {
     return this.rowWith(name).count() > 0;
   }

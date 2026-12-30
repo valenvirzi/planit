@@ -52,12 +52,14 @@ public class PlaceViewABME2E extends E2eBase {
     placeForm().clickSave();
     places.waitForPath("/admin/places");
     thenToastSays("Lugar creado.");
+    places.searchFor(PLACE_NAME);
     assertThat(places.hasRowWithName(PLACE_NAME), is(true));
     thenExploreShows(PLACE_NAME, "Restaurante", seededPlaces + 1);
     thenExploreDetailsShow(PLACE_NAME);
 
     // Edicion del nombre y la categoria -> los cambios se ven en las dos vistas.
     places.navigateToPlaces();
+    places.searchFor(PLACE_NAME);
     places.clickEditOnRow(PLACE_NAME);
     assertThat(placeForm().getHeading(), is("Editar lugar"));
     placeForm().typeName(EDITED_NAME);
@@ -72,6 +74,7 @@ public class PlaceViewABME2E extends E2eBase {
 
     // Baja desde el ABM -> desaparece de las dos vistas y el dataset vuelve a su tamano.
     places.navigateToPlaces();
+    places.searchFor(EDITED_NAME);
     places.clickDeleteOnRow(EDITED_NAME);
     places.waitForPath("/admin/places");
     assertThat(places.hasRowWithName(EDITED_NAME), is(false));

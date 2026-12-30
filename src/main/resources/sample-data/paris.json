@@ -201,7 +201,7 @@
         "en": "Dinner at Bouillon Chartier followed by live jazz in the Latin Quarter."
       },
       "weekday": "FRIDAY",
-      "startTime": "19:30",
+      "startTime": "19:00",
       "transportMode": "BUS",
       "stops": [
         "bouillon-chartier",

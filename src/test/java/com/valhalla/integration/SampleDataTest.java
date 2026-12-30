@@ -43,6 +43,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.filter.HiddenHttpMethodFilter;
@@ -78,6 +79,9 @@ public class SampleDataTest {
 
   @Autowired
   private Clock clock;
+
+  @Autowired
+  private PlatformTransactionManager transactions;
 
   @PersistenceContext
   private EntityManager entityManager;
@@ -125,6 +129,11 @@ public class SampleDataTest {
           plan.getPlanPlaces().stream().map(stop -> stop.getVisitTime()).toList(),
           everyItem(is(notNullValue()))
         );
+        assertThat(
+          plan.getName() + " entra en su día",
+          plan.getPlanPlaces().stream().map(stop -> stop.getVisitDate()).toList(),
+          everyItem(is(plan.getEventDate()))
+        );
       }
     }
     List<UUID> ids = published.stream().map(Plan::getId).toList();
@@ -135,6 +144,22 @@ public class SampleDataTest {
 
     assertThat("otra vuelta no repite nada", places.count(), is(size));
     assertThat(plans.getPublicPlans().size(), is(published.size()));
+  }
+
+  /** Sin lugares se vuelve a cargar, y la gente de la vez anterior sigue ahí. */
+  @Test
+  public void anEmptiedCatalogIsFilledAgainForTheSamePeople() {
+    emptyTheCatalog();
+    System.setProperty(PLANS_PROPERTY, "true");
+    seeder().onApplicationEvent(null);
+    long size = places.count();
+    entityManager.flush();
+    emptyTheCatalog();
+
+    seeder().onApplicationEvent(null);
+    entityManager.flush();
+
+    assertThat(places.count(), is(size));
   }
 
   @Test
@@ -229,7 +254,16 @@ public class SampleDataTest {
   // --- helpers ---
 
   private SampleDataSeeder seeder() {
-    return new SampleDataSeeder(places, plans, ratings, userService, users, follows, clock);
+    return new SampleDataSeeder(
+      places,
+      plans,
+      ratings,
+      userService,
+      users,
+      follows,
+      clock,
+      transactions
+    );
   }
 
   private void emptyTheCatalog() {

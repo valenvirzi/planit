@@ -110,6 +110,8 @@ public class PlanDetailMapE2E extends E2eBase {
 
     page.locator("#map .leaflet-control-zoom-out").click();
     awaitSpreadBelow(framed * 0.6);
+    // Leaflet termina el zoom por su cuenta y pisa cualquier encuadre que haya entrado antes.
+    page.waitForFunction("() => !document.querySelector('#map .leaflet-zoom-anim')");
     page.setViewportSize(PHONE_W - 30, PHONE_H);
     awaitLayout();
     awaitLayout();
