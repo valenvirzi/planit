@@ -144,7 +144,7 @@ public class LargeTextE2E extends E2eBase {
     readWithFontOf(fontSize);
     arrange().registerUser("Otra", "Persona", "otra-persona@test.com");
     arrange().createPlan(PlanDraft.named(PLAN_NAME).published());
-    context.clearCookies();
+    context.clearCookies(new BrowserContext.ClearCookiesOptions().setName("JSESSIONID"));
     arrange().signInAsAdmin();
     page.setViewportSize(PHONES[0], PHONE_HEIGHT);
     open("/explore");
